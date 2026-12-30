@@ -1,0 +1,57 @@
+'use strict';
+/* Faiths: how they begin, what they teach, how they spread. */
+
+/* ten = teaching: strijd -1 peace .. 1 war, open -1 strict .. 1 tolerant, natuur -1 use the earth .. 1 protect it, missie 0..1 zeal */
+const TENETS = [
+  { k: 'strijd', lo: 'Vrede', hi: 'Strijd', t: ['Wie doodt, doodt zichzelf', 'Zoek de vrede waar het kan', 'Verdedig wat heilig is', 'Strijd voor het geloof is heilig'] },
+  { k: 'open', lo: 'Streng', hi: 'Verdraagzaam', t: ['Er is maar één waarheid', 'Wees op je hoede voor andere goden', 'Laat ieder in zijn waarde', 'Elk geloof is een weg naar het licht'] },
+  { k: 'natuur', lo: 'Vooruitgang', hi: 'Natuur', t: ['De aarde is er om te gebruiken', 'Bouw, en laat iets na', 'Neem niet meer dan je nodig hebt', 'Elke boom is een gebed'] },
+  { k: 'missie', lo: 'Ingetogen', hi: 'Bekerend', t: ['Bid in stilte', 'Wie zoekt, die vindt ons', 'Vertel het je buren', 'Breng het woord naar alle volken'] },
+];
+const tenetText = (f, T0) => { const v = T0.k === 'missie' ? f.ten.missie * 2 - 1 : f.ten[T0.k]; return T0.t[v < -0.45 ? 0 : v < 0 ? 1 : v < 0.45 ? 2 : 3]; };
+
+function newFaith(p, o = {}) {
+  const sym = o.sym === undefined ? pickSymbol(p) : o.sym, D = SYMBOLS[sym], used = new Set(S.faiths.map(f => f.name)); let name = o.name; if (!name) { const c = D.n.filter(n => !used.has(n)); name = c.length ? pick(c) : pick(D.n) + ' van ' + p.name; } const used2 = new Set(S.faiths.map(f => f.color)); let color = o.color || D.color; if (used2.has(color)) color = REALM_COLORS[(S.faiths.length * 5 + 3) % REALM_COLORS.length];
+  const R = RACES[p.race], f = { id: S.nid++, name, sym, god: o.god || pick(D.god), color, race: p.race, by: fullName(p), byId: p.id, from: S.time, town: p.town, ten: Object.assign({ strijd: clamp((R.aggro - 0.45) * 1.1 + gauss() * 0.45 + (D.k === 'zwaard' ? 0.6 : 0), -1, 1), open: clamp(gauss() * 0.65 + 0.05, -1, 1), natuur: clamp(D.nat + gauss() * 0.25 + (p.race === RACE_ELF ? 0.3 : 0), -1, 1), missie: clamp(0.35 + rnd() * 0.6, 0, 1) }, o.ten || {}), n: 1, peak: 1, divine: o.divine ? 1 : 0, hist: [] };
+  S.faiths.push(f); S.fById.set(f.id, f); p.faith = f.id; p.dev = 100; p.prophet = f.id; p.cha = Math.max(p.cha, 0.75); if (p.job !== 'vorst') p.job = 'priest'; p.sched = null; life(p, `stichtte ${f.name}`); return f;
+}
+function pickSymbol(p) {
+  const x = p.x | 0, y = p.y | 0, w = SYMBOLS.map(() => 0.6), k = s => SYMBOLS.findIndex(q => q.k === s), c = f => countTiles(x, y, 10, f);
+  if (c(i => isSea(G.terr[i])) > 20) w[k('zee')] += 3; if (c(i => G.terr[i] >= T.HILL && G.terr[i] <= T.PEAK) > 25) w[k('berg')] += 2.5; if (c(i => isTree(G.feat[i])) > 70) w[k('boom')] += 2.5; if (c(i => G.terr[i] === T.MEADOW || (G.bld[i] && S.bById.get(G.bld[i]) && S.bById.get(G.bld[i]).type === 'field')) > 16) w[k('aar')] += 2; if (G.temp[y * G.W + x] > 175) w[k('zon')] += 2; if (G.temp[y * G.W + x] < 80) w[k('maan')] += 1.4;
+  if (p.race === RACE_ORC) { w[k('zwaard')] += 2; w[k('vlam')] += 1.4; w[k('schedel')] += 1.4; w[k('donder')] += 1; } if (p.race === RACE_ELF) { w[k('ster')] += 1.8; w[k('maan')] += 1.2; w[k('boom')] += 1; } if (p.race === RACE_DWARF) { w[k('berg')] += 2; w[k('vlam')] += 1; } if (p.race === RACE_GNOME) { w[k('aar')] += 1.5; w[k('boom')] += 1; }
+  if (S.miracle && S.time - S.miracle.t < DAY * 6) { w[k('oog')] += 3; if (S.miracle.k === 'bliksem') w[k('donder')] += 5; if (S.miracle.k === 'vuur') w[k('vlam')] += 4; if (S.miracle.k === 'regen') w[k('aar')] += 3; if (S.miracle.k === 'zegen') w[k('zon')] += 3; }
+  for (const f of S.faiths) w[f.sym] *= 0.25; let s = 0; for (const v of w) s += v; let r = rnd() * s; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return 0;
+}
+/* try to win someone over */
+function sway(q, fid, power) {
+  if (!fid || q.dead || q.prophet) return false; const f = S.fById.get(fid); if (!f) return false; if (q.faith === fid) { q.dev = Math.min(100, q.dev + 1); return false; } if (ageOf(q) < 4) return false;
+  const cur = q.faith && S.fById.get(q.faith), hold = cur ? 0.5 + q.dev * 0.0045 + Math.max(0, -cur.ten.open) * 0.12 : 0; let c = power * (0.55 + f.ten.missie * 0.8) * (1 - clamp(hold, 0, 0.96)); if (has(q, 'twijfel')) c *= 0.4; if (has(q, 'vroom')) c *= cur ? 0.6 : 1.6; if (!chance(c)) return false;
+  q.faith = fid; q.dev = 25 + rnd() * 20; q.sched = null; life(q, cur ? `ruilde ${cur.name} in voor ${f.name}` : `ging geloven in ${f.god}`); fx('holy', q.x, q.y, fid); return true;
+}
+function townFaith(t) {
+  const c = {}; let b = 0, bn = 0; for (const p of t.people) if (p.faith) { c[p.faith] = (c[p.faith] || 0) + 1; if (c[p.faith] > bn) { bn = c[p.faith]; b = p.faith; } } const was = t.faith; t.faith = b; t.fshare = bn / Math.max(1, t.people.length); const f = b && S.fById.get(b); t.green = f ? f.ten.natuur * t.fshare : 0; t.fcount = c;
+  if (b && b !== was) { for (const q of t.blds) if (q.type === 'temple' || q.type === 'shrine') { q.faith = b; } if (was && t.fshare > 0.5 && f && !(t.turned > S.time)) { t.turned = S.time + YEAR * 8; addLog('geloof', `${t.name} gaat over op ${f.name}`, t.x, t.y, 2); } }
+  // neighbours, family and temples pull people along
+  if (f) { const pull = 0.05 + (doneB(t, 'temple') ? 0.05 : 0) + (doneB(t, 'shrine') ? 0.02 : 0); for (const p of t.people) if (p.faith !== b && chance(0.6)) sway(p, b, pull * t.fshare * 1.6); }
+  const R = realmOf2(t); if (R && R.faith && R.faith !== b) for (const p of t.people) if (p.faith !== R.faith && chance(0.12)) sway(p, R.faith, 0.09);
+}
+function townProphet(t, R) {
+  if (t.people.length < 10 || t.fshare > 0.3 || S.faiths.length > 10) { schism(t); return; } const calm = S.time - t.founded < YEAR * 3 ? 0 : S.faiths.length < 2 ? 0.035 : S.faiths.length < 5 ? 0.012 : 0.004; if (!chance(calm)) return;
+  let b = null; for (const p of t.people) if (isAdult(p) && !p.army && !p.trip && !p.prophet && p.job !== 'vorst' && (!b || p.cha + (has(p, 'vroom') ? 0.4 : 0) + (has(p, 'dromer') ? 0.3 : 0) - (has(p, 'twijfel') ? 1 : 0) > b.cha + (has(b, 'vroom') ? 0.4 : 0) + (has(b, 'dromer') ? 0.3 : 0))) b = p; if (!b) return;
+  const f = newFaith(b); addLog('geloof', `${fullName(b)} uit ${t.name} krijgt een visioen van ${f.god} en sticht ${f.name}`, b.x, b.y, 3, b.id); for (const id of [b.spouse, ...b.kids.map(k => k.id)]) { const q = id && S.pById.get(id); if (q && !q.prophet) { q.faith = f.id; q.dev = 60; q.sched = null; } }
+}
+/* large strict faiths sometimes split */
+function schism(t) {
+  const f = t.faith && S.fById.get(t.faith); if (!f || f.n < 70 || S.faiths.length > 9 || !chance(0.0035 * (1.2 - f.ten.open))) return; const c = t.people.filter(p => p.faith === f.id && isAdult(p) && !p.army && !p.trip && !p.prophet && p.job !== 'vorst').sort((a, b) => b.cha - a.cha)[0]; if (!c) return;
+  const g = newFaith(c, { sym: f.sym, name: 'Hervormde ' + f.name.replace(/^(De|Het|Orde van)\s+/, ''), god: f.god, ten: { strijd: clamp(f.ten.strijd + gauss() * 0.6, -1, 1), open: clamp(f.ten.open + 0.3 + gauss() * 0.4, -1, 1), natuur: clamp(f.ten.natuur + gauss() * 0.5, -1, 1), missie: clamp(f.ten.missie + 0.15, 0, 1) } }); if (S.faiths.filter(q => q.name === g.name).length > 1) g.name = 'Volgelingen van ' + c.name; addLog('geloof', `Kerkscheuring: ${fullName(c)} breekt met ${f.name} en begint ${g.name}`, c.x, c.y, 3, c.id); for (const p of t.people) if (p.faith === f.id && !p.prophet && chance(0.35)) { p.faith = g.id; p.sched = null; }
+}
+function faithDay() { const c = {}; for (const p of S.people) if (p.faith) c[p.faith] = (c[p.faith] || 0) + 1; for (const f of S.faiths.slice()) { f.n = c[f.id] || 0; f.peak = Math.max(f.peak, f.n); if (!f.n && S.time - f.from > DAY) { S.faiths.splice(S.faiths.indexOf(f), 1); S.fById.delete(f.id); for (const t of S.towns) if (t.faith === f.id) t.faith = 0; for (const b of S.buildings) if (b.faith === f.id) b.faith = 0; addLog('ruine', `Niemand gelooft nog in ${f.name}`, 0, 0, 2); } } }
+
+/* ---- priests ---- */
+function wPriest(p, t) {
+  const f = S.fById.get(p.faith); if (!f) { p.prophet = 0; setJob(p, 'zoek'); return wGather(p, t); } const b = doneB(t, 'temple') || doneB(t, 'shrine'), r = rnd();
+  if ((p.prophet || f.ten.missie > 0.45) && r < (p.prophet ? 0.1 : 0.03) * (0.4 + f.ten.missie) && t.fshare > 0.5 && t.people.length > 13) { const c = S.towns.filter(o => o !== t && (!o.fcount || (o.fcount[f.id] || 0) / Math.max(1, o.people.length) < 0.5) && dist2(o.x, o.y, t.x, t.y) < 5600 && G.region[o.y * G.W + o.x] === G.region[t.y * G.W + t.x] && !atWar(o.realm, t.realm) && !(t.noway[o.id] > S.time)); if (c.length) { const o = pick(c); p.trip = { k: 'mission', to: o.id, from: t.id, n: 5 + rint(4), until: S.time + DAY * 5, back: 0 }; p.sat = 90; if (go(p, o.x, o.y, 'mission', o.id, 2, 9000)) return true; p.trip = null; t.noway[o.id] = S.time + DAY * 12; } }
+  if (b && r < 0.5) { const d = doorOf(b); return go(p, d[0], d[1], 'service', b.id, 0); } return goPlaza(p, t, r < 0.85 ? 'preach' : 'plaza');
+}
+function missionThink(p) { const k = p.trip, a = S.tById.get(k.from), b = S.tById.get(k.to); if (k.back || !b) { if (a && go(p, a.x, a.y, 'tradeBack', a.id, 2, 9000)) { k.back = 1; return; } p.trip = null; return; } if (go(p, clamp(b.x + rint(7) - 3, 0, G.W - 1), clamp(b.y + rint(7) - 3, 0, G.H - 1), 'mission', b.id, 1, 9000)) return; k.back = 1; act(p, A.IDLE, 1); }
+function missionStep(p) { const k = p.trip; if (!k || k.back) return; const b = S.tById.get(k.to); near(p.x, p.y, 5.5, false, q => { if (q.id !== p.id && q.faith !== p.faith) { if (sway(q, p.faith, (p.prophet ? 0.55 : 0.22) * (0.5 + p.cha))) p.skill = Math.min(1, p.skill + 0.02); } }); if (--k.n <= 0) { k.back = 1; if (b) { life(p, `verkondigde het geloof in ${b.name}`); if (chance(0.3)) { const f = S.fById.get(p.faith); if (f) addLog('geloof', `Zendeling ${p.name} brengt ${f.name} naar ${b.name}`, b.x, b.y, 1, p.id); } } } }

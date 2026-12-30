@@ -1,0 +1,138 @@
+'use strict';
+/* Turns the state of the world into pictures: camera, zoom levels, seasons, day and night, people at work, effects, names. */
+
+/* ------------------------------------------------------------------ camera */
+const View = {
+  x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cy: 0,       // s = css px per tile, cy = shift for covered screen parts
+  fly(x, y, s) { this.f = { x0: this.x, y0: this.y, s0: this.s, x1: x + 0.5, y1: y + 0.5, s1: clamp(s || Math.max(this.s, 16), this.min, this.max), t: 0, d: clamp(0.35 + dist(this.x, this.y, x, y) * 0.004, 0.4, 0.9) }; this.vx = this.vy = 0; },
+  fit() { this.min = Math.min(this.w / G.W, this.h / G.H) * 0.96; this.s = Math.max(this.w / G.W, Math.min(this.h / G.H, this.w / G.W * 1.35)); this.x = G.W / 2; this.y = G.H / 2; },
+  sx(x) { return (x - this.x) * this.s + this.w / 2; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
+  wx(px) { return (px - this.w / 2) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },
+  clampPos() { const mx = this.w / 2 / this.s, my = this.h / 2 / this.s, px = Math.max(0, G.W / 2 - mx), py = Math.max(0, G.H / 2 - my), ex = Math.min(mx * 0.7, 14), ey = Math.min(my * 0.7, 20); this.x = clamp(this.x, G.W / 2 - px - ex, G.W / 2 + px + ex); this.y = clamp(this.y, G.H / 2 - py - ey, G.H / 2 + py + ey); },
+};
+
+/* ------------------------------------------------------------------ colours */
+const _colC = new Map();
+function col(hex) { let v = _colC.get(hex); if (v === undefined) { const n = parseInt(hex.slice(1), 16); v = ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; _colC.set(hex, v); } return v; }
+function mixHex(a, b, t) { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = (s) => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); }
+const DYES = ['#8a5a3b', '#6f7f4a', '#a8743a', '#5d6f8f', '#94504a', '#7a6a9a', '#4f7f78', '#b08d57', '#6b5a4a', '#9a8f7a', '#7f9a5a', '#a5605f'];
+const realmHex = r => r ? REALM_COLORS[r.color] : '#9a9488';
+/* the four colours of a person: skin, hair, clothes, trim */
+const _look = new Map();
+function lookOf(p) {
+  const t = p.town ? S.tById.get(p.town) : null, r = t ? S.rById.get(t.realm) : p.army ? realmOf(p) : null, old = ageOf(p) / RACES[p.race].life, key = (r ? r.color : 99) * 1000 + (p.job === 'vorst' ? 1 : p.job === 'soldaat' || p.army ? 2 : p.job === 'priest' ? 3 + p.faith * 7 : 0) + (old > 0.72 ? 0.5 : old > 0.6 ? 0.25 : 0);
+  let L = _look.get(p.id); if (L && L.k === key) return L; const R = RACES[p.race], rh = realmHex(r); let hair = R.hairs[p.ha % R.hairs.length]; if (old > 0.6) hair = mixHex(hair, '#d9d5cc', old > 0.72 ? 0.85 : 0.45);
+  let cloth = DYES[(hash2(p.id, 12) * DYES.length) | 0]; if (r) cloth = mixHex(cloth, rh, 0.28); let trim = r ? rh : '#b9ad95'; if (p.job === 'vorst') { cloth = rh; trim = '#f0c64a'; } else if (p.job === 'soldaat' || p.army) { cloth = mixHex(rh, '#4a4a52', 0.18); trim = mixHex(rh, '#ffffff', 0.25); } else if (p.job === 'priest') { const f = S.fById.get(p.faith); cloth = '#ece6d6'; trim = f ? f.color : rh; } if (p.race === RACE_GNOME && p.job !== 'vorst' && p.job !== 'priest') trim = r ? mixHex(rh, '#e2402f', hash2(p.id, 3) < 0.5 ? 0.6 : 0.1) : '#d8432f';
+  L = { k: key, a: col(R.skins[p.sk % R.skins.length]), b: col(hair), c: col(cloth), d: col(trim), hex: [R.skins[p.sk % R.skins.length], hair, cloth, trim], dot: col(r ? mixHex(rh, '#ffffff', 0.12) : '#f3ead2') }; _look.set(p.id, L); if (_look.size > 6000) _look.clear(); return L;
+}
+
+/* ------------------------------------------------------------------ data pictures for the ground shader */
+const Tex = { a: null, b: null, c: null, tb: 0, tc: 0, rv: null };
+function texUp(tex, w, h, data, fmt, unit) { const gl = GL.gl; gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); }
+function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 255; } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
+function upB() { const g = G, N = g.N; if (!Tex.b || Tex.b.length !== N * 4) Tex.b = new Uint8Array(N * 4); const a = Tex.b; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i] === T.RIVER ? 0 : g.wear[i]; a[o + 1] = g.road[i]; a[o + 2] = g.burn[i]; a[o + 3] = g.scorch[i]; } texUp(GL.tB, g.W, g.H, a); g.dirtyB = false; }
+function upC() {
+  const g = G, N = g.N; if (!Tex.c || Tex.c.length !== N * 4) Tex.c = new Uint8Array(N * 4); const a = Tex.c, m = new Map(); a.fill(0); for (const t of S.towns) { const r = S.rById.get(t.realm), f = t.faith ? S.faiths.findIndex(q => q.id === t.faith) + 1 : 0; m.set(t.id, [r ? r.color + 1 : 0, f, t.race + 1]); } for (let i = 0, o = 0; i < N; i++, o += 4) { const w = g.own[i]; if (!w) continue; const q = m.get(w); if (q) { a[o] = q[0]; a[o + 1] = q[1]; a[o + 2] = q[2]; a[o + 3] = 255; } } texUp(GL.tC, g.W, g.H, a);
+  const pal = new Uint8Array(64 * 3 * 4), put = (row, i, hex) => { const n = parseInt(hex.slice(1), 16), o = (row * 64 + i) * 4; pal[o] = n >> 16; pal[o + 1] = (n >> 8) & 255; pal[o + 2] = n & 255; pal[o + 3] = 255; }; REALM_COLORS.forEach((c, i) => put(0, i + 1, c)); S.faiths.slice(0, 60).forEach((f, i) => put(1, i + 1, f.color)); RACE_HEX.forEach((c, i) => put(2, i + 1, c)); texUp(GL.tPal, 64, 3, pal); g.dirtyC = false;
+}
+const RACE_HEX = ['#d9883a', '#4fae6a', '#7f8fa8', '#a8433a', '#b06fc4'];
+function upE() { texUp(GL.tE, G.W, G.H, G.elev, 1); G.dirtyE = false; }
+function upRiver() {
+  const g = G, R = 4, w = g.W * R, h = g.H * R, m = new Uint8Array(w * h);
+  for (const L of g.riv || []) for (let k = 0; k + 5 < L.length; k += 3) {
+    const ax = L[k], ay = L[k + 1], ar = L[k + 2], bx = L[k + 3], by = L[k + 4], br = L[k + 5], q = Math.max(ar, br) + 0.55, x0 = Math.max(0, Math.floor((Math.min(ax, bx) - q) * R)), x1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + q) * R)), y0 = Math.max(0, Math.floor((Math.min(ay, by) - q) * R)), y1 = Math.min(h - 1, Math.ceil((Math.max(ay, by) + q) * R)), dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1e-6;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const cx = (x + 0.5) / R - ax, cy = (y + 0.5) / R - ay, t = clamp((cx * dx + cy * dy) / l2, 0, 1), d = Math.hypot(cx - dx * t, cy - dy * t), v = 0.5 + (ar + (br - ar) * t) - d; if (v > 0) { const z = v > 1 ? 255 : v * 255, o = y * w + x; if (z > m[o]) m[o] = z; } }
+  }
+  texUp(GL.tRv, w, h, m, 1); g.dirtyR = false;
+}
+function upAll() { upA(); upB(); upC(); upE(); upRiver(); G.chunkDirty.fill(1); }
+
+/* ------------------------------------------------------------------ things that stand still: trees, rocks, mountains */
+const TREEK = { [F.OAK]: 'eik', [F.BIRCH]: 'berk', [F.PINE]: 'den', [F.PALM]: 'palm', [F.JUNGLE]: 'woudreus', [F.ACACIA]: 'acacia', [F.WILLOW]: 'wilg', [F.CACTUS]: 'cactus' };
+let Spr = null;       // name -> [x,y,w,h,ax,ay]
+let SprM = null;
+const _miss = new Set();
+function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } return s; }
+/* how wintry it is right now: 0 .. 1 */
+function winterNow() { const d = dayNow() % 4 + (S.time % DAY) / DAY; return d < 0.45 ? 1 - d / 0.45 : d > 2.72 ? Math.min(1, (d - 2.72) / 0.5) : 0; }
+function coldAt(i, w) { return w * 0.60 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
+function buildChunk(ci, B) {
+  const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(), s = seasonNow(), pr = (S.time % DAY) / DAY * 1.5; B.n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * g.W + x, t = g.terr[i], f = g.feat[i];
+    if (t >= T.HILL && t <= T.PEAK) {
+      const h = hash2(x, y * 3 + 1), road = g.road[i] || g.wear[i] > 130 || g.bld[i]; if (!road) {
+        const cold = coldAt(i, w), desert = g.temp[i] > 178 && g.moist[i] < 128, c = desert ? 2 : cold > -0.06 || (t === T.PEAK && g.temp[i] < 175) ? 1 : 0; let sz = -1;
+        if (t === T.PEAK && (x + (y >> 1) * 2) % 3 === 0 && y % 2 === 0) sz = 2; else if (t === T.PEAK && h < 0.3) sz = 1; else if (t === T.MOUNTAIN && (x + (y >> 1)) % 2 === 0 && y % 2 === 0) sz = h < 0.12 ? 2 : 1; else if (t === T.MOUNTAIN && h < 0.16) sz = 0; else if (t === T.HILL && !f && h < 0.09) sz = 0;
+        if (sz >= 0) { const q = Spr['mount_' + sz + '_' + ((hash2(x + 7, y) * 3) | 0) + '_' + c]; if (q) B.add(q, x + 0.5 + (hash2(x, y + 9) - 0.5) * 0.9, y + 0.9 + (hash2(x + 3, y) - 0.5) * 0.7, 0, (sz === 0 ? 0.85 : 0.86) + hash2(x + 1, y + 5) * 0.32, 0, 0, h > 0.5 && false, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
+      }
+    }
+    if (!f) continue; const jx = (hash2(x * 5 + 1, y) - 0.5), jy = (hash2(x, y * 5 + 2) - 0.5), v = hash2(x + 11, y + 23), gr = g.grow[i]; let n = '', sc = 1, sw = 0, dx = 0.55, dy = 0.4;
+    if (f <= F.CACTUS) {
+      const kd = TREEK[f], cold = coldAt(i, w), leaf = f === F.OAK || f === F.BIRCH || f === F.WILLOW, z = v < pr ? s : (s + 3) % 4, tp = g.temp[i]; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3 && tp > 172) ss = 2;
+      if (gr < 60) { n = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + ss; sc = 0.8 + gr / 130; } else { n = 'tree_' + kd + '_' + ((v * 3) | 0) + '_' + ss; sc = 0.52 + gr / 255 * 0.42 + v * 0.14; } sw = f === F.CACTUS ? 0 : f === F.PALM ? 34 : 18;
+    } else if (f === F.STUMP) { n = gr > 120 ? 'sapling_loof_' + s : 'stump_' + (v < 0.5 ? 0 : 1); } else if (f === F.BUSH) { n = 'bush_' + (gr > 150 ? 1 : 0) + '_' + (coldAt(i, w) > 0.02 ? 1 : 0); sc = 0.8 + v * 0.3; sw = 8; }
+    else if (f === F.ROCK) n = 'rock_' + ((v * 3) | 0); else if (f === F.IRON) n = 'iron_' + (v < 0.5 ? 0 : 1); else if (f === F.GOLD) n = 'gold_' + (v < 0.5 ? 0 : 1); else if (f === F.REED) { n = 'reed_' + (v < 0.5 ? 0 : 1); sw = 40; } else if (f === F.MUSH) { n = 'mush_' + (v < 0.5 ? 0 : 1); sc = 0.55 + gr / 600; } else if (f === F.GRAVE) { n = 'grave_' + ((v * 3) | 0); dx = 0.1; dy = 0.1; } else if (f === F.RUIN) n = 'ruin_' + ((v * 3) | 0); else if (f === F.FLOWER) { if (coldAt(i, w) > 0) continue; n = 'flower_' + ((v * 4) | 0); }
+    const q = Spr[n]; if (q) B.add(q, x + 0.5 + jx * dx, y + 0.72 + jy * dy, 0, sc, 0, 0, hash2(x + 2, y + 8) < 0.5 && f !== F.GRAVE && f !== F.RUIN && false, sw, 255, WHITE, 0, 0, 0, 0, BIAS0);
+  }
+}
+const _cb = { B: null };
+function chunksUpdate(max) {
+  const gl = GL.gl, g = G, n = g.cw * g.ch; if (!GL.chunks || GL.chunks.length !== n) { if (GL.chunks) for (const c of GL.chunks) { gl.deleteBuffer(c.b); gl.deleteVertexArray(c.v); } GL.chunks = []; for (let i = 0; i < n; i++) GL.chunks.push(glBatchVAO(gl)); g.chunkDirty.fill(1); _cb.B = new Batch(2600); }
+  // season steps: a sixth of the trees changes colour at a time
+  const key = dayNow() * 7 + ((S.time % DAY) / DAY * 7 | 0); if (key !== GL.seasonKey) { GL.seasonKey = key; GL.stale = n; GL.staleI = 0; }
+  let k = 0; const vis = visChunks(); for (const i of vis) { if (k >= max) break; if (g.chunkDirty[i]) { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; k++; } }
+  for (const i of vis) { if (k >= max) break; if (GL.chunks[i].key !== key) { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; k++; } }
+}
+function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
+
+/* ------------------------------------------------------------------ light of the hour */
+const DAYL = [[0, .30, .36, .64], [4.6, .32, .38, .66], [6, .74, .60, .64], [7.4, 1.0, .90, .80], [9.5, 1.03, 1.0, .96], [16, 1.03, 1.0, .95], [18.2, 1.04, .84, .64], [19.6, .80, .58, .62], [21, .44, .46, .70], [22.5, .32, .38, .66], [24, .30, .36, .64]];
+const Lit = { r: 1, g: 1, b: 1, sun: 1, night: 0, sx: 0, sy: 0.4 };
+function lightNow() {
+  const h = hourNow(); let k = 0; while (k < DAYL.length - 2 && DAYL[k + 1][0] <= h) k++; const a = DAYL[k], b = DAYL[k + 1], t = (h - a[0]) / (b[0] - a[0]); let r = lerp(a[1], b[1], t), g = lerp(a[2], b[2], t), bl = lerp(a[3], b[3], t); const w = S.weather, dim = 1 - 0.16 * (w.cloud || 0) * 0.6 - 0.16 * w.rain; r *= dim; g *= dim; bl *= dim * 1.02;
+  // at high speed the days would flicker: keep it light
+  const calm = App.paused ? 0 : App.speed >= 60 ? 1 : App.speed >= 30 ? 0.8 : App.speed >= 10 ? 0.25 : 0; Lit.calm = Lit.calm === undefined ? calm : lerp(Lit.calm, calm, 0.06); const c = Lit.calm; Lit.r = lerp(r, 1, c); Lit.g = lerp(g, 0.99, c); Lit.b = lerp(bl, 0.95, c);
+  Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); const sun = clamp(Math.sin((h - 5.6) / 14 * Math.PI) * 2.2, 0, 1); Lit.sun = lerp(sun * (1 - 0.7 * (w.cloud || 0) * 0.5 - 0.3 * w.rain), 0.8, c); Lit.sx = lerp(clamp((h - 12.6) / 6.4, -1, 1) * 1.25, 0.55, c); Lit.sy = lerp(0.30 + 0.12 * Math.abs(h - 12.6) / 6, 0.36, c);
+}
+
+/* ------------------------------------------------------------------ effects */
+const Fx = []; let shake = 0, flash = 0;
+function part(o) { if (Fx.length > 900) Fx.shift(); Fx.push(Object.assign({ n: 'fx_dot', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, d: 1, s: 1, s1: null, r: 0, vr: 0, c: WHITE, m: 3, a: 1, fade: 1 }, o)); }
+const rr = (a, b) => a + Math.random() * (b - a);
+function fxTake() {
+  const v = View, near1 = v.s > 6, hw = v.w / 2 / v.s + 3, hh = v.h / 2 / v.s + 3;
+  for (const [k, x, y, a, b] of FXQ) {
+    const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);
+    if (k === 'quake') { shake = 1; continue; } if (k === 'bolt') { flash = seen ? 0.5 : 0.15; part({ n: 'fx_bolt_' + ((Math.random() * 3) | 0), x, y, m: 2, d: 0.28, fade: 1, s: 0.9, light: [1.6, 9] }); for (let i = 0; i < 10; i++) part({ x, y, vx: rr(-3, 3), vy: rr(-1.5, 1.5), vz: rr(2, 5), g: 9, d: rr(0.3, 0.8), s: rr(0.5, 1), c: 0xff9ee8ff }); continue; }
+    if (k === 'meteor') { part({ n: 'fx_meteor', x, y, vx: -7, vz: -11, x0: 1, m: 2, d: 1.3 / Math.max(1, App.speed), s: 1.1, z: 14, fade: 0, fall: 1, light: [1.4, 7] }); continue; }
+    if (k === 'boom') { shake = 1.2; flash = seen ? 0.7 : 0.2; for (let i = 0; i < 46; i++) { const q = rr(0, 6.28), w = rr(1, 7); part({ x, y, vx: Math.cos(q) * w, vy: Math.sin(q) * w * 0.6, vz: rr(2, 9), g: 9, d: rr(0.6, 1.8), s: rr(0.8, 2.4), c: Math.random() < 0.5 ? 0xff3a8cff : 0xff2a2f3a }); } for (let i = 0; i < 16; i++) part({ n: 'fx_smoke_' + (i % 3), m: 0, x: x + rr(-2, 2), y: y + rr(-1, 1), vz: rr(0.6, 2), vx: rr(-0.6, 0.6), d: rr(1.5, 3.4), s: rr(1, 2), s1: rr(2.5, 4), a: 0.7 }); continue; }
+    if (k === 'bless') { const R = a || 4; for (let i = 0; i < 26; i++) { const q = rr(0, 6.28), w = Math.sqrt(Math.random()) * R; part({ n: i % 4 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.75, z: rr(0, 0.6), vz: rr(0.5, 1.5), d: rr(0.9, 2), s: rr(0.6, 1.1), t: -rr(0, 0.5) }); } part({ n: 'fx_glow', m: 2, x, y, z: 0.4, d: 1.5, s: R * 0.5, s1: R * 0.72, a: 0.5, c: 0xff9fe9ff, light: [1.1, R + 3] }); continue; }
+    if (k === 'plague') { for (let i = 0; i < 22; i++) { const q = rr(0, 6.28), w = Math.sqrt(Math.random()) * (a || 4); part({ n: 'fx_smoke_' + (i % 3), m: 0, c: 0xff66b27a, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.75, vz: rr(0.1, 0.5), d: rr(1, 2.4), s: rr(0.5, 1), s1: rr(1, 1.7), a: 0.6 }); } continue; }
+    if (!seen || !near1) continue; const fast = App.speed > 10 && !App.paused; if (fast && Math.random() < 0.7) continue;
+    switch (k) {
+      case 'fall': for (let i = 0; i < 9; i++) part({ n: 'fx_leaf', m: 0, x: x + rr(-0.7, 0.7), y: y + rr(-0.2, 0.2), z: rr(0.4, 1.7), vx: rr(-0.5, 0.5), vz: rr(-0.4, 0.3), g: 0.8, d: rr(0.7, 1.4), vr: rr(-3, 3), s: 0.9 }); break;
+      case 'chip': case 'dust': for (let i = 0; i < (k === 'chip' ? 4 : 8); i++) part({ x: x + rr(-0.3, 0.3), y, z: 0.3, vx: rr(-1.2, 1.2), vz: rr(0.8, 2.2), g: 6, d: rr(0.3, 0.6), s: rr(0.35, 0.7), c: k === 'chip' ? 0xff5f8fc4 : 0xff8f9aa3 }); break;
+      case 'splash': for (let i = 0; i < 6; i++) part({ n: 'fx_drop', m: 0, x, y, vx: rr(-0.9, 0.9), vz: rr(1, 2.4), g: 6, d: rr(0.3, 0.6), s: 0.7 }); break;
+      case 'heart': case 'love': for (let i = 0; i < (k === 'love' ? 5 : 2); i++) part({ n: 'fx_heart', m: 2, x: x + rr(-0.4, 0.4), y, z: 0.9, vz: rr(0.4, 0.9), vx: rr(-0.15, 0.15), d: rr(1, 1.8), s: rr(0.7, 1), t: -i * 0.12 }); break;
+      case 'holy': { const f = S.fById.get(a); for (let i = 0; i < 4; i++) part({ n: 'fx_star', m: 2, x: x + rr(-0.4, 0.4), y, z: 0.8, vz: rr(0.3, 0.8), d: rr(0.8, 1.4), s: 0.7, c: f ? col(f.color) : WHITE }); break; }
+      case 'coin': for (let i = 0; i < 3; i++) part({ n: 'fx_coin', m: 0, x, y, z: 0.8, vx: rr(-0.5, 0.5), vz: rr(1, 1.8), g: 3, d: 0.9, s: 0.8 }); break;
+      case 'arrow': { const d = Math.max(0.12, dist(x, y, a, b) / 14); part({ n: 'fx_arrow', m: 0, x, y, z: 0.45, vx: (a - x) / d, vy: (b - y) / d, r: Math.atan2(b - y, a - x), d, fade: 0, s: 0.9 }); break; }
+      case 'hit': for (let i = 0; i < 3; i++) part({ n: 'fx_spark', m: 2, x, y, z: 0.45, vx: rr(-1.5, 1.5), vz: rr(0, 1.5), g: 3, d: 0.22, s: 0.7 }); break;
+      case 'slain': part({ n: 'fx_smoke_0', m: 0, x, y, z: 0.2, vz: 0.3, d: 0.8, s: 0.5, s1: 1, a: 0.6 }); break;
+      case 'soul': part({ n: 'fx_star', m: 2, x, y, z: 0.5, vz: 0.7, d: 1.6, s: 0.8, a: 0.8 }); break;
+      case 'spawn': for (let i = 0; i < 6; i++) part({ n: 'fx_spark', m: 2, x: x + rr(-0.3, 0.3), y: y + rr(-0.1, 0.1), z: rr(0, 0.9), vz: rr(0.2, 0.8), d: rr(0.4, 0.9), s: 0.8 }); break;
+      case 'done': for (let i = 0; i < 14; i++) part({ n: 'fx_star', m: 2, x: x + rr(-1, 1), y: y + rr(-0.4, 0.4), z: rr(0.3, 1.6), vz: rr(0.4, 1.2), d: rr(0.7, 1.5), s: 0.8 }); break;
+      case 'leaf': for (let i = 0; i < 3; i++) part({ n: 'fx_leaf', m: 0, x, y, z: 0.6, vx: rr(-3, 3), vz: rr(1, 4), vr: 5, d: 0.9, s: 0.9 }); break;
+      case 'flame': for (let i = 0; i < 5; i++) part({ n: 'fx_flame_' + ((Math.random() * 4) | 0), m: 2, x, y, z: 0.6, vx: (a - x) * 1.6 + rr(-0.6, 0.6), vy: (b - y) * 1.2, vz: -0.6, d: 0.55, t: -i * 0.04, s: 0.8, s1: 1.5 }); break;
+    }
+  }
+  FXQ.length = 0;
+}
+function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s), 0, 1); if (View.s < 7 && !['bolt', 'boom', 'quake', 'meteor', 'bless', 'plague'].includes(k)) return; Sound.fx(k, d, clamp(View.s / 30, 0.15, 1)); }
+function fxDraw(B, L, dt) {
+  for (let i = Fx.length - 1; i >= 0; i--) {
+    const p = Fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.d) { Fx[i] = Fx[Fx.length - 1]; Fx.pop(); continue; } const k = p.t / p.d; let x, y, z; if (p.fall) { z = 13 * (1 - k); x = p.x + 8 * (1 - k); y = p.y; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } p.r += p.vr * dt; x = p.x; y = p.y; z = p.z; }
+    const s = Spr[p.n]; if (!s) continue; let a = p.a * (p.fade ? Math.min(1, (1 - k) * 2.2) : 1); if (p.glow) { a *= Math.min(1, k * 5) * (0.55 + 0.45 * Math.sin(p.t * 5)); if (L.length < 1200) L.push(x, y - z, 1.1, 0, 0.75, 1, 0.4, 0.16 * a); } B.add(s, x, y, z, p.s1 === null ? p.s : lerp(p.s, p.s1, k), p.r, p.m, 0, 0, (a * 255) | 0, p.c, 0, 0, 0, 0, BIAS0); if (p.light) L.push(x, y - z * 0.5, p.light[1], 0, 1, 0.86, 0.66, p.light[0] * (1 - k * 0.6));
+  }
+}

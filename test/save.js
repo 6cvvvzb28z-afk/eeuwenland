@@ -1,0 +1,7 @@
+const run = require('./shot');
+run(async (p) => { console.log(await p.evaluate(async () => {
+  // a pretend online store, to test the second copy
+  const D = new Map(); const mk = path => ({ get: async () => ({ exists: D.has(path), data: () => D.get(path) }), set: async v => { if (JSON.stringify(v).length > 262144) throw { code: 'invalid_argument' }; D.set(path, JSON.parse(JSON.stringify(v))); }, delete: async () => { D.delete(path); } }); Cloud.db = { doc: mk, collection: b => ({ where: (f, o, v) => ({ get: async () => ({ docs: [...D].filter(([k, x]) => k.startsWith(b + '/') && x[f] === v).map(([k, x]) => ({ data: () => x })) }) }) }) }; Cloud.base = 'data/users/u1'; Cloud.ready = true;
+  App.newWorld({ seed: 3 }); for (let k = 0; k < 3000; k++) simStep(0.25); const a = [S.people.length, S.towns.length, S.time, S.title]; const ok = await App.save(true); const l = await App.listSaves(); const slot = App.slot; App.newWorld({ seed: 4, demo: true }); const lo = await App.loadSlot(slot); const b = [S.people.length, S.towns.length, S.time, S.title]; for (let k = 0; k < 2000; k++) simStep(0.25); const c1 = S.people.length;
+  await idbDo('readwrite', st => st.delete(slot)); App.newWorld({ seed: 4, demo: true }); const l2 = await App.listSaves(); const lo2 = await App.loadSlot(slot); const d = [S.people.length, S.towns.length, S.time, S.title]; await App.deleteSlot(slot); await new Promise(r => setTimeout(r, 200)); return { a, ok, l, lo, b, after: c1, l2, lo2, d, left: D.size, riv: (G.riv || []).length };
+})); });
