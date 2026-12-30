@@ -2612,6 +2612,27 @@ grafiek: `
 ....................
 ....................
 ....................`,
+camera: `
+....................
+....................
+....................
+.......######.......
+......#++++++#......
+.######++++++######.
+#------------------#
+#-www---####----##-#
+#------#++++#---##-#
+#-----#+ww+++#-----#
+#-----#+w++++#-----#
+#-----#++++++#-----#
+#-----#+++++-#-----#
+#------#++++#------#
+#-------####-------#
+#++++++++++++++++++#
+.##################.
+....................
+..----------------..
+....................`,
 hut: `
 ....................
 ....................
@@ -3258,9 +3279,9 @@ const iconURL = (() => {
     const P = typeof pal === 'string' ? ICON_PAL[pal] || ICON_PAL.blauw : pal; u = mapURL(iconRows(name), P); memo.set(key, u); return u;
   };
 })();
+function paintRows(x, rows, P, X, Y, k) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const q = P[r[i]]; if (q) { x.fillStyle = q; x.fillRect(X + i * k, Y + j * k, k, k); } } }); }
 function mapURL(rows, P, k = 3) {
-  const w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w * k; c.height = rows.length * k; const x = c.getContext('2d');
-  rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const q = P[r[i]]; if (q) { x.fillStyle = q; x.fillRect(i * k, j * k, k, k); } } }); return c.toDataURL();
+  const w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w * k; c.height = rows.length * k; paintRows(c.getContext('2d'), rows, P, 0, 0, k); return c.toDataURL();
 }
 
 /* a picture as an element; decorative, so hidden from screen readers */
@@ -3274,12 +3295,9 @@ const hexLum = h => { const n = parseInt(h.slice(1), 16), f = v => { v /= 255; r
 const SHIELD = ['.##############.', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '#oooooooooooooo#', '.#oooooooooooo#.', '.#oooooooooooo#.', '..#oooooooooo#..', '...#oooooooo#...', '....##oooo##....', '......####......'];
 /* six coats of arms, the same six as the flags on the map: x, y inside the shield -> second colour? */
 const ARMS = [(x, y) => y > 5 && y < 10, (x, y) => x > 5 && x < 10, (x, y) => (x > 6 && x < 9) || (y > 5 && y < 8), (x, y) => Math.abs(y - 5 - Math.abs(x - 7.5) * 0.8) < 1.7, (x, y) => (x < 8) === (y < 7), (x, y) => { const d = Math.hypot(x - 7.5, y - 6.5); return d < 3.6; }];
-const shieldURL = (() => {
-  const memo = new Map(); return (hex, flag) => {
-    const key = hex + flag; let u = memo.get(key); if (u) return u; const two = hexLum(hex) > 0.42 ? hexMix(hex, '#1c2f66', 0.72) : hexMix(hex, '#ffffff', 0.86), arm = ARMS[(flag || 0) % ARMS.length];
-    const rows = SHIELD.map((r, y) => [...r].map((c, x) => c !== 'o' ? c : arm(x, y) ? 'b' : 'a').join('').replace(/^(#)a/, '$1l')); u = mapURL(rows, { '#': hexMix(hex, '#10204f', 0.72), a: hex, l: hexMix(hex, '#ffffff', 0.4), b: two }); memo.set(key, u); return u;
-  };
-})();
+/* the shield as a pixel map with its colours, also for drawing on a canvas */
+const shieldRows = (hex, flag) => { const arm = ARMS[(flag || 0) % ARMS.length], two = hexLum(hex) > 0.42 ? hexMix(hex, '#1c2f66', 0.72) : hexMix(hex, '#ffffff', 0.86); return [SHIELD.map((r, y) => [...r].map((c, x) => c !== 'o' ? c : arm(x, y) ? 'b' : 'a').join('').replace(/^(#)a/, '$1l')), { '#': hexMix(hex, '#10204f', 0.72), a: hex, l: hexMix(hex, '#ffffff', 0.4), b: two }]; };
+const shieldURL = (() => { const memo = new Map(); return (hex, flag) => { const key = hex + flag; let u = memo.get(key); if (!u) memo.set(key, u = mapURL(...shieldRows(hex, flag))); return u; }; })();
 const realmShield = (r, size = 20) => picEl(shieldURL(r ? REALM_COLORS[r.color] : '#a7b0c2', r ? r.flag : 0), size, size, 'ic sh');
 
 const COIN = ['.......######.......', '.....##oooooo##.....', '...##oooooooooo##...', '..#oooooooooooooo#..', '..#oooooooooooooo#..', '.#oooooooooooooooo#.', '.#oooooooooooooooo#.', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '.#oooooooooooooooo#.', '.#oooooooooooooooo#.', '..#oooooooooooooo#..', '..#oooooooooooooo#..', '...##oooooooooo##...', '.....##oooooo##.....', '.......######.......'];
@@ -3298,12 +3316,9 @@ const faithBadge = (f, size = 26) => picEl(badgeURL(f ? SYMBOLS[f.sym].k : 'oog'
 /* ------------------------------------------------ ornaments: corner flowers, tile glaze */
 const CORNER_SMALL = ['.#....##....', '#-##...#....', '.#--#.##....', '.#---##.....', '..#---#.....', '...#--#.....', '#.####-#....', '###...##....', '............', '............', '............', '............'];
 const CORNER_BIG = ['..#.......#+#.......', '..#..#.....##.......', '##-###.....##.......', '..#--+#....##.......', '..#---+#.##+#.......', '.##----+#++#........', '...#----++#.........', '....#----+#.........', '.....#----+#........', '....#------#........', '#...#-##---#........', '-###-#..###-#.......', '#####......##.......'].concat(Array(7).fill('....................'));
-const ornament = (() => {
-  const memo = {}; return (big, corner, pal) => {   // corner 0 top left, 1 top right, 2 bottom left, 3 bottom right
-    const key = (big ? 'b' : 's') + corner + pal; if (memo[key]) return memo[key]; let r = big ? CORNER_BIG : CORNER_SMALL; if (corner & 1) r = r.map(q => [...q].reverse().join('')); if (corner & 2) r = r.slice().reverse();
-    return memo[key] = mapURL(r, pal === 'wit' ? { '#': '#c9d7f5', '+': '#8facea', '-': '#5f82d0' } : pal === 'licht' ? { '#': '#8fa9de', '+': '#b4c6ec', '-': '#dce5f7' } : { '#': '#3b5fb3', '+': '#86a3de', '-': '#ccd9f3' });
-  };
-})();
+const cornerRows = (big, corner) => { let r = big ? CORNER_BIG : CORNER_SMALL; if (corner & 1) r = r.map(q => [...q].reverse().join('')); if (corner & 2) r = r.slice().reverse(); return r; };   // corner 0 top left, 1 top right, 2 bottom left, 3 bottom right
+const CORNER_PAL = { wit: { '#': '#c9d7f5', '+': '#8facea', '-': '#5f82d0' }, licht: { '#': '#8fa9de', '+': '#b4c6ec', '-': '#dce5f7' }, blauw: { '#': '#3b5fb3', '+': '#86a3de', '-': '#ccd9f3' } };
+const ornament = (() => { const memo = {}; return (big, corner, pal) => { const key = (big ? 'b' : 's') + corner + pal; return memo[key] || (memo[key] = mapURL(cornerRows(big, corner), CORNER_PAL[pal] || CORNER_PAL.blauw)); }; })();
 /* slightly uneven white glaze, 96 x 96, repeats without a seam */
 function glazeURL(base = [246, 247, 243], amp = 5) {
   const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, g = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 64; i++) g.push(r());

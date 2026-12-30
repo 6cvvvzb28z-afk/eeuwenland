@@ -6,7 +6,7 @@ run(async (p, shot) => {
   const files = []; await p.evaluate(`document.getElementById('ui').style.display='none'; document.getElementById('labels').style.display='none'; App.paused=true;`);
   for (const t of tags) {
     const f = path.join(dir, t + '.json'); if (!fs.existsSync(f)) { console.log('ontbreekt', t); continue; } const d = JSON.parse(fs.readFileSync(f, 'utf8'));
-    const n = await p.evaluate(([d, z, off, night]) => { App.demo = true; loadString(d.str); App.paused = true; if (night) { S.time = Math.floor(S.time / DAY) * DAY + night * HOUR; } FXQ.length = 0; Fx.length = 0; upAll(); G.chunkDirty.fill(1); GL.chunks && GL.chunks.forEach(c => { c.key = -1; }); GL.deco && GL.deco.forEach(c => { c.key = -1; }); View.x = d.x + 0.5 + off[0]; View.y = d.y + 0.5 + off[1]; View.s = z; return S.people.length; }, [d, z0 || FIT[d.n] * Math.min(w, h) / 640, off, night]);
+    const n = await p.evaluate(([d, z, off, night]) => { App.demo = true; loadString(d.str); App.paused = true; if (night) { S.time = Math.floor(S.time / DAY) * DAY + night * HOUR; } FXQ.length = 0; Fx.length = 0; upAll(); G.chunkDirty.fill(1); GL.chunks && GL.chunks.forEach(c => { c.key = -1; }); GL.deco && GL.deco.forEach(c => { c.key = -1; }); View.x = d.x + 0.5 + off[0]; View.y = d.y + 0.5 + off[1]; View.s = z; return S.people.length; }, [d, z0 || (FIT[d.n] || Math.max(9.5, 26 - Math.log2(d.n) * 1.9)) * Math.min(w, h) / 640, off, night]);
     for (let k = 0; k < 40; k++) { await p.waitForTimeout(250); const left = await p.evaluate(`visChunks().filter(i=>G.chunkDirty[i]||GL.chunks[i].key!==GL.seasonKey).length`); if (!left) break; } await p.waitForTimeout(500);
     await shot(`${out}_${t}`); files.push(path.join(__dirname, '..', 'shots', `${out}_${t}.png`));
   }
