@@ -5,7 +5,9 @@
 
 /* ================================================================== toolkit */
 var Kit = (() => {
-  const add = (e, kids) => { for (const k of kids) { if (k === null || k === undefined || k === false || k === '') continue; if (Array.isArray(k)) add(e, k); else e.append(k); } return e; };
+  /* names inside a sentence: 'van Het Regenwoud' -> 'van het Regenwoud', 'Jan Van Dam' -> 'Jan van Dam', but 'familie Van Dam' stays */
+  const net = s => s.replace(/([A-Za-zÀ-ÿ'’-]+,?) (Het|De|Van)(?= (?:[A-ZÀ-Þ]|de |den |der |het ))/g, (m, w, a) => /^(familie|huis)$/i.test(w) ? m : w + ' ' + a.toLowerCase());
+  const add = (e, kids) => { for (const k of kids) { if (k === null || k === undefined || k === false || k === '') continue; if (Array.isArray(k)) add(e, k); else e.append(typeof k === 'string' ? net(k) : k); } return e; };
   const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; return add(e, kids); };
   const snd = k => { try { if (window.Sound && Sound.fx) Sound.fx(k, 0, 1); } catch (e) { /* silence is fine */ } };
   const btn = (cls, fn, ...kids) => { const b = el('button', cls, ...kids); b.type = 'button'; if (fn) b.addEventListener('click', e => { snd('tap'); fn(b, e); }); return b; };
@@ -17,7 +19,7 @@ var Kit = (() => {
   class Live {
     constructor() { this.a = []; this.b = []; this.n = 0; }
     on(f, slow) { (slow ? this.b : this.a).push(f); f(); return this; }
-    text(e, f, slow) { let o; this.on(() => { const v = f(); if (v !== o) e.textContent = o = v; }, slow); return e; }
+    text(e, f, slow) { let o; this.on(() => { const v = f(); if (v !== o) { o = v; e.textContent = typeof v === 'string' ? net(v) : v; } }, slow); return e; }
     style(e, k, f, slow) { let o; this.on(() => { const v = f(); if (v !== o) e.style.setProperty(k, o = v); }, slow); return e; }
     flag(e, c, f, slow) { let o; this.on(() => { const v = !!f(); if (v !== o) e.classList.toggle(c, o = v); }, slow); return e; }
     show(e, f, slow) { let o; this.on(() => { const v = !!f(); if (v !== o) e.hidden = !(o = v); }, slow); return e; }
@@ -213,7 +215,7 @@ window.UI = (() => {
     const big = e.imp >= 3 && !work, rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; queue.push(e); return; } drop(rival, true); } showNews(e, big);
   }
   function showNews(e, big) {
-    const n = { e, big, t: performance.now() }; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(hasIcon(e.k) ? e.k : 'boekrol', big ? 40 : 20), el('span', '', e.text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), (big ? 4300 : 3600) * (App.speed >= 30 ? 0.65 : 1)); if (big && n.t - nieuwsT > 3000) { nieuwsT = n.t; snd('news'); }
+    const n = { e, big, t: performance.now() }, dot = e.text.indexOf('. '), text = !big && dot > 0 ? e.text.slice(0, dot + 1) : e.text; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(hasIcon(e.k) ? e.k : 'boekrol', big ? 40 : 20), el('span', '', text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), big ? 4200 : 3600); if (big && n.t - nieuwsT > 3000) { nieuwsT = n.t; snd('news'); }
   }
   function drop(n, quiet) { const i = shown.indexOf(n); if (i < 0) return; shown.splice(i, 1); clearTimeout(n.to); n.el.classList.add('uit'); if (quiet) { n.el.remove(); return; } setTimeout(() => { n.el.remove(); if (queue.length) { const e = queue.shift(); recent.delete(e.text); log(e); } }, 180); }
   const clearNews = () => { queue.length = 0; for (const n of shown.slice()) { clearTimeout(n.to); n.el.remove(); } shown.length = 0; };

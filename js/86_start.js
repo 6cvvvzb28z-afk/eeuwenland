@@ -18,7 +18,7 @@
       const ago = () => { const h = S.hist; return h.length > 5 ? h[h.length - 5] : null; }, visit = list => { if (!list.length) return; const o = list[(Math.random() * list.length) | 0]; jump({ k: o.k ? 'animal' : 'person', id: o.id }); };
       const tegel = (ic, name, count, was, go) => { const n = el('i', 'n'), t = el('small', 'tr'), b = btn('wt hoek', go, icon(ic, 40), el('b', '', n, t), el('span', '', name)); V.live.text(n, () => fmt(count()), true); V.live.flag(b, 'nul', () => !count(), true); V.live.text(t, () => { const w = was(); if (w === null) return ''; const d = count() - w; return d && count() < 1000 ? sign(d) : ''; }, true); V.live.flag(t, 'min', () => { const w = was(); return w !== null && count() < w; }, true); return b; };
       V.bd.append(el('div', 'wand vijf', RACES.map((R, i) => tegel(R.key, R.many, () => c.race[i], () => { const h = ago(); return h ? h.rc[i] : null; }, () => visit(S.people.filter(p => p.race === i))))), el('div', 'wand vier', SPECK.map(k => tegel(k, cap1((DIERN[k] || [k, k])[1]), () => c.kinds[k] || 0, () => null, () => visit(S.animals.filter(a => a.k === k))))));
-      const yr = el('p', 'noot mid'); V.live.text(yr, () => { const m = yearMark(); return `Dit jaar: ${fmt(S.born - m.b)} geboren en ${fmt(S.dead - m.d)} gestorven. Tik op een tegel om er een op te zoeken.`; }); V.bd.append(yr);
+      const yr = el('p', 'noot mid'); V.live.text(yr, () => { const m = yearMark(); return `Dit jaar: ${fmt(S.born - m.b)} geboren en ${fmt(S.dead - m.d)} gestorven.`; }); V.bd.append(yr, el('p', 'noot mid onder', 'Klein getal: het verschil met een jaar geleden.'));
     } };
   }
 

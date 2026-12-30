@@ -70,6 +70,8 @@ void main(){
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
     float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(pa>.6) cover*=.35; col=mix(col,sc2,cover*.95); }
+    // grass seen from high up: calmer, less bright green
+    if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
     col*=shade;
   }
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 4 = north to south)

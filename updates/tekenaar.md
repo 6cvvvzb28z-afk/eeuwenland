@@ -18,3 +18,8 @@ Plaatje: shots/art_fields.png
 Nu bezig: het tekenen sneller maken zodat het spel vlot opstart op je iPhone.
 Daarna: een ronde met een kritische blik langs alles, en verbeteren wat het zwakst is.
 Plaatjes: shots/art_volcano.png en shots/art_dragon.png
+
+**30 dec, 18:38** – Al het tekenwerk is af: 1008 plaatjes, geen blokken of bolletjes meer. Nieuw in het spel: kale bomen zonder sneeuw in het vroege voorjaar, hoeden en kronen die goed over het hoofd zakken, en iets minder fel gras.
+Wel getekend, maar nog niet te zien in het spel: een tweede uiterlijk voor elk volk (ander haar, andere baard, andere kleren), puinhopen, en dorpsspullen zoals hekjes, waslijnen, hooibergen, tonnen en bankjes. Die moeten nog aan het spel gekoppeld worden, ik geef de lijst door.
+Nog niet goed genoeg: het tekenen bij het opstarten duurt op deze computer ongeveer 2 tot 3 seconden, en het doel was anderhalf.
+Plaatjes: shots/art_towns.png (vijf dorpen naast elkaar) en shots/art_looks.png
