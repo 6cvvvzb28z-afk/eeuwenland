@@ -1,15 +1,20 @@
 'use strict';
 /* People: who they are, how their day looks, and what they do from moment to moment. */
 
+/* every person has the same fields in the same order: that keeps the busy loops fast */
+const blankPerson = () => ({
+  id: 0, race: 0, male: 0, name: '', fam: '', born: 0, life: 0, x: 0, y: 0, ox: 0, oy: 0, dir: 1, ph: 0, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: '', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: null, kids: null, hp: 1, mhp: 1, sat: 78, satT: 0, mood: 60, luck: 0, cha: 0, brave: 0, skill: 0, tr: null,
+  act: 0, t: 0, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1, army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: 0, ha: 0, hs: 0, sched: null, lei: '', hist: null, day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: null, land: 0, wait: 0,
+  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0,
+});
 function mkPerson(race, male, x, y, age, o = {}) {
   const R = RACES[race];
-  const p = {
+  const p = Object.assign(blankPerson(), {
     id: S.nid++, race, male: male ? 1 : 0, name: firstName(race, male), fam: o.fam || familyName(race), born: S.time - age * YEAR, life: R.life * (0.84 + rnd() * 0.38),
     x, y, ox: rrange(-0.27, 0.27), oy: rrange(-0.22, 0.22), dir: chance(0.5) ? 1 : -1, ph: rnd() * 9, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: 'nomad', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: [], kids: [],
     hp: R.hp, mhp: R.hp, sat: 78, satT: S.time, mood: 60, luck: 0, cha: rnd(), brave: rnd(), skill: 0, tr: [], act: 0, t: rnd() * 1.5, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1,
     army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: rint(R.skins.length), ha: rint(R.hairs.length), hs: rint(4), sched: null, lei: '', hist: [], day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: [], land: S.time, wait: S.time + rrange(1.5, 5),
-    trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0,
-  };
+  });
   const n = 2 + rint(2), keys = Object.keys(TRAITS);
   for (let k = 0; k < 20 && p.tr.length < n; k++) { const c = pick(keys); if (p.tr.includes(c) || TCLASH.some(q => (q[0] === c && p.tr.includes(q[1])) || (q[1] === c && p.tr.includes(q[0])))) continue; p.tr.push(c); }
   if (race === RACE_ELF && chance(0.4) && !p.tr.includes('groen')) p.tr.push('groen');
@@ -23,7 +28,7 @@ const fullName = p => p.name + ' ' + p.fam;
 function jobName(p) {
   const m = p.male ? 0 : 1; if (p.job === 'vorst') { if (typeof govTitle === 'function') { const g = govTitle(p); if (g) return g; } return RULER[p.race][m]; } if (p.prophet) return JOBS.profeet[m];
   if (p.job === 'oud' && p.kids.length) return ['opa', 'oma'][m]; const t = p.town && S.tById.get(p.town); if (t && t.people.length < 7 && isAdult(p)) { if (t.people.length === 1) return ['kluizenaar', 'kluizenares'][m]; if (p.job === 'leider') return 'hoofd van de hoeve'; }
-  const a = JOBALT[p.job]; return ((a && a[p.race]) || JOBS[p.job] || JOBS[''])[m];
+  if (p.job === 'ambacht') return craftOf(p)[m]; const a = JOBALT[p.job]; return ((a && a[p.race]) || JOBS[p.job] || JOBS[''])[m];
 }
 /* how good someone is at the job */
 const skillName = p => p.job === 'kind' || p.job === 'oud' || p.job === '' || p.job === 'nomad' ? '' : p.skill < 0.2 ? 'leerling' : p.skill < 0.75 ? 'ervaren' : 'meester';
@@ -33,8 +38,8 @@ const ACTING = ['kijkt even om zich heen', 'is onderweg', 'slaapt', 'eet', 'hakt
 function doingText(p) {
   if (p.foeA) { const a = S.nById.get(p.foeA); return a ? `vecht met een ${SPEC[a.k].n}` : 'vecht'; } if (p.foe) { const q = S.pById.get(p.foe); return q ? `vecht met ${q.name}` : 'vecht'; }
   if (p.job === 'kind' && ageOf(p) < RACES[p.race].adult * 0.1) return p.act === A.SLEEP ? 'slaapt in de wieg' : 'ligt in de wieg'; const d = doingOf(p); if (!d) return ACTING[p.act] || ACTING[0];
-  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth);
-  return (p.path ? d[0] : d[1]).replace('{c}', RES[p.ck] || 'spullen').replace('{b}', b ? deB(b) : 'een gebouw').replace('{o}', q && !(k && k.k !== 'court') ? q.name : to ? to.name : 'iemand');
+  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth); if (p.g === 'craft' && !p.path) return craftOf(p)[2]; if (k && k.cart && k.back && p.g === 'tradeBack' && p.path) return k.n2 ? `rijdt met ${RES[k.good2]} terug naar huis` : k.cloth ? 'rijdt met nieuwe stoffen terug naar huis' : 'rijdt met de lege kar naar huis';
+  return (p.path ? d[0] : d[1]).replace('{c}', RES[p.ck] || (k && RES[k.good]) || 'spullen').replace('{b}', b ? deB(b) : 'een gebouw').replace('{o}', q && !(k && k.k !== 'court') ? q.name : to ? to.name : 'iemand');
 }
 
 /* ---- what someone dreams of; when it comes true it is written down in the life story ---- */
@@ -263,7 +268,7 @@ function marry(p, q) {
 }
 /* a couple from two villages lives where there is most room */
 function settleTogether(p, q) {
-  const a = S.tById.get(p.town), b = S.tById.get(q.town); if (!a || !b) return; const v = (t, x) => (t.beds - t.people.length > 0 ? 3 : 0) + Math.min(6, t.food / Math.max(1, t.eat)) + (t.people.length < 22 ? 5 : t.people.length > 90 ? -2 : 0) + (x.job === 'vorst' || x.job === 'leider' || x.job === 'priest' ? 30 : 0) + rnd() * 3 + (t.siege ? -9 : 0);
+  const a = S.tById.get(p.town), b = S.tById.get(q.town); if (!a || !b) return; const v = (t, x) => (t.beds - t.people.length > 0 ? 3 : 0) + Math.min(6, t.food / Math.max(1, t.eat)) + (t.people.length < 22 ? 5 : t.people.length < comfort(t) * 0.9 ? 3 : 0) + (x.job === 'vorst' || x.job === 'leider' || x.job === 'priest' ? 30 : 0) + rnd() * 3 + (t.siege ? -9 : 0);
   const [s, m, to] = v(a, p) >= v(b, q) ? [p, q, a] : [q, p, b], from = S.tById.get(m.town); m.trip = null; if (s.trip) { s.trip.back = 1; s.trip.until = S.time + DAY * 3; } moveTo(m, from, to, `verhuisde voor de liefde naar ${to.name}`);
   for (const c of m.kids) { const k = S.pById.get(c.id); if (k && !isAdult(k) && k.town === from.id) moveTo(k, from, to, ''); }
 }
@@ -290,14 +295,14 @@ function tripThink(p) {
   tripDone(p);
 }
 function tripDone(p) {
-  const k = p.trip; p.trip = null; p.pack = 0; const a = k && S.tById.get(k.from), b = k && S.tById.get(k.to); if (!a) return; if (k.n2) give(a, k.good2, k.n2);
+  const k = p.trip; p.trip = null; p.pack = 0; const a = k && S.tById.get(k.from), b = k && S.tById.get(k.to); if (!a) return; if (k.n2) give(a, k.good2, k.n2); if (k.cloth) a.cloth = S.time + YEAR * 2;
   if (k.k === 'trade' && b && chance(0.12)) life(p, `maakte een handelsreis naar ${b.name}`); if (k.k === 'visit' && b && k.stay && chance(0.3)) life(p, `bezocht ${b.name}`);
 }
 /* one round at the destination is finished */
 function tripStep(p) {
   const k = p.trip; if (!k || k.back) return; k.stay = 1; const a = S.tById.get(k.from), b = S.tById.get(k.to); if (!a || !b) { k.back = 1; return; }
   switch (k.k) {
-    case 'trade': return tradeArrive(p); case 'mission': return missionStep(p); case 'envoy': k.back = 1; return envoyArrive(p, k, a, b);
+    case 'trade': return tradeArrive(p); case 'supply': case 'aid': return cartArrive(p, k, a, b); case 'mission': return missionStep(p); case 'envoy': k.back = 1; return envoyArrive(p, k, a, b);
     case 'visit': chat(p); granted(p, 'reis', `zag eindelijk een ander dorp: ${b.name}`); { const L = b.realm !== a.realm && relIf(a.realm, b.realm); if (L) L.v = Math.min(100, L.v + 0.3); } break;
     case 'pilgrim': { const f = S.fById.get(p.faith); p.dev = Math.min(100, p.dev + 30); if (!granted(p, 'geloof', `maakte een bedevaart naar ${b.name}`) && chance(0.5)) life(p, `maakte een bedevaart naar ${b.name}`); if (f) f.pil = (f.pil || 0) + 1; break; }
     case 'seaside': if (!granted(p, 'zee', 'zag voor het eerst de zee')) life(p, 'zag de zee'); break;
@@ -319,7 +324,7 @@ function thinkNomad(p) {
   // the most charming adult within sight leads the way
   let lead = p, n = 0; near(p.x, p.y, 20, false, q => { if (!q.town && !q.army && !q.trek && q.race === p.race && isAdult(q)) { n++; if (q.cha > lead.cha || (q.cha === lead.cha && q.id < lead.id)) lead = q; } });
   const reg = G.region[(p.y | 0) * G.W + (p.x | 0)]; let best = null, bd = 1e9;
-  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || affinity(p.race, t.race) < -8) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
+  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : isHeart(t) ? 400 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || affinity(p.race, t.race) < -8) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
   if (best && go(p, best.x, best.y, 'join', best.id, 2, 6000)) return;
   if (lead !== p) {
     if (lead.g === 'found') { if (dist2(p.x, p.y, lead.tx, lead.ty) > 14 && go(p, clampX(lead.tx + rint(5) - 2), clampY(lead.ty + rint(5) - 2), 'follow', 0, 1, 3000)) { p.oth = lead.id; return; } }
@@ -413,7 +418,8 @@ const GOALS = {
   found: { at(p) { act(p, A.BUILD, 3); }, end(p) { const i = p.gi, x = i % G.W, y = (i / G.W) | 0; if (p.town || S.towns.some(t => dist2(t.x, t.y, x, y) < 260)) return; foundTown(p, x, y, null); } },
   trek: { at(p) { act(p, A.IDLE, 1.5); }, end(p) { trekArrive(p); } },
   march: { at(p) { act(p, A.GUARD, 1); } }, muster: { at(p) { act(p, A.GUARD, 2.5); } }, besiege: { at(p) { act(p, A.GUARD, 4 + rnd() * 4); } }, camp: { at(p) { act(p, HN > 21 || HN < 5 ? A.SLEEP : A.SIT, 6 + rnd() * 4); } }, plunder: { at(p) { act(p, A.LOAD, 2); }, end(p) { plunderStep(p); } }, homeward: { at(p) { act(p, A.IDLE, 0.6); }, end(p) { armyHome(p); } },
-  trade: { at(p) { act(p, A.TRADE, 7); }, end(p) { tripStep(p); } }, tradeBack: { at(p) { act(p, A.LOAD, 1.4); }, end(p) { tripDone(p); } }, mission: { at(p) { act(p, A.PREACH, 8); }, end(p) { tripStep(p); } }, envoy: { at(p) { act(p, A.TALK, 7); }, end(p) { tripStep(p); } },
+  trade: { at(p) { act(p, A.TRADE, 7); }, end(p) { tripStep(p); } }, supply: { at(p) { act(p, A.LOAD, 5); }, end(p) { tripStep(p); } }, aid: { at(p) { act(p, A.LOAD, 6); }, end(p) { tripStep(p); } },
+  craft: { at(p) { act(p, A[craftOf(p)[3]] || A.BUILD, 8 + rnd() * 4); }, end(p) { const t = S.tById.get(p.town); learnBy(p, 0.004); if (t) t.wares = Math.min(20 + t.people.length, (t.wares || 0) + 1 + p.skill); } }, tradeBack: { at(p) { act(p, A.LOAD, 1.4); }, end(p) { tripDone(p); } }, mission: { at(p) { act(p, A.PREACH, 8); }, end(p) { tripStep(p); } }, envoy: { at(p) { act(p, A.TALK, 7); }, end(p) { tripStep(p); } },
   visit: { at(p) { meet(p); p.t += 3; }, end(p) { tripStep(p); } }, court: { at(p) { act(p, A.TALK, 5); }, end(p) { tripStep(p); } }, pilgrim: { at(p) { act(p, A.PRAY, 9); }, end(p) { tripStep(p); } }, move: { at(p) { act(p, A.LOAD, 1); }, end(p) { tripStep(p); } },
   explore: { at(p) { act(p, A.SIT, 6); }, end(p) { tripStep(p); } }, seaside: { at(p) { act(p, A.SIT, 14); }, end(p) { tripStep(p); } },
 };
@@ -429,6 +435,7 @@ function hammer(p) {
 
 /* ------------------------------------------------------------------ work by profession */
 function work(p, t) {
+  if (t.cart && HN < 14.5 && (p.job === 'handel' || CARTER[p.job] && HN > 8.6 && !(p.job === 'boer' && t.ripe > 2)) && !p.preg && wCart(p, t)) return true;
   switch (p.job) {
     case 'hout': return wChop(p, t); case 'boer': return wFarm(p, t); case 'bouw': return wBuild(p, t) || (t.mess > 0 && wClear(p, t)) || wStock(p, t); case 'mijn': return wMine(p, t); case 'zoek': return wGather(p, t) || wFish(p, t) || wStock(p, t);
     case 'vis': return wFish(p, t) || wGather(p, t) || wStock(p, t); case 'jacht': return wHunt(p, t) || wGather(p, t) || wStock(p, t); case 'herder': return wHerd(p, t) || wGather(p, t) || wStock(p, t); case 'smid': { const b = doneB(t, 'smith'); if (b && t.iron >= 1 && t.tools < t.cap * 0.9 && goB(p, b, 'smithy')) return true; return wMine(p, t); }
@@ -437,10 +444,15 @@ function work(p, t) {
     case 'leraar': { const b = doneB(t, 'school'); return b ? goB(p, b, 'teach') : wStock(p, t); }
     case 'genees': { let q = null, v = 1e9; for (const z of t.people) if ((z.sick > 0 || z.hp < z.mhp * 0.6) && z.id !== p.id && !z.army && !z.trip) { const d = dist2(z.x, z.y, p.x, p.y) + (hash2(z.id, p.id) * 60); if (d < v) { v = d; q = z; } } if (q && go(p, q.x | 0, q.y | 0, 'heal', q.id, 1)) return true; return wGather(p, t) || wStock(p, t); }
     case 'waard': { const b = doneB(t, 'inn'); return b ? goB(p, b, 'serve') : wStock(p, t); }
-    case 'bard': return goPlaza(p, t, 'music');
+    case 'bard': return goPlaza(p, t, 'music'); case 'ambacht': return wCraft(p, t);
     default: return wStock(p, t);
   }
 }
+const CARTER = { boer: 1, hout: 1, zoek: 1, bouw: 1, mijn: 1, ambacht: 1, vis: 1, jacht: 1 };
+/* the loaded cart leaves for the city or for a hungry neighbour */
+function wCart(p, t) { const c = t.cart, o = S.tById.get(c.to); t.cart = null; if (!o || o.siege || t[c.k] < c.n) return false; t[c.k] -= c.n; if (startTrip(p, c.aid ? 'aid' : 'supply', o, { good: c.k, amt: c.n, n: 1, cart: 1 })) { p.oth = 0; return true; } t[c.k] += c.n; return false; }
+/* bakers, weavers and potters work near their own door or on the market */
+function wCraft(p, t) { const m = doneB(t, 'market'), b = m && hash2(p.id, DN) < 0.3 ? m : p.home && S.bById.get(p.home); if (!b) return wStock(p, t); const d = doorOf(b); return go(p, clampX(d[0] + rint(3) - 1), clampY(d[1] + rint(2)), 'craft', b.id, 1) || goB(p, b, 'craft'); }
 /* help with whatever the village has least of */
 function wStock(p, t) { const w = t.wood / Math.max(12, t.wantW || 30), f = t.food / Math.max(1, t.eat * 4); if (f < 0.6 && (wGather(p, t) || wFish(p, t) || wHunt(p, t))) return true; if (w < 1 && wChop(p, t)) return true; return wBuild(p, t) || (t.wood < t.cap * 0.8 && wChop(p, t)) || (t.food < maxOf(t, 'food') * 0.8 && wGather(p, t)) || wPlant(p, t); }
 /* elves, and everybody while the ruler protects the woods, only collect dead wood */
@@ -527,7 +539,7 @@ function social(p, q, n) {
 const MOODS = [3, 4, 0, -4];
 function moodGoal(p, t) {
   const b = p.home && S.bById.get(p.home), d = t.food / Math.max(1, t.eat);
-  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? b.tier * 3 - 1 - (b.res.length > HOUSE[b.tier].cap ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + MOODS[SN] + p.luck;
+  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? HOUSE[b.tier].q - (b.res.length > HOUSE[b.tier].cap ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + MOODS[SN] + p.luck;
   m += (t.feast >= DN - 1 ? 9 : 0) - (p.grief > S.time ? 20 : 0) - (S.time < t.alarm ? 10 : 0) - (t.siege ? 8 : 0) - (p.sick ? 15 : 0) + (p.bless > S.time ? 22 : 0) - (t.captured > S.time ? 10 : 0) - (t.cold ? 9 : 0) + (p.job === 'kind' ? 8 : 0) + (p.wishT ? 4 : 0) + (has(p, 'vriend') ? 4 : 0) - (has(p, 'drift') ? 5 : 0);
   if (p.faith && t.faith && p.faith !== t.faith) m += t.minor || 0; return m;
 }
@@ -553,9 +565,9 @@ function dailyPerson(p) {
 }
 function tryChild(p, t, R, age) {
   const h = S.pById.get(p.spouse); if (!h || !h.male || h.army || h.trip || p.trip || p.sick || (h.race !== p.race && chance(0.5))) return;
-  const win = R.life * 0.56 - R.adult, food = t.food / Math.max(1, t.eat), rc = S.rcount ? S.rcount[p.race] : 20, full = S.people.length / S.cap; let q = 5.4 * R.fert / (win * 4) * (age - R.adult < win * 0.5 ? 1.3 : 0.7);
+  const win = R.life * 0.56 - R.adult, food = t.food / Math.max(1, t.eat), rc = S.rcount ? S.rcount[p.race] : 20; let q = 5.4 * R.fert / (win * 4) * (age - R.adult < win * 0.5 ? 1.3 : 0.7);
   // a small people multiplies fast, a large one slowly; a full world comes to rest
-  q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.1 : rc < 240 ? 0.85 : 0.68) * clamp(1.22 - 1.18 * full, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2;
+  q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.15 : rc < 300 ? 0.95 : 0.86) * clamp((1.1 - S.people.length / S.cap) / 0.3, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2;
   if (chance(q)) p.preg = S.time + DAY * (2.2 + rnd() * 0.8);
 }
 function birth(p, t) {

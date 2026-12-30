@@ -25,17 +25,20 @@ const BT = {
   statue:   { n: 'standbeeld', w: 1, h: 1, cost: { stone: 30 }, work: 50, solid: 1 },
   shrine:   { n: 'heiligdom', w: 1, h: 1, cost: { stone: 4 }, work: 10, solid: 1 },
 };
+/* 0 to 3 stand anywhere, 4 and 5 are town houses for the centre of a town of 90 or more people (see cityTier); q = how nice it is to live there */
 const HOUSE = [
-  { cap: 4, cost: { wood: 5 }, work: 7, era: 0, n: ['tent', 'bladtent', 'steenhol', 'huidentent', 'paddenstoeltje'] },
-  { cap: 6, cost: { wood: 13 }, work: 18, era: 0, n: ['hut', 'boomhuisje', 'stenen hut', 'bottenhut', 'paddenstoelhuis'] },
-  { cap: 8, cost: { wood: 14, stone: 12 }, work: 36, era: 1, n: ['huis', 'boomhuis', 'dwergenhuis', 'langhuis', 'dubbele paddenstoel'] },
-  { cap: 11, cost: { wood: 20, stone: 28, gold: 2 }, work: 62, era: 3, n: ['herenhuis', 'kristalhuis', 'stenen hal', 'vesting', 'zwammenvilla'] },
+  { cap: 4, q: -1, cost: { wood: 5 }, work: 7, era: 0, n: ['tent', 'bladtent', 'steenhol', 'huidentent', 'paddenstoeltje'] },
+  { cap: 6, q: 2, cost: { wood: 13 }, work: 18, era: 0, n: ['hut', 'boomhuisje', 'stenen hut', 'bottenhut', 'paddenstoelhuis'] },
+  { cap: 8, q: 5, cost: { wood: 14, stone: 12 }, work: 36, era: 1, n: ['huis', 'boomhuis', 'dwergenhuis', 'langhuis', 'dubbele paddenstoel'] },
+  { cap: 11, q: 8, cost: { wood: 20, stone: 28, gold: 2 }, work: 62, era: 3, n: ['herenhuis', 'kristalhuis', 'stenen hal', 'vesting', 'zwammenvilla'] },
+  { cap: 10, q: 6, cost: { wood: 16, stone: 16 }, work: 44, era: 2, n: ['trapgevelhuis', 'woonboom', 'schoorsteenhal', 'ribbenhal', 'driehoedenhuis'] },
+  { cap: 13, q: 9, cost: { wood: 22, stone: 30, gold: 2 }, work: 66, era: 3, n: ['hoekhuis', 'wentelhuis', 'koepelhuis', 'krijgerstoren', 'etagezwam'] },
 ];
 const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold: 'goud', tools: 'gereedschap', arms: 'wapens' };
-const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 220 }, { n: 'Middeleeuwen', k: 620 }, { n: 'Gouden Eeuw', k: 1500 }];
+const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
 const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'];
 const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? HALLNAME[b.race] : b.type === 'temple' && b.tier ? 'kathedraal' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
-const HET = /^(raadhuis|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|huis|herenhuis|boomhuis|boomhuisje|dwergenhuis|langhuis|kristalhuis|paddenstoelhuis|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
+const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
 function costOf(type, tier, race) {
@@ -88,7 +91,17 @@ const JOBS = {
   boer: ['boer', 'boerin'], hout: ['houthakker', 'houthakster'], bouw: ['bouwer', 'bouwster'], mijn: ['mijnwerker', 'mijnwerkster'], vis: ['visser', 'visster'], jacht: ['jager', 'jaagster'],
   zoek: ['verzamelaar', 'verzamelaarster'], smid: ['smid', 'smid'], handel: ['handelaar', 'handelaarster'], priest: ['priester', 'priesteres'], soldaat: ['soldaat', 'krijgsvrouw'], leider: ['dorpshoofd', 'dorpshoofd'],
   vorst: ['koning', 'koningin'], leraar: ['leraar', 'lerares'], genees: ['genezer', 'genezeres'], waard: ['waard', 'waardin'], bard: ['minstreel', 'minstreel'], profeet: ['profeet', 'profetes'], herder: ['herder', 'herderin'],
+  ambacht: ['ambachtsman', 'ambachtsvrouw'],
 };
+/* the crafts of a town: [he, she, what they are doing, pose] */
+const CRAFT = [
+  [['bakker', 'bakster', 'bakt brood', 'LOAD'], ['wever', 'weefster', 'weeft een lap stof', 'SIT'], ['pottenbakker', 'pottenbakster', 'draait een pot', 'FARM'], ['schoenmaker', 'schoenmaakster', 'maakt een paar laarzen', 'BUILD'], ['timmerman', 'timmervrouw', 'timmert een kast', 'BUILD'], ['kuiper', 'kuipster', 'maakt een ton', 'BUILD'], ['brouwer', 'brouwster', 'roert in de brouwketel', 'FARM'], ['kleermaker', 'kleermaakster', 'naait een mantel', 'SIT']],
+  [['boogmaker', 'boogmaakster', 'buigt een nieuwe boog', 'SIT'], ['wever', 'weefster', 'weeft maanzijde', 'SIT'], ['zilversmid', 'zilversmid', 'smeedt een zilveren blad', 'SMITH'], ['harpenbouwer', 'harpenbouwster', 'spant de snaren van een harp', 'SIT'], ['houtsnijder', 'houtsnijdster', 'snijdt krullen in het hout', 'BUILD'], ['kruidenmenger', 'kruidenmengster', 'mengt kruiden', 'GATHER']],
+  [['steenhouwer', 'steenhouwster', 'houwt een steen vierkant', 'MINE'], ['edelsmid', 'edelsmid', 'slijpt een edelsteen', 'SMITH'], ['bierbrouwer', 'bierbrouwster', 'proeft het nieuwe bier', 'DRINK'], ['harnasmaker', 'harnasmaakster', 'klinkt een harnas dicht', 'SMITH'], ['runensnijder', 'runensnijdster', 'kerft runen in een steen', 'MINE'], ['lampenmaker', 'lampenmaakster', 'giet lampolie in', 'SIT']],
+  [['leerlooier', 'leerlooister', 'looit een huid', 'FARM'], ['bottensnijder', 'bottensnijdster', 'snijdt een amulet uit bot', 'SIT'], ['trommelmaker', 'trommelmaakster', 'spant een trommel', 'BUILD'], ['speermaker', 'speermaakster', 'slijpt speerpunten', 'SMITH'], ['worstmaker', 'worstmaakster', 'draait worst', 'LOAD'], ['tentmaker', 'tentmaakster', 'naait huiden aan elkaar', 'SIT']],
+  [['kaasmaker', 'kaasmaakster', 'keert de kazen', 'LOAD'], ['klompenmaker', 'klompenmaakster', 'holt een klompje uit', 'BUILD'], ['jamkoker', 'jamkookster', 'roert in de jampan', 'FARM'], ['mutsenmaker', 'mutsenmaakster', 'naait een puntmuts', 'SIT'], ['speelgoedmaker', 'speelgoedmaakster', 'snijdt een houten eendje', 'SIT'], ['bellenmaker', 'bellenmaakster', 'stemt een belletje', 'SMITH']],
+];
+const craftOf = p => { const a = CRAFT[p.race]; return a[(hash2(p.id, 71) * a.length) | 0]; };
 const RULER = [['koning', 'koningin'], ['woudheer', 'woudvrouwe'], ['bergkoning', 'bergkoningin'], ['krijgsheer', 'krijgsvrouwe'], ['kabouterkoning', 'kabouterkoningin']];
 /* titles grow with the realm: tribe, kingdom, empire */
 const RULER3 = [
@@ -123,6 +136,7 @@ const DOING = {
   serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
   mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
   explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
+  supply: ['rijdt een kar vol {c} naar {o}', 'laadt de kar uit in {o}'], aid: ['brengt een kar vol {c} naar {o}, waar het nodig is', 'deelt {c} uit in {o}'], craft: ['loopt naar de werkplaats', 'werkt aan een bestelling'],
   besiege: ['omsingelt het dorp', 'belegert het dorp'], plunder: ['gaat op plundertocht', 'plundert de voorraden'], camp: ['loopt naar het kamp', 'rust uit bij het kampvuur'], swim: ['loopt naar het water', 'spettert in het water'], envoy: ['brengt een boodschap naar {o}', 'spreekt met de leiders van {o}'], homeward: ['keert terug van de strijd', 'komt thuis van de strijd'],
 };
 
@@ -207,9 +221,10 @@ function nearest(x, y, r, animals, test) {
 }
 
 /* ---- buildings ---- */
+const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0 });
 function addBuilding(type, x, y, town, o = {}) {
   const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
-  const b = { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 };
+  const b = Object.assign(blankB(), { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 });
   if (kind) b.kind = kind; setCost(b, costOf(type, b.tier, race)); if (o.done) { b.need = {}; b.got = b.tot; }
   S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; }
   for (let yy = 0; yy < b.h; yy++) for (let xx = 0; xx < b.w; xx++) { const i = (y + yy) * G.W + x + xx; G.bld[i] = b.id; if (G.feat[i]) { G.feat[i] = 0; G.grow[i] = 0; markChunk(i); } G.wear[i] = 0; if (G.road[i] !== 3) G.road[i] = 0; calcCost(i); }

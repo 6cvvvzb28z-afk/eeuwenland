@@ -54,8 +54,8 @@ function streetWay(x0, y0, x1, y1, o) {
   if (line) { wt.fill(0, 0, n); for (const p of line) { const X = Math.round(p[0]) - ax, Y = Math.round(p[1]) - ay; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = X + a, y = Y + b; if (x < 0 || y < 0 || x >= w || y >= h) continue; const k = y * w + x, v = a || b ? 1 : 2; if (wt[k] < v) wt[k] = v; } } }
   const s = (y0 - ay) * w + x0 - ax, e = (y1 - ay) * w + x1 - ax, hf = (x, y) => goal ? 0 : 0.40 * Math.max(Math.abs(x - x1), Math.abs(y - y1)); gg[s] = 0; st[s] = id; fr[s] = -1; hp.push(0, s); let end = -1, cnt = 0;
   const cost = (i, j) => {
-    const t = g.terr[i], q = g.str[i]; if (q === 5 || !freeT(i)) return 0; if (t === T.RIVER) { if (g.road[i] === 3 || q >= 2) return 0.6; return o.wet ? o.wet + (bridgeClose(i) ? 14 : 0) : 0; } if (isWater(t) || t >= T.MOUNTAIN) return 0;
-    let c = q >= 2 ? 0.45 : q === 1 || g.road[i] ? 0.7 : 1; if (line) c = wt[j] === 2 ? (q >= 2 ? 0.8 : 1) : wt[j] === 1 ? 2.1 : q >= 2 ? 2.3 : 3.6; if (!TERR[t].build) c += 4; if (g.bld[i]) c += o.field === undefined ? 7 : o.field; if (o.own && g.own[i] && g.own[i] !== o.own) c += 2.5;
+    const t = g.terr[i], q = g.str[i]; if (q === 5 || q === 7 || !freeT(i)) return 0; if (t === T.RIVER) { if (g.road[i] === 3 || q) return 0.6; return o.wet ? o.wet + (bridgeClose(i) ? 14 : 0) : 0; } if (isWater(t) || t >= T.MOUNTAIN) return 0;
+    let c = q >= 2 ? 0.45 : q === 1 || g.road[i] ? 0.7 : 1; if (line) c = q >= 2 ? (wt[j] ? 0.5 : 1.3) : wt[j] === 2 ? 1 : wt[j] === 1 ? 1.9 : 3.4; if (!TERR[t].build) c += 4; if (g.bld[i]) c += o.field === undefined ? 7 : o.field; if (o.own && g.own[i] && g.own[i] !== o.own) c += 2.5;
     const f = g.feat[i]; if (f) { if (isTree(f)) { if (g.grow[i] > 90) c += o.trees || 0; } else if (f >= F.ROCK && f <= F.GOLD) c += f === F.ROCK ? 1.5 : 6; else if (f === F.GRAVE) c += 14; }
     if (o.bend && q < 2) c += o.bend * wave2(i % W, (i / W) | 0, 5); if (_keep && _keep.has(i)) c += 12;
     if (o.apart && q < 2) { let z = 0; for (let k = 0; k < 8 && !z; k++) if (g.str[i + DIR8[k][0] + DIR8[k][1] * W] >= 2) z = 1; if (z) c += o.apart; } return c; };
@@ -63,13 +63,15 @@ function streetWay(x0, y0, x1, y1, o) {
     const i = hp.pop(); if (dn[i] === id) continue; dn[i] = id; const x = i % w + ax, y = ((i / w) | 0) + ay, I = y * W + x; if (goal ? goal(I) : i === e) { end = i; break; } if (++cnt > (o.max || 5000)) break; const el = g.elev[I];
     for (let k = 0; k < 8; k++) {
       const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < ax || Y < ay || X > bx || Y > by) continue; const J = Y * W + X, j = (Y - ay) * w + X - ax; if (dn[j] === id) continue; let c = cost(J, j); if (!c) { if (j !== e || goal) continue; c = 1; }
-      if (k > 3 && (!freeT(y * W + X) || !freeT(Y * W + x) || g.terr[I] === T.RIVER || g.terr[J] === T.RIVER)) continue; c += Math.abs(g.elev[J] - el) * 0.08; const ng = gg[i] + (k > 3 ? c * 1.414 : c); if (st[j] !== id || ng < gg[j]) { st[j] = id; gg[j] = ng; fr[j] = i; hp.push(ng + hf(X, Y), j); }
+      const wI = g.terr[I] === T.RIVER, wJ = g.terr[J] === T.RIVER; if (k > 3 && (!freeT(y * W + X) || !freeT(Y * W + x) || wI || wJ)) continue; if (wI || wJ) { const ax2 = k < 2 ? 1 : W; if (wJ) { const d = bridgeDir(J); if (d < 0 || d && d !== ax2) continue; } if (wI && gg[i] > 0) { const d = bridgeDir(I); if (d > 0 && d !== ax2) continue; } } c += Math.abs(g.elev[J] - el) * 0.08; const ng = gg[i] + (k > 3 ? c * 1.414 : c); if (st[j] !== id || ng < gg[j]) { st[j] = id; gg[j] = ng; fr[j] = i; hp.push(ng + hf(X, Y), j); }
     }
   }
   if (end < 0) return null; const out = []; for (let i = end; i >= 0; i = fr[i]) out.push((((i / w) | 0) + ay) * W + i % w + ax); return out.reverse();
 }
 /* a bridge, or a place where one is planned, just up or down the river */
-function bridgeClose(i) { const W = G.W, x = i % W, y = (i / W) | 0, n = RING.upto(6); for (let k = 0; k < n; k++) { const X = x + RING.dx[k], Y = y + RING.dy[k]; if (!inb(X, Y)) continue; const j = Y * W + X; if (G.terr[j] === T.RIVER && (G.road[j] === 3 || G.str[j] >= 2)) return true; } return false; }
+function bridgeClose(i) { const W = G.W, x = i % W, y = (i / W) | 0, n = RING.upto(6); for (let k = 0; k < n; k++) { const X = x + RING.dx[k], Y = y + RING.dy[k]; if (!inb(X, Y)) continue; const j = Y * W + X; if (G.terr[j] === T.RIVER && (G.road[j] === 3 || G.str[j])) return true; } return false; }
+/* which way a bridge would lie on this river tile: 1 = west to east, G.W = north to south, 0 = either, -1 = too wide */
+function bridgeDir(i) { const g = G, run = d => { let a = i, b = i, c = 1; while (c < 6 && g.terr[a - d] === T.RIVER) { a -= d; c++; } while (c < 6 && g.terr[b + d] === T.RIVER) { b += d; c++; } return isWater(g.terr[a - d]) || isWater(g.terr[b + d]) || !TERR[g.terr[a - d]].cost || !TERR[g.terr[b + d]].cost ? 20 : c; }, h = run(1), v = run(g.W); return Math.min(h, v) > 3 ? -1 : h === v ? 0 : h < v ? 1 : g.W; }
 const wetTooLong = w => { let c = 0; for (const i of w) { if (G.terr[i] === T.RIVER && G.road[i] !== 3) { if (++c > 3) return true; } else c = 0; } return false; };
 
 /* reserve tiles for a street of this village. Fields and trees make way; the new street is trodden from its beginning, a few steps a day */
@@ -95,6 +97,7 @@ const lenOf = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hyp
 function ringShape(t, o) {
   const P = t.pl, q = STY[t.race], out = [], f1 = dice(t, 1) * 6.28, f2 = dice(t, 2) * 6.28, K = o.R.length;
   const rad = (k, a) => o.R[k] * (1 + o.wob * Math.sin(2 * a + f1) + o.wob * 0.7 * Math.sin(3 * a + f2)), at = (k, a) => k < 0 ? [t.x + Math.cos(a) * (q.sq[0] - 0.6), t.y + Math.sin(a) * (q.sq[1] - 0.6)] : [t.x + Math.cos(a) * rad(k, a), t.y + o.shift + Math.sin(a) * rad(k, a) * q.ey];
+  P._at = at; P._K = K; P._R = o.R; P._L = o.lanes.length;
   // lanes: angle per ring, so that they bend; new lanes begin at an outer ring where the blocks would become too long
   const L = o.lanes.map((l, i) => ({ a: [l[0], l[0]], from: -1, kind: l[1], id: i })); for (const l of L) for (let k = 1; k <= K; k++) l.a[k] = l.a[k - 1] + (dice(t, 10 + l.id * 7 + k) - 0.5) * o.drift;
   const add = (k, kind, pts, bias, x) => { const m = pts[pts.length >> 1]; out.push(Object.assign({ k, kind, pts, pr: heartD(t, m[0], m[1]) + bias }, x || {})); };
@@ -155,11 +158,11 @@ function paveSeg(t, s) {
   // only as far as the land is good; a street may end at the shore or at the foot of a mountain
   let m = 0, wet = 0; for (let k = 1; k < pts.length; k++) { const x = Math.round(pts[k][0]), y = Math.round(pts[k][1]); if (okLand(x, y, reg)) { m = k; wet = 0; } else if (inb(x, y) && G.terr[y * W + x] === T.RIVER && wet < 14) wet++; else if (++wet > 5) break; }
   if (lenOf(pts.slice(0, m + 1)) < Math.min(3.2, s.len || 99)) return 2; const last = pts[m], full = m >= pts.length - 2, i1 = full ? near2(last) : -1, x1 = i1 >= 0 ? i1 % W : Math.round(last[0]), y1 = i1 >= 0 ? (i1 / W) | 0 : Math.round(last[1]); if (!freeT(y1 * W + x1)) return 2;
-  const line = pts.slice(0, m + 1), w = streetWay(i0 % W, (i0 / W) | 0, x1, y1, { line, room: 4, wet: 6, trees: 0.1, field: 0.6, own: t.id, apart: 1.2 }); if (!w || w.length > lenOf(line) * 1.75 + 5 || wetTooLong(w)) return 2; let fresh2 = 0; for (const i of w) if (G.str[i] < 2) fresh2++;
+  const line = pts.slice(0, m + 1), w = streetWay(i0 % W, (i0 / W) | 0, x1, y1, { line, room: 4, wet: 6, trees: 0.1, field: 0.6, own: t.id, apart: 2.2 }); if (!w || w.length > lenOf(line) * 1.75 + 5 || wetTooLong(w)) return 2; let fresh2 = 0; for (const i of w) if (G.str[i] < 2) fresh2++;
   stampWay(t, w, s.kind, 1); return fresh2 > 1 ? 1 : 2;
 }
 /* the next street that can be opened now */
-function nextSeg(t) { const P = t.pl; for (const s of shapeOf(t)) if (!P.done[s.k]) { const W = G.W, S0 = strSet(P), a = s.pts[0], b = s.pts[s.pts.length - 1]; for (const p of [a, b]) { const x = Math.round(p[0]), y = Math.round(p[1]); for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (inb(x + u, y + v)) { const i = (y + v) * W + x + u; if (S0.has(i) && G.str[i] >= (s.kind === 1 ? 1 : 2)) return s; } } } return null; }
+function nextSeg(t) { const P = t.pl; for (const s of shapeOf(t)) if (!P.done[s.k]) { const W = G.W, S0 = strSet(P), a = s.pts[0], b = s.pts[s.pts.length - 1]; for (const p of [a, b]) { const x = Math.round(p[0]), y = Math.round(p[1]); for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (inb(x + u, y + v)) { const i = (y + v) * W + x + u; if (S0.has(i) && G.str[i] >= (s.kind === 1 ? 1 : 2) && G.str[i] < 5) return s; } } } return null; }
 /* the village needs more room: open the next street of the plan */
 function growStreet(t) {
   const P = t.pl; if (P.no > S.time) return false; if (t.race === RACE_ELF) { if (glade(t)) return true; P.no = S.time + YEAR; return false; }
@@ -177,10 +180,18 @@ function glade(t) {
 
 /* ------------------------------------------------------------------ a place for one building */
 let _lv = null, _lvId = 0;
+/* a summed table around the village: badIn(x, y, w, h) tells at once how many tiles of a rectangle cannot be used. Saves most of the searching */
+const FM = { x: 0, y: 0, w: 0, h: 0, a: new Int32Array(0) };
+function freeMap(t, reg, R, eat) {
+  const g = G, W = g.W, x0 = Math.max(0, t.x - R), y0 = Math.max(0, t.y - R), x1 = Math.min(W - 1, t.x + R), y1 = Math.min(g.H - 1, t.y + R), w = x1 - x0 + 1, h = y1 - y0 + 1, w1 = w + 1, n = w1 * (h + 1); if (FM.a.length < n) FM.a = new Int32Array(n + 512); const a = FM.a; FM.x = x0; FM.y = y0; FM.w = w; FM.h = h; a.fill(0, 0, w1);
+  for (let y = 0; y < h; y++) { let run = 0, i = (y0 + y) * W + x0, k = (y + 1) * w1; a[k++] = 0; for (let x = 0; x < w; x++, i++, k++) { const f = g.feat[i], b = g.bld[i], o = g.own[i]; let bad = g.str[i] || !TERR[g.terr[i]].build || g.region[i] !== reg || (g.road[i] === 2 || g.road[i] === 3) || (o && o !== t.id) || f === F.IRON || f === F.GOLD || f === F.GRAVE ? 1 : 0; if (b && !bad) { const B = S.bById.get(b); if (!B || !(eat && B.type === 'field' && B.town === t.id && B.st !== 2)) bad = 1; } run += bad; a[k] = a[k - w1] + run; } }
+}
+function badIn(X, Y, w, h) { const x = X - FM.x, y = Y - FM.y; if (x < 0 || y < 0 || x + w > FM.w || y + h > FM.h) return 99; const a = FM.a, W1 = FM.w + 1, p = y * W1 + x, q = (y + h) * W1 + x; return a[q + w] - a[q] - a[p + w] + a[p]; }
 /* may a w x h building stand with its top left corner here? gives a base score (lower is better) or 1e9
    o: reg, gx = free tiles at the sides, eat = may be built on a field of the village, sq = may stand on the square, kind = type of building */
 function siteFits(t, X, Y, w, h, o) {
   const g = G, W = g.W; if (X < 3 || Y < 4 || X + w > W - 3 || Y + h > g.H - 4) return 1e9; let s = 0; const solid = o.solid, gx = solid ? o.gx : 0, gy = solid ? 1 : 0;
+  if (o.ln && solid && h > 1) for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const q = o.ln.get((Y + yy) * W + X + xx); if (q && q.pr < o.far && !t.pl.done[q.k]) return 1e9; }      // a street will come here
   if (o.kind) for (const k in t.pl.lot) { const L = t.pl.lot[k]; if (k !== o.kind && X < L[0] + 3 && X + w > L[0] && Y < L[1] + 4 && Y + h >= L[1]) return 1e9; }
   for (let yy = -gy; yy < h + gy; yy++) for (let xx = -gx; xx < w + gx; xx++) {
     const i = (Y + yy) * W + X + xx, inside = yy >= 0 && xx >= 0 && yy < h && xx < w, b = g.bld[i], B = b && S.bById.get(b);
@@ -188,7 +199,7 @@ function siteFits(t, X, Y, w, h, o) {
     else if (B && BT[B.type].solid) return 1e9;
   }
   if (solid && h > 1) {
-    const d = (Y + h) * W + X + (w >> 1); if (!g.cost[d] || g.terr[d] === T.RIVER || g.str[d] === 5) return 1e9;
+    const d = (Y + h) * W + X + (w >> 1); if (!g.cost[d] || g.terr[d] === T.RIVER || g.str[d] === 5 || g.str[d] === 7) return 1e9;
     if (g.str[d] < 2) { const B = g.bld[d + W] && S.bById.get(g.bld[d + W]); if (B && BT[B.type].solid) return 1e9; }                                                                    // the door may not look at a wall
     for (let xx = 0; xx < w; xx++) { const u = (Y - 2) * W + X + xx, B = g.bld[u] && S.bById.get(g.bld[u]); if (B && BT[B.type].solid && B.y + B.h === Y - 1 && u % W === B.x + (B.w >> 1) && g.str[u + W] < 2) return 1e9; }   // and we may not be that wall
   } return s;
@@ -204,15 +215,16 @@ function townSize(t) { const a = []; for (const b of t.blds) if (b.type === 'hou
 
 /* all places along the streets where this building could stand, best first */
 function sitesFor(t, type, w, h) {
-  const g = G, W = g.W, P = t.pl, q = STY[t.race], elf = t.race === RACE_ELF, reg = regOf(t), pop = t.people.length, house = type === 'house', pr = PREF[type], C = [], rb = P.rb; if (!_lv || _lv.length !== g.N) { _lv = new Int32Array(g.N); _lvId = 0; } const id = ++_lvId;
-  const o = { reg, gx: q.gap, eat: pop > 24, sq: 0, solid: BT[type].solid, kind: type }, heart = house && (t.race === RACE_HUMAN ? (pop > 45 ? Math.min(12, 4 + pop / 14) : 0) : t.race === RACE_DWARF ? 99 : 0), nth = cntB(t, type), want = pr ? (type === 'store' && nth ? rb * 0.8 + 2 : pr[0] * rb + pr[1]) : 0;
+  const g = G, W = g.W, P = t.pl, q = STY[t.race], elf = t.race === RACE_ELF, reg = regOf(t), pop = t.people.length, house = type === 'house', pr = PREF[type], C = [], rb = P.rb; if (!_lv || _lv.length !== g.N) { _lv = new Int32Array(g.N); _lvId = 0; } const id = ++_lvId; freeMap(t, reg, RING.R + 6, pop > 24 ? 1 : 0);
+  const o = { reg, gx: q.gap, eat: pop > 24, sq: 0, solid: BT[type].solid, kind: type, ln: P._ln || (P._ln = shapeLines(t)), far: rb + 8 }, heart = house && (t.race === RACE_HUMAN ? 13 : t.race === RACE_DWARF ? 99 : 0), nth = cntB(t, type), want = pr ? (type === 'store' && nth ? rb * 0.8 + 2 : pr[0] * rb + pr[1]) : 0;
   const add = (X, Y, pen, cls) => {
-    const k = Y * W + X; if (X < 3 || Y < 4 || X >= W - 4 || Y >= g.H - 5 || _lv[k] === id) return; _lv[k] = id; const mx = X + w / 2 - 0.5, my = Y + h / 2 - 0.5, dd = heartD(t, mx, my + 0.8); if (Math.abs(mx - t.x) < 1.2 + w / 2 && Math.abs(my - t.y) < 1.2 + h / 2) return;
+    const k = Y * W + X; if (X < 3 || Y < 4 || X >= W - 4 || Y >= g.H - 5 || _lv[k] === id) return; _lv[k] = id; if (badIn(X, Y, w, h)) return; const mx = X + w / 2 - 0.5, my = Y + h / 2 - 0.5, dd = heartD(t, mx, my + 0.8); if (Math.abs(mx - t.x) < 1.2 + w / 2 && Math.abs(my - t.y) < 1.2 + h / 2) return;
     o.gx = dd < heart ? 0 : q.gap; const b = siteFits(t, X, Y, w, h, o); if (b >= 1e9) return; let s = b + pen + hash2(X * 31 + t.id, Y) * (elf ? 2.2 : 1.1);
     if (pr) s += Math.abs(dd - want) * 0.85 - (cls === 4 ? pr[2] : cls === 3 ? pr[3] : 0);
     else {
-      s += dd; if (cls === 3) s -= 0.5; const B1 = g.bld[k + (h - 1) * W - 1 - o.gx], B2 = g.bld[k + (h - 1) * W + w + o.gx], n1 = B1 && S.bById.get(B1), n2 = B2 && S.bById.get(B2);
-      if (!elf) { if (n1 && n1.type === 'house') s -= n1.y === Y ? 1.5 : 0.5; if (n2 && n2.type === 'house') s -= n2.y === Y ? 1.5 : 0.5; } else { let tr = 0; const n = RING.upto(3); for (let z = 5; z < n; z++) { const j = k + RING.dy[z] * W + RING.dx[z]; if (j > 0 && j < g.N && isTree(g.feat[j])) tr++; } s -= Math.min(tr, 14) * 0.2; }
+      s += dd; if (cls === 3) s -= 0.5; const row = k + (h - 1) * W; let gl = 9, gr = 9; for (let z = 0; z < 4; z++) { if (gl > 8 && !freeT(row - 1 - z)) gl = z; if (gr > 8 && !freeT(row + w + z)) gr = z; }
+      if (t.race === RACE_HUMAN) { for (const z of [gl, gr]) s += dd > 13 ? (z === 0 ? 1.4 : z < 3 ? -0.5 : 0) : pop < 45 ? (z === 2 ? -1 : z === 1 ? 2.6 : z === 0 ? 1.6 : z === 3 ? 1.2 : 0) : z === 0 ? -2.2 : z === 1 ? 1.6 : z === 3 ? 0.8 : 0; }
+      else if (t.race === RACE_DWARF) { for (const z of [gl, gr]) s += z === 0 ? -1.5 : z === 1 ? 1.5 : 0; } else if (!elf) { for (const z of [gl, gr]) s += z === 0 ? 2 : z === 1 ? -0.6 : z === 2 ? -0.3 : 0; } else { let tr = 0; const n = RING.upto(3); for (let z = 5; z < n; z++) { const j = k + RING.dy[z] * W + RING.dx[z]; if (j > 0 && j < g.N && isTree(g.feat[j])) tr++; } s -= Math.min(tr, 14) * 0.2; }
     }
     C.push([s, X, Y]);
   };
@@ -225,6 +237,7 @@ function sitesFor(t, type, w, h) {
   }
   return C.sort((a, b) => a[0] - b[0]);
 }
+const house1 = k => k === 'house';
 function planSite(t, type) {
   if (!t.pl || t.pl.v !== 2) planTown(t); const P = t.pl, d = BT[type], W = G.W, reg = regOf(t); P.way = null; keepLots(t); if (type === 'field') return fieldSite(t, reg); if (type === 'mine' || type === 'fish' || type === 'port' || type === 'tower' || type === 'mill') return outSite(t, type, reg); if (d.w === 1) return smallSite(t, type, reg);
   const w = d.w, h = d.h, done = (X, Y) => { clearFields(t, X, Y, w, h); return Y * W + X; };
@@ -234,7 +247,7 @@ function planSite(t, type) {
     for (let k = 0; k < Math.min(12, C.length); k++) { const [, X, Y] = C[k]; if (G.str[(Y + h) * W + X + (w >> 1)] >= 2) { pick2 = [C[k], null]; break; } const wy = footWay(t, X, Y, w, h); if (wy) { pick2 = [C[k], wy]; break; } }
     // a new street is opened when it lies nearer to the heart than the best plot that is left
     if (pick2 && (type !== 'house' || (nx ? pick2[0][0] <= nx.pr + 1.6 : t.race !== RACE_ELF || pick2[0][0] < 9 + P.gl.length * 2.2 || P.gl.length > 12) || P.no > S.time)) { P.way = pick2[1]; return done(pick2[0][1], pick2[0][2]); }
-    if (!growStreet(t)) { if (pick2) { P.way = pick2[1]; return done(pick2[0][1], pick2[0][2]); } break; }
+    if (!growStreet(t)) { if (t.wall && house1(type)) t.wall.full = S.time; if (pick2) { P.way = pick2[1]; return done(pick2[0][1], pick2[0][2]); } break; }
   }
   return -1;
 }
@@ -251,14 +264,15 @@ const BLOCK = [[[3, 2], [2, 3], [4, 2], [2, 2]], [[2, 1], [2, 2], [1, 2]], [[4, 
 function fieldSite(t, reg) {
   if (t.race === RACE_GNOME) return gardenSite(t, reg); const g = G, W = g.W, P = t.pl, o = { reg, gx: 0, eat: 0, solid: 0, kind: 'field' }; if (!P.fb) P.fb = []; townSize(t);
   // first fill the block that was begun
-  for (const b of P.fb) for (let y = 0; y < b[3]; y++) for (let x = 0; x < b[2]; x++) { const X = b[0] + x * 2, Y = b[1] + y * 2; if (siteFits(t, X, Y, 2, 2, o) < 1e9 && !(P.rb > 9 && heartD(t, X + 0.5, Y + 0.5) < P.rb * 0.9)) { P.way = fieldPath(t, b); return Y * W + X; } }
+  freeMap(t, reg, RING.R + 6, 0);
+  for (const b of P.fb) for (let y = 0; y < b[3]; y++) for (let x = 0; x < b[2]; x++) { const X = b[0] + x * 2, Y = b[1] + y * 2; if (!badIn(X, Y, 2, 2) && siteFits(t, X, Y, 2, 2, o) < 1e9 && !(P.rb > 9 && heartD(t, X + 0.5, Y + 0.5) < P.rb * 0.9)) { P.way = fieldPath(t, b); return Y * W + X; } }
   // then look for a new piece of land around the village, close to a street and to the other fields
-  const L = BLOCK[t.race], n0 = P.fb.length, near0 = t.race === RACE_ORC ? 1.5 : t.race === RACE_DWARF ? 2 : 3, R = Math.min(RING.R - 1, P.rb / STY[t.race].ey + 14), m = RING.upto(R); let best = null, bs = 1e9; const lines = P._ln || (P._ln = shapeLines(t));
+  const L = BLOCK[t.race], n0 = P.fb.length, near0 = t.race === RACE_ORC ? 1.5 : t.race === RACE_DWARF ? 2 : 3, R = Math.min(RING.R - 1, P.rb + 13), m = RING.upto(R), k0 = RING.upto(Math.max(0, (P.rb + near0) * STY[t.race].ey - 2)); let best = null, bs = 1e9; const lines = P._ln || (P._ln = shapeLines(t));
   for (let v = 0; v < L.length && !(best && v > 1); v++) {
     const [nx, ny] = L[(v + n0 * 3 + (dice(t, 600 + n0) * 4 | 0)) % L.length], bw = nx * 2, bh = ny * 2;
-    for (let k = 0; k < m; k++) {
+    for (let k = k0; k < m; k++) {
       const X = t.x + RING.dx[k] - (bw >> 1), Y = t.y + RING.dy[k] - (bh >> 1), dd = heartD(t, t.x + RING.dx[k], t.y + RING.dy[k]); if (dd < P.rb + near0 + ny * 0.7 || (k + n0) % 2 || X < 3 || Y < 4 || X + bw > W - 3 || Y + bh > g.H - 4) continue;
-      const i = Y * W + X; if (g.bld[i] || g.str[i] || g.bld[i + bw - 1 + (bh - 1) * W] || !TERR[g.terr[i]].build) continue; let ok = 0, fert = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (siteFits(t, X + x * 2, Y + y * 2, 2, 2, o) < 1e9) { ok++; const j = (Y + y * 2) * W + X + x * 2; fert += TERR[g.terr[j]].fert * (0.6 + g.moist[j] / 400); } if (ok < nx * ny - (nx * ny > 4 ? 1 : 0)) continue; fert /= ok; if (t.race === RACE_HUMAN && fert < 0.2) continue;
+      if (badIn(X, Y, bw, bh) > (nx * ny > 4 ? 4 : 0)) continue; const i = Y * W + X; let ok = 0, fert = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (!badIn(X + x * 2, Y + y * 2, 2, 2)) { ok++; const j = (Y + y * 2) * W + X + x * 2; fert += TERR[g.terr[j]].fert * (0.6 + g.moist[j] / 400); } if (ok < nx * ny - (nx * ny > 4 ? 1 : 0)) continue; fert /= ok; if (t.race === RACE_HUMAN && fert < 0.2) continue;
       let s = Math.abs(dd - P.rb - near0 - 2.5) * 0.9 - fert * (t.race === RACE_HUMAN ? 7 : 3) - ok * 0.35 + hash2(X * 7 + t.id, Y) * 1.6, near1 = 99, str = 0; for (const b of P.fb) { const ex = Math.max(b[0] - X - bw, X - b[0] - b[2] * 2), ey = Math.max(b[1] - Y - bh, Y - b[1] - b[3] * 2), e = Math.max(ex, ey); if (e < 1) near1 = -1; else if (near1 >= 0) near1 = Math.min(near1, e); } if (near1 < 0) continue; if (P.fb.length) s += Math.min(near1 - 1, 9) * 0.5; if (t.race === RACE_DWARF) { let hi = 0; for (let y = 0; y < bh; y += 2) for (let x = 0; x < bw; x += 2) if (g.terr[i + x + y * W] === T.HILL) hi++; s -= hi * 0.7; }
       for (let y = -2; y < bh + 2; y += 1) for (const x of [-2, -1, bw, bw + 1]) if (g.str[i + x + y * W] >= 2) str = 1; for (let x = 0; x < bw; x++) for (const y of [-1, bh, bh + 1]) if (g.str[i + x + y * W] >= 2) str = 1; if (str) s -= 1.6; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (lines.has(i + x + y * W)) s += 0.25; if (s < bs) { bs = s; best = [X, Y, nx, ny]; }
     }
@@ -266,7 +280,7 @@ function fieldSite(t, reg) {
   if (!best) return -1; P.fb.push(best); if (P.fb.length > 40) P.fb = P.fb.filter(b => { for (let y = 0; y < b[3] * 2; y += 2) for (let x = 0; x < b[2] * 2; x += 2) if (fieldT((b[1] + y) * W + b[0] + x)) return true; return b === best; }); for (let y = 0; y < best[3]; y++) for (let x = 0; x < best[2]; x++) { const X = best[0] + x * 2, Y = best[1] + y * 2; if (siteFits(t, X, Y, 2, 2, o) < 1e9) { P.way = fieldPath(t, best); return Y * W + X; } } return -1;
 }
 /* streets that will come later: fields may lie there, but rather not */
-function shapeLines(t) { const s = new Set(), W = G.W; for (const q of shapeOf(t)) for (const p of q.pts) s.add(Math.round(p[1]) * W + Math.round(p[0])); return s; }
+function shapeLines(t) { const s = new Map(), W = G.W; for (const q of shapeOf(t)) if (q.kind > 1) for (const p of q.pts) { const i = Math.round(p[1]) * W + Math.round(p[0]); if (!s.has(i)) s.set(i, q); } return s; }
 /* a track from the block to the village, made once */
 function fieldPath(t, b) { if (b[4]) return null; b[4] = 1; const g = G, W = g.W, x0 = b[0] - 1, y0 = b[1] - 1, x1 = b[0] + b[2] * 2, y1 = b[1] + b[3] * 2; let s = -1, sd = 1e9; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (y > y0 && y < y1 && x > x0 && x < x1) continue; const i = y * W + x; if (!g.cost[i] || g.bld[i] || g.terr[i] === T.RIVER) continue; const d = heartD(t, x, y); if (d < sd) { sd = d; s = i; } } if (s < 0) return null; const w = streetWay(s % W, (s / W) | 0, t.x, t.y, { trees: 0.3, field: 12, wet: 8, room: 8, max: 2500, bend: 0.7, goal: i => G.str[i] >= 1 && G.str[i] < 5 }); return w && !wetTooLong(w) && w.length < 26 ? w : null; }
 /* kabouters: a little garden beside or behind every house */
@@ -279,16 +293,16 @@ function gardenSite(t, reg) {
 
 /* ------------------------------------------------------------------ mine, harbour, fisherman, mill and watchtower look for rock, water, wind or a wide view */
 function outSite(t, type, reg) {
-  const g = G, W = g.W, d = BT[type], P = t.pl, rb = townSize(t), R = type === 'mine' ? 29 : type === 'port' ? 26 : Math.min(RING.R - 1, rb / 0.8 + 8), n = RING.upto(R), o = { reg, gx: 1, eat: type === 'tower' ? 0 : 1, solid: 1, kind: type }; let C = [];
-  for (let k = 0; k < n; k++) {
-    const X = t.x + RING.dx[k], Y = t.y + RING.dy[k], dd = heartD(t, X + (d.w >> 1), Y + 1); if (dd < 5) continue; const s0 = siteFits(t, X, Y, d.w, d.h, o); if (s0 >= 1e9) continue; const i = Y * W + X; let s = s0 + hash2(X * 31 + t.id, Y) * 1.5;
+  const g = G, W = g.W, d = BT[type], P = t.pl, rb = townSize(t), R = type === 'mine' ? 29 : type === 'port' ? 26 : Math.min(RING.R - 1, rb / 0.8 + 8), n = RING.upto(R), o = { reg, gx: 1, eat: type === 'tower' ? 0 : 1, solid: 1, kind: type }, k0 = type === 'tower' || type === 'mill' ? RING.upto(Math.max(0, rb * 0.6)) : RING.upto(3); let C = [], lim = 1e9; freeMap(t, reg, RING.R + 4, o.eat);
+  for (let k = k0; k < n; k++) {
+    const X = t.x + RING.dx[k], Y = t.y + RING.dy[k], dd = heartD(t, X + (d.w >> 1), Y + 1); if (dd < 5 || dd - 9 > lim || badIn(X, Y, d.w, d.h)) continue; const i = Y * W + X; let s = hash2(X * 31 + t.id, Y) * 1.5;
     if (type === 'tower') { let st = 0; for (let z = 0; z < 8; z++) { const c = g.str[i + DIR8[z][0] + DIR8[z][1] * W]; if (c === 3) st = 2; else if (c === 2 && !st) st = 1; } s += Math.abs(dd - rb - 2) * 1.2 - st * 1.6 - (g.elev[i] - 110) * 0.03; for (const b of t.blds) if (b.type === 'tower') { const q = dist2(b.x, b.y, X, Y); if (q < 170) s += (170 - q) * 0.09; } }
     else if (type === 'mill') { let c = 0, wet = 0; for (let v = -3; v <= 4; v++) for (let u = -3; u <= 4; u++) { const j = i + u + v * W; if (j < 0 || j >= g.N) continue; if (!freeT(j)) c++; if (isTree(g.feat[j])) c += 0.25; if (g.terr[j] === T.RIVER) wet = 1; } s += Math.abs(dd - rb - 3) * 0.7 + c * 0.35 - wet * 2 - (g.elev[i] - g.elev[t.y * W + t.x]) * 0.05; for (const b of t.blds) if (b.type === 'field' && dist2(b.x, b.y, X, Y) < 40) { s -= 0.25; } }
     else if (type === 'mine') { const q = nearestTile(X, Y, 3, j => g.terr[j] === T.MOUNTAIN); if (q < 0 && g.terr[i] !== T.HILL) continue; s += dd + (q >= 0 ? -7 : 4) + (Y > ((q / W) | 0) && q >= 0 ? -2 : 0); }
     else if (type === 'fish') { if (nearestTile(X + 0.5, Y + 0.5, 2.3, j => isWater(g.terr[j])) < 0) continue; s += dd * 0.9; } else { const q = nearestTile(X + 0.5, Y + 0.5, 2.6, j => g.region[j] < 0 && g.waterSize[-g.region[j]] > 260); if (q < 0) continue; s += dd * 0.9; }
-    C.push([s, X, Y]);
+    if (s < lim) lim = s; C.push([s, X, Y]);
   }
-  C.sort((a, b) => a[0] - b[0]); for (let k = 0; k < Math.min(5, C.length); k++) { const [, X, Y] = C[k], w = streetWay(X + (d.w >> 1), Y + d.h, t.x, t.y, { trees: 0.3, bend: type === 'tower' ? 0.3 : 1.2, wet: 7, room: 9, max: 3000, own: t.id, goal: i => G.str[i] >= 1 && G.str[i] < 5 }); if (!w || wetTooLong(w)) continue; P.way = w; clearFields(t, X, Y, d.w, d.h); return Y * W + X; } return -1;
+  C.sort((a, b) => a[0] - b[0]); for (let k = 0, z = 0; k < C.length && z < 5; k++) { const [, X, Y] = C[k]; if (siteFits(t, X, Y, d.w, d.h, o) >= 1e9) continue; z++; const w = streetWay(X + (d.w >> 1), Y + d.h, t.x, t.y, { trees: 0.3, bend: type === 'tower' ? 0.3 : 1.2, wet: 7, room: 9, max: 3000, own: t.id, goal: i => G.str[i] >= 1 && G.str[i] < 5 }); if (!w || wetTooLong(w)) continue; P.way = w; clearFields(t, X, Y, d.w, d.h); return Y * W + X; } return -1;
 }
 /* called when the building has been placed: keep its path free; when it is finished the path is laid */
 function wayFor(t, b) { const P = t.pl, w = P.way; P.way = null; if (!w) return; b.way = w.slice(0, 60); const far = b.type === 'mine' || b.type === 'port'; for (const i of w) if (!G.bld[i] || fieldT(i) && far) { if (G.bld[i]) removeBuilding(S.bById.get(G.bld[i]), false, true); if (!G.str[i]) { G.str[i] = far ? 2 : 1; addStr(P, i); calcCost(i); } } }
@@ -299,15 +313,100 @@ function layWay(t, b) {
 /* the green in the heart of a young human village, and every glade of the elves, stays grass */
 const greenT = (i, t) => { if (G.str[i] !== 4) return false; if (t.race === RACE_ELF) return true; if (t.race !== RACE_HUMAN || (t.era || 0) > 1) return false; return Math.hypot((i % G.W - t.x) / 2.7, (((i / G.W) | 0) - t.y) / 1.9) < 1; };
 
+/* ------------------------------------------------------------------ the city: town houses in the heart */
+/* which house is replaced by a town house now? From the square outwards and along the main street first; corner houses at a crossing */
+function cityLot(t) {
+  const pop = t.people.length; if (!HOUSE[4] || pop < 90 || (t.era || 0) < 2) return null; let have = 0, five = 0, best = null, bs = 1e9; const W = G.W, want = Math.floor((pop - 74) / 9), zone = Math.max(7, t.pl.rb * 0.72);
+  for (const b of t.blds) { if (b.type !== 'house' || b.tier < 4) continue; have++; if (b.tier === 5) five++; } if (have >= want) return null;
+  for (const b of t.blds) { if (b.type !== 'house' || b.prog < 1 || b.tier > 3) continue; const dd = heartD(t, b.x + 0.5, b.y + 2); if (dd > zone) continue; const d = (b.y + 2) * W + b.x; let m = 9; for (let x = -1; x <= 2; x++) for (let y = 0; y < 2; y++) { const k = G.str[d + x + y * W]; if (k === 3 || k === 4) m = 0; else if (k === 2 && m) m = 3; } const s = dd + m * 0.8 - b.tier * 0.4; if (s < bs) { bs = s; best = b; } }
+  if (!best) return null; let c = 0; const d = (best.y + 2) * W + best.x; for (const [x, y] of [[-1, 0], [-1, -1], [2, 0], [2, -1]]) if (G.str[d + x + y * W] >= 2 && G.str[d + x + y * W] < 5) c++;
+  return { b: best, tier: (c || t.race !== RACE_HUMAN) && five * 3 < have + 1 && HOUSE[5] ? 5 : 4 };
+}
+
+/* outside the heart: everybody in turn gets a solid house, from the square outwards; only a few become a manor, and those stand on the best streets */
+function villageLot(t) {
+  const era = t.era || 0, max = era >= 3 ? 3 : era >= 1 ? 2 : 1; let n = 0, rich = 0, best = null, bs = 1e9; for (const b of t.blds) if (b.type === 'house') { n++; if (b.tier === 3) rich++; }
+  for (const b of t.blds) { if (b.type !== 'house' || b.prog < 1 || b.tier >= max || b.tier > 2) continue; if (b.tier === 2 && rich >= 1 + n * (t.people.length > 90 ? 0.12 : 0.2)) continue; const d = (b.y + 2) * G.W + b.x + 1, k = G.str[d] >= 2 ? G.str[d] : G.str[d + G.W] || 0, s = heartD(t, b.x + 0.5, b.y + 1) * (b.tier === 2 ? 0.4 : 1) + b.tier * 30 - (b.tier === 2 && k === 3 ? 9 : 0) + hash2(b.id, 6) * 5; if (s < bs) { bs = s; best = b; } }
+  return best && { b: best, tier: best.tier + 1 };
+}
+
+/* ------------------------------------------------------------------ the city wall: a polygon with long straight sides, gates where streets go through
+   t.wall = { i: tiles, k: kind per tile, d: built per tile, n: how many are built, at: number of houses when it was planned }
+   kinds: h v = straight piece, c = tower, H and G = both tiles of a gate in a horizontal wall, V (west) or W (east) and g = both tiles of a gate in a vertical wall
+   G.str: 7 = will become wall, 5 = wall, 6 = gate */
+const WALLNAME = ['stadsmuur', 'levende haag', 'ringmuur', 'palissade', 'haag'], WALLWORK = 7;
+function wallWish(t) { const pop = t.people.length, e = t.era || 0, d = dice(t, 77), war = realmOf2(t) && realmOf2(t).war ? 0.75 : 1; return t.race === RACE_ORC ? e >= 1 && pop >= 42 * war : t.race === RACE_HUMAN || t.race === RACE_DWARF ? e >= 2 && pop >= 85 * war : t.race === RACE_GNOME ? e >= 2 && pop >= 64 && d < 0.7 : e >= 2 && pop >= 60 && d < 0.6; }
+function planWall(t) {
+  const g = G, W = g.W, rb = townSize(t), core = []; let L = 1e9, T0 = 1e9, R = 0, B0 = 0; for (const b of t.blds) { if (b.type === 'field' || b.type === 'mine' || b.type === 'port' || b.type === 'fish' || b.type === 'mill') continue; if (heartD(t, b.x + 0.5, b.y + 1) > (t.race === RACE_ELF ? 10 : rb + 1.5) && (b.type !== 'hall' && b.type !== 'temple' || t.race === RACE_ELF)) continue; core.push(b); L = Math.min(L, b.x); T0 = Math.min(T0, b.y); R = Math.max(R, b.x + b.w - 1); B0 = Math.max(B0, b.y + b.h - 1); } if (core.length < (t.race === RACE_ELF ? 4 : 8)) return false; let mT = 2, mB = 2, mS = 2;
+  if (t.race === RACE_HUMAN || t.race === RACE_ORC) {      // just outside a ring street; the lanes run on through the gates
+    const Z = shapeOf(t), P1 = t.pl; const hs = t.blds.filter(b => b.type === 'house').map(b => heartD(t, b.x + 0.5, b.y + 1)), part = r => hs.filter(d => d < r + 3.2).length / Math.max(1, hs.length); let k = 0; while (k < P1._K - 1 && part(P1._R[k]) < (t.race === RACE_ORC ? 0.62 : 0.8)) k++; if (part(P1._R[k]) < 0.5) return false; for (const s of Z) { const v = /^L(\d+)_(\d)$/.exec(s.k); if (v && +v[1] < P1._L && +v[2] <= k + 1 && !P1.done[s.k]) P1.done[s.k] = paveSeg(t, s) || 2; }
+    for (let q = 0; q < 48; q++) { const e = P1._at(k, q / 48 * 6.2832), x = Math.round(e[0]), y = Math.round(e[1]); if (!okLand(x, y, regOf(t))) continue; L = Math.min(L, x); R = Math.max(R, x); T0 = Math.min(T0, y); B0 = Math.max(B0, y); } mT = 4; mB = 2; mS = 3;
+  } else if (t.race === RACE_DWARF) { mT = 3; mB = 5; mS = 3; for (const s of shapeOf(t)) { const v = /^W0_([ow])(\d)$/.exec(s.k); if (v && +v[2] * 7 < rb + 9 && !t.pl.done[s.k]) t.pl.done[s.k] = paveSeg(t, s) || 2; } } else if (t.race === RACE_GNOME) { mT = 4; mB = 4; mS = 5; }
+  const cost1 = (x, y, hor) => { if (x < 3 || y < 4 || x > W - 4 || y > g.H - 5) return 4; const i = y * W + x, r = g.terr[i], q = g.str[i], b = g.bld[i], B = b && S.bById.get(b); if (B) return B.type === 'field' ? 0.2 : 90; if (g.own[i] && g.own[i] !== t.id) return 40; if (r === T.RIVER) return 0.9; if (isWater(r)) return 0.1; if (r >= T.MOUNTAIN && r <= T.PEAK) return 0.3; if (g.feat[i] === F.GRAVE) return 12; if (q >= 2 && q < 5) { const a = hor ? 1 : W; return g.str[i - a] >= 2 && g.str[i + a] >= 2 ? 6 : 0.4; } return q === 1 ? 0.7 : g.feat[i] === F.IRON || g.feat[i] === F.GOLD ? 3 : 0.02; };
+  const lineH = (y, a, b) => { let s = 0; for (let x = a; x <= b; x++) s += cost1(x, y, 1); return s; }, lineV = (x, a, b) => { let s = 0; for (let y = a; y <= b; y++) s += cost1(x, y, 0); return s; };
+  const side = (n0, dir, f) => { let bv = 1e9, bn = n0; for (let k = 0; k < 5; k++) { const v = f(n0 + dir * k) + k * 1.1; if (v < bv) { bv = v; bn = n0 + dir * k; } } return bn; };
+  const T1 = side(T0 - mT, -1, y => lineH(y, L - 3, R + 3)), B1 = side(B0 + mB, 1, y => lineH(y, L - 3, R + 3)), L1 = side(L - mS, -1, x => lineV(x, T1, B1)), R1 = side(R + mS, 1, x => lineV(x, T1, B1));
+  if (t.race === RACE_ELF && lineH(T1, L1, R1) + lineH(B1, L1, R1) + lineV(L1, T1, B1) + lineV(R1, T1, B1) > 90) return false;
+  // the four corners are cut off as far as the houses allow: that makes a town instead of a box
+  const cut = (sx, sy) => { let best = null, bs = 6; const X = sx < 0 ? L1 : R1, Y = sy < 0 ? T1 : B1, mw = Math.floor((R1 - L1) * 0.3), mh = Math.floor((B1 - T1) * 0.3); for (let w = 4; w <= mw; w++) for (let h = 4; h <= mh; h++) { const x0 = sx < 0 ? X : X - w, x1 = sx < 0 ? X + w : X, y0 = sy < 0 ? Y : Y - h, y1 = sy < 0 ? Y + h : Y; const gain = Math.min(w, 6) * Math.min(h, 5) * 0.6 - (w + h) * 0.12; if (gain < bs) continue; let hit = 0; for (const b of core) if (b.x <= x1 + 1 && b.x + b.w - 1 >= x0 - 1 && b.y <= y1 + 2 && b.y + b.h - 1 >= y0 - 1) { hit = 1; break; } if (hit) continue; let tooClose = 0; for (const [cx, cy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) for (let q = 0; q < 9; q++) { const i = (cy + (q / 3 | 0) - 1) * W + cx + q % 3 - 1; if (g.str[i] >= 2 && g.str[i] < 5) tooClose += 2; } const s = gain - tooClose - (lineH(sy < 0 ? y1 : y0, x0, x1) + lineV(sx < 0 ? x1 : x0, y0, y1)) * 1.6; if (s > bs) { bs = s; best = [w, h]; } } return best; };
+  const a = cut(-1, -1), b = cut(1, -1), c = cut(1, 1), d = cut(-1, 1), P = []; if (a) P.push([L1, T1 + a[1]], [L1 + a[0], T1 + a[1]], [L1 + a[0], T1]); else P.push([L1, T1]); if (b) P.push([R1 - b[0], T1], [R1 - b[0], T1 + b[1]], [R1, T1 + b[1]]); else P.push([R1, T1]); if (c) P.push([R1, B1 - c[1]], [R1 - c[0], B1 - c[1]], [R1 - c[0], B1]); else P.push([R1, B1]); if (d) P.push([L1 + d[0], B1], [L1 + d[0], B1 - d[1]], [L1, B1 - d[1]]); else P.push([L1, B1]);
+  // walk around it: towers on the corners, pieces in between
+  const tiles = [], kinds = [], edge = [], ok = i => { const r = g.terr[i], q = g.bld[i], z = q && S.bById.get(q); return !(isWater(r) || r >= T.MOUNTAIN && r <= T.PEAK || z && z.type !== 'field' || g.own[i] && g.own[i] !== t.id); };
+  for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length], dx = Math.sign(q[0] - p[0]), dy = Math.sign(q[1] - p[1]), n = Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]); tiles.push(p[1] * W + p[0]); kinds.push('c'); edge.push(-1); for (let z = 1; z < n; z++) { tiles.push((p[1] + dy * z) * W + p[0] + dx * z); kinds.push(dx ? 'h' : 'v'); edge.push(k); } }
+  const n = tiles.length; for (const i of tiles) { const x = i % W, y = (i / W) | 0; if (x < 2 || y < 2 || x > W - 3 || y > g.H - 3) return false; }
+  // gates: first the roads to other villages and the main street, then the other streets, not too close together
+  const Q = []; for (let z = 0; z < n; z++) { const i = tiles[z], s = g.str[i]; if (edge[z] < 0 || !(s >= 2 && s < 5) || !ok(i)) continue; const e = edge[z], f = z ? z - 1 : n - 1; if (Q.length && Q[Q.length - 1].e === e && Q[Q.length - 1].z1 === f) { Q[Q.length - 1].z1 = z; if (s === 3) Q[Q.length - 1].p = 2; continue; } Q.push({ e, z0: z, z1: z, p: s === 3 || (S.ways || []).some(w => (w.a === t.id || w.b === t.id) && w.p.includes(i)) ? 2 : 1 }); }
+  Q.sort((p, q) => q.p - p.p || (q.z1 - q.z0) - (p.z1 - p.z0)); const gates = [], max = 2 + Math.floor(n / 30), sepOk = z => gates.every(v => { const q = Math.abs(v - z); return Math.min(q, n - q) >= 8; });
+  const put = z => { const e = edge[z]; for (const s of [z, z - 1, z + 1]) { const u = s + 1; if (s < 0 || u >= n || edge[s] !== e || edge[u] !== e || !ok(tiles[s]) || !ok(tiles[u]) || (z !== s && z !== u && g.str[tiles[z]] >= 2)) continue; const hor = kinds[s] === 'h', lo = tiles[s] < tiles[u] ? s : u, hi = lo === s ? u : s; if (hor) { kinds[lo] = 'H'; kinds[hi] = 'G'; } else { kinds[lo] = tiles[lo] % W > t.x ? 'W' : 'V'; kinds[hi] = 'g'; } gates.push(z); return true; } return false; };
+  for (const q of Q) if (gates.length < max && sepOk(q.z0)) put(q.z0);
+  // at least two ways in and out
+  for (let tries = 0; gates.length < 2 && tries < 6; tries++) { let bz = -1, bv = 1e9; for (let z = 0; z < n; z++) { if (edge[z] < 0 || !ok(tiles[z]) || !sepOk(z) || edge[z - 1] !== edge[z] || edge[z + 1] !== edge[z] || edge[z + 2] !== edge[z]) continue; const x = tiles[z] % W, y = (tiles[z] / W) | 0, v = heartD(t, x, y) + hash2(tiles[z], tries) * 6; if (v < bv) { bv = v; bz = z; } } if (bz < 0) break; const x = tiles[bz] % W, y = (tiles[bz] / W) | 0, w = streetWay(x, y, t.x, t.y, { room: 6, trees: 0.1, max: 2500, goal: i => g.str[i] >= 2 && g.str[i] < 5 && strSet(t.pl).has(i) }); if (w && !wetTooLong(w)) { stampWay(t, w, 2, 1); if (!put(bz)) break; } else break; } if (!gates.length) return false;
+  // where the wall meets water or rock it ends in a tower
+  const skip = new Uint8Array(n); for (let z = 0; z < n; z++) if (!ok(tiles[z])) skip[z] = 1; for (let z = 0; z < n; z++) if (!skip[z] && (kinds[z] === 'h' || kinds[z] === 'v') && (skip[(z + 1) % n] || skip[(z + n - 1) % n])) kinds[z] = 'c'; for (let z = 0; z < n; z++) if (!skip[z] && kinds[z] === 'c' && skip[(z + 1) % n] && skip[(z + n - 1) % n]) skip[z] = 1;
+  { const box = [L1, T1, R1, B1], inside = new Set(tiles), done = new Set(), homes = new Set(); for (const b of core) for (let v = 0; v < b.h; v++) for (let u = 0; u < b.w; u++) homes.add((b.y + v) * W + b.x + u);
+    for (let z = 0; z < n; z++) { if (skip[z] || done.has(z)) continue; const run = []; for (let q = z; q < z + n && !skip[q % n] && !done.has(q % n); q++) { run.push(q % n); done.add(q % n); } if (z === 0) for (let q = n - 1; q > 0 && !skip[q] && !done.has(q); q--) { run.push(q); done.add(q); }
+      const seen = new Set(), st = []; let home = 0; for (const q of run) st.push(tiles[q]); while (st.length && !home) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1], j = Y * W + X; if (X <= box[0] || Y <= box[1] || X >= box[2] || Y >= box[3] || seen.has(j) || inside.has(j)) continue; seen.add(j); if (homes.has(j)) { home = 1; break; } if (isWater(g.terr[j]) || g.terr[j] >= T.MOUNTAIN && g.terr[j] <= T.PEAK) continue; st.push(j); } }
+      if (!home) for (const q of run) skip[q] = 1; } }
+  const zg = gates.find(z => !skip[z]), z0 = zg === undefined ? 0 : zg, wall = { i: [], k: '', d: [], n: 0, at: core.length, t: S.time }; for (let q = 0; q < n; q++) { const z = (z0 + q) % n; if (skip[z]) continue; wall.i.push(tiles[z]); wall.k += kinds[z]; wall.d.push(0); } if (wall.i.length < 24) return false;
+  const off = new Set(); wall.i.forEach((i, z) => { if (g.bld[i] && fieldT(i)) removeBuilding(S.bById.get(g.bld[i]), false, true); const gate = 'HGVWg'.includes(wall.k[z]); if (!gate && g.str[i]) off.add(i); g.str[i] = gate ? 6 : 7; if (gate) addStr(t.pl, i); calcCost(i); }); if (off.size) { t.pl.str = t.pl.str.filter(i => !off.has(i)); t.pl._s = null; } t.wall = wall; _wat = null; return true;
+}
+/* tile -> [village, place in its wall], made again when a wall changes */
+let _wat = null; const wallAt = i => { if (!_wat || _wat.s !== S) { _wat = new Map(); _wat.s = S; for (const t of S.towns) if (t.wall) t.wall.i.forEach((j, z) => _wat.set(j, [t, z])); } return _wat.get(i); };
+/* one piece is finished: from now on nobody walks through it, except through the gates */
+function wallPiece(i) {
+  const v = wallAt(i); if (!v) return; const [t, z] = v, w = t.wall, k = w.k[z], gate = 'HGVWg'.includes(k); if (w.d[z]) return; const c = k === 'c' ? 4 : gate ? 3 : 2, m = t.race === RACE_ORC || t.race === RACE_ELF || t.race === RACE_GNOME ? 'wood' : 'stone'; t[m] = Math.max(0, t[m] - c); w.d[z] = 1; w.n++;
+  if (gate) { const q = wallAt('HVW'.includes(k) ? i + (k === 'H' ? 1 : G.W) : i - (k === 'G' ? 1 : G.W)); if (q && !w.d[q[1]]) { w.d[q[1]] = 1; w.n++; } } else { G.str[i] = 5; if (G.road[i] && G.road[i] !== 3) setRoad(i, 0); G.wear[i] = 0; } if (G.feat[i]) setFeat(i, 0, 0); calcCost(i); G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9);
+  if (w.n >= w.i.length && !w.ok) { w.ok = 1; wallCheck(t); addLog('toren', `De ${WALLNAME[t.race]} van ${t.name} is klaar`, t.x, t.y, 2); }
+}
+/* nobody may be locked in or out: when a house cannot be reached any more, the wall is opened at that place */
+function wallCheck(t) {
+  const W = G.W, w = t.wall; for (let round = 0; round < 6; round++) {
+    const seen = new Set([t.y * W + t.x]), st = [t.y * W + t.x], R = 34; while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1], j = Y * W + X; if (Math.abs(X - t.x) > R || Math.abs(Y - t.y) > R || !inb(X, Y) || seen.has(j) || !G.cost[j]) continue; seen.add(j); st.push(j); } }
+    const bad = t.blds.find(b => { if (b.type === 'field' || b.type === 'fire') return false; const d = doorOf(b); return G.region[d[1] * W + d[0]] === regOf(t) && !seen.has(d[1] * W + d[0]) && Math.abs(d[0] - t.x) < R && Math.abs(d[1] - t.y) < R; }); if (!bad) return; const d = doorOf(bad); let bz = -1, bd = 1e9; w.i.forEach((i, z) => { if (!w.d[z] || G.str[i] !== 5) return; const q = dist2(i % W, (i / W) | 0, d[0], d[1]); if (q < bd) { bd = q; bz = z; } }); if (bz < 0) return; const i = w.i[bz]; w.i.splice(bz, 1); w.d.splice(bz, 1); w.k = w.k.slice(0, bz) + w.k.slice(bz + 1); w.n--; _wat = null; G.str[i] = 1; calcCost(i);
+  }
+}
+/* the wall comes down: its place becomes a street or grass again */
+function dropWall(t) { const w = t.wall; if (!w) return; let m = 0; w.i.forEach((i, z) => { if (w.d[z]) m++; if (G.str[i] >= 5) G.str[i] = 'HGVWg'.includes(w.k[z]) ? 2 : 0; calcCost(i); }); t.wall = null; _wat = null; if (t.pl) { for (const k in t.pl.done) if (t.pl.done[k] === 2) delete t.pl.done[k]; t.pl.no = 0; } if (t.race === RACE_HUMAN || t.race === RACE_DWARF) t.stone += m; else t.wood += m; G.dirtyB = true; }
+/* is this tile inside the wall? 1 = yes, -1 = no: count how often a line to the west crosses the wall */
+function wallSide(t, x, y) { const W = G.W, w = t.wall; if (!w) return 1; if (!w._b) { w._b = new Map(); for (const i of w.i) { const Y = (i / W) | 0, X = i % W, e = w._b.get(Y); if (!e) w._b.set(Y, [X, X]); else { if (X < e[0]) e[0] = X; if (X > e[1]) e[1] = X; } } } const e = w._b.get(y); return e && x > e[0] && x < e[1] ? 1 : -1; }
+/* once a day: plan a wall, build on, or replace a wall that has become too narrow */
+function wallDay(t) {
+  const w = t.wall; if (!w) { if ((t.day + t.id) % 6 === 0 && (!t.nowall || t.nowall < S.time) && !t.siege && wallWish(t)) { if (planWall(t)) addLog('toren', `${t.name} begint aan een ${WALLNAME[t.race]}`, t.x, t.y, 1); else t.nowall = S.time + YEAR * 3; } return; }
+  if (w.n < w.i.length) { const m = t.race === RACE_HUMAN || t.race === RACE_DWARF ? 'stone' : 'wood', on = t.pave.filter(i => G.str[i] >= 6).length; if (on > 7 || t[m] < 24) return; let c = 4 + Math.min(6, t.people.length >> 6); for (let z = 0; z < w.i.length && c > 0; z++) if (!w.d[z] && !t.pave.includes(w.i[z]) && !'Gg'.includes(w.k[z])) { t.pave.push(w.i[z]); c--; } return; }
+  if ((t.day + t.id) % 12 === 0) { let hs = 0; for (const b of t.blds) if (b.type !== 'field') hs++; let out = 0; for (const b of t.blds) if (b.type === 'house' && wallSide(t, b.x, b.y) < 0) out++; if ((out > 9 && out > hs * 0.3 || hs > w.at * 2.4 || w.full > S.time - YEAR) && t.stone > 60 && S.time - (w.t || 0) > YEAR * 8) { dropWall(t); addLog('toren', `${t.name} is uit zijn ${WALLNAME[t.race]} gegroeid en legt een ruimere aan`, t.x, t.y, 2); planWall(t); } }
+}
+/* how well does the wall protect: 0 = no wall, 1 = closed all around */
+const wallShare = t => t && t.wall ? t.wall.n / t.wall.i.length : 0;
+
 /* ------------------------------------------------------------------ what a street is made of */
 const strClass = i => { const k = G.str[i]; return k >= 3 ? 0 : k === 2 ? 1 : 2; };
 const firstRoad = (i, t) => STY[t.race].base[strClass(i)];
 /* which surface belongs here in this age: 1 mud, 4 gravel, 2 stone, 5 footpath */
-function roadKind(i, t) { if (G.terr[i] === T.RIVER) return 3; const q = STY[t.race], c = strClass(i), era = t.era || 0; if (era >= q.stone[c]) return 2; if (era >= q.gravel[c]) return 4; return q.base[c]; }
+function roadKind(i, t) { if (G.terr[i] === T.RIVER) return 3; if (G.str[i] >= 6) { const v = wallAt(i); if (v && !v[0].wall.d[v[1]]) return WALLWORK; } const q = STY[t.race], c = strClass(i), era = t.era || 0; if (era >= q.stone[c]) return 2; if (era >= q.gravel[c]) return 4; return q.base[c]; }
 /* the pave list for the builders: bridges first, then from the square outwards */
 function planPave(t) {
-  if (!t.pl || t.pl.v !== 2) planTown(t); const W = G.W, max = 12 + Math.min(18, t.people.length >> 4); t.pave = t.pave.filter(i => G.terr[i] === T.RIVER ? G.road[i] !== 3 && crossing(i) : !G.bld[i] && G.road[i] && G.road[i] !== roadKind(i, t)); if (t.pave.length > max) return; const C = [], on = new Set(t.pave);
-  for (const i of t.pl.str) { if (on.has(i)) continue; const dd = heartD(t, i % W, (i / W) | 0); if (G.terr[i] === T.RIVER) { if (G.road[i] !== 3) { const z = crossing(i); if (z) C.push([dd - 60, i, z]); } continue; } if (G.bld[i] || t.stone < 14 || (!G.road[i] && G.str[i] !== 4) || greenT(i, t)) continue; const k = roadKind(i, t); if (k !== G.road[i] && (k === 4 || k === 2) && G.road[i] !== 2) C.push([dd + strClass(i) * 7, i, null]); }
+  if (!t.pl || t.pl.v !== 2) planTown(t); const W = G.W, max = 12 + Math.min(18, t.people.length >> 4); t.pave = t.pave.filter(i => G.str[i] >= 5 ? roadKind(i, t) === WALLWORK : G.terr[i] === T.RIVER ? G.road[i] !== 3 && bridgeDir(i) >= 0 : !G.bld[i] && G.road[i] && G.road[i] !== roadKind(i, t)); wallDay(t); if (t.pave.length > max) return; const C = [], on = new Set(t.pave);
+  for (const i of t.pl.str) { if (on.has(i)) continue; const dd = heartD(t, i % W, (i / W) | 0); if (G.terr[i] === T.RIVER) { if (G.road[i] !== 3 && bridgeDir(i) >= 0) C.push([dd - 60, i, [i]]); continue; } if (G.bld[i] || t.stone < 14 || (!G.road[i] && G.str[i] !== 4) || greenT(i, t)) continue; const k = roadKind(i, t); if (k !== G.road[i] && (k === 4 || k === 2) && G.road[i] !== 2) C.push([dd + strClass(i) * 7, i, null]); }
   C.sort((a, b) => a[0] - b[0]); for (const c of C.slice(0, max)) if (!c[2]) t.pave.push(c[1]); else for (const j of c[2]) if (G.road[j] !== 3 && !t.pave.includes(j)) t.pave.push(j);
 }
 /* feet: streets wear quickly, the grass beside them hardly */
@@ -317,15 +416,21 @@ function treadOn(i) {
   if (rnd() > 0.5) return; if (G.own[i]) { if (w < 84) G.wear[i] = w + 1; return; } if (w < 250) { G.wear[i] = w + 3; if ((w & 15) > 12) G.dirtyB = true; if (w > 150 && !r && G.terr[i] !== T.RIVER && !(isTree(G.feat[i]) && G.grow[i] > 120)) setRoad(i, 1); }
 }
 
+/* a tree here would hide the front of a house */
+const facade = i => { for (const d of [G.W, G.W * 2]) for (const x of [-1, 0, 1]) { const b = G.bld[i - d + x], B = b && S.bById.get(b); if (B && BT[B.type].solid) return true; } return false; };
 /* ------------------------------------------------------------------ every day: open new streets, clear the plots, move the fields along */
 function planDay(t) {
   const P = t.pl; if (!P || P.v !== 2) { planTown(t); return; } const g = G, W = g.W, pop = t.people.length, q = STY[t.race];
   // the newest streets are trodden, beginning at the village
   if (P.todo && P.todo.length) { for (const i of P.todo.splice(0, 5 + (pop >> 2))) if (!g.bld[i] && !g.road[i] && g.terr[i] !== T.RIVER && g.str[i] && !greenT(i, t)) { g.wear[i] = 215; setRoad(i, firstRoad(i, t)); } }
   // trees between the houses are cut for timber; a few stay for shade
-  if (q.keep >= 1) { let n = 5; for (const i of P.str) if (n && isTree(g.feat[i]) && g.str[i] >= 2 && !g.bld[i]) { setFeat(i, 0, 0); n--; } } else if (pop > 5) { let n = 2 + (pop >> 4), cut = 0; const fell = i => { const f = g.feat[i]; if (!f || g.bld[i]) return; const X = i % W, Y = (i / W) | 0; if (isTree(f) ? hash2(X * 5 + 3, Y * 7 + 1) < q.keep && g.str[i] < 2 : f !== F.STUMP && f !== F.BURNT && !(f === F.ROCK && t.race !== RACE_DWARF)) return; setFeat(i, 0, 0); n--; if (isTree(f)) cut++; };
+  if (q.keep >= 1) { let n = 5; for (const i of P.str) if (n && isTree(g.feat[i]) && g.str[i] >= 2 && !g.bld[i]) { setFeat(i, 0, 0); n--; } } else if (pop > 5) { let n = 2 + (pop >> 4), cut = 0; const fell = i => { const f = g.feat[i]; if (!f || g.bld[i]) return; const X = i % W, Y = (i / W) | 0; if (isTree(f) ? hash2(X * 5 + 3, Y * 7 + 1) < q.keep && g.str[i] < 2 && !facade(i) : f !== F.STUMP && f !== F.BURNT && !(f === F.ROCK && t.race !== RACE_DWARF)) return; setFeat(i, 0, 0); n--; if (isTree(f)) cut++; };
     const step = 1 + (P.str.length / 160 | 0), o0 = (t.day || 0) % step; for (let k = o0; k < P.str.length && n > 0; k += step) { const i = P.str[k]; if (g.str[i] < 2) continue; for (let y = -3; y <= 1 && n > 0; y++) for (let x = -3; x <= 3 && n > 0; x++) fell(i + x + y * W); }
     for (const b of t.blds) { if (n <= 0) break; if (b.type === 'field' || (b.id + (t.day || 0)) % 3) continue; for (let y = -2; y <= b.h + 1; y++) for (let x = -2; x <= b.w + 1; x++) if (n > 0) fell((b.y + y) * W + b.x + x); } if (cut) give(t, 'wood', cut * 1.5); }
+  // a few trees for shade beside the streets, never in front of a house
+  if (q.keep < 1 && pop > 12 && SN < 3) { let n = 1 + (pop >> 6); for (let k = (t.day * 37 + t.id) % Math.max(1, P.str.length), z = 0; z < 60 && n > 0 && z < P.str.length; z++, k = (k + 7) % P.str.length) { const i = P.str[k]; if (g.str[i] < 2 || g.str[i] > 4) continue; for (const d of [1, -1, W, -W, 2, -2]) { const j = i + d, X = j % W, Y = (j / W) | 0; if (hash2(X * 5 + 3, Y * 7 + 1) >= q.keep || g.bld[j] || g.str[j] || g.road[j] || g.feat[j] || g.wear[j] > 90 || g.own[j] !== t.id || TERR[g.terr[j]].fert < 0.12 || facade(j)) continue; setFeat(j, wildTree(g.terr[j], g.temp[j]), 95); n--; break; } } }
+  // barns do not stay in the heart of a town: the next one is built at the edge
+  if (pop > 80 && (t.race === RACE_HUMAN || t.race === RACE_DWARF) && (t.day + t.id) % 8 === 0) { const st = t.blds.filter(b => b.type === 'store' && b.prog >= 1); if (st.length > 1) { const b = st.sort((x, y) => heartD(t, x.x, x.y) - heartD(t, y.x, y.y))[0]; if (heartD(t, b.x + 0.5, b.y + 1) < 9) removeBuilding(b, false, true); } }
   // the town has grown around an old field: it becomes building land, a new one is laid out further away
   if (t.race !== RACE_GNOME && pop > 40 && (t.day + t.id) % 2 === 0) { const rb = townSize(t); let c = null, cs = rb * 0.8; for (const b of t.blds) { if (b.type !== 'field' || b.st === 2) continue; const s = heartD(t, b.x + 0.5, b.y + 0.5); if (s < cs) { cs = s; c = b; } } if (c) removeBuilding(c, false, true); }
   // small squares appear once the quarter around them is there
@@ -356,11 +461,15 @@ function waysDay() {
   }
 }
 /* the village is gone: the land may use the streets again */
-function forgetPlan(t) { if (t.pl) for (const i of t.pl.str) if (G.own[i] === t.id || !G.own[i]) { G.str[i] = 0; calcCost(i); } }
+function forgetPlan(t) { dropWall(t); if (t.pl) for (const i of t.pl.str) if (G.own[i] === t.id || !G.own[i]) { G.str[i] = 0; calcCost(i); } }
 
 /* ------------------------------------------------------------------ hooks: the simulation asks us where things go */
 findSite = planSite; planRoads = planPave; tread = treadOn;
 { const f = startB; startB = function (t, type, o) { if (t.pl) t.pl.way = null; const b = f(t, type, o); if (b && t.pl) wayFor(t, b); return b; }; }
+{ const f = calcCost; calcCost = function (i) { f(i); if (G.str[i] === 5) G.cost[i] = 0; }; }
+{ const f = setRoad; setRoad = function (i, r) { if (r === WALLWORK) wallPiece(i); else f(i, r); }; }
+{ const f = homeEdge; homeEdge = function (p) { const e = f(p), t = p.army ? null : S.tById.get(p.town); return t && t.wall ? e * (1 + wallShare(t) * (t.race === RACE_HUMAN || t.race === RACE_DWARF ? 0.4 : t.race === RACE_ORC ? 0.28 : 0.1)) : e; }; }
+{ const f = betterHouse; betterHouse = function (t, k0) { if (!t.pl || t.pl.v !== 2) return f(t, k0); const c = cityLot(t) || villageLot(t); if (!c) return false; const q = costOf('house', c.tier, t.race).cost; for (const k in q) if (t[k] < q[k] * (k === 'gold' ? 1 : k0) + (k === 'wood' && SN > 1 ? 8 : 0)) return false; upgrade(c.b, c.tier); return true; }; }
 { const f = built; built = function (b, t, p) { f(b, t, p); layWay(t, b); }; }
 { const f = foundTown; foundTown = function (p, x, y, realm) { const t = f(p, x, y, realm); if (t && !t.pl) planTown(t); return t; }; }
 { const f = dropTown; dropTown = function (t) { forgetPlan(t); f(t); }; }

@@ -30,7 +30,7 @@ function newGround(W, H, seed) {
     terr: new Uint8Array(N), elev: new Uint8Array(N), temp: new Uint8Array(N), moist: new Uint8Array(N),
     feat: new Uint8Array(N), grow: new Uint8Array(N), wear: new Uint8Array(N), road: new Uint8Array(N), str: new Uint8Array(N),   // road: 0 none 1 mud 2 stone 3 bridge 4 gravel 5 footpath; str: what the village keeps free for streets (35_plan.js)
     bld: new Int32Array(N), own: new Int32Array(N), cost: new Uint8Array(N), region: new Int32Array(N),
-    burn: new Uint8Array(N), scorch: new Uint8Array(N), resv: new Int32Array(N),
+    burn: new Uint8Array(N), scorch: new Uint8Array(N), resv: new Int32Array(N), pit: new Uint8Array(N),                      // pit: ground dug out by a power (41_land.js)
     cw: Math.ceil(W / CH), ch: Math.ceil(H / CH), chunkDirty: new Uint8Array(Math.ceil(W / CH) * Math.ceil(H / CH)).fill(1),
     dirtyA: true, dirtyB: true, dirtyC: true, dirtyE: true, regionDirty: true
   };

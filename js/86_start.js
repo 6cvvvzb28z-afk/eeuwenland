@@ -3,7 +3,7 @@
    the start screen, a new world, saved worlds, the menu, and catching up after time away. */
 
 (() => {
-  const { el, btn, lab, sure, short, plural, store } = Kit, { row, sec, act, note, leeg, jump, realmRow, faithRow, relRow, scoreBar, STATE, uur, sign, facts, govName, govIcon, soort, plaatsen } = Cards, { max, min, round, floor, abs, PI } = Math;
+  const { el, btn, lab, sure, short, plural, store } = Kit, { row, sec, act, note, leeg, jump, realmRow, faithRow, relRow, scoreBar, STATE, uur, sign, facts, govName, govIcon, soort, plaatsen, telPlaats } = Cards, { max, min, round, floor, abs, PI } = Math;
   const NS = 'http://www.w3.org/2000/svg', svg = (tag, at, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); e.append(...kids.filter(Boolean)); return e; };
 
   /* ================================================================ the wall of living beings */
@@ -34,16 +34,50 @@
   }
   const leegWereld = () => !S.people.length;
 
+  /* ================================================================ then and now: the map of every remembered year, with a line over the years and a play button */
+  function thenNow(V) {
+    const box = el('section', 'toen', el('h3', '', 'Toen en nu')), PLAY = 12000; V.bd.append(box); let P = [], ev = [], y0 = 1, y1 = 1, i = 0, fresh = true;
+    /* the last place on the line is always today */
+    const get = () => { y1 = yearNow(); P = (S.maps || []).filter(m => m && m.t && m.y < y1); y0 = P.length ? P[0].y : y1; P.push(null); ev = P.map(() => null); let j = 0; for (const e of S.annals || []) { if (e[5] < 3) continue; const y = yearOf(e[0]); while (j < P.length - 1 && y > P[j].y) j++; if (!ev[j] || e[5] >= ev[j][5]) ev[j] = e; } }, yOf = n => P[n] ? P[n].y : y1; get();
+    if (P.length < 3) { box.append(el('div', 'jong', icon('kaart', 40), el('p', '', 'Je wereld is nog jong. Over een paar jaar kun je hier terugzien hoe hij is gegroeid.'))); return { go() { } }; }
+    const off = document.createElement('canvas'), cv = el('canvas', 'oudk'), names = el('span', 'oudn'), jr = el('b', 'jr'), facts = el('div', 'oudf'), line = el('div', 'oudr'), area = el('span', 'vlakte'), knob = el('i', 'kn'), rail = el('div', 'slid2 baan', area, knob); let play = 0, t0 = 0, drawn = 0, since = 0, shown;
+    const map = lab(btn('lijst hoek4 oud', (b, e) => {
+      const r = cv.getBoundingClientRect(), inside = e.detail > 0 || e.clientX; let x = (inside ? clamp((e.clientX - r.left) / r.width, 0, 1) : 0.5) * G.W, y = (inside ? clamp((e.clientY - r.top) / r.height, 0, 1) : 0.5) * G.H, z = max(View.s, 8), d0 = 18 / r.width * G.W; for (const t of S.towns) { const d = Math.hypot(t.x - x, t.y - y); if (d < d0) { d0 = d; x = t.x; y = t.y; z = max(View.s, 14); } } play = 0; Sheet.close(); UI.refresh(true); App.follow(0); App.flyTo(x, y, z);
+    }, el('span', 'oudv', cv, names)), 'De kaart van toen. Tik en je gaat naar die plek.'), knop = btn('knop eerst speelk', () => play ? stop() : go());
+    const face = () => { knop.replaceChildren(icon(play ? 'pauze' : 'speel', 20, 'wit'), el('span', '', play ? 'Stop' : 'Speel af')); }, place = f => { knob.style.left = `calc(14px + (100% - 28px) * ${clamp(f, 0, 1)})`; };
+    /* names of realms at their capitals, as many as fit without touching */
+    const label = L => { const W = cv.clientWidth || 176, H = cv.clientHeight || 250, used = []; names.replaceChildren(); for (const t of L) { const n = short(t.r || t.n), w = n.length * 6.8 + 4, X = clamp(t.x * W, w / 2 + 3, max(w / 2 + 3, W - w / 2 - 3)), Y = t.y * H < 22 ? t.y * H + 19 : t.y * H - 5; if (used.length > 7) break; if (used.some(q => abs(q[0] - X) < (q[2] + w) / 2 + 2 && abs(q[1] - Y) < 15)) continue; used.push([X, Y, w]); const s = el('i', '', n); s.style.left = X + 'px'; s.style.top = Y + 'px'; names.append(s); } };
+    const tell = force => { const e = ev[i], now = performance.now(); if (play && !force && (!e || now - since < 1300)) return; if (e && e === shown) return; shown = e; since = now; const t = e ? e[2] : '', dot = t.indexOf('. '); line.replaceChildren(e ? btn('lr', () => { play = 0; UI.goLog({ t: e[0], k: e[1], text: t, x: e[3], y: e[4], who: e[6] }); }, icon(hasIcon(e[1]) ? e[1] : 'boekrol', 20), el('span', '', el('b', '', `Jaar ${fmt(yearOf(e[0]))}. `), dot > 0 ? t.slice(0, dot + 1) : t)) : el('p', '', i === P.length - 1 ? 'Zo ziet je wereld er nu uit.' : 'Rustige jaren.')); };
+    const draw = n => {
+      i = n; const m = P[n], L = App.mapAt(m, off, fresh ? { fresh: 1 } : {}), k = off.width < 260 ? 3 : 2; fresh = false; drawn = performance.now(); if (cv.width !== off.width * k || cv.height !== off.height * k) { cv.width = off.width * k; cv.height = off.height * k; } const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(off, 0, 0, cv.width, cv.height); label(L);
+      const T = m ? m.t : S.towns, big = m ? T.filter(q => q[3] >= 120).length : T.filter(q => soort(q) === 'stad').length, wars = m ? (m.w || []).length : S.wars.length, y = yOf(n); jr.textContent = fmt(y); jr.className = y > 999 ? 'jr lang' : 'jr'; facts.replaceChildren(el('span', '', plural(m ? m.n : S.people.length, 'bewoner', 'bewoners')), el('span', '', telPlaats(big, T.length - big)), el('span', '', plural(m ? T.filter(q => q[6]).length : S.realms.length, 'rijk', 'rijken')), wars ? el('span', 'min', plural(wars, 'oorlog', 'oorlogen')) : null);
+      rail.setAttribute('aria-valuenow', y); rail.setAttribute('aria-valuetext', n === P.length - 1 ? 'nu' : 'jaar ' + y); if (!play) place((y - y0) / max(1, y1 - y0)); tell();
+    };
+    const stop = () => { play = 0; face(); place((yOf(i) - y0) / max(1, y1 - y0)); tell(true); }, tick = () => {
+      if (!play) return; if (!cv.isConnected || Sheet.state === 'dicht') { play = 0; return; } const now = performance.now(), dur = clamp(P.length * 400, 2500, PLAY), f = (now - t0) / dur; if (f >= 1) { draw(P.length - 1); stop(); return; } const y = y0 + f * (y1 - y0); let n = i; while (n < P.length - 2 && yOf(n + 1) <= y) n++; place(f); if (n !== i && now - drawn > 90) draw(n); requestAnimationFrame(tick);
+    }, go = () => { if (i >= P.length - 1) draw(0); const dur = clamp(P.length * 400, 2500, PLAY); play = 1; t0 = performance.now() - (yOf(i) - y0) / max(1, y1 - y0) * dur; face(); shown = undefined; tell(true); requestAnimationFrame(tick); };
+    /* a finger on the line: sideways moves through the years, up and down still scrolls */
+    let on = false, want = -1; const near = y => { let b = 0; for (let n = 1; n < P.length; n++) if (abs(yOf(n) - y) <= abs(yOf(b) - y)) b = n; return b; }, ask = n => { if (n === (want < 0 ? i : want)) return; if (want < 0) requestAnimationFrame(() => { const w = want; want = -1; if (cv.isConnected) draw(w); }); want = n; };
+    const set = e => { const r = rail.getBoundingClientRect(), f = clamp((e.clientX - r.left - 14) / max(1, r.width - 28), 0, 1); ask(near(y0 + f * (y1 - y0))); }; rail.addEventListener('pointerdown', e => { on = true; if (play) stop(); try { rail.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } rail.classList.add('aan'); set(e); }); rail.addEventListener('pointermove', e => { if (on) set(e); }); for (const n of ['pointerup', 'pointercancel']) rail.addEventListener(n, () => { on = false; rail.classList.remove('aan'); });
+    rail.tabIndex = 0; rail.setAttribute('role', 'slider'); lab(rail, 'Jaar'); rail.setAttribute('aria-valuemin', y0); rail.setAttribute('aria-valuemax', y1); rail.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); if (play) stop(); draw(clamp(i + d, 0, P.length - 1)); });
+    /* the number of people through the years, drawn faintly behind the line */
+    const curve = () => { const top = max(1, S.people.length, ...P.map(m => m ? m.n : 0)), W = 300, H = 24, pt = P.map((m, n) => [(yOf(n) - y0) / max(1, y1 - y0) * W, H - (m ? m.n : S.people.length) / top * (H - 2)]); area.replaceChildren(svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' }, svg('path', { d: `M0 ${H}` + pt.map(q => `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('') + `L${W} ${H}Z`, fill: '#c3d2f0' }))); };
+    box.append(el('div', 'toenr', map, el('div', 'toenk', el('small', '', 'Jaar'), jr, facts, knop)), rail, el('div', 'baanl', el('span', '', `jaar ${fmt(y0)}`), el('span', '', 'aantal bewoners'), el('span', '', 'nu')), line); face(); curve(); draw(P.length - 1); requestAnimationFrame(() => { if (cv.isConnected) draw(i); });
+    let seen = (S.maps || []).length; V.live.on(() => { const n = (S.maps || []).length; if (n === seen || play || on || i !== P.length - 1) return; seen = n; get(); fresh = true; curve(); draw(P.length - 1); }, true);
+    return { go(y) { if (play) stop(); draw(y >= y1 ? P.length - 1 : near(y)); } };
+  }
+
+
   const DRAW = {
     /* ------------------------------------------------ the history of the world as a small book */
     verhaal(V) {
       const list = typeof story === 'function' ? story() : []; if (!list.length) { V.bd.append(el('div', 'blad', el('h2', 'boekt', typeof storyTitle === 'function' ? storyTitle() : 'De kronieken'), leeg(leegWereld() ? 'Dit boek is nog leeg. Zet een volk neer en het verhaal begint vanzelf.' : 'Er is nog niets gebeurd dat het opschrijven waard is. Even geduld.'))); return; }
-      let i = chapter >= 0 && chapter < list.length - 1 ? chapter : list.length - 1; const page = el('article', 'blad'), nums = el('div', 'hfst scx'); const open = n => {
+      const toen = thenNow(V); let i = chapter >= 0 && chapter < list.length - 1 ? chapter : list.length - 1; const page = el('article', 'blad'), nums = el('div', 'hfst scx'); const open = n => {
         i = n; chapter = n === list.length - 1 ? -1 : n; const h = list[n]; page.replaceChildren(el('h2', 'boekt', typeof storyTitle === 'function' ? storyTitle() : 'De kronieken'), el('div', 'krul'), el('h3', '', h.title), el('p', 'jaren', h.from === h.to ? `Jaar ${h.from}` : `Jaar ${h.from} tot ${h.to}`));
         h.text.forEach((p, j) => { const place = p.x !== undefined && (p.x || p.y), a = el('p', place ? 'al tik' : 'al'); let s = p.s; if (!j) { a.append(el('span', 'ini', s.charAt(0))); s = s.slice(1); } a.append(s); if (place) { a.append(' ', icon('kaart', 20)); a.tabIndex = 0; a.setAttribute('role', 'button'); a.addEventListener('click', () => { Kit.snd('tap'); UI.goLog({ text: p.t ? `Hier was het, in jaar ${yearOf(p.t)}.` : 'Hier was het.', x: p.x, y: p.y, k: 'kaart' }); }); } page.append(a); });
         page.append(el('div', 'krul onder'), el('div', 'blader', n > 0 ? btn('knop', () => { open(n - 1); top(); }, icon('terug', 20), el('span', '', el('small', '', 'Hiervoor'), list[n - 1].title)) : el('span'), n < list.length - 1 ? btn('knop na', () => { open(n + 1); top(); }, el('span', '', el('small', '', 'Hierna'), list[n + 1].title), icon('terug', 20)) : el('span')));
         [...nums.children].forEach((b, j) => b.classList.toggle('aan', j === n)); const c = nums.children[n]; if (c) nums.scrollLeft = c.offsetLeft - nums.clientWidth / 2 + c.offsetWidth / 2;
-      }, top = () => { Sheet.bd.scrollTop = 0; }; list.forEach((h, n) => nums.append(btn('', () => { open(n); top(); }, `${h.from}–${h.to}`))); if (list.length > 1) V.bd.append(nums); V.bd.append(page); open(i); requestAnimationFrame(() => open(i));
+      }, top = () => { const y = V.bd.firstChild.offsetHeight; if (Sheet.bd.scrollTop > y) Sheet.bd.scrollTop = y; toen.go(list[i].to); }; list.forEach((h, n) => nums.append(btn('', () => { open(n); top(); }, `${h.from}–${h.to}`))); if (list.length > 1) V.bd.append(nums); V.bd.append(page); open(i); requestAnimationFrame(() => open(i));
     },
 
     /* ------------------------------------------------ who is the largest */

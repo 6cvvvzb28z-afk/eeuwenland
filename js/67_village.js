@@ -4,6 +4,7 @@
    when you come back to it. What stands around a building is worked out once in a few seconds and then remembered. */
 
 const Vil = { ws: [], t: 0, spr: null };
+if (typeof LAMPS !== 'undefined') LAMPS.length = 0;   // the lanterns round the square are placed here now, for each people its own kind
 /* the wall pieces of a people, or null when they have not been drawn */
 function wallSprites(r) {
   if (Vil.spr !== Spr) { Vil.spr = Spr; Vil.ws = []; } if (Vil.ws[r] !== undefined) return Vil.ws[r]; const g = n => Spr[n] || null, a = 'wall_' + r + '_', b = 'gate_' + r + '_', q = { h: g(a + 'h'), v: g(a + 'v'), c: g(a + 'c'), cw: g(a + 'c_w'), H: g(b + 'h'), Hw: g(b + 'h_w'), n: g(b + 'v_n'), s: g(b + 'v_s'), nw: g(b + 'v_n_w'), sw: g(b + 'v_s_w'), V: g(b + 'v') };
@@ -55,13 +56,13 @@ function yardOf(b, t) {
   if (b.type === 'inn') { near2(['barrel_0', 'barrel_0', 'crate_0'], 2); if (free(b.x, b.y + b.h)) put('bench_0', b.x + 0.4, b.y + b.h + 0.4, 1); }
   else if (b.type === 'store') near2(b.race === RACE_HUMAN ? ['barrel_0', 'crate_0', 'haystack_0'] : ['barrel_0', 'crate_0'], 2); else if (b.type === 'market') near2(['crate_0', 'barrel_0', 'crate_0'], 3); else if (b.type === 'mill') near2(['haystack_0', 'crate_0'], 2); else if (b.type === 'smith') near2(['woodpile_0', 'barrel_0'], 2);
   else if (b.type === 'port' || b.type === 'fish') {
-    near2(['barrel_0', 'crate_0'], b.type === 'port' ? 3 : 1); const i = nearestTile(b.x + 0.5, b.y + 0.5, 4, j => isWater(G.terr[j]) && G.road[j] !== 3); if (i >= 0) { const x = i % W, y = (i / W) | 0, dx = x - b.x - 0.5, dy = y - b.y - 0.5, ax = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, ay = ax ? 0 : Math.sign(dy) || 1; for (let k = 0; k < (b.type === 'port' ? 4 : 2); k++) { const X = x + ax * k, Y = y + ay * k; if (!inb(X, Y) || !isWater(G.terr[at(X, Y)])) break; put('pier_0', X + 0.5, Y + 0.62, 1, 0, 3); } }
+    near2(['barrel_0', 'crate_0'], b.type === 'port' ? 3 : 1); const i = nearestTile(b.x + 0.5, b.y + 0.5, 4, j => isWater(G.terr[j]) && G.road[j] !== 3); if (i >= 0) { const x = i % W, y = (i / W) | 0, dx = x - b.x - 0.5, dy = y - b.y - 0.5, ax = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, ay = ax ? 0 : Math.sign(dy) || 1; const len = G.terr[i] === T.RIVER ? 0.9 : b.type === 'port' ? 3.6 : 1.9, st = ay ? 0.6 : 0.98; for (let k = 0; k * st < len; k++) { const X = x + ax * k * st, Y = y + ay * k * st, j = at(Math.round(X), Math.round(Y)); if (!inb(Math.round(X), Math.round(Y)) || !isWater(G.terr[j])) break; put('pier_0', X + 0.5, Y + 0.62 - (ay > 0 ? 0.3 : 0), 1, 0, 3); } }
   } return o;
 }
 
 /* ------------------------------------------------------------------ along the streets: lanterns and benches */
 function streetItems(t) {
-  const o = [], P = t.pl, W = G.W; if (!P || !P.str) return o; const era = t.era || 0, lamp = era >= 2 ? 'lamp_0' : era === 1 ? 'lamp_1' : '', q = lamp && Spr[lamp], bench = Spr.bench_0, taken = [], far = (x, y, d) => taken.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) >= d), rb = P.rb || 6;
+  const o = [], P = t.pl, W = G.W; if (!P || !P.str) return o; const era = t.era || 0, lamp = t.race === RACE_ORC || !era ? '' : t.race === RACE_ELF || t.race === RACE_GNOME || era === 1 ? 'lamp_1' : 'lamp_0', q = lamp && Spr[lamp], bench = Spr.bench_0, taken = [], far = (x, y, d) => taken.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) >= d), rb = P.rb || 6;
   for (const i of P.str) {
     const k = G.str[i]; if (k < 2 || k > 4 || !G.road[i] && k !== 4) continue; const x = i % W, y = (i / W) | 0, dd = heartD(t, x, y); if (dd > rb + 1.5) continue; const hh = hash2(x * 3 + 1, y * 7 + 5);
     // lanterns stand beside the street, on the grass, not in front of a door

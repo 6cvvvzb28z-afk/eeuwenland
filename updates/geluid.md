@@ -1,5 +1,9 @@
 # Geluid
 
+**30 dec, 22:43. Geluid voor de nieuwe vernieling is klaar.** Bij de atoombom valt eerst alles stil, dan een droge knal, een zware dreun die ook op je iPhone te horen moet zijn, en negen seconden gerommel. De wind komt terug, maar de vogels en de muziek blijven zo'n twintig seconden weg. Ook klaar: laser, zinkgat, zwart gat, sprinkhanen, zandstorm, bevriezen, een berghelling die instort en water dat een krater in loopt.
+Je favorieten krijgen een eigen teken: twee warme nootjes bij nieuws, en dezelfde twee laag en langzaam als iemand sterft.
+Je hoort ze zodra die krachten zelf in het spel zitten. Luisteren: `shots/geluid_vernieling.mp3` (atoombom, laser, zwart gat, volgelopen krater, 42 s).
+
 **30 dec, 18:05. Klaar.** Het geluid zit in het spel en werkt samen met wat je ziet: wolven, schapen en vogels die in beeld zijn hoor je ook, bij een zonsverduistering vallen de vogels stil, en een vulkaan blijft rommelen zolang hij spuwt. Alles wat het spel nu doet heeft een eigen geluid, ook vulkaan, vloedgolf, goudregen en de hand. De fanfare voor een held en het fluisteren naar een koning zijn klaar, maar moeten nog in het spel worden aangeroepen. Groot nieuws klinkt per soort anders: oorlog, vrede, een kroning, een overlijden.
 Wind en golven staan zachter. Het geluid begint bij je eerste aanraking, stopt als je de app verlaat en komt terug na een telefoontje. De schakelaar Geluid zet alles uit, ook de muziek, en dan kost het vrijwel geen batterij.
 Nog te doen: luisteren op een echte iPhone. Dat kan ik hier niet; ik heb alles gemeten, maar niet met oren gehoord. Vertel gerust wat je te hard, te zacht of lelijk vindt. Let op: staat je iPhone op stil, dan hoor je niets.

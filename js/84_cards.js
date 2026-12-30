@@ -70,7 +70,7 @@ var Cards = (() => {
   const faithRow = (f, s) => row({ pic: faithBadge(f, 32), t: f.name, s: s === undefined ? 'god: ' + f.god : s }, () => jump({ k: 'faith', id: f.id }));
   /* a handful of houses is a gehucht, then a dorp, and from about 120 people on a stad */
   const soort = t => t.people.length < 12 ? 'gehucht' : t.people.length < 120 ? 'dorp' : 'stad', deSoort = t => (soort(t) === 'stad' ? 'de ' : 'het ') + soort(t), dezeSoort = t => (soort(t) === 'stad' ? 'deze ' : 'dit ') + soort(t);
-  const plaatsen = a => { const c = a.filter(t => soort(t) === 'stad').length, d = a.length - c; return [c ? plural(c, 'stad', 'steden') : '', d || !c ? plural(d, 'dorp', 'dorpen') : ''].filter(Boolean).join(' en '); };
+  const telPlaats = (c, d) => [c ? plural(c, 'stad', 'steden') : '', d || !c ? plural(d, 'dorp', 'dorpen') : ''].filter(Boolean).join(' en '), plaatsen = a => { const c = a.filter(t => soort(t) === 'stad').length; return telPlaats(c, a.length - c); };
   const WEG = { 1: 'Modderweg', 2: 'Stenen weg', 3: 'Brug', 4: 'Grindweg', 5: 'Voetpad' }, STOF = { 1: 'modder', 2: 'steen', 4: 'grind', 5: 'aangestampte aarde' };
   const straten = t => { const c = { 1: 0, 2: 0, 4: 0, 5: 0 }; let n = 0; for (const i of (t.pl && t.pl.str) || []) { const r = G.road[i]; if (c[r] !== undefined) { c[r]++; n++; } } if (n < 6) return 'Er zijn nog geen echte straten.'; const a = Object.keys(c).filter(k => c[k] / n > 0.2).sort((x, y) => c[y] - c[x]).slice(0, 2); return `De straten zijn van ${a.map(k => STOF[k]).join(' en ')}.`; };
   const townRow = (t, s) => row({ pic: icon({ gehucht: 'hut', dorp: 'dorp', stad: 'stad' }[soort(t)], 30), t: t.name, s: s === undefined ? plural(t.people.length, 'inwoner', 'inwoners') : s }, () => jump({ k: 'town', id: t.id }));
@@ -282,5 +282,5 @@ var Cards = (() => {
       const s = p.spouse && S.pById.get(p.spouse); if (s) s.exs = p.id; S.pastN = (S.pastN || 0) + 1; if (S.pastN > 1700) { const k = Object.keys(P).filter(q => !P[q].big).sort((a, b) => P[a].died - P[b].died); for (const q of k.slice(0, max(0, k.length - 1300))) delete P[q]; S.pastN = Object.keys(P).length; }
     },
   });
-  return { view, row, sec, act, acts, note, leeg, face, draw, jump, fly, showMap, personRow, realmRow, faithRow, townRow, relRow, scoreBar, meter, bar, doing, lineOf, aged, nog, geleden, uur, sign, STATE, meer, cvs, sprite, anyone, slider, facts, govName, govIcon, soort, plaatsen };
+  return { view, row, sec, act, acts, note, leeg, face, draw, jump, fly, showMap, personRow, realmRow, faithRow, townRow, relRow, scoreBar, meter, bar, doing, lineOf, aged, nog, geleden, uur, sign, STATE, meer, cvs, sprite, anyone, slider, facts, govName, govIcon, soort, plaatsen, telPlaats };
 })();

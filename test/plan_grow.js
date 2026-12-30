@@ -27,7 +27,7 @@ for (const n of sizes) {
     pop = Math.min(n, pop + step); if (E('t.people.length') < pop) E(`addFolk(t, ${pop})`);
     E(`{ const r = S.rById.get(t.realm); if (r) { r.era = t.era = ${era(pop)}; r.mini = 0; } if (${process.env.GELOOF === '0' ? 0 : 1} && !t.faith && ${pop} > 14) newFaith(t.people[1]); if (t.faith) for (const p of t.people) p.faith = t.faith; }`);
     for (let q = 0; q < 4; q++) { const a = process.hrtime.bigint(); E(`S.time += DAY / 4; tickClock(); for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) t[k] = 900; S.year = S.year || { k: 'gewoon', n: 0 }; t.nosite = null; ${q === 1 ? 'townDay(t); faithDay();' : 'planBuild(t);'}`); worst = Math.max(worst, Number(process.hrtime.bigint() - a) / 1e6); E('finish(t); for (let z = 0; z < 4 + t.people.length / 9; z++) { planBuild(t); finish(t); } S.log.length = 0;'); }
-    E('stroll(t, 30 + t.people.length * 0.5)'); day++; if (day > 60) break;
+    E('stroll(t, 30 + t.people.length * 0.5); if (t.wall) t.wall.t -= YEAR * 2;'); day++; if (day > 60) break;
   }
   E(`S.time = (Math.floor(S.time / DAY / 4) * 4 + 1) * DAY + HOUR * 9.2; tickClock(); for (const p of S.people) { p.day = DN; p.satT = S.time; p.sat = 82; p.land = S.time; } for (const q of S.towns) { q.day = DN; q.plan = S.time + DAY; } for (const q of S.realms) q.day = DN; S.dday = DN; S.lastSeason = DN; for (let k = 0; k < HOUR * 1.8 / 0.25; k++) simStep(0.25); S.weather.k = 'helder'; S.weather.rain = S.weather.snow = S.weather.fog = 0; S.weather.until = S.time + DAY;`);
   fs.writeFileSync(path.join(dir, `${tag}_${n}.json`), JSON.stringify({ x: E('t.x'), y: E('t.y'), rad: E('t.rad'), n, race, land, str: E('saveString()') }));

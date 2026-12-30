@@ -54,7 +54,7 @@ function realmDay(r) {
   r.day = dayNow(); const ts = townsOf(r); if (!ts.length) return checkRealm(r);
   r.pop = 0; r.adults = 0; r.sold = 0; r.arms = 0; for (const t of ts) { r.arms += t.arms; for (const p of t.people) { r.pop++; if (isAdult(p) && !isOld(p)) { r.adults++; if (p.job === 'soldaat') r.sold++; } } } r.peak = Math.max(r.peak, r.pop);
   if (!r.ruler || !S.pById.has(r.ruler)) { r.ruler = 0; succession(r, null); } if (!S.tById.has(r.cap) || S.tById.get(r.cap).realm !== r.id) { const b = ts.slice().sort((a, c) => c.people.length - a.people.length)[0]; r.cap = b.id; if (!r.mini) addLog('kroon', `${b.name} is de nieuwe hoofdstad van ${rN(r)}`, b.x, b.y, 2); }
-  if (r.mini) return; const cap = S.tById.get(r.cap);
+  r.tn = ts.length; if (r.mini) return; const cap = seatOf(r, ts); { let e = 0; for (const t of ts) if (t !== cap) e += t.eat; r.load = e ? clamp(cap.eat * 0.55 / e, 0, 0.8) : 0; }      // load: how much extra the villages grow for the city
   // knowledge and eras
   let sch = 0; for (const t of ts) if (doneB(t, 'school')) sch++; r.know += (Math.pow(r.adults, 0.42) * 0.11 * (1 + sch * 0.12) + (ts.length > 1 ? 0.1 : 0)) * gov(r, 'know') * (pol(r, 'school') ? 1.7 : 1);
   if (r.era < ERAS.length - 1 && r.know >= ERAS[r.era + 1].k) { r.era++; for (const t of ts) t.era = r.era; const first = !S.inv['e' + r.era]; if (first) S.inv['e' + r.era] = { t: S.time, r: r.name }; addLog('boek', first ? `${RN(r)} betreedt de ${ERAS[r.era].n}, als eerste van alle volken` : `${RN(r)} betreedt de ${ERAS[r.era].n}`, cap.x, cap.y, first ? BIG(6) : 2); }
@@ -64,8 +64,13 @@ function realmDay(r) {
   if (pol(r, 'belasting')) { let g = 0; for (const t of ts) { const q = t.people.length * 0.03; t.loyal = Math.max(0, t.loyal - 0.5); g += q; } cap.gold = Math.min(maxOf(cap, 'gold') * 1.5, cap.gold + g); }
   rulerMind(r, ts, cap);
   // spread out when the villages get crowded; when the ruler is unloved a group may go its own way
-  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.55 : 1, c = ts.filter(t => t.people.length > (34 + Math.min(26, ts.length * 3)) * eager && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length - a.people.length)[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (7 + ts.length * 1.6) * eager : 5); }
+  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
   if (typeof govDay === 'function') govDay(r);
+}
+/* the ruler lives in the capital; when another town has become far larger the court moves there */
+function seatOf(r, ts) {
+  const cap = S.tById.get(r.cap); if (ts.length < 2 || r.war || S.time < (r.seatT || 0)) return cap; let b = cap; for (const t of ts) if (t.people.length > b.people.length) b = t; if (b === cap || b.people.length < cap.people.length * 1.5 + 12 || b.loyal < 40 || b.race !== r.race) return cap;
+  r.seatT = S.time + YEAR * 40; r.cap = b.id; const k = S.pById.get(r.ruler); if (k && k.town === cap.id && !k.army && !k.trip) for (const q of famOf(k, cap)) moveTo(q, cap, b, ''); addLog('kroon', `${k ? cap1(jobName(k)) + ' ' + k.name : opZin(r.name)} maakt ${b.name} de nieuwe hoofdstad van ${rN(r)}`, b.x, b.y, BIG(3.8), k ? k.id : 0); return b;
 }
 /* rulers change the faith of the realm rarely, and only when the people already lean that way */
 function courtFaith(r, cap) {
@@ -165,6 +170,13 @@ function tradeArrive(p) {
   a.trades++; b.trades++; S.trades = (S.trades || 0) + 1; learnBy(p, 0.04); fx('coin', p.x, p.y); carryFever(a, b); if (way === 'snoep' || CULT[b.race].deal === 'snoep') { near(b.x, b.y, 7, false, q => { q.mood = Math.min(100, q.mood + 2.5); }); if (L) L.v = Math.min(100, L.v + 0.8); }
   if (L) { const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) { L.trade = Math.min(14, L.trade + 1.1 * (gov(A1, 'trade') + gov(B1, 'trade')) / 2 * (way === 'gift' ? 1.5 : 1) * (pol(A1, 'handel') || pol(B1, 'handel') ? 1.5 : 1)); L.trades++; if (L.trades === 1) addLog('munt', `Eerste handel tussen ${rN(A1)} en ${rN(B1)}: ${RES[k.good]} voor ${bk ? RES[bk] : 'een glimlach'}`, b.x, b.y, 2, p.id); const m = Math.max(A1.know, B1.know); A1.know += (m - A1.know) * 0.012; B1.know += (m - B1.know) * 0.012; } }
   if (p.faith) near(p.x, p.y, 4, false, q => { if (q.town === b.id) sway(q, p.faith, 0.04); }); else if (b.faith && chance(0.12)) sway(p, b.faith, 0.5); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
+}
+/* a cart arrives: the city pays with tools, weapons and cloth */
+function cartArrive(p, k, a, b) {
+  k.back = 1; give(b, k.good, k.amt); a.trades++; b.trades++; S.carts = (S.carts || 0) + 1; carryFever(a, b); learnBy(p, 0.03); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
+  if (k.k === 'aid') { b.loyal = Math.min(100, b.loyal + 3); if (fresh('hulp' + b.id, 12)) addLog('hand', `${a.name} stuurt karren vol ${RES[k.good]} naar het hongerige ${b.name}`, b.x, b.y, 2, p.id); if (chance(0.3)) life(p, `bracht eten naar het hongerige ${b.name}`); return; }
+  if (needArms(a) && b.arms > 6) k.good2 = 'arms'; else if (b.tools > b.people.length * 0.18 && a.tools < a.people.length * 0.6) k.good2 = 'tools'; if (k.good2) { k.n2 = Math.max(1, Math.floor(Math.min(4, b[k.good2] * 0.2))); b[k.good2] -= k.n2; }
+  if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
 }
 const needArms = t => { const R = realmOf2(t); return R && (R.war || R.sold > R.arms || pol(R, 'leger')) && t.arms < 30; };
 /* explorers look around far from home and bring knowledge back */

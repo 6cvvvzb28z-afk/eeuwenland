@@ -2,11 +2,10 @@
 /* Fingers: pan with one, zoom with two, tap to look or to use a power, drag to paint land. */
 
 const Touch = { pts: new Map(), mode: '', sx: 0, sy: 0, t0: 0, moved: 0, hold: 0, pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null };
-const BRUSH = [0, 0.9, 2, 3.4, 5.2, 8];
 
 function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
 function paintAt(px, py) {
-  const t = App.tool, x = View.wx(px), y = View.wy(py), r = BRUSH[App.brush] || 2; if (Touch.lp) { const d = dist(x, y, Touch.lp[0], Touch.lp[1]); if (d < Math.max(0.6, r * 0.45)) return; const n = Math.min(24, Math.ceil(d / Math.max(0.7, r * 0.6))); for (let i = 1; i <= n; i++) godLand(t.k, lerp(Touch.lp[0], x, i / n), lerp(Touch.lp[1], y, i / n), r); } else godLand(t.k, x, y, r);
+  const t = App.tool, x = View.wx(px), y = View.wy(py), r = App.REACH[App.reach].b; App.showReach(x, y, 500); if (Touch.lp) { const d = dist(x, y, Touch.lp[0], Touch.lp[1]); if (d < Math.max(0.6, r * 0.45)) return; const n = Math.min(24, Math.ceil(d / Math.max(0.7, r * 0.6))); for (let i = 1; i <= n; i++) godLand(t.k, lerp(Touch.lp[0], x, i / n), lerp(Touch.lp[1], y, i / n), r); } else godLand(t.k, x, y, r);
   Touch.lp = [x, y]; if (window.Sound && Sound.fx && Math.random() < 0.3) Sound.fx(t.k === 'gum' ? 'erase' : 'paint', 0, 0.5);
 }
 /* what is under the finger */
@@ -22,7 +21,7 @@ function pickAt(px, py) {
 App.use = function (px, py) {
   const t = App.tool, x = View.wx(px), y = View.wy(py); if (!inb(x | 0, y | 0)) return; let n = 1; const say = m => { if (window.UI && UI.toast) UI.toast(m); };
   if (t.cat === 'volken') { useRealms(t, px, py, say); return; }
-  if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) say('Daar kan dit dier niet leven. Kies een plek op het land.'); } else if (t.cat === 'land') { godLand(t.k, x, y, BRUSH[App.brush] || 2); } else { n = godAct(t.k, x, y); if (n < 0) say(n === -1 ? 'Dit kan alleen bij een volwassene.' : 'Er is hier niemand die past. Zoek iemand in een dorp.'); if (!n) say(t.k === 'wijsheid' ? 'Tik op het gebied van een dorp.' : t.k === 'plaag' ? 'Hier is niemand om ziek te maken.' : t.k === 'genees' ? 'Niemand is hier ziek of gewond.' 
+  if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) say('Daar kan dit dier niet leven. Kies een plek op het land.'); } else if (t.cat === 'land') { godLand(t.k, x, y, App.REACH[App.reach].b); } else { App.showReach(x, y, 900); n = godAct(t.k, x, y, App.REACH[App.reach].r); if (n < 0) say(n === -1 ? 'Dit kan alleen bij een volwassene.' : 'Er is hier niemand die past. Zoek iemand in een dorp.'); if (!n) say(t.k === 'wijsheid' ? 'Tik op het gebied van een dorp.' : t.k === 'plaag' ? 'Hier is niemand om ziek te maken.' : t.k === 'genees' ? 'Niemand is hier ziek of gewond.' 
       : t.k === 'pijl' || t.k === 'held' ? 'Tik op iemand. Zoom iets verder in als je niemand raakt.' : t.k === 'oogst' || t.k === 'misoogst' || t.k === 'goudregen' ? 'Tik op het gebied van een dorp.' : t.k === 'vloed' ? 'Kies een plek in de buurt van zee.' : 'Hier gebeurt niets.'); }
   if (n && window.Sound && Sound.fx && (t.cat === 'leven' || t.cat === 'dier')) Sound.fx('spawn', 0, 1); App.touched = 1;
   // the very first people of a world: come and see them
@@ -31,7 +30,7 @@ App.use = function (px, py) {
 /* powers over whole peoples: choose one realm, or first one and then the other */
 App.pick = 0;
 function useRealms(t, px, py, say) {
-  const x = View.wx(px), y = View.wy(py), i = (clamp(y, 0, G.H - 1) | 0) * G.W + (clamp(x, 0, G.W - 1) | 0); if (t.k === 'profeet') { const p = nearestPerson(x, y, Math.max(1.6, 22 / View.s)); if (!p || !isAdult(p)) return say('Tik op een volwassene om hem profeet te maken.'); if (UI.prophet) UI.prophet(p); return; }
+  const x = View.wx(px), y = View.wy(py), i = (clamp(y, 0, G.H - 1) | 0) * G.W + (clamp(x, 0, G.W - 1) | 0); if (t.k === 'profeet') { const p = nearestPerson(x, y, Math.max(1.6, 22 / View.s)); if (!p) return say('Tik op iemand om hem of haar profeet te maken.'); if (p.prophet) return say(`${p.name} is al profeet.`); if (UI.prophet) UI.prophet(p); return; }
   let tn = S.tById.get(G.own[i]); if (!tn) { let bd = 40; for (const q of S.towns) { const d = Math.hypot((q.x - x) * View.s, (q.y - y) * View.s); if (d < bd) { bd = d; tn = q; } } } const r = tn && S.rById.get(tn.realm); if (!r) return say('Tik op het land van een volk.');
   if (t.k === 'praat') { if (UI.audience) UI.audience(r.id); return; } if (t.k === 'opstand') { godStir(r, 1); return; } if (t.k === 'kalm') { godStir(r, 0); return; }
   if (!App.pick || !S.rById.has(App.pick)) { App.pick = r.id; UI.refresh(true); return; } if (App.pick === r.id) { App.pick = 0; UI.refresh(true); return say('Kies twee verschillende volken.'); }
