@@ -259,17 +259,23 @@ function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 
    Everything is given from the point on the ground under the middle of the body; the animal looks to the right. */
 const ART_ZP = { ...ART_FUR, r: pxHex('#d8433b'), R: pxHex('#8f2434'), t: pxHex('#f08a2c'), T: pxHex('#b0561e'), x: pxHex('#1c1620'), X: pxHex('#3a3140'), g: pxHex('#2f8f5a'), G: pxHex('#1c5a44'), u: pxHex('#8f9aa8'), U: pxHex('#5a6474'), i: pxHex('#f3ead0'), I: pxHex('#cbb994'), l: pxHex('#5a9ad8'), L: pxHex('#2f5fa8'), s: pxHex('#c9d3da'), S: pxHex('#8d98a6'), m: pxHex('#4a3636'), M: pxHex('#2e2228'), Y: pxHex('#c9982c'), v: pxHex('#7a5a3a'), V: pxHex('#523a2c') };
 /* coat of overlapping ovals shaded as one body: light on the back, dark under the belly. part: [x, y, rx, ry, tone, ramp no., not counted for the light] */
-function artCoat(cv, parts, ramps, o = {}) {
-  const RS = Array.isArray(ramps[0]) || ramps[0] instanceof Uint32Array ? ramps : [ramps]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
-  for (const p of parts) { a0 = Math.min(a0, p[0] - p[2]); a1 = Math.max(a1, p[0] + p[2]); b0 = Math.min(b0, p[1] - p[3]); b1 = Math.max(b1, p[1] + p[3]); if (p[6]) continue; x0 = Math.min(x0, p[0] - p[2]); x1 = Math.max(x1, p[0] + p[2]); y0 = Math.min(y0, p[1] - p[3]); y1 = Math.max(y1, p[1] + p[3]); }
-  if (o.y0 !== undefined) y0 = o.y0; if (o.y1 !== undefined) y1 = o.y1; const X0 = Math.floor(a0) - 3, Y0 = Math.floor(b0) - 3, w = Math.ceil(a1) - X0 + 4, h = Math.ceil(b1) - Y0 + 4, tn = new Int8Array(w * h).fill(-1), pr = new Uint8Array(w * h);
-  const hi = o.hi === undefined ? 4.9 : o.hi, lo = o.lo === undefined ? 1.9 : o.lo, cu = o.curv === undefined ? 0.7 : o.curv, f = o.fur ? artField(o.fur[0], o.fur[1], 0.45, o.fur[3] || 93) : null, fa = f ? o.fur[2] : 0, rag = o.rag || 0, n = RS[0].length - 1, np = parts.length;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    let x = X0 + i + 0.5, y = Y0 + j + 0.5, k = 0; if (f) { const q = (((Y0 + j) % 96 + 96) % 96) * 96 + ((X0 + i) % 96 + 96) % 96; k = f.rr[q] - 0.5; if (rag) { const r2 = o.ragV ? rag * clamp((y - y0) / (y1 - y0) * 1.5 - 0.15, 0.12, 1) : rag; x += f.dx[q] * r2; y += f.dy[q] * r2; } }
-    let hit = -1, z = 0; for (let q = np - 1; q >= 0; q--) { const p = parts[q], u = (x - p[0]) / p[2], v = (y - p[1]) / p[3], s = u * u + v * v; if (s < 1) { hit = q; z = Math.sqrt(1 - s); break; } } if (hit < 0) continue;
-    const p = parts[hit], V = clamp((y - y0) / (y1 - y0), 0, 1), U = (x - x0) / (x1 - x0), T = hi - (hi - lo) * Math.pow(V, o.pw || 0.9) - (U - 0.4) * (o.side === undefined ? 0.7 : o.side) + (z - 0.6) * cu + (p[4] || 0) + k * fa; tn[j * w + i] = T < 0 ? 0 : T > n ? n : Math.round(T); pr[j * w + i] = hit;
+const ART_COAT = new Map();
+function artCoat(cv, parts, ramps, o = {}) {   // o.key with o.ox, o.oy: the same coat at another place is worked out once and kept
+  const RS = Array.isArray(ramps[0]) || ramps[0] instanceof Uint32Array ? ramps : [ramps], ox = o.ox || 0, oy = o.oy || 0, n = RS[0].length - 1; let K = o.key ? ART_COAT.get(o.key) : null;
+  if (!K) {
+    const np = parts.length, PX = new Float64Array(np), PY = new Float64Array(np), IX = new Float64Array(np), IY = new Float64Array(np), DT = new Float64Array(np); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
+    parts.forEach((p, q) => { const x = p[0] - ox, y = p[1] - oy; PX[q] = x; PY[q] = y; IX[q] = 1 / p[2]; IY[q] = 1 / p[3]; DT[q] = p[4] || 0; a0 = Math.min(a0, x - p[2]); a1 = Math.max(a1, x + p[2]); b0 = Math.min(b0, y - p[3]); b1 = Math.max(b1, y + p[3]); if (p[6]) return; x0 = Math.min(x0, x - p[2]); x1 = Math.max(x1, x + p[2]); y0 = Math.min(y0, y - p[3]); y1 = Math.max(y1, y + p[3]); });
+    const X0 = Math.floor(a0) - 3, Y0 = Math.floor(b0) - 3, w = Math.ceil(a1) - X0 + 4, h = Math.ceil(b1) - Y0 + 4, tn = new Int8Array(w * h).fill(-1), pr = new Uint8Array(w * h);
+    const hi = o.hi === undefined ? 4.9 : o.hi, lo = o.lo === undefined ? 1.9 : o.lo, cu = o.curv === undefined ? 0.7 : o.curv, f = o.fur ? artField(o.fur[0], o.fur[1], 0.45, o.fur[3] || 93) : null, fa = f ? o.fur[2] : 0, rag = o.rag || 0, pw = o.pw || 0.9, sd = o.side === undefined ? 0.7 : o.side, iy = 1 / (y1 - y0), ix = 1 / (x1 - x0);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      let x = X0 + i + 0.5, y = Y0 + j + 0.5, k = 0; if (f) { const q = (((Y0 + j) % 96 + 96) % 96) * 96 + ((X0 + i) % 96 + 96) % 96; k = f.rr[q] - 0.5; if (rag) { const r2 = o.ragV ? rag * clamp((y - y0) * iy * 1.5 - 0.15, 0.12, 1) : rag; x += f.dx[q] * r2; y += f.dy[q] * r2; } }
+      let hit = -1, z = 0; for (let q = np - 1; q >= 0; q--) { const u = (x - PX[q]) * IX[q]; if (u >= 1 || u <= -1) continue; const v = (y - PY[q]) * IY[q], s = u * u + v * v; if (s < 1) { hit = q; z = Math.sqrt(1 - s); break; } } if (hit < 0) continue;
+      let V = (y - y0) * iy; V = V < 0 ? 0 : V > 1 ? 1 : V; const T = hi - (hi - lo) * Math.pow(V, pw) - ((x - x0) * ix - 0.4) * sd + (z - 0.6) * cu + DT[hit] + k * fa; tn[j * w + i] = T < 0 ? 0 : T > n ? n : Math.round(T); pr[j * w + i] = hit;
+    }
+    K = { X0, Y0, w, h, tn, pr }; if (o.key) ART_COAT.set(o.key, K);
   }
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, t = tn[q]; if (t < 0) continue; const p = parts[pr[q]], under = j + 1 >= h || tn[q + w] < 0, X = X0 + i, Y = Y0 + j, T = under && o.rim !== 0 ? Math.max(0, t - 1) : t, c = o.pat ? o.pat(X, Y, T, pr[q], RS) : 0; cv.set(X, Y, c || RS[p[5] || 0][T]); }
+  const { X0, Y0, w, h, tn, pr } = K, rim = o.rim !== 0, pat = o.pat;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, t = tn[q]; if (t < 0) continue; const under = j + 1 >= h || tn[q + w] < 0, X = X0 + i + ox, Y = Y0 + j + oy, T = under && rim ? (t > 0 ? t - 1 : 0) : t, c = pat ? pat(X, Y, T, pr[q], RS) : 0; cv.set(X, Y, c || RS[parts[pr[q]][5] || 0][T]); }
 }
 /* one leg from the hip to the foot. C = colours [lit, middle, shade, foot]; ph: 0 forward, 1 under the body, 2 behind, 3 lifted, -1 standing */
 function artLegQ(cv, x, yt, yg, w0, w1, C, o = {}) {
@@ -340,11 +346,11 @@ function artAnimal(k, pose) {
   if (A.zeb) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, hq = u < -4, s = hq ? u * 0.55 + v * 0.95 + 40 : u + v * 0.22 + Math.sin(v * 0.6) * 0.5 + 40; return (s % 3.3) < 1.25 ? D : 0; }; }
   if (A.shear) pat = (x, y, T, part, RS) => ((x - X + 99) % 3 === 0 && T > 1 && T < 5 ? RS[0][T - 1] : 0);
   if (A.patch) { const F = artField(7, 6, 0.42, 97), D = [P.x, P.X]; pat = (x, y, T) => { const q = (((y - by + 96) % 96 + 96) % 96) * 96 + ((x - X + 96) % 96 + 96) % 96; return hash2(F.id[q], 7) < 0.46 ? D[T > 3 ? 1 : 0] : 0; }; }
-  artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv });
+  artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv, key: k, ox: X, oy: by });
   if (A.udder && !z) artStamp(cv, ['pp.', 'ppP', '.p.'], P, X + A.udder[0], by + A.udder[1]);
   /* neck, mane and head */
   const hx = X + A.hx + (g ? A.hg[0] : z ? A.hz[0] : 0), hy = by - low + (z ? low : 0) + A.hy + (g ? A.hg[1] : z ? A.hz[1] : f === 2 ? 1 : 0);
-  if (A.maneB) artCoat(cv, A.maneB.map(p => [X + p[0] + (g ? A.hg[0] * 0.6 : z ? A.hz[0] * 0.6 : 0), by + p[1] + (g ? A.hg[1] * 0.6 : z ? A.hz[1] * 0.5 : 0), p[2], p[3]]), artRamp(A.maneR), { fur: [2.2, 3, 1.5], rag: 0.9, hi: 4, lo: 0.8 });
+  if (A.maneB) { const mx = X + Math.round(g ? A.hg[0] * 0.6 : z ? A.hz[0] * 0.6 : 0), my = by + Math.round(g ? A.hg[1] * 0.6 : z ? A.hz[1] * 0.5 : 0); artCoat(cv, A.maneB.map(p => [mx + p[0], my + p[1], p[2], p[3]]), artRamp(A.maneR), { fur: [2.2, 3, 1.5], rag: 0.9, hi: 4, lo: 0.8, key: k + ':m', ox: mx, oy: my }); }
   if (A.neck) { const N = A.neck, e = [hx + A.na[0], hy + A.na[1]], pts = Array.isArray(N[0]) ? (g || z ? [[X + N[0][0][0], by + N[0][0][1]], [(X + N[0][0][0] + e[0]) / 2 + 2, (by + N[0][0][1] + e[1]) / 2 + (g ? 3 : 1)], e] : [...N[0].slice(0, -1).map(p => [X + p[0], by + p[1]]), e]) : [[X + N[0], by + N[1]], e], W = Array.isArray(N[0]) ? [N[1], N[2]] : [N[2], N[3]];
     const S = artLimb(cv, pts, W[0], W[1], R, { hi: 4, lo: 2, ret: 1 }); if (A.mane) for (let i = 1; i < S.length - 1; i++) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length, nx = dy / l, ny = -dx / l, s = ny > 0 ? -1 : 1, x = Math.round(S[i][0] + nx * s * w * 0.5 - 0.5), y = Math.round(S[i][1] + ny * s * w * 0.5 - 0.5); cv.set(x, y, P[A.mane[0]]); cv.set(x, y + 1, P[A.mane[1]]); }
     if (A.zeb) for (let i = 2; i < S.length - 1; i += 4) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length; for (let q = -w / 2; q <= w / 2; q += 0.5) { const x = Math.round(S[i][0] - dy / l * q - 0.5), y = Math.round(S[i][1] + dx / l * q - 0.5); if (cv.get(x, y)) cv.set(x, y, P.x); } }
@@ -370,7 +376,7 @@ function artJumbo(k, pose) {
     artLegQ(cv, x, G - A.LH - 2 + bob, G, A.lw, A.lw - 0.4, C, { ph, stride: 2.4, lift: 2, bend: hind ? -0.5 : 0.2 }); const up = ph === 3 ? 2 : 0, dx = ph < 0 ? 0 : [2.4, 0, -2.4, 1][ph]; if (!far) for (const a of [-1, 1]) cv.set(Math.round(x + dx + a + 1), G - up, IV[1]); };
   const tusk = (dx, dy, far) => artLimb(cv, A.tusk.map(p => [X + p[0] + dx, by + p[1] + dy]), A.kw[0], A.kw[1], far ? [IV[2], IV[2], IV[1], IV[1]] : [IV[2], IV[1], IV[0], IV[0]], { hi: 3, lo: 1, thin: far ? 1 : 2 });
   leg(1, 1); leg(3, 1); tusk(-4, -1, 1); artLimb(cv, A.tail.map(p => [X + p[0], by + p[1]]), 2.4, 1.6, R, { hi: 2, lo: 0 }); { const e = A.tail[A.tail.length - 1]; cv.rect(X + e[0] - 1, by + e[1], 2, 3, R[0]); } leg(0, 0); leg(2, 0);
-  artCoat(cv, A.B.map(p => [X + p[0], by + p[1], p[2], p[3], p[4] || 0]), R, { fur: A.fur, rag: A.rag, ragV: 1, hi: 4.7, lo: 1.5, curv: 0.6 });
+  artCoat(cv, A.B.map(p => [X + p[0], by + p[1], p[2], p[3], p[4] || 0]), R, { fur: A.fur, rag: A.rag, ragV: 1, hi: 4.7, lo: 1.5, curv: 0.6, key: 'J' + k, ox: X, oy: by });
   if (A.hang) for (let x = A.hang[0]; x < A.hang[1]; x++) { let y = -1; for (let q = by - 6; q > by - 40; q--) if (cv.get(X + x, q)) { y = q; break; } if (y < 0) continue; const n = Math.round(hash2(x, 91) * A.hang[2] + (z ? -2 : 0)); for (let j = 1; j <= n; j++) if (y + j < G - 1) cv.set(X + x, y + j, R[hash2(x >> 1, j + 7) < 0.4 ? 2 : 1]); }
   if (A.ear) { const e = A.ear; cv.ell(X + e[0], by + e[1], e[2], e[3], (x, y, u, v) => R[u + v > 0.5 ? 0 : u + v < -0.6 ? 2 : 1]); }
   if (A.bigEar) { const e = A.bigEar; cv.ell(X + e[0], by + e[1], e[2], e[3], (x, y, u, v) => { const q = u * u + v * v; return R[q > 0.7 ? (u + v > -0.1 ? 0 : 4) : u + v > 0.4 ? 1 : 2]; }); }

@@ -2,6 +2,7 @@
 # npm run deploy : builds the home screen version, checks that it starts without internet, and puts it on the branch gh-pages (the public site)
 set -e
 cd "$(dirname "$0")/.."
+node test/art_version.js
 node pwa/build.js
 if [ "$1" != "--snel" ]; then node test/offline.js; fi
 version=$(node -p "require('./package.json').version")

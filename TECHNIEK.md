@@ -18,16 +18,21 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `10_names.js` | namen van personen, dorpen, rijken, goden |
 | `20_world.js` | wereld maken: hoogte, klimaat, rivieren, bossen, zoeken van paden |
 | `30_sim.js` | begintoestand, maten, culturen, gewassen |
+| `31_ages.js` | de lange tijden: Dageraad, Lange Dag, Schemering, Lange Winter, Lange Nacht; welk seizoen het land heeft, hoe donker en hoe koud |
 | `32_people.js` | bewoners: behoeften, dagritme, werk, reizen, liefde |
 | `34_town.js` | dorpen: bouwen, voorraden, akkers, wegen, bruggen |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
-| `40_animals.js`, `42_nature.js` | dieren, seizoenen, brand, bosgroei |
-| `44_powers.js`, `45_powers2.js` | goddelijke krachten |
+| `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
+| `41_land.js` | land met hoogte: graven, ophogen, scheuren, kuilen die vollopen |
+| `42_nature.js` | seizoenen, weer, brand, bosgroei |
+| `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
+| `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
 | `47_audience.js` | gesprekken met vorsten, beleid |
 | `48_story.js` | teller en het geschreven verhaal |
+| `49_favs.js` | lievelingen |
 | `50_art.js`, `51_buildings.js`, `52_beings.js` | alle tekeningen, door code gemaakt |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
@@ -44,13 +49,34 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 - Een vak is 32 tekenpixels. Een mens is ongeveer 10 pixels hoog.
 - `View.s` is het aantal schermpunten per vak: onder 6,5 zie je stippen, vanaf 12 figuren, vanaf 36 namen.
 
+## Land met hoogte
+
+- `G.elev` is de hoogte per tegel (0 tot 255, zeeniveau 97). Daarbovenop komt op hoog land een vast blad met toppen en ruggen (`buildPeaks`, 64 x 64 tegels, herhaalt zonder naad). Samen is dat `reliefAt(x, y)` in JavaScript en `hgt(p)` in de tekenprogramma's: die twee moeten altijd hetzelfde geven.
+- Hoog land wordt op het scherm omhoog getekend (`Rel`): vanaf `Rel.e0` telt elke eenheid hoogte voor `Rel.k` tegels. De grond zoekt per beeldpunt van zuid naar noord welk stuk land je daar ziet, zodat een berg verbergt wat erachter ligt. Alles wat op het land staat, wordt vanzelf mee opgetild.
+- Een tik omrekenen: `View.gy(px, py)`. Iets boven een plek op de kaart zetten: `View.ly(x, y)`.
+- Graven en ophogen gaat altijd via `landDig`, `landRaise` en `landCrack`. Kuilen staan in `S.pits`; regen vult ze, droogte leegt ze.
+
+## Lange tijden
+
+- `S.age` zegt in welke tijd de wereld leeft. `SN` blijft het kwart van het kalenderjaar; `CN` is het seizoen van het land, `DARK` hoe donker het is, `S.frost` hoe diep de winter is.
+- `AGES_LIVE` staat uit zolang de volken er nog niet mee om kunnen gaan. Dan heeft elke wereld gewone jaren, tenzij een god een tijd begint.
+
+## Scherm op de iPhone
+
+- Een app op het beginscherm krijgt van iOS 26 en 27 soms minder hoogte dan het scherm heeft. `App.screen()` geeft de maat waarop echt getekend kan worden, `App.band` zegt wat er ontbreekt. Gebruik nooit `innerHeight` of `100vh` voor de opmaak.
+- De app vraagt geen doorzichtige statusbalk: iOS legt daar een waas overheen die geen pagina kan uitzetten.
+
+## Starten
+
+- De tekeningen worden bij de eerste start door code gemaakt en daarna op de telefoon bewaard (`artFreeze`, `artThaw`). Na een wijziging in de drie tekenbestanden: `node test/art_version.js`, anders blijft de oude tekening staan.
+
 ## Opslaan
 
-De wereld gaat gecomprimeerd in IndexedDB (`eeuwenland` / `worlds`). In Claude komt er een kopie in de database van de pagina. Een wereld met 1250 bewoners is ongeveer 620 kB.
+De wereld gaat in delen in IndexedDB (`eeuwenland` / `worlds`, de namen los in `names`). In Claude komt er een gecomprimeerde kopie in de database van de pagina. Een wereld kan ook als bestand (`App.exportWorld`, `App.importWorld`).
 
 ## Uitbrengen
 
 1. `npm test` en `npm run test:beeld`
-2. Versienummer ophogen in `package.json` en `js/60_app.js`, regel toevoegen aan `LOGBOEK.md`
-3. Claude: alle bestanden van `index.html`, `css/` en `js/` als pagina publiceren
-4. Beginscherm: `npm run build`, daarna de inhoud van `dist/` naar de tak `gh-pages`
+2. Versienummer ophogen in `package.json` en `js/60_app.js`, regel toevoegen aan `LOGBOEK.md`, wensen bijwerken in `WENSEN.md`
+3. Beginscherm: `sh pwa/deploy.sh`. Dat ververst het kenmerk van de tekeningen, bouwt `dist/`, test het starten zonder internet en zet alles op de tak `gh-pages`
+4. Claude: `index.html`, `css/` en `js/` als pagina bijwerken
