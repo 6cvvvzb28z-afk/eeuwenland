@@ -13,7 +13,7 @@ const RK = ['0', '1', '2', '3', '4'], WEAP = ['t_sword', 't_spear', 't_axe', 't_
 const LAMPS = [[-2.4, -1.6], [2.4, -1.6], [-2.4, 1.9], [2.4, 1.9]];
 /* resolved sprite names are kept, so no strings are built while drawing */
 const _names = new Map(); function sp2(a, b) { let m = _names.get(a); if (!m) _names.set(a, m = new Map()); let s = m.get(b); if (s === undefined) { s = Spr[a + b] || null; m.set(b, s); if (!s && !_miss.has(a + b)) { _miss.add(a + b); console.warn('sprite ontbreekt: ' + a + b); } } return s; }
-const _bspr = new Map(); function bSprite(b) { const alt = b.type === 'house' && (b.tier === 1 || b.tier === 2) && b.v % 2, k = b.type + '_' + b.race + '_' + b.tier + (alt ? '_b' : ''); let q = _bspr.get(k); if (q === undefined) { const neutral = b.type === 'fire' || b.type === 'well' || b.type === 'statue' || b.type === 'shrine'; let n = 'b_' + b.type + '_' + (neutral ? 0 : b.race) + '_' + (neutral ? 0 : b.tier) + (alt ? '_b' : ''); if (!Spr[n]) n = n.replace('_b', '').replace(/_\d$/, '_0'); q = Spr[n] ? { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} } : null; _bspr.set(k, q); if (!q && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } } return q; }
+const _bspr = new Map(); function bSprite(b) { const alt = b.type === 'house' && b.tier > 0 && b.tier !== 3 && b.v % 2, k = b.type + '_' + b.race + '_' + b.tier + (alt ? '_b' : ''); let q = _bspr.get(k); if (q === undefined) { const neutral = b.type === 'fire' || b.type === 'well' || b.type === 'statue' || b.type === 'shrine'; let n = 'b_' + b.type + '_' + (neutral ? 0 : b.race) + '_' + (neutral ? 0 : b.tier) + (alt ? '_b' : ''); if (!Spr[n]) n = n.replace('_b', '').replace(/_\d$/, '_0'); q = Spr[n] ? { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} } : null; _bspr.set(k, q); if (!q && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } } return q; }
 
 function personSprites(p, B, F, now, s) {
   const child = !isAdult(p), base = child ? 'c_' + RK[p.race] + '_' : 'p_' + RK[p.race] + (p.male ? '_m' : '_f') + (p.id & 1 ? 'b_' : '_'), L = lookOf(p); let pose = 'a0', tool = '', beat = 0, act = p.act;
@@ -41,6 +41,8 @@ function buildScene(now, dt) {
   // who is awake indoors: their windows are lit
   const lit = Bf.lit; lit.clear(); if (s > 2.4) for (const p of S.people) if (p.inside && p.act !== A.SLEEP) lit.add(p.inside);
   const big = s < 6 ? lerp(1.75, 1, clamp((s - 1.6) / 4.4, 0, 1)) : 1;
+  // what is left of houses that burnt or fell down, until the village has cleared and rebuilt them
+  if (!far) for (const t of S.towns) if (t.rebuild && t.rebuild.length) for (const q of t.rebuild) { if (q.x < X0 - 3 || q.x > X1 + 1 || q.y < Y0 - 3 || q.y > Y1 + 1 || G.bld[q.y * G.W + q.x]) continue; const d = BT[q.type], z = Spr['debris_' + q.x % 3]; if (z && d && d.solid) B.add(z, q.x + d.w / 2, q.y + d.h - 0.12, 0, 0.95, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, 0); }
   for (const b of S.buildings) {
     const x = b.x + b.w / 2, y = b.y + b.h; if (x < X0 - 1 || x > X1 + 1 || y < Y0 || y > Y1 + 2) continue; built++;
     if (b.type === 'field' && b.w === 1 && b.prog >= 1 && Spr.garden_0) { const st = b.st === 0 ? 0 : b.st === 2 ? 2 : 1, q = st ? Spr['garden_' + b.id % 3] : Spr.field_0; if (q) (st ? B : FL).add(q, x, y - 0.04, 0, st === 2 ? 0.98 : st ? 0.82 : 0.46, 0, 0, 0, st ? 5 : 0, 255, WHITE, 0, 0, 0, 0, BIAS0); continue; }

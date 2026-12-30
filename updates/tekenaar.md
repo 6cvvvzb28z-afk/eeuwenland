@@ -23,3 +23,9 @@ Plaatjes: shots/art_volcano.png en shots/art_dragon.png
 Wel getekend, maar nog niet te zien in het spel: een tweede uiterlijk voor elk volk (ander haar, andere baard, andere kleren), puinhopen, en dorpsspullen zoals hekjes, waslijnen, hooibergen, tonnen en bankjes. Die moeten nog aan het spel gekoppeld worden, ik geef de lijst door.
 Nog niet goed genoeg: het tekenen bij het opstarten duurt op deze computer ongeveer 2 tot 3 seconden, en het doel was anderhalf.
 Plaatjes: shots/art_towns.png (vijf dorpen naast elkaar) en shots/art_looks.png
+
+**30 dec, 22:13** – Klaar: grote huizen voor echte steden, voor elk volk twee soorten met elk twee kleuren. Mensen krijgen grachtenhuizen met trap- en klokgevels en een winkel op de hoek, elfen een boom met drie huisjes op platforms, dwergen een stenen hal en een smidsehuis met koperen koepel, orks een lang huis van ribben en huiden, kabouters torens van paddenstoelen. Ook klaar: stadsmuren met torens en poorten. Mensen en dwergen bouwen in steen, orks met puntige palen en schedels, elfen en kabouters met een levende haag vol bloemen.
+Dit moet nog aan het spel gekoppeld worden, daarna verschijnt het in grote steden.
+Nu bezig: een kathedraal en een kasteel voor de hoofdstad van een groot rijk.
+Daarna: wegwijzers, marktkramen, fonteinen, bloembakken en straatlantaarns.
+Plaatjes: shots/art_stadshuizen.png en shots/art_stadsmuren.png

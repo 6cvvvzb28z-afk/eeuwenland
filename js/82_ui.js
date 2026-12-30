@@ -188,7 +188,7 @@ window.UI = (() => {
   }
   let hintKey = ''; function hintText() {
     const t = App.tool, D = TOOLS[cat]; if (!D) return ''; if (!t) return D.vraag; if (t.cat === 'volken' && App.pick) { const r = S && S.rById.get(App.pick), n = r ? short(r.name) : ''; if (n) return { oorlog: `${n} tegen …? Tik op het andere rijk.`, vrede: `Vrede tussen ${n} en …? Tik op het andere rijk.`, verbond: `Verbond tussen ${n} en …? Tik op het andere rijk.`, twist: `Ruzie tussen ${n} en …? Tik op het andere rijk.` }[t.k] || n; }
-    const d = D.list.find(q => q.k === t.k && q.cat === t.cat); if (!d) return D.vraag; if (d.t) return d.t; return count === 1 ? `Tik op het land en er verschijnt 1 ${d.one}.` : `Tik op het land en er verschijnen ${count} ${d.many}.`;
+    const d = D.list.find(q => q.k === t.k && q.cat === t.cat); if (!d) return D.vraag; if (d.t) return d.t; return `Tik op het land voor ${Kit.plural(count, d.one, d.many)}.`;
   }
 
   /* ------------------------------------------------ what the colours on the map mean */

@@ -19,7 +19,7 @@ globalThis.addFolk = (t, n) => { while (t.people.length < n) { const a = mkPerso
 globalThis.finish = t => { if (t.pl && t.pl.todo) for (const i of t.pl.todo.splice(0)) if (!G.bld[i] && !G.road[i] && G.terr[i] !== T.RIVER && G.str[i] && !greenT(i, t)) { G.wear[i] = 215; setRoad(i, firstRoad(i, t)); } for (const b of t.blds.slice()) if (b.prog < 1) { b.prog = 1; b.need = {}; b.got = b.tot; built(b, t, t.people[0]); if (b.type === 'field') { b.st = 1; b.gr = hash2(b.id, 3); } } for (const i of t.pave.splice(0)) if (!G.bld[i]) setRoad(i, G.terr[i] === T.RIVER ? 3 : typeof roadKind === 'function' ? roadKind(i, t) : 2); };
 globalThis.stroll = (t, n) => { const D = t.blds.filter(b => b.prog >= 1); for (let k = 0; k < n; k++) { const a = pick(D), b = chance(0.4) ? D[0] : pick(D), p = doorOf(a), q = doorOf(b), w = findPath(p[0], p[1], q[0], q[1], 4000); if (w) for (const i of w) tread(i); } };`);
 const era = n => n < 20 ? 0 : n < 50 ? 1 : n < 120 ? 2 : n < 300 ? 3 : 4;
-E(`globalThis.t = placeT(${race}, '${land}', ${Math.min(8, sizes[0])})`); const rep = [];
+if (process.env.FROM) { const d = JSON.parse(fs.readFileSync(path.join(dir, process.env.FROM + '.json'), 'utf8')); E(`loadString(${JSON.stringify(d.str)}); globalThis.t = S.towns.slice().sort((a, b) => b.people.length - a.people.length)[0];`); } else E(`globalThis.t = placeT(${race}, '${land}', ${Math.min(8, sizes[0])})`); const rep = [];
 for (const n of sizes) {
   const t0 = Date.now(); let pop = E('t.people.length'), day = 0, worst = 0; const step = Math.max(2, Math.round((n - pop) / 14));
   while (pop < n || day < 6) {

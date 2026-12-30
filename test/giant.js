@@ -1,0 +1,10 @@
+// the largest world on the phone's terms: node test/giant.js [years] [W] [H]
+const run = require('./shot'); const yrs = +(process.argv[2] || 40), W = +(process.argv[3] || 640), H = +(process.argv[4] || 896);
+run(async (p, shot) => {
+  let t = Date.now(); await p.evaluate(`App.newWorld({seed:21,W:${W},H:${H}}); App.paused=true; document.getElementById('ui').style.display='none'`); console.log('maken', Date.now() - t, 'ms', await p.evaluate('S.people.length'));
+  for (let y = 0; y < yrs; y += 4) { t = Date.now(); await p.evaluate(`FXON=false; for(let k=0;k<4*YEAR/0.4;k++) simStep(0.4); FXON=true; FXQ.length=0`); if (y % 12 === 0 || y + 4 >= yrs) console.log('jaar', y + 4, await p.evaluate(`S.people.length+' mensen, '+S.towns.length+' dorpen, grootste '+Math.max(...S.towns.map(t=>t.people.length))`), ((Date.now() - t) / 4 / 288).toFixed(2), 'ms per simseconde'); }
+  const r = await p.evaluate(`(()=>{const o={},T=(n,f,k=8)=>{f();const t=performance.now();for(let i=0;i<k;i++)f();o[n]=+((performance.now()-t)/k).toFixed(2)}; const gl=GL.gl; T('stap 0.05',()=>simStep(0.05),40); T('stap 0.5',()=>simStep(0.5),40);
+    for(const [n,s] of [['heel',View.min],['streek',4],['dorp',14],['dicht',40]]){const c=S.towns.slice().sort((a,b)=>b.people.length-a.people.length)[0]; if(n!=='heel'){View.x=c.x;View.y=c.y;}else View.fit(); View.s=s; T('scene '+n,()=>buildScene(performance.now()/1000,0.016)); T('namen '+n,()=>labelsUpdate(performance.now()/1000));}
+    T('upC',()=>upC()); T('upB',()=>upB()); T('save',()=>saveString().length,2); o.bytes=saveString().length; let vis=0,all=0; View.fit(); for(const c of GL.chunks){vis+=c.nf||0;all+=c.n||0} o.sprites=vis+'/'+all; return JSON.stringify(o)})()`); console.log(r.replace(/,"/g, '\n"'));
+  await p.evaluate(`View.fit()`); await p.waitForTimeout(6000); await shot('reus_heel'); await p.evaluate(`{const c=S.towns.slice().sort((a,b)=>b.people.length-a.people.length)[0]; View.x=c.x; View.y=c.y; View.s=6}`); await p.waitForTimeout(2500); await shot('reus_streek'); await p.evaluate(`View.s=12`); await p.waitForTimeout(2500); await shot('reus_stad');
+});
