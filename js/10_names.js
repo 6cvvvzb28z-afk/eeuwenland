@@ -11,7 +11,7 @@ const RACES = [
     skins: ['#f6dcc4', '#eccfae', '#d9b48f'], hairs: ['#f0e2a0', '#e9e4da', '#c9d9a0', '#b98a4a', '#8fb9b0'], likes: 'bos' },
   { key: 'dwerg', one: 'dwerg', many: 'Dwergen', adj: 'dwergen-', life: 130, adult: 20, fert: 0.78, speed: 0.88, str: 14, hp: 42, aggro: 0.4, grow: 0.9,
     skins: ['#eebd94', '#dba377', '#c4875c'], hairs: ['#b5451c', '#d98a2b', '#5a3a22', '#8a8480', '#2b2320'], likes: 'berg' },
-  { key: 'ork', one: 'ork', many: 'Orks', adj: 'orkse', life: 48, adult: 11, fert: 1.35, speed: 1.02, str: 15, hp: 38, aggro: 0.85, grow: 1.1,
+  { key: 'ork', one: 'ork', many: 'Orks', adj: 'orkse', life: 48, adult: 11, fert: 0.98, speed: 1.02, str: 15, hp: 38, aggro: 0.85, grow: 1.1,
     skins: ['#7fa043', '#688f3a', '#5b7d3c', '#8f9f4c'], hairs: ['#1c1a17', '#2f2620', '#4a2418'], likes: 'dor' },
   { key: 'kabouter', one: 'kabouter', many: 'Kabouters', adj: 'kabouter-', life: 160, adult: 20, fert: 0.95, speed: 0.92, str: 6, hp: 20, aggro: 0.1, grow: 0.95,
     skins: ['#f5cda9', '#e8b78d', '#d39a70'], hairs: ['#f4f1ea', '#dcd6c8', '#c98a3c', '#a4502a'], likes: 'bos' },
@@ -82,12 +82,10 @@ function placeName(race, geo, used) {
   return pick(P.p) + pick(P.any) + ' ' + (2 + rint(8));
 }
 function placeRoot(name) { return name.replace(/(dam|brug|drecht|voorde|sluis|haven|zijl|duin|oog|hoek|berg|heuvel|bult|horst|woude|bos|hout|rode|broek|veen|lisse|dorp|veld|stede|burg|wijk|kerk|loo|weide|gouw)$/, ''); }
+/* every realm starts as a tribe; js/39_gov.js gives it a new name when it becomes a kingdom, a republic and so on */
 function realmName(race, capital, founder) {
-  if (race === RACE_HUMAN) { const r = placeRoot(capital); return pick(['Koninkrijk ' + r + 'land', 'Hertogdom ' + r + 'mark', 'Graafschap ' + capital, 'Rijk van ' + capital, r + 'land', 'Koninkrijk ' + capital]); }
-  if (race === RACE_ELF) return pick(['Hof van ' + capital, 'Het ' + pick(NM.elf.l1) + 'woud', 'Kring van ' + capital]);
-  if (race === RACE_DWARF) return pick(['Klan ' + founder, 'Bergrijk ' + capital, 'De Hallen van ' + capital]);
-  if (race === RACE_ORC) return pick(['De ' + pick(NM.orc.l1) + 'horde', 'Horde ' + founder, 'Stam van ' + capital]);
-  return pick(['Het ' + pick(PLACE[4].p) + 'volkje', 'Gemeenschap ' + capital, 'De ' + pick(PLACE[4].p) + 'kring']);
+  if (race === RACE_DWARF) return 'Klan ' + (founder || capital); if (race === RACE_ELF) return 'Kring van ' + capital; if (race === RACE_ORC) return founder && chance(0.5) ? 'Horde ' + founder : 'Stam van ' + capital;
+  return race === RACE_GNOME ? 'Gemeenschap ' + capital : 'Stam van ' + capital;
 }
 
 /* ---- faiths ---- */

@@ -1,5 +1,5 @@
 'use strict';
-/* Simulation base: the state S, building types, jobs, small shared helpers. */
+/* Simulation base: the state S, building types, peoples' ways, jobs, small shared helpers. */
 
 let S = null;
 
@@ -11,58 +11,39 @@ const BT = {
   field:    { n: 'akker', w: 2, h: 2, cost: {}, work: 4, solid: 0 },
   fish:     { n: 'vissershut', w: 2, h: 2, cost: { wood: 10 }, work: 14, solid: 1 },
   mine:     { n: 'mijn', w: 2, h: 2, cost: { wood: 14 }, work: 26, solid: 1 },
-  temple:   { n: 'tempel', w: 3, h: 3, cost: { wood: 20, stone: 14 }, work: 48, solid: 1 },
-  hall:     { n: 'raadhuis', w: 3, h: 3, cost: { wood: 26, stone: 12 }, work: 46, solid: 1 },
+  temple:   { n: 'tempel', w: 3, h: 3, cost: { wood: 24, stone: 24 }, work: 70, solid: 1 },
+  hall:     { n: 'raadhuis', w: 3, h: 3, cost: { wood: 30, stone: 18 }, work: 60, solid: 1 },
   smith:    { n: 'smederij', w: 2, h: 2, cost: { wood: 12, stone: 10 }, work: 28, solid: 1 },
-  market:   { n: 'markt', w: 3, h: 2, cost: { wood: 18 }, work: 24, solid: 1 },
-  barracks: { n: 'kazerne', w: 3, h: 2, cost: { wood: 20, stone: 8 }, work: 34, solid: 1 },
-  inn:      { n: 'herberg', w: 2, h: 2, cost: { wood: 18, stone: 4 }, work: 30, solid: 1 },
-  school:   { n: 'school', w: 2, h: 2, cost: { wood: 16, stone: 8 }, work: 30, solid: 1 },
-  mill:     { n: 'molen', w: 2, h: 2, cost: { wood: 20, stone: 10 }, work: 36, solid: 1 },
-  tower:    { n: 'wachttoren', w: 1, h: 1, cost: { wood: 6, stone: 12 }, work: 24, solid: 1 },
+  market:   { n: 'markt', w: 3, h: 2, cost: { wood: 24 }, work: 30, solid: 1 },
+  barracks: { n: 'kazerne', w: 3, h: 2, cost: { wood: 26, stone: 12 }, work: 44, solid: 1 },
+  inn:      { n: 'herberg', w: 2, h: 2, cost: { wood: 18, stone: 6 }, work: 30, solid: 1 },
+  school:   { n: 'school', w: 2, h: 2, cost: { wood: 18, stone: 12 }, work: 36, solid: 1 },
+  mill:     { n: 'molen', w: 2, h: 2, cost: { wood: 24, stone: 14 }, work: 44, solid: 1 },
+  tower:    { n: 'wachttoren', w: 1, h: 1, cost: { wood: 8, stone: 16 }, work: 28, solid: 1 },
   well:     { n: 'waterput', w: 1, h: 1, cost: { stone: 5 }, work: 10, solid: 1 },
-  port:     { n: 'haven', w: 2, h: 2, cost: { wood: 24, stone: 6 }, work: 36, solid: 1 },
-  statue:   { n: 'standbeeld', w: 1, h: 1, cost: { stone: 16 }, work: 26, solid: 1 },
+  port:     { n: 'haven', w: 2, h: 2, cost: { wood: 28, stone: 8 }, work: 40, solid: 1 },
+  statue:   { n: 'standbeeld', w: 1, h: 1, cost: { stone: 30 }, work: 50, solid: 1 },
   shrine:   { n: 'heiligdom', w: 1, h: 1, cost: { stone: 4 }, work: 10, solid: 1 },
 };
 const HOUSE = [
   { cap: 4, cost: { wood: 5 }, work: 7, era: 0, n: ['tent', 'bladtent', 'steenhol', 'huidentent', 'paddenstoeltje'] },
   { cap: 6, cost: { wood: 13 }, work: 18, era: 0, n: ['hut', 'boomhuisje', 'stenen hut', 'bottenhut', 'paddenstoelhuis'] },
-  { cap: 8, cost: { wood: 12, stone: 10 }, work: 32, era: 1, n: ['huis', 'boomhuis', 'dwergenhuis', 'langhuis', 'dubbele paddenstoel'] },
-  { cap: 11, cost: { wood: 18, stone: 24, gold: 1 }, work: 54, era: 3, n: ['herenhuis', 'kristalhuis', 'stenen hal', 'vesting', 'zwammenvilla'] },
+  { cap: 8, cost: { wood: 14, stone: 12 }, work: 36, era: 1, n: ['huis', 'boomhuis', 'dwergenhuis', 'langhuis', 'dubbele paddenstoel'] },
+  { cap: 11, cost: { wood: 20, stone: 28, gold: 2 }, work: 62, era: 3, n: ['herenhuis', 'kristalhuis', 'stenen hal', 'vesting', 'zwammenvilla'] },
 ];
 const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold: 'goud', tools: 'gereedschap', arms: 'wapens' };
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 220 }, { n: 'Middeleeuwen', k: 620 }, { n: 'Gouden Eeuw', k: 1500 }];
-const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.race === RACE_ORC ? 'fort' : b.race === RACE_ELF ? 'paleis' : b.race === RACE_GNOME ? 'grote stronk' : 'kasteel') : b.type === 'temple' && b.tier ? 'kathedraal' : b.kind ? CROP[b.kind].n: BT[b.type].n;
-
-/* ---- jobs, traits, actions ---- */
-const JOBS = {
-  '': ['nog geen beroep', 'nog geen beroep'], kind: ['jongen', 'meisje'], oud: ['oude wijze', 'oude wijze'], nomad: ['zwerver', 'zwerfster'],
-  boer: ['boer', 'boerin'], hout: ['houthakker', 'houthakster'], bouw: ['bouwer', 'bouwster'], mijn: ['mijnwerker', 'mijnwerkster'], vis: ['visser', 'visster'], jacht: ['jager', 'jaagster'],
-  zoek: ['verzamelaar', 'verzamelaarster'], smid: ['smid', 'smid'], handel: ['handelaar', 'handelaarster'], priest: ['priester', 'priesteres'], soldaat: ['soldaat', 'krijgsvrouw'], leider: ['dorpshoofd', 'dorpshoofd'],
-  vorst: ['koning', 'koningin'], leraar: ['leraar', 'lerares'], genees: ['genezer', 'genezeres'], waard: ['waard', 'waardin'], bard: ['minstreel', 'minstreel'], profeet: ['profeet', 'profetes'],
-};
-const RULER = [['koning', 'koningin'], ['woudheer', 'woudvrouwe'], ['bergkoning', 'bergkoningin'], ['krijgsheer', 'krijgsvrouwe'], ['oudste', 'oudste']];
-const TRAITS = {
-  vroeg: 'ochtendmens', laat: 'nachtbraker', ijver: 'hardwerkend', lui: 'lui', dapper: 'dapper', laf: 'schuchter', vroom: 'vroom', twijfel: 'twijfelaar', vriend: 'hartelijk', drift: 'driftig', ambitie: 'ambitieus',
-  wijs: 'wijs', sterk: 'sterk', teer: 'teer', kunst: 'kunstzinnig', gulzig: 'gulzig', dromer: 'dromerig', handig: 'handig', charm: 'charmant', zwerf: 'zwerflustig', vrede: 'vredelievend', wreed: 'meedogenloos', groen: 'natuurvriend', zuinig: 'zuinig',
-};
-const TCLASH = [['vroeg', 'laat'], ['ijver', 'lui'], ['dapper', 'laf'], ['vroom', 'twijfel'], ['sterk', 'teer'], ['vrede', 'wreed'], ['vrede', 'drift'], ['vriend', 'wreed'], ['gulzig', 'zuinig']];
-const A = { IDLE: 0, WALK: 1, SLEEP: 2, EAT: 3, CHOP: 4, MINE: 5, BUILD: 6, FARM: 7, GATHER: 8, FISH: 9, HUNT: 10, LOAD: 11, TALK: 12, PRAY: 13, PREACH: 14, TRAIN: 15, FIGHT: 16, PLAY: 17, SIT: 18, TRADE: 19, SMITH: 20, RULE: 21, DANCE: 22, FLEE: 23, PLANT: 24, LEARN: 25, GUARD: 26, HEAL: 27, MUSIC: 28, MOURN: 29, DRINK: 30, SAIL: 31, HARVEST: 32, LOVE: 33 };
-
-/* what you read in the person card, per goal: [while walking there, while doing it] */
-const DOING = {
-  chop: ['loopt naar een boom', 'hakt een boom om'], plant: ['gaat bomen planten', 'plant een jong boompje'], haul: ['brengt {c} naar de voorraad', 'legt {c} weg'], quarry: ['loopt naar de rotsen', 'hakt steen'], mineIn: ['loopt naar de mijn', 'werkt diep in de mijn'],
-  build: ['loopt naar de bouwplaats', 'timmert aan {b}'], fetch: ['haalt bouwmateriaal', 'laadt bouwmateriaal'], bring: ['draagt materiaal naar de bouw', 'legt materiaal neer'], pave: ['gaat een weg aanleggen', 'legt een weg aan'],
-  sow: ['loopt naar de akker', 'zaait de akker in'], tend: ['loopt naar de akker', 'wiedt onkruid'], reap: ['loopt naar de akker', 'oogst graan'], gather: ['gaat bessen zoeken', 'plukt bessen'], fish: ['loopt naar het water', 'staat te vissen'],
-  hunt: ['sluipt achter wild aan', 'schiet op wild'], butcher: ['loopt naar de buit', 'neemt de buit mee'], eat: ['gaat eten', 'zit te eten'], sleep: ['gaat naar bed', 'slaapt'], plaza: ['loopt naar het plein', 'maakt een praatje op het plein'], talk: ['loopt naar een vriend', 'praat met {o}'],
-  walk: ['maakt een wandeling', 'geniet van het uitzicht'], inn: ['loopt naar de herberg', 'drinkt iets in de herberg'], home: ['gaat naar huis', 'is thuis bij het gezin'], pray: ['gaat bidden', 'is aan het bidden'], service: ['loopt naar de tempel', 'leidt een dienst'], preach: ['trekt eropuit om te preken', 'verkondigt het geloof'],
-  train: ['loopt naar het oefenveld', 'oefent met wapens'], patrol: ['loopt wacht', 'houdt de wacht'], play: ['rent achter vriendjes aan', 'speelt'], learn: ['loopt naar de les', 'zit in de les'], teach: ['loopt naar de school', 'geeft les'], rest: ['schuifelt naar het plein', 'zit te rusten'],
-  trade: ['is met koopwaar op weg naar {o}', 'handelt op de markt van {o}'], tradeBack: ['keert terug van een handelsreis', 'laadt de koopwaar uit'], smithy: ['loopt naar de smederij', 'smeedt aan het vuur'], rule: ['loopt naar het raadhuis', 'bestuurt het rijk'], inspect: ['inspecteert het dorp', 'bekijkt de vorderingen'],
-  dance: ['gaat naar het feest', 'danst op het plein'], flee: ['vlucht!', 'verstopt zich'], hide: ['rent naar huis om te schuilen', 'schuilt binnen'], found: ['zoekt een plek voor een nieuw dorp', 'sticht een nederzetting'], join: ['is op weg naar {o}', 'sluit zich aan bij het dorp'], wander: ['zwerft rond', 'kijkt om zich heen'],
-  trek: ['trekt naar nieuw land', 'slaat het kamp op'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt om {o}'],
-  serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje', 'is verliefd op {o}'],
-};
+const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'];
+const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? HALLNAME[b.race] : b.type === 'temple' && b.tier ? 'kathedraal' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+const HET = /^(raadhuis|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|huis|herenhuis|boomhuis|boomhuisje|dwergenhuis|langhuis|kristalhuis|paddenstoelhuis|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
+const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
+/* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
+function costOf(type, tier, race) {
+  const d = type === 'house' ? HOUSE[tier] : BT[type], c = Object.assign({}, d.cost); let w = d.work;
+  if (type === 'house') { if (race === RACE_DWARF) { const x = c.wood; c.wood = Math.ceil(x * 0.4); c.stone = (c.stone || 0) + Math.ceil(x * 0.45); } else if (race === RACE_ELF && c.stone) { c.wood += Math.ceil(c.stone * 0.5); c.stone = Math.ceil(c.stone * 0.35); } else if (race === RACE_GNOME) { for (const k in c) if (k !== 'gold') c[k] = Math.ceil(c[k] * 0.75); w *= 0.8; } }
+  else if (type === 'tower' && race === RACE_ORC) { c.wood = 14; delete c.stone; w = 18; }
+  return { cost: c, work: w };
+}
 
 /* ---- every people lives in its own way ---- */
 /* what they grow. n = name, w = size in tiles, y = food per harvest, days = time to ripen at speed 1, gr = speed per season, hardy = how little weather matters, sow = must be sown again, stay = growth left after picking */
@@ -100,10 +81,50 @@ const CULT = [
 ];
 /* the words for what someone does, per people: [on the way, busy] */
 const doingOf = p => CULT[p.race].doe[p.g] || DOING[p.g];
-/* a ruler's policy: r.policy[key] is the time until which it lasts */
-const pol = (r, k) => !!(r && r.policy && r.policy[k] > S.time);
-/* what the form of government does to a realm (js/39_gov.js); 1 = nothing special */
-const gov = (r, k) => typeof govMul === 'function' && r ? govMul(r, k) : 1;
+
+/* ---- jobs, traits, actions ---- */
+const JOBS = {
+  '': ['nog geen beroep', 'nog geen beroep'], kind: ['jongen', 'meisje'], oud: ['oude wijze', 'oude wijze'], nomad: ['zwerver', 'zwerfster'],
+  boer: ['boer', 'boerin'], hout: ['houthakker', 'houthakster'], bouw: ['bouwer', 'bouwster'], mijn: ['mijnwerker', 'mijnwerkster'], vis: ['visser', 'visster'], jacht: ['jager', 'jaagster'],
+  zoek: ['verzamelaar', 'verzamelaarster'], smid: ['smid', 'smid'], handel: ['handelaar', 'handelaarster'], priest: ['priester', 'priesteres'], soldaat: ['soldaat', 'krijgsvrouw'], leider: ['dorpshoofd', 'dorpshoofd'],
+  vorst: ['koning', 'koningin'], leraar: ['leraar', 'lerares'], genees: ['genezer', 'genezeres'], waard: ['waard', 'waardin'], bard: ['minstreel', 'minstreel'], profeet: ['profeet', 'profetes'], herder: ['herder', 'herderin'],
+};
+const RULER = [['koning', 'koningin'], ['woudheer', 'woudvrouwe'], ['bergkoning', 'bergkoningin'], ['krijgsheer', 'krijgsvrouwe'], ['kabouterkoning', 'kabouterkoningin']];
+/* titles grow with the realm: tribe, kingdom, empire */
+const RULER3 = [
+  [['stamhoofd', 'stamhoofd'], RULER[0], ['keizer', 'keizerin']], [['woudoudste', 'woudoudste'], RULER[1], ['hoge woudheer', 'hoge woudvrouwe']], [['klanhoofd', 'klanhoofd'], RULER[2], ['hoge koning', 'hoge koningin']],
+  [['hoofdman', 'hoofdvrouw'], RULER[3], ['opperkrijgsheer', 'opperkrijgsvrouwe']], [['oudste', 'oudste'], RULER[4], ['hoge kabouterkoning', 'hoge kabouterkoningin']],
+];
+/* trades that go by another name among some peoples */
+const JOBALT = {
+  boer: [0, ['boomgaardenier', 'boomgaardenierster'], ['zwammenkweker', 'zwammenkweekster'], ['zwijnenhoeder', 'zwijnenhoedster'], ['tuinkabouter', 'tuinkabouter']], hout: [0, ['houtsprokkelaar', 'houtsprokkelaarster'], 0, 0, 0],
+  soldaat: [0, ['boogschutter', 'boogschutter'], ['hamerwacht', 'hamerwacht'], ['krijger', 'krijgster'], ['kabouterwacht', 'kabouterwacht']], priest: [0, ['woudzanger', 'woudzangeres'], ['runenpriester', 'runenpriesteres'], ['sjamaan', 'sjamaan'], 0],
+  bard: [0, ['harpspeler', 'harpspeelster'], 0, ['trommelaar', 'trommelaarster'], ['fluitspeler', 'fluitspeelster']], zoek: [0, ['kruidenzoeker', 'kruidenzoekster'], 0, 0, ['honingzoeker', 'honingzoekster']],
+};
+const TRAITS = {
+  vroeg: 'ochtendmens', laat: 'nachtbraker', ijver: 'hardwerkend', lui: 'lui', dapper: 'dapper', laf: 'schuchter', vroom: 'vroom', twijfel: 'twijfelaar', vriend: 'hartelijk', drift: 'driftig', ambitie: 'ambitieus',
+  wijs: 'wijs', sterk: 'sterk', teer: 'teer', kunst: 'kunstzinnig', gulzig: 'gulzig', dromer: 'dromerig', handig: 'handig', charm: 'charmant', zwerf: 'zwerflustig', vrede: 'vredelievend', wreed: 'meedogenloos', groen: 'natuurvriend', zuinig: 'zuinig',
+};
+const TCLASH = [['vroeg', 'laat'], ['ijver', 'lui'], ['dapper', 'laf'], ['vroom', 'twijfel'], ['sterk', 'teer'], ['vrede', 'wreed'], ['vrede', 'drift'], ['vriend', 'wreed'], ['gulzig', 'zuinig']];
+const A = { IDLE: 0, WALK: 1, SLEEP: 2, EAT: 3, CHOP: 4, MINE: 5, BUILD: 6, FARM: 7, GATHER: 8, FISH: 9, HUNT: 10, LOAD: 11, TALK: 12, PRAY: 13, PREACH: 14, TRAIN: 15, FIGHT: 16, PLAY: 17, SIT: 18, TRADE: 19, SMITH: 20, RULE: 21, DANCE: 22, FLEE: 23, PLANT: 24, LEARN: 25, GUARD: 26, HEAL: 27, MUSIC: 28, MOURN: 29, DRINK: 30, SAIL: 31, HARVEST: 32, LOVE: 33 };
+
+/* what you read in the person card, per goal: [while walking there, while doing it] */
+const DOING = {
+  chop: ['loopt naar een boom', 'hakt een boom om'], plant: ['gaat bomen planten', 'plant een jong boompje'], haul: ['brengt {c} naar de voorraad', 'legt {c} weg'], quarry: ['loopt naar de rotsen', 'hakt steen'], mineIn: ['loopt naar de mijn', 'werkt diep in de mijn'],
+  twigs: ['zoekt dood hout', 'sprokkelt dood hout'], clear: ['gaat puinruimen', 'ruimt puin'], clearTree: ['gaat dode bomen weghalen', 'haalt een dode boom weg'],
+  build: ['loopt naar de bouwplaats', 'timmert aan {b}'], fetch: ['haalt bouwmateriaal', 'laadt bouwmateriaal'], bring: ['draagt materiaal naar de bouw', 'legt materiaal neer'], pave: ['gaat een weg aanleggen', 'legt een weg aan'],
+  sow: ['loopt naar de akker', 'zaait de akker in'], tend: ['loopt naar de akker', 'wiedt onkruid'], reap: ['loopt naar de akker', 'oogst graan'], gather: ['gaat bessen zoeken', 'plukt bessen'], fish: ['loopt naar het water', 'staat te vissen'],
+  hunt: ['sluipt achter wild aan', 'schiet op wild'], butcher: ['loopt naar de buit', 'neemt de buit mee'], eat: ['gaat eten', 'zit te eten'], sleep: ['gaat naar bed', 'slaapt'], plaza: ['loopt naar het plein', 'maakt een praatje op het plein'], talk: ['loopt naar een vriend', 'praat met {o}'],
+  walk: ['maakt een wandeling', 'geniet van het uitzicht'], inn: ['loopt naar de herberg', 'drinkt iets in de herberg'], home: ['gaat naar huis', 'is thuis bij het gezin'], pray: ['gaat bidden', 'is aan het bidden'], service: ['loopt naar de tempel', 'leidt een dienst'], preach: ['trekt eropuit om te preken', 'verkondigt het geloof'],
+  train: ['loopt naar het oefenveld', 'oefent met wapens'], patrol: ['loopt wacht', 'houdt de wacht'], play: ['rent achter vriendjes aan', 'speelt'], learn: ['loopt naar de les', 'zit in de les'], teach: ['loopt naar de school', 'geeft les'], rest: ['schuifelt naar het plein', 'zit te rusten'],
+  trade: ['is met koopwaar op weg naar {o}', 'handelt op de markt van {o}'], tradeBack: ['keert terug naar huis', 'pakt de reiszak uit'], smithy: ['loopt naar de smederij', 'smeedt aan het vuur'], rule: ['loopt naar het raadhuis', 'bestuurt het rijk'], inspect: ['inspecteert het dorp', 'bekijkt de vorderingen'],
+  dance: ['gaat naar het feest', 'danst op het plein'], flee: ['vlucht!', 'verstopt zich'], hide: ['rent naar huis om te schuilen', 'schuilt binnen'], found: ['zoekt een plek voor een nieuw dorp', 'sticht een nederzetting'], join: ['is op weg naar {o}', 'sluit zich aan bij het dorp'], wander: ['kijkt rond in het nieuwe land', 'overlegt waar het goed wonen is'], follow: ['volgt {o} naar een goede plek', 'wacht op de anderen'],
+  trek: ['trekt naar nieuw land', 'slaat het kamp op'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt bij een graf'],
+  serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
+  mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
+  explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
+  besiege: ['omsingelt het dorp', 'belegert het dorp'], plunder: ['gaat op plundertocht', 'plundert de voorraden'], camp: ['loopt naar het kamp', 'rust uit bij het kampvuur'], swim: ['loopt naar het water', 'spettert in het water'], envoy: ['brengt een boodschap naar {o}', 'spreekt met de leiders van {o}'], homeward: ['keert terug van de strijd', 'komt thuis van de strijd'],
+};
 
 /* ---- clock ---- */
 const hourNow = () => (S.time % DAY) / HOUR;
@@ -111,30 +132,52 @@ const dayNow = () => Math.floor(S.time / DAY);
 const seasonNow = () => dayNow() % 4;
 const yearNow = () => Math.floor(S.time / YEAR) + 1;
 const yearOf = t => Math.floor(t / YEAR) + 1;
+let DN = 0, HN = 0, SN = 0;                    // day number, hour and season of this step, for the busy loops
+function tickClock() { DN = dayNow(); HN = hourNow(); SN = DN % 4; }
 const ageOf = p => (S.time - p.born) / YEAR;
 const isAdult = p => S.time - p.born >= RACES[p.race].adult * YEAR;
 const isOld = p => S.time - p.born > RACES[p.race].life * 0.82 * YEAR;
 const has = (p, k) => p.tr.includes(k);
+/* a ruler's policy: r.policy[key] is the time until which it lasts */
+const pol = (r, k) => !!(r && r.policy && r.policy[k] > S.time);
+/* what the form of government does to a realm (js/39_gov.js); 1 = nothing special */
+const gov = (r, k) => typeof govMul === 'function' && r ? govMul(r, k) : 1;
 
 function newState(seed) {
   return {
     v: 1, seed, time: HOUR * 6.4, nid: 1, people: [], animals: [], buildings: [], towns: [], realms: [], faiths: [], wars: [], armies: [], treks: [], boats: [], fires: [],
-    pById: new Map(), bById: new Map(), tById: new Map(), rById: new Map(), fById: new Map(), rels: new Map(), graves: new Map(),
+    pById: new Map(), bById: new Map(), tById: new Map(), rById: new Map(), fById: new Map(), aById: new Map(), kById: new Map(), nById: new Map(), rels: new Map(), graves: new Map(),
     log: [], hist: [], names: new Set(), weather: { k: 'helder', until: DAY * 1.2, rain: 0, wind: 0.3 }, dead: 0, born: 0, killed: 0, why: {}, nextHist: 0, gods: 0, colorN: rint(REALM_COLORS.length),
+    heat: 0, heatT: 0, said: {}, oldRealms: [], oldWars: [], inv: {}, year: { k: 'gewoon', n: 0 }, trades: 0, fallen: 0,
   };
 }
+/* lookups by number; they are not saved but made again after loading */
+const LOOKUPS = { pById: 'people', bById: 'buildings', tById: 'towns', rById: 'realms', fById: 'faiths', aById: 'armies', kById: 'treks', nById: 'animals' };
 
 /* visual events for the renderer; ignored when nobody is drawing */
 const FXQ = []; let FXON = false;
 function fx(k, x, y, a, b) { if (FXON && FXQ.length < 400) FXQ.push([k, x, y, a, b]); }
 
+/* ---- names inside a sentence: 'het Koninkrijk Eikenland', 'de Bottenhorde', 'Eikenland' ---- */
+const HETNAAM = /^(Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Hof|Hoge Hof|Hoge Bergrijk|Bergrijk|Krijgsrijk|Woudrijk|Kabouterrijk|Volk|Heilig Rijk|Wortelgeloof|Asgeloof|Hamergebed|IJzeren|Holletje|Hervormde (Gouden|Zilveren|Diepe|Stenen|Heilige|Alziend|Verre|Wortelgeloof|Asgeloof|Hamergebed|IJzeren))/;
+const DENAAM = /^(Kring|Klan|Grootklan|Horde|Stam|Bende|Gemeenschap|Orde|Zonnekring|Kinderen|Zusters|Storm|Broeder|Dienaren|Getijdenleer|Bergleer|Getuigen|Cultus|Beenderkring|Zaaiers|Sterrenkijkers|Hemelwacht|Zwaardbroeders|Volgelingen|Hervormde|Groeve|Hoeve|Kluis|Lommer|Republiek|Vrije Staat|Gildenstaat|Legerstaat|Dorpenbond|Raad van)/;
+const inZin = n => /^(De|Het) /.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : HETNAAM.test(n) ? 'het ' + n : DENAAM.test(n) ? 'de ' + n : n;
+const opZin = n => cap1(inZin(n));
+const rN = r => inZin(r.name), RN = r => opZin(r.name);      // realm or faith in the middle / at the start of a sentence
+const lijst = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' en ' + a[a.length - 1];
+
 /* ---- chronicle ---- */
-/* imp: 1 = small, 2 = normal, 3 = big news */
+/* imp: 1 = small, 2 = normal, 3 = big news. Big news has a budget: right after a few big events only heavier ones stay big, so a young
+   world tells about its first villages and a grown world only about what matters. BIG(w) gives the weight: 2 light .. 9 always. */
+const BIG = w => 3 + w / 100;
 function addLog(k, text, x, y, imp = 2, who = 0) {
+  if (imp >= 3) { const w = imp > 3 ? (imp - 3) * 100 : 3.5; imp = 3; S.heat *= Math.pow(0.5, (S.time - S.heatT) / (YEAR * 4)); S.heatT = S.time; if (w >= 8.9) S.heat += 0.5; else if (w > S.heat) S.heat += 1.7; else imp = 2; }
   S.log.push({ t: S.time, k, text, x: x | 0, y: y | 0, imp, who });
-  if (S.log.length > 700) { const i = S.log.findIndex(l => l.imp < 2); S.log.splice(i >= 0 && i < 500 ? i : 0, 1); }
+  if (S.log.length > 900) { let i = S.log.findIndex(l => l.imp < 2); if (i < 0 || i > 700) i = S.log.findIndex(l => l.imp < 3); S.log.splice(i >= 0 && i < 760 ? i : 0, 1); }
   if (typeof onLog === 'function') onLog(S.log[S.log.length - 1]);
 }
+/* true when this kind of news was not told in the last so many years */
+function fresh(key, years) { const l = S.said[key]; if (l !== undefined && S.time - l < years * YEAR) return false; S.said[key] = S.time; return true; }
 function life(p, text) { p.hist.push({ t: S.time, text }); if (p.hist.length > 14) p.hist.splice(1, 1); }
 
 /* ---- neighbourhood grid for people and animals ---- */
@@ -145,37 +188,56 @@ function buildGrid() {
   const P = S.people, N = S.animals; if (!GR.next || GR.next.length < P.length) GR.next = new Int32Array(P.length + 512); if (!GR.an || GR.an.length < N.length) GR.an = new Int32Array(N.length + 256);
   GR.head.fill(-1); GR.ah.fill(-1);
   for (let i = 0; i < P.length; i++) { const p = P[i], k = ((p.y / c) | 0) * w + ((p.x / c) | 0); GR.next[i] = GR.head[k]; GR.head[k] = i; }
-  for (let i = 0; i < N.length; i++) { const p = N[i], k = ((p.y / c) | 0) * w + ((p.x / c) | 0); GR.an[i] = GR.ah[k]; GR.ah[k] = i; }
+  for (let i = 0; i < N.length; i++) { const p = N[i], k = clamp((p.y / c) | 0, 0, h - 1) * w + clamp((p.x / c) | 0, 0, w - 1); GR.an[i] = GR.ah[k]; GR.ah[k] = i; }
   GR.t = S.time; GR.pn = P.length; GR.nn = N.length;
 }
+function gridFresh() { if (GR.t < 0 || S.time - GR.t > 0.5 || S.time < GR.t || GR.pn !== S.people.length || GR.nn !== S.animals.length) buildGrid(); }
 function near(x, y, r, animals, fn) {
-  if (GR.t < 0 || S.time - GR.t > 0.5 || GR.pn !== S.people.length || GR.nn !== S.animals.length) buildGrid();
+  gridFresh();
   const c = GR.cell, x0 = Math.max(0, ((x - r) / c) | 0), x1 = Math.min(GR.w - 1, ((x + r) / c) | 0), y0 = Math.max(0, ((y - r) / c) | 0), y1 = Math.min(GR.h - 1, ((y + r) / c) | 0), r2 = r * r;
   const L = animals ? S.animals : S.people, hd = animals ? GR.ah : GR.head, nx = animals ? GR.an : GR.next;
-  for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) for (let i = hd[Y * GR.w + X]; i >= 0; i = nx[i]) { const p = L[i]; if (!p) continue; const d = dist2(x, y, p.x, p.y); if (d <= r2) { if (fn(p, d) === false) return; } }
+  for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) for (let i = hd[Y * GR.w + X]; i >= 0; i = nx[i]) { const p = L[i]; if (!p) continue; const dx = x - p.x, dy = y - p.y, d = dx * dx + dy * dy; if (d <= r2 && fn(p, d) === false) return; }
 }
-function nearest(x, y, r, animals, test) { let b = null, bd = 1e9; near(x, y, r, animals, (p, d) => { if (d < bd && test(p)) { bd = d; b = p; } }); return b; }
+function nearest(x, y, r, animals, test) {
+  gridFresh();
+  const c = GR.cell, x0 = Math.max(0, ((x - r) / c) | 0), x1 = Math.min(GR.w - 1, ((x + r) / c) | 0), y0 = Math.max(0, ((y - r) / c) | 0), y1 = Math.min(GR.h - 1, ((y + r) / c) | 0);
+  const L = animals ? S.animals : S.people, hd = animals ? GR.ah : GR.head, nx = animals ? GR.an : GR.next; let b = null, bd = r * r + 1e-6;
+  for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) for (let i = hd[Y * GR.w + X]; i >= 0; i = nx[i]) { const p = L[i]; if (!p) continue; const dx = x - p.x, dy = y - p.y, d = dx * dx + dy * dy; if (d < bd && test(p)) { bd = d; b = p; } }
+  return b;
+}
 
 /* ---- buildings ---- */
 function addBuilding(type, x, y, town, o = {}) {
-  const d = BT[type], b = { id: S.nid++, type, tier: o.tier || 0, x, y, w: d.w, h: d.h, town: town ? town.id : 0, race: town ? town.race : o.race || 0, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 };
-  setCost(b, type === 'house' ? HOUSE[b.tier] : d); if (o.done) { b.need = {}; b.got = b.tot; }
-  if (type === 'field') b.kind = CULT[b.race].crop; S.buildings.push(b); S.bById.set(b.id, b); if (town) town.blds.push(b);
+  const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
+  const b = { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 };
+  if (kind) b.kind = kind; setCost(b, costOf(type, b.tier, race)); if (o.done) { b.need = {}; b.got = b.tot; }
+  S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; }
   for (let yy = 0; yy < b.h; yy++) for (let xx = 0; xx < b.w; xx++) { const i = (y + yy) * G.W + x + xx; G.bld[i] = b.id; if (G.feat[i]) { G.feat[i] = 0; G.grow[i] = 0; markChunk(i); } G.wear[i] = 0; if (G.road[i] !== 3) G.road[i] = 0; calcCost(i); }
   G.dirtyB = true; return b;
 }
 function setCost(b, d) { b.need = {}; b.tot = 0; b.got = 0; b.work = d.work; for (const k in d.cost) { b.need[k] = d.cost[k]; b.tot += d.cost[k]; } }
-function removeBuilding(b, ruin) {
+/* ruin: leaves rubble; the people rebuild it on the same spot, unless they gave the building up themselves (gone) */
+function removeBuilding(b, ruin, gone) {
   const i = S.buildings.indexOf(b); if (i >= 0) S.buildings.splice(i, 1); S.bById.delete(b.id);
-  const t = S.tById.get(b.town); if (t) { const k = t.blds.indexOf(b); if (k >= 0) t.blds.splice(k, 1); }
-  for (const id of b.res) { const p = S.pById.get(id); if (p) { p.home = 0; if (p.inside === b.id) p.inside = 0; } }
-  for (let yy = 0; yy < b.h; yy++) for (let xx = 0; xx < b.w; xx++) { const j = (b.y + yy) * G.W + b.x + xx; if (G.bld[j] === b.id) G.bld[j] = 0; calcCost(j); if (ruin && b.type !== 'field') { G.scorch[j] = 200; if (chance(0.3)) setFeat(j, F.RUIN, 255); } }
+  const t = S.tById.get(b.town); if (t) { const k = t.blds.indexOf(b); if (k >= 0) t.blds.splice(k, 1); t._i = null; if (ruin && !gone) mourned(t, b); }
+  for (const id of b.res) { const p = S.pById.get(id); if (p && p.home === b.id) p.home = 0; }
+  for (let yy = 0; yy < b.h; yy++) for (let xx = 0; xx < b.w; xx++) { const j = (b.y + yy) * G.W + b.x + xx; if (G.bld[j] === b.id) G.bld[j] = 0; calcCost(j); if (ruin && b.type !== 'field') { G.scorch[j] = 200; if (chance(gone ? 0.3 : 0.6)) setFeat(j, F.RUIN, 255); } }
   for (const p of S.people) if (p.inside === b.id) p.inside = 0;
   G.dirtyB = true;
 }
 /* the tile in front of the door */
 const doorX = b => b.x + (b.w >> 1), doorY = b => b.y + b.h;
-function doorOf(b) { let x = doorX(b), y = doorY(b); if (!BT[b.type].solid) return [b.x + (b.w >> 1), b.y + (b.h >> 1)]; if (inb(x, y) && G.cost[y * G.W + x]) return [x, y]; for (let q = 0; q < 14; q++) { const a = [[-1, b.h], [b.w, b.h], [0, b.h], [-1, b.h - 1], [b.w, b.h - 1], [-1, 0], [b.w, 0], [0, -1], [1, -1], [-1, -1], [b.w, -1], [1, b.h], [2, b.h], [2, -1]][q]; const X = b.x + a[0], Y = b.y + a[1]; if (inb(X, Y) && G.cost[Y * G.W + X]) return [X, Y]; } return [x, y]; }
-const doneB = (t, type) => t.blds.find(b => b.type === type && b.prog >= 1);
+const DOORS = [[-1, 9], [9, 9], [0, 9], [-1, 8], [9, 8], [-1, 0], [9, 0], [0, -1], [1, -1], [-1, -1], [9, -1], [1, 9], [2, 9], [2, -1]];   // 9 = just outside, 8 = last row
+function doorOf(b) {
+  const x = doorX(b), y = doorY(b); if (!BT[b.type].solid) return [b.x + (b.w >> 1), b.y + (b.h >> 1)]; if (inb(x, y) && G.cost[y * G.W + x]) return [x, y];
+  for (const q of DOORS) { const X = b.x + (q[0] === 9 ? b.w : q[0]), Y = b.y + (q[1] === 9 ? b.h : q[1] === 8 ? b.h - 1 : q[1]); if (inb(X, Y) && G.cost[Y * G.W + X]) return [X, Y]; } return [x, y];
+}
+/* finished buildings per type, remembered per village (names with _ are not saved) */
+function bIdx(t) { const m = {}; for (const b of t.blds) if (b.prog >= 1) { if (m[b.type]) m[b.type].push(b); else m[b.type] = [b]; } return t._i = m; }
+const NOB = [];
+const doneB = (t, type) => { const a = (t._i || bIdx(t))[type]; return a ? a[0] : undefined; };
+const doneAll = (t, type) => (t._i || bIdx(t))[type] || NOB;
 const allB = (t, type) => t.blds.filter(b => b.type === type);
 const cntB = (t, type) => { let c = 0; for (const b of t.blds) if (b.type === type) c++; return c; };
+/* a settlement of a few people is a homestead, not yet a village */
+const isSmall = t => !t || t.people.length < 7;

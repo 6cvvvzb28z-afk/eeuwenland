@@ -32,7 +32,7 @@ const story = (() => {
   const R = [
     [/^De eerste (\S+) betreden de wereld$/, 'komst', 9, m => ({ list: ['de eerste ' + m[1]], z: L => L.length > 1 ? [lijst(L), 'kwamen', 'het land binnen'] : [L[0], 'stonden', 'ineens tussen de bomen. Niemand wist waar ze vandaan kwamen, zijzelf ook niet'] })],
     [/^(.+) is gesticht door (.+)$/, 'stad', 3, (m, e, t) => ({ list: [m[1]], one: STICHT[e.race] ? t.v(STICHT[e.race](m[2], m[1], e.f)) : [m[2], 'stichtte', m[1]], z: L => L.length === 2 ? [lijst(L), 'verrezen', 'aan de rand van het bekende land'] : ['er', 'kwamen', `${tel(L.length)} dorpen bij: ${lijst(L)}`] })],
-    [/^(.+) betreedt de (.+)$/, 'tijd', 3, (m, e, t) => t.first('t' + m[2]) ? { w: 6, one: [m[1], ...split((TIJD[m[2]] || [`betrad als eerste de ${m[2]}`])[0])] } : { kind: 'tijd' + m[2], list: [m[1]], z: L => [L.length > 1 ? lijst(L) : 'ook ' + L[0], L.length > 1 ? 'volgden' : 'kende', L.length > 1 ? 'snel en kenden nu ook ' + (TIJD[m[2]] || ['', 'het'])[1] : 'nu ' + (TIJD[m[2]] || ['', 'het'])[1]] }],
+    [/^(.+) betreedt de (Bronstijd|IJzertijd|Middeleeuwen|Gouden Eeuw)(?:, als eerste.*)?$/, 'tijd', 3, (m, e, t) => t.first('t' + m[2]) ? { w: 6, one: [m[1], ...split((TIJD[m[2]] || [`betrad als eerste de ${m[2]}`])[0])] } : { kind: 'tijd' + m[2], list: [m[1]], z: L => [L.length > 1 ? lijst(L) : 'ook ' + L[0], L.length > 1 ? 'volgden' : 'kende', L.length > 1 ? 'snel en kenden nu ook ' + (TIJD[m[2]] || ['', 'het'])[1] : 'nu ' + (TIJD[m[2]] || ['', 'het'])[1]] }],
     [/^(.+) verklaart de oorlog aan (.+)\. Reden: (.+)$/, 'oorlog', 8, m => ({ a: m[1], b: m[2], why: m[3] })],
     [/^(.+) schiet bondgenoot (.+) te hulp$/, 'hulp', 1, m => ({ a: m[1], b: m[2], one: [m[1], 'schoot', `bondgenoot ${m[2]} te hulp`] })],
     [/^Een leger van (\d+) uit (.+) trekt op tegen (.+)$/, 'leger', 1, m => ({ n: +m[1], from: m[2], to: m[3], one: [`een leger van ${m[1]} krijgers uit ${m[2]}`, 'trok', `op tegen ${m[3]}`] })],
@@ -174,7 +174,9 @@ const story = (() => {
     const d = e.y - prev.y; let c; if (!st.n) c = [`In het jaar ${e.y}`]; else if (d === 0) { const q = Math.floor((e.t % YEAR) / DAY), pq = Math.floor((prev.t % YEAR) / DAY); c = q !== pq ? [SEIZ[q], 'Kort daarna', SEIZ[q], ''] : LEAD0; } else if (d === 1) c = ['Een jaar later', 'Het jaar daarop', 'Het volgende jaar']; else if (d <= 6) c = [`${cap1(tel(d))} jaar later`, `In het jaar ${e.y}`, `Na ${tel(d)} jaar`]; else c = [`Pas in het jaar ${e.y}`, `${cap1(tel(d))} jaar later, in ${e.y},`];
     let i = (hash2(e.t, e.x + st.n) * c.length) | 0; if (c[i] === st.last && c.length > 1) i = (i + 1) % c.length; st.last = c[i]; st.n++; return c[i];
   }
-  const zin = (lead, [s, v, r = '']) => { const rr = r ? (r.startsWith(',') ? r : ' ' + r) : ''; let z = lead ? `${lead} ${v} ${s}${rr}` : `${s} ${v}${rr}`; z = z.replace(/^(.+?),? (\S+) er er /, '$1 $2 er '); return cap1(z) + (/[.!?]$/.test(z) ? '' : '.'); };
+  /* realms get their article: "in de Horde Tandvlakte", "het Koninkrijk Eikendam" */
+  const RIJKN = /(\b(?:[Dd]e|[Hh]et) )?\b(Heilig Rijk|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Bergrijk|Hof van|Republiek|Gildenstaat|Legerstaat|Vrije Stad|Dorpenbond|Raad van|Stam|Kring van|Klan|Horde|Gemeenschap|Hoeve van|Kluis van)(?= [A-Z])/g, HETN = /^(Heilig|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Bergrijk|Hof)/;
+  const zin = (lead, [s, v, r = '']) => { const rr = r ? (r.startsWith(',') ? r : ' ' + r) : ''; let z = lead ? `${lead} ${v} ${s}${rr}` : `${s} ${v}${rr}`; z = z.replace(/^(.+?),? (\S+) er er /, '$1 $2 er ').replace(RIJKN, (q, art, n) => (art ? art.toLowerCase() : HETN.test(n) ? 'het ' : 'de ') + n); return cap1(z) + (/[.!?]$/.test(z) ? '' : '.'); };
 
   /* splits the years into chapters and tells the events of each chapter */
   return function () {

@@ -16,7 +16,7 @@ const _names = new Map(); function sp2(a, b) { let m = _names.get(a); if (!m) _n
 const _bspr = new Map(); function bSprite(b) { const alt = b.type === 'house' && (b.tier === 1 || b.tier === 2) && b.v % 2, k = b.type + '_' + b.race + '_' + b.tier + (alt ? '_b' : ''); let q = _bspr.get(k); if (q === undefined) { const neutral = b.type === 'fire' || b.type === 'well' || b.type === 'statue' || b.type === 'shrine'; let n = 'b_' + b.type + '_' + (neutral ? 0 : b.race) + '_' + (neutral ? 0 : b.tier) + (alt ? '_b' : ''); if (!Spr[n]) n = n.replace('_b', '').replace(/_\d$/, '_0'); q = Spr[n] ? { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} } : null; _bspr.set(k, q); if (!q && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } } return q; }
 
 function personSprites(p, B, F, now, s) {
-  const child = !isAdult(p), base = child ? 'c_' + RK[p.race] + '_' : 'p_' + RK[p.race] + (p.male ? '_m_' : '_f_'), L = lookOf(p); let pose = 'a0', tool = '', beat = 0, act = p.act;
+  const child = !isAdult(p), base = child ? 'c_' + RK[p.race] + '_' : 'p_' + RK[p.race] + (p.male ? '_m' : '_f') + (p.id & 1 ? 'b_' : '_'), L = lookOf(p); let pose = 'a0', tool = '', beat = 0, act = p.act;
   if (p.path) { pose = 'w' + ((p.ph * 3.4 | 0) & 3); if (p.army || p.job === 'soldaat') tool = WEAP[p.race]; else if (p.job === 'oud') tool = 't_cane'; else if (p.job === 'priest') tool = 't_staff'; act = A.WALK; }
   else { const q = POSE[act]; if (q) { const ph = now * q[2] + p.id * 0.37; beat = ph - Math.floor(ph); pose = beat < 0.5 ? q[0] : q[1]; tool = q[3]; if (act === A.FIGHT || act === A.TRAIN) tool = p.race === RACE_ELF ? 't_bow' : WEAP[p.race]; } else if (p.army || p.job === 'soldaat') tool = WEAP[p.race]; }
   if (child && !Spr[base + pose]) pose = pose[0] === 'k' ? 'a0' : pose === 'r0' ? 's0' : 'a0';
@@ -43,6 +43,7 @@ function buildScene(now, dt) {
   const big = s < 6 ? lerp(1.75, 1, clamp((s - 1.6) / 4.4, 0, 1)) : 1;
   for (const b of S.buildings) {
     const x = b.x + b.w / 2, y = b.y + b.h; if (x < X0 - 1 || x > X1 + 1 || y < Y0 || y > Y1 + 2) continue; built++;
+    if (b.type === 'field' && b.w === 1 && b.prog >= 1 && Spr.garden_0) { const st = b.st === 0 ? 0 : b.st === 2 ? 2 : 1, q = st ? Spr['garden_' + b.id % 3] : Spr.field_0; if (q) (st ? B : FL).add(q, x, y - 0.04, 0, st === 2 ? 0.98 : st ? 0.82 : 0.46, 0, 0, 0, st ? 5 : 0, 255, WHITE, 0, 0, 0, 0, BIAS0); continue; }
     if (b.type === 'field') { const st = b.prog < 1 || b.st === 0 ? 0 : b.st === 2 ? 4 : 1 + Math.min(2, b.gr * 3 | 0), i = b.y * G.W + b.x, z = coldAt(i, Bf.w) > 0.05 && st < 2 ? 5 : st, own1 = sp2('field_' + RK[b.race] + '_', z + ''), q = own1 || Spr['field_' + z]; if (q) (own1 && b.race !== 0 ? B : FL).add(q, x, y - 0.02, 0, b.w / 2, 0, 0, 0, 0, b.prog < 1 ? 170 : 255, WHITE, 0, 0, 0, 0, BIAS0 - (own1 && b.race !== 0 ? 20 : 0)); continue; }
     const q = bSprite(b); if (!q) continue; const dim = b.w + 'x' + b.h, raw = b.prog < 1 && !b.up; if (raw) { const g = Spr['site_' + dim]; if (g) FL.add(g, x, y, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
     if (!raw || b.prog > 0.06) B.add(q.s, x, y - 0.04, 0, big, 0, 0, 0, 0, 255, b.hp < 50 ? 0xff9a9aa8 : WHITE, 0, 0, 0, raw ? clamp(b.prog * 250, 8, 250) | 0 : 0, BIAS0);
@@ -113,21 +114,21 @@ const pick2 = a => a[(Math.random() * a.length) | 0], F_OAK = 1, F_BIRCH = 2, F_
 
 /* ------------------------------------------------------------------ draw everything */
 function lightSize(cw, ch) { const gl = GL.gl, w = Math.max(8, Math.ceil(cw / 3)), h = Math.max(8, Math.ceil(ch / 3)); if (GL.lw === w && GL.lh === h) return; GL.lw = w; GL.lh = h; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, GL.tL); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GL.tL, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
-let _tUpB = 0, _tUpC = 0, _lf = new Float32Array(4096);
+let _tUpBw = -9, _tUpB = 0, _tUpC = 0, _lf = new Float32Array(4096);
 function drawFrame(now, dt) {
   const gl = GL.gl, v = View, cw = gl.canvas.width, ch = gl.canvas.height, px = cw / v.w, uS = v.s * px, g = G; if (!Bf.main) { Bf.main = new Batch(4096); Bf.flat = new Batch(1024); Bf.fx = new Batch(2048); Bf.lights = []; Bf.lit = new Set(); }
   Spr = GL.atlas.R; SprM = GL.atlas.M; SHOW.fire = 0; if (S.eclipse && S.time > S.eclipse) S.eclipse = 0; Bf.w = winterNow(); lightNow();
-  if (g.dirtyA) { upA(); } if (g.dirtyE) upE(); if (g.dirtyR) upRiver(); if (g.dirtyB && now - _tUpB > 0.16) { _tUpB = now; upB(); } if (g.dirtyC && now - _tUpC > 0.3) { _tUpC = now; upC(); }
+  if (g.dirtyA) { upA(); } if (g.dirtyE) upE(); if (g.dirtyR) upRiver(); if (g.dirtyB && now - _tUpB > 0.16) { _tUpB = now; const whole = now - _tUpBw > 3 || now < _tUpBw; if (whole) _tUpBw = now; upB(!whole); } if (g.dirtyC && now - _tUpC > 0.3) { _tUpC = now; upC(); }
   chunksUpdate(App.speed > 10 ? 9 : 16); fxTake(); buildScene(now, dt);
   glUploadBatch(GL.dyn, Bf.main, gl.DYNAMIC_DRAW); glUploadBatch(GL.dynFlat, Bf.flat, gl.DYNAMIC_DRAW); glUploadBatch(GL.dynFx, Bf.fx, gl.DYNAMIC_DRAW);
   const sh = shake > 0.01 ? shake : 0; shake *= Math.pow(0.04, dt); flash *= Math.pow(0.004, dt); const camX = v.x + (sh ? (Math.random() - 0.5) * sh * 10 / v.s : 0), camY = v.y - v.cy / v.s + (sh ? (Math.random() - 0.5) * sh * 8 / v.s : 0), y0 = camY - v.h / 2 / v.s - 6, y1 = camY + v.h / 2 / v.s + 8;
   const vis = visChunks(), P = GL.sprite, bind = (u, t, tg = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(tg, t); };
   const amb = [Lit.r + flash, Lit.g + flash, Lit.b + flash * 1.1], wind = 0.5 + S.weather.wind + S.weather.rain * 1.5 + (S.weather.k === 'storm' ? 2 : 0);
   const setS = shadow => { gl.useProgram(P.p); gl.uniform2f(P.u.uCam, camX, camY); gl.uniform2f(P.u.uAtlas, GL.atlas.W, GL.atlas.H); gl.uniform1f(P.u.uTime, now % 1000); gl.uniform1f(P.u.uY0, y0); gl.uniform1f(P.u.uY1, y1); gl.uniform1f(P.u.uWind, wind); gl.uniform1i(P.u.uT, 0); gl.uniform1i(P.u.uL, 1); gl.uniform3f(P.u.uAmb, amb[0], amb[1], amb[2]); gl.uniform1f(P.u.uRain, S.weather.rain); gl.uniform2f(P.u.uRes, shadow ? GL.lw : cw, shadow ? GL.lh : ch); gl.uniform1f(P.u.uS, shadow ? uS * GL.lw / cw : uS); if (shadow) gl.uniform4f(P.u.uShadow, Lit.sx, Lit.sy, 1, 0.62); else gl.uniform4f(P.u.uShadow, 0, 0, 0, 0); };
-  const draw = o => { if (o.n) { gl.bindVertexArray(o.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.n); } };
+  const draw = o => { if (o.n) { gl.bindVertexArray(o.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o.n); } }; const far = v.s < 3.4, drawC = o => { const n = far ? o.nf : o.n; if (n) { gl.bindVertexArray(o.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); } };
   // 1. light and shadow in a small picture
   lightSize(cw, ch); bind(1, GL.tPal); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, GL.lw, GL.lh); gl.disable(gl.DEPTH_TEST); gl.clearColor(clamp(amb[0] / 2, 0, 1), clamp(amb[1] / 2, 0, 1), clamp(amb[2] / 2, 0, 1), 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND);
-  if (Lit.sun > 0.05 && uS > 9) { setS(true); bind(0, GL.tAtlas); gl.colorMask(false, false, false, true); gl.blendEquation(gl.MIN); gl.blendFunc(gl.ONE, gl.ONE); for (const i of vis) draw(GL.chunks[i]); draw(GL.dyn); gl.blendEquation(gl.FUNC_ADD); }
+  if (Lit.sun > 0.05 && uS > 9) { setS(true); bind(0, GL.tAtlas); gl.colorMask(false, false, false, true); gl.blendEquation(gl.MIN); gl.blendFunc(gl.ONE, gl.ONE); for (const i of vis) drawC(GL.chunks[i]); draw(GL.dyn); gl.blendEquation(gl.FUNC_ADD); }
   if (Bf.lights.length) { const n = Bf.lights.length / 8; if (_lf.length < Bf.lights.length) _lf = new Float32Array(Bf.lights.length * 2); _lf.set(Bf.lights); gl.colorMask(true, true, true, false); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(GL.light.p); gl.uniform2f(GL.light.u.uCam, camX, camY); gl.uniform2f(GL.light.u.uRes, GL.lw, GL.lh); gl.uniform1f(GL.light.u.uS, uS * GL.lw / cw); gl.bindVertexArray(GL.lvao); gl.bindBuffer(gl.ARRAY_BUFFER, GL.lbuf); gl.bufferData(gl.ARRAY_BUFFER, _lf.subarray(0, Bf.lights.length), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
   gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch);
   // 2. the ground
@@ -137,7 +138,7 @@ function drawFrame(now, dt) {
   const sd = dayNow() % 4 + (S.time % DAY) / DAY, GC = [[1.0, 1.05, 0.93], [0.97, 1.0, 0.90], [1.13, 0.98, 0.80], [1.03, 0.99, 0.93]], a = Math.floor(sd) % 4, c0 = GC[a], c1 = GC[(a + 1) % 4], t = smooth(0.35, 1, sd - Math.floor(sd)); gl.uniform3f(u.uGrass, lerp(c0[0], c1[0], t), lerp(c0[1], c1[1], t), lerp(c0[2], c1[2], t));
   gl.uniform1i(u.uMode, App.mode === 'rijk' ? 1 : App.mode === 'geloof' ? 2 : App.mode === 'volk' ? 3 : 0); gl.uniform1f(u.uLines, clamp((30 - v.s) / 14, 0, 1) * 0.72); gl.bindVertexArray(GL.tri); gl.drawArrays(gl.TRIANGLES, 0, 3);
   // 3. everything that stands on it
-  bind(7, GL.tPal); setS(false); bind(0, GL.tAtlas); bind(1, GL.tL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); draw(GL.dynFlat); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if (v.s > DECO_S) for (const i of vis) draw(GL.deco[i]); for (const i of vis) draw(GL.chunks[i]); draw(GL.dyn); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); draw(GL.dynFx); gl.depthMask(true); gl.bindVertexArray(null);
+  bind(7, GL.tPal); setS(false); bind(0, GL.tAtlas); bind(1, GL.tL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); draw(GL.dynFlat); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if (v.s > DECO_S) for (const i of vis) draw(GL.deco[i]); for (const i of vis) drawC(GL.chunks[i]); draw(GL.dyn); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); draw(GL.dynFx); gl.depthMask(true); gl.bindVertexArray(null);
 }
 
 /* ------------------------------------------------------------------ names on the map */
@@ -146,7 +147,7 @@ function labelsUpdate(now) {
   if (!Lab.root) Lab.root = document.getElementById('labels'); const v = View, s = v.s, keep = new Set(), used = []; const put = (key, x, y, txt, cls, color, pr) => {
     const w = txt.length * (cls === 'pn' ? 6.4 : 8) + 26, h = 20; if (x < -60 || y < 20 || x > v.w + 60 || y > v.h + 10) return; for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return; used.push([x, y, w]); keep.add(key); let e = Lab.pool.get(key); if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; };
   if (App.set.names) {
-    const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 46) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, v.sx(t.x + 0.5), v.sy(t.y) - (s < 8 ? 9 : s * 2.1), t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r), 1); }
+    const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 21) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, v.sx(t.x + 0.5), v.sy(t.y) - (s < 8 ? 9 : s * 2.1), t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r), 1); }
     if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) put('p' + p.id, v.sx(p.x), v.sy(p.y) + 20, p.name, 'pn', lookOf(p).hex[2], 0); }
   }
   for (const [k, e] of Lab.pool) if (!keep.has(k)) { e.remove(); Lab.pool.delete(k); }

@@ -40,6 +40,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#24609c;color-scheme:l
 <script src="js/39_gov.js"></script>
 <script src="js/40_animals.js"></script>
 <script src="js/42_nature.js"></script>
+<script src="js/43_plan.js"></script>
 <script src="js/44_powers.js"></script>
 <script src="js/45_powers2.js"></script>
 <script src="js/46_step.js"></script>
@@ -60,6 +61,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#24609c;color-scheme:l
 <script src="js/86_start.js"></script>
 <script src="js/90_cloud.js"></script>
 <script src="js/99_main.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});</script>
+<script>(() => {
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const sw = navigator.serviceWorker; if (!sw) return; let first = !sw.controller;
+  sw.register('sw.js').then(r => { const look = () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); }; look(); document.addEventListener('visibilitychange', look); setInterval(look, 1800000); }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (first) { first = false; return; } if (window.App && App.newVersion) App.newVersion(); else location.reload(); });
+})();</script>
 </body>
 </html>
