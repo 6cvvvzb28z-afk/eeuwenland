@@ -74,8 +74,8 @@ function buildChunk(ci, B) {
       // one forest tile carries two or three trees: many small trees read as a real wood next to houses and people
       const kd = TREEK[f], cold = coldAt(i, w), leaf = f === F.OAK || f === F.BIRCH || f === F.WILLOW, tp = g.temp[i], solo = f === F.CACTUS || f === F.ACACIA, wood = t === T.FOREST || t === T.JUNGLE, num = gr < 60 ? 1 : solo ? 1 : gr > 165 && wood ? 3 : gr > 95 ? 2 : 1;
       for (let k = 0; k < num; k++) {
-        const h1 = hash2(x * 7 + k * 31, y * 3 + k), h2 = hash2(x * 3 + k, y * 7 + k * 17), h3 = hash2(x + k * 101, y + 23), z = h3 < pr ? s : (s + 3) % 4; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3 && tp > 172) ss = 2;
-        let kk = kd; if (wood && num > 1 && h1 < 0.13) kk = f === F.OAK ? 'berk' : f === F.BIRCH ? 'eik' : kd; let m; if (gr < 60) { m = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + ss; sc = 0.6 + gr / 180; } else { m = 'tree_' + kk + '_' + ((h3 * 2.999) | 0) + '_' + ss; sc = (solo ? 0.62 : 0.5) + gr / 255 * 0.13 + h2 * 0.13; }
+        const h1 = hash2(x * 7 + k * 31, y * 3 + k), h2 = hash2(x * 3 + k, y * 7 + k * 17), h3 = hash2(x + k * 101, y + 23), z = h3 < pr ? s : (s + 3) % 4; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3) ss = tp > 172 ? 2 : 4; /* winter without snow, or a tree that has yet to turn green: bare branches */
+        let kk = kd; if (wood && num > 1 && h1 < 0.13) kk = f === F.OAK ? 'berk' : f === F.BIRCH ? 'eik' : kd; let m; if (gr < 60) { m = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + (ss === 4 ? 2 : ss); sc = 0.6 + gr / 180; } else { m = 'tree_' + kk + '_' + ((h3 * 2.999) | 0) + '_' + ss; sc = (solo ? 0.62 : 0.5) + gr / 255 * 0.13 + h2 * 0.13; }
         const q = Spr[m]; if (q) B.add(q, x + (num === 1 ? 0.5 + (h1 - 0.5) * 0.6 : (k + 0.5) / num + (h1 - 0.5) * 0.34), y + (num === 1 ? 0.72 + (h2 - 0.5) * 0.4 : [0.42, 0.95, 0.68][k] + (h2 - 0.5) * 0.3), 0, sc, 0, 0, 0, f === F.CACTUS ? 0 : f === F.PALM ? 34 : 18, 255, WHITE, 0, 0, 0, 0, BIAS0);
       }
       continue;

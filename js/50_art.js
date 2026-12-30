@@ -15,8 +15,11 @@ const artRamp = s => { let r = ART_RAMPS.get(s); if (!r) ART_RAMPS.set(s, r = Ui
 const PX_INK = pxHex('#2a1c30'), PX_SHADE = pxHex('#2b2145');
 
 /* ------------------------------------------------------------------ canvas */
+const PX_POOL = new Map();
 class PxCanvas {
-  constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); }
+  constructor(w, h) { this.w = w; this.h = h; const p = PX_POOL.get(w * h); this.d = p && p.length ? p.pop() : new Uint32Array(w * h); }
+  /* hand the pixels back for the next picture (all zero again) */
+  free() { const n = this.d.length; if (n < 4000) return; this.d.fill(0); let p = PX_POOL.get(n); if (!p) PX_POOL.set(n, p = []); p.push(this.d); this.d = null; }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.d[y * this.w + x]; }
   set(x, y, c) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; }
   rect(x, y, w, h, c) { for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++) for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) this.d[j * this.w + i] = c; return this; }
@@ -62,90 +65,44 @@ class PxCanvas {
 }
 
 /* ------------------------------------------------------------------ atlas packer: shelves on a grid of 4 px, 4+ px gutter */
+/* bounding box of everything drawn on one or two canvases, and a compact copy */
+function artBounds(src) {
+  let x0 = src[0].w, y0 = src[0].h, x1 = -1, y1 = -1; for (const b of src) { const { w, h, d } = b; let t = 0, u = h - 1; const full = y => { for (let i = y * w, e = i + w; i < e; i++) if (d[i] > 16777215) return true; return false; }; while (t < h && !full(t)) t++; if (t === h) continue; while (!full(u)) u--; if (t < y0) y0 = t; if (u > y1) y1 = u; for (let y = t; y <= u; y++) { const r = y * w; for (let x = 0; x < x0; x++) if (d[r + x] > 16777215) { x0 = x; break; } for (let x = w - 1; x > x1; x--) if (d[r + x] > 16777215) { x1 = x; break; } } }
+  return x1 < 0 ? [0, 0, 2, 2] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+}
+function artCrop(cv, x0, y0, w, h) { const o = new Uint32Array(w * h), d = cv.d, W = cv.w; for (let y = 0; y < h; y++) o.set(d.subarray((y + y0) * W + x0, (y + y0) * W + x0 + w), y * w); return o; }
 function artPack(list, W, H) {
-  const R = {}, M = {}, px = new Uint8Array(W * H * 4), d = new Uint32Array(px.buffer), seen = new Map(), items = [];
-  for (const s of list) {
-    if (s.alias) continue; const c = s.cv; let x0 = c.w, y0 = c.h, x1 = -1, y1 = -1; const src = s.box || [c];
-    for (const b of src) { const { w, h, d } = b; let t = 0, u = h - 1; const full = y => { for (let i = y * w, e = i + w; i < e; i++) if (d[i] > 16777215) return true; return false; }; while (t < h && !full(t)) t++; if (t === h) continue; while (!full(u)) u--; if (t < y0) y0 = t; if (u > y1) y1 = u; for (let y = t; y <= u; y++) { const r = y * w; for (let x = 0; x < x0; x++) if (d[r + x] > 16777215) { x0 = x; break; } for (let x = w - 1; x > x1; x--) if (d[r + x] > 16777215) { x1 = x; break; } } }
-    if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 1; } items.push({ s, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
-  }
+  const R = {}, M = {}, px = new Uint8Array(W * H * 4), d = new Uint32Array(px.buffer), items = list.filter(s => !s.alias);
   items.sort((a, b) => b.h - a.h || b.w - a.w);
   const sky = new Int32Array(W >> 2).fill(1);   // height of the skyline per column of 4 px
   for (const it of items) {
     const cw = (it.w + 4 + 3) >> 2, ch = (it.h + 4 + 3) >> 2; let best = 1e9, bx = -1;
     for (let x = 1; x + cw <= sky.length; x++) { let m = 0; for (let i = 0; i < cw && m < best; i++) if (sky[x + i] > m) m = sky[x + i]; if (m < best) { best = m; bx = x; } }
-    if (bx < 0 || (best + ch) * 4 > H) throw new Error('atlas is full at ' + it.s.name);
+    if (bx < 0 || (best + ch) * 4 > H) throw new Error('atlas is full at ' + it.name);
     for (let i = 0; i < cw; i++) sky[bx + i] = best + ch;
-    const X = bx * 4, Y = best * 4, c = it.s.cv; for (let y = 0; y < it.h; y++) for (let x = 0; x < it.w; x++) d[(Y + y) * W + X + x] = c.d[(y + it.y0) * c.w + x + it.x0];
+    const X = bx * 4, Y = best * 4; for (let y = 0; y < it.h; y++) d.set(it.d.subarray(y * it.w, (y + 1) * it.w), (Y + y) * W + X);
     /* give the empty border the colour of its neighbour (alpha stays 0), so filtering never pulls in black */
     for (let pass = 0; pass < 2; pass++) for (let y = -1 - pass; y <= it.h + pass; y++) for (let i = (Y + y) * W + X - 1 - pass, x = -1 - pass; x <= it.w + pass; x++, i++) { if (d[i]) continue; const m = pass ? 0 : 0xff000000, a = d[i - 1], b = d[i + 1], u = d[i - W], v = d[i + W], e = a && (!m || a >>> 24) ? a : b && (!m || b >>> 24) ? b : u && (!m || u >>> 24) ? u : v && (!m || v >>> 24) ? v : 0; if (e) d[i] = pass ? e & 0xffffff : (e & 0xffffff) || 0; }
-    R[it.s.name] = [X, Y, it.w, it.h, it.s.ax - it.x0, it.s.ay - it.y0];
-    if (it.s.meta) { const m = {}; for (const k in it.s.meta) { const v = it.s.meta[k]; m[k] = Array.isArray(v) ? [v[0] - it.x0, v[1] - it.y0] : v; } M[it.s.name] = m; }
+    R[it.name] = [X, Y, it.w, it.h, it.ax, it.ay]; if (it.meta) M[it.name] = it.meta;
   }
   for (const s of list) if (s.alias) { R[s.name] = R[s.alias]; if (M[s.alias]) M[s.name] = M[s.alias]; }
   let used = 0; for (const v of sky) used = Math.max(used, v * 4); return { W, H, px, R, M, used };
 }
 
-/* ------------------------------------------------------------------ the atlas */
-function buildAtlas() {
+/* ------------------------------------------------------------------ the atlas
+   buildAtlas() does it all at once. buildAtlasSteps() is a generator that does the same in about 25 short steps and
+   yields how far it is (0..1), so a loading screen stays alive: for (const p of it) ... ; the return value is the atlas. */
+function* buildAtlasSteps() {
   const list = [], have = new Set();
   const add = (name, cv, ax, ay, meta, lit) => {   // lit = optional canvas with only the window light
-    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); const box = lit ? [cv, lit] : null;
-    list.push({ name, cv, ax, ay, meta, box }); if (lit) { have.add(name + '_w'); list.push({ name: name + '_w', cv: lit, ax, ay, meta: null, box }); }
+    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); const [x0, y0, w, h] = artBounds(lit ? [cv, lit] : [cv]); let m = null; if (meta) { m = {}; for (const k in meta) m[k] = [meta[k][0] - x0, meta[k][1] - y0]; }
+    list.push({ name, d: artCrop(cv, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0, meta: m }); if (lit) { have.add(name + '_w'); list.push({ name: name + '_w', d: artCrop(lit, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0 }); lit.free(); } cv.free();
   };
   add.alias = (name, of) => { have.add(name); list.push({ name, alias: of }); };
-  artNature(add); if (typeof artBuildings === 'function') artBuildings(add); if (typeof artBeings === 'function') artBeings(add);
-  artRough(add, have);
-  return artPack(list, 2048, 2048);
+  const jobs = [...artNature(add), ...artBuildings(add), ...artBeings(add)]; for (let i = 0; i < jobs.length; i++) { jobs[i](); yield (i + 1) / (jobs.length + 1); }
+  PX_POOL.clear(); return artPack(list, 2048, 2048);
 }
-
-/* ------------------------------------------------------------------ rough stand-ins for anything not drawn yet */
-function artNames() {
-  const o = [], n = (s, w, h, col, ax, ay, meta) => o.push([s, w, h, col, ax === undefined ? w >> 1 : ax, ay === undefined ? h - 1 : ay, meta]);
-  const cols = { eik: '#3f7a36', berk: '#7fae4a', den: '#2c5a3f', palm: '#4f9a45', woudreus: '#2f6a34', acacia: '#7f8f3c', wilg: '#6a8a45', cactus: '#4f8a4a' };
-  for (const k in cols) for (let v = 0; v < 3; v++) for (let s = 0; s < 4; s++) n(`tree_${k}_${v}_${s}`, k === 'cactus' ? 22 : 44, k === 'cactus' ? 34 : 60, s === 2 && k !== 'den' ? '#c9702c' : s === 3 ? '#a9a3a8' : cols[k]);
-  for (let s = 0; s < 4; s++) { n(`sapling_loof_${s}`, 14, 18, '#5c9a3f'); n(`sapling_naald_${s}`, 14, 18, '#2c5a3f'); }
-  for (let i = 0; i < 2; i++) { n('stump_' + i, 16, 12, '#8d613b'); n('mush_' + i, 22, 24, i ? '#8d613b' : '#c8372f'); n('iron_' + i, 28, 22, '#9a5a42'); n('gold_' + i, 28, 22, '#d9b23c'); n('reed_' + i, 20, 24, '#7a8f4a'); for (let j = 0; j < 2; j++) n(`bush_${i}_${j}`, 26, 22, j ? '#9aa89a' : '#4a7a3a'); }
-  for (let i = 0; i < 3; i++) { n('rock_' + i, 26, 20, '#8a8480'); n('grave_' + i, 14, 18, '#8a8f98'); n('ruin_' + i, 30, 24, '#7d736d'); }
-  for (let i = 0; i < 4; i++) n('flower_' + i, 20, 14, ['#e86a8a', '#f2d06a', '#8a7ae0', '#f4f1ea'][i]);
-  const ms = [[46, 32], [96, 78], [156, 132]]; for (let z = 0; z < 3; z++) for (let v = 0; v < 3; v++) for (let c = 0; c < 3; c++) n(`mount_${z}_${v}_${c}`, ms[z][0], ms[z][1], ['#837b73', '#dfe6ec', '#c98f5a'][c], ms[z][0] >> 1, ms[z][1] - 4);
-  const rc = ['#a84632', '#7fae6a', '#6c8096', '#7a4a34', '#d8433b'], hh = [42, 54, 70, 86], bl = (s, w, h, c, m) => { n(s, w, h, c, w >> 1, h - 1, m); n(s + '_w', w, h, '', w >> 1, h - 1); };
-  for (let r = 0; r < 5; r++) {
-    for (let t = 0; t < 4; t++) { bl(`b_house_${r}_${t}`, 48 + t * 4, hh[t], rc[r], t ? { chim: [40, 4] } : {}); if (t === 1 || t === 2) bl(`b_house_${r}_${t}_b`, 48 + t * 4, hh[t], rc[r], { chim: [12, 4] }); }
-    for (const [k, w, h] of [['store', 58, 58], ['fish', 58, 52], ['mine', 58, 50], ['smith', 58, 54], ['market', 90, 54], ['barracks', 90, 62], ['inn', 58, 66], ['school', 58, 62], ['mill', 48, 76], ['tower', 28, 78], ['port', 60, 62]]) bl(`b_${k}_${r}_0`, w, h, rc[r], { flag: [w >> 1, 2], hub: [w >> 1, 26], chim: [w - 12, 4] });
-    bl(`b_temple_${r}_0`, 88, 90, rc[r], { flag: [44, 2] }); bl(`b_temple_${r}_1`, 92, 126, rc[r], { flag: [46, 2] }); bl(`b_hall_${r}_0`, 90, 88, rc[r], { flag: [45, 2], chim: [70, 10] }); bl(`b_hall_${r}_1`, 104, 124, rc[r], { flag: [52, 2] });
-  }
-  n('b_fire_0_0', 26, 16, '#7d736d'); n('b_well_0_0', 26, 32, '#8a8480'); n('b_statue_0_0', 22, 42, '#b0aca4'); n('b_shrine_0_0', 24, 34, '#b0aca4');
-  for (let i = 0; i < 4; i++) n('mill_blades_' + i, 58, 58, '#efe2c0', 29, 29);
-  for (const [k, w, h] of [['1x1', 32, 60], ['2x2', 64, 72], ['3x2', 96, 72], ['3x3', 96, 100]]) { n('scaffold_' + k, w, h, '#b08350'); n('site_' + k, w, k[2] * 32, '#9a7a54'); }
-  for (let i = 0; i < 6; i++) n('field_' + i, 64, 64, ['#7a5230', '#7f6a34', '#6f9a3f', '#5a9a3a', '#dfb045', '#e6edf0'][i]);
-  const sz = [[15, 26], [14, 29], [17, 21], [19, 28], [13, 21]], poses = ['a0', 'w0', 'w1', 'w2', 'w3', 'k0', 'k1', 's0', 'z0', 'd0', 'r0'];
-  for (let r = 0; r < 5; r++) {
-    for (const g of 'mf') for (const p of poses) { const [w, h] = p === 'z0' ? [sz[r][1], 10] : sz[r]; n(`p_${r}_${g}_${p}`, w, h, 'mat', w >> 1, h - 1, { head: [w >> 1, 0], hand: [w - 2, h >> 1] }); }
-    for (const p of ['a0', 'w0', 'w1', 'w2', 'w3', 'z0', 'd0', 's0']) { let [w, h] = sz[r]; w = Math.round(w * 0.7); h = Math.round(h * 0.62); if (p === 'z0') [w, h] = [h, 7]; n(`c_${r}_${p}`, w, h, 'mat', w >> 1, h - 1, { head: [w >> 1, 0], hand: [w - 2, h >> 1] }); }
-  }
-  for (const [k, w, h, c] of [['crown', 11, 6, '#f2c23a'], ['helm', 11, 8, '#9aa6b2'], ['hood', 12, 10, '#6b5a7a'], ['straw', 15, 6, '#dfc069'], ['miner', 11, 6, '#c98147'], ['wreath', 11, 5, '#6fae4a']]) n('hat_' + k, w, h, c);
-  for (const k of 'axe pick hammer hoe sickle sword spear bow rod staff lute book cane mug'.split(' ')) n('t_' + k, 8, 18, '#9a7a54', 4, 13); n('t_shield', 10, 12, 'mat', 5, 6);
-  for (const k of 'wood stone food fish meat iron gold tools'.split(' ')) n('i_' + k, 12, 10, '#b08350');
-  for (let i = 0; i < 4; i++) n('donkey_' + i, 34, 28, '#8a7f78'); for (let i = 0; i < 2; i++) { n('boat_fish_' + i, 36, 22, '#8d613b'); n('boat_trade_' + i, 44, 52, '#8d613b'); }
-  for (const [k, w, h, c] of [['schaap', 24, 18, '#f0ead8'], ['konijn', 12, 11, '#a98a6a'], ['hert', 32, 34, '#a9713f'], ['hinde', 28, 26, '#b07f4c'], ['zwijn', 26, 18, '#5e4a42'], ['koe', 38, 28, '#8a5230'], ['wolf', 30, 20, '#7f8590'], ['beer', 38, 28, '#5e4030']]) for (const p of ['w0', 'w1', 'w2', 'w3', 'g0', 'z0']) n(`a_${k}_${p}`, w, p === 'z0' ? h * 0.6 | 0 : h, c);
-  for (let i = 0; i < 4; i++) { n('draak_' + i, 170, 120, '#8f2f2f', 85, 60); n('fx_flame_' + i, 16, 26, '#f28a2c'); n('fx_twister_' + i, 70, 110, '#8a8f98'); }
-  for (let i = 0; i < 3; i++) { n('fx_smoke_' + i, 16, 16, '#c9c9cf', 8, 8); n('fx_bolt_' + i, 60, 260, '#fff6c9'); n('fx_cloud_' + i, 150, 70, '#e9eef4', 75, 35); n('shadow_' + i, [16, 32, 64][i], [7, 13, 24][i], '#2b2145', [8, 16, 32][i], [3, 6, 12][i]); }
-  n('fx_dot', 4, 4, '#ffffff', 2, 2); for (const [k, c] of [['spark', '#ffe28a'], ['heart', '#e8486a'], ['note', '#3a3f9f'], ['zzz', '#e9eef4'], ['coin', '#f2c23a'], ['star', '#ffe28a'], ['skull', '#ece8dc'], ['drop', '#5ab0e0'], ['leaf', '#6fae4a'], ['flake', '#ffffff'], ['arrow', '#f4f1ea']]) n('fx_' + k, 11, 11, c, 5, 5);
-  n('fx_glow', 128, 128, '#ffffff', 64, 64); n('fx_ring', 44, 24, '#ffffff', 22, 12); n('fx_meteor', 60, 60, '#f28a2c', 14, 46);
-  for (let i = 0; i < 2; i++) { n('bird_' + i, 11, 7, '#f4f1ea', 5, 3); n('bfly_' + i, 7, 6, '#f2a516', 3, 3); }
-  for (const k of 'talk food sleep pray love fight build wood coin music sad idea sick crown'.split(' ')) n('bub_' + k, 18, 18, '#fbf3dc');
-  for (let p = 0; p < 6; p++) { for (let f = 0; f < 2; f++) n(`flag_${p}_${f}`, 20, 30, 'mat', 1, 29); n('banner_' + p, 24, 44, 'mat'); }
-  return o;
-}
-function artRough(add, have) {
-  for (const [name, w, h, col, ax, ay, meta] of artNames()) {
-    if (have.has(name)) continue; const c = new PxCanvas(w, h);
-    if (col === 'mat') { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x && y && x < w - 1 && y < h - 1) c.set(x, y, pxRGB(130, (y < h * 0.12 ? 2 : y < h * 0.4 ? 1 : y < h * 0.75 ? 3 : 5) * 16, 0)); else c.set(x, y, pxRGB(128, 0, 0)); }
-    else if (col) { const b = pxHex(col); c.ell(w / 2, h / 2, w / 2, h / 2, (x, y, u, v) => u + v < -0.5 ? pxMix(b, pxHex('#fff6d8'), 0.3) : u + v > 0.5 ? pxMix(b, PX_INK, 0.35) : b); }
-    add(name, c, ax, ay, meta);
-  }
-}
+function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.next(); if (r.done) return r.value; } }
 
 /* ------------------------------------------------------------------ leaf cells
    A field cuts the plane in small leaf-like cells. Tone is decided per cell, not per pixel,
@@ -334,10 +291,13 @@ function artMountGeo(z, v) {
   const tx = PK.x * RX, tz = -RZ * 0.12; for (const a of [...PK.a, -0.9, -2.2]) { const ex = Math.cos(a) * RX, ez = Math.sin(a) * RZ; ridge(tx, tz, H, Math.atan2(ez - tz, ex - tx), Math.hypot(ex - tx, ez - tz), 0.07, (r() - 0.5) * 0.5, a < -0.5 ? 0 : z, z ? 5 : 3); }
   for (const [sx, sz, sh] of z ? PK.s : PK.s.slice(0, 1)) { const n = z === 2 ? 5 : 4, a0 = 0.5 + r() * 0.5; for (let i = 0; i < n; i++) ridge(sx * RX, sz * RZ, sh * H, a0 + i / n * Math.PI * 2 + (r() - 0.5) * 0.4, RX * (0.3 + sh * 0.3), 0.03, (r() - 0.5) * 0.5, z === 2 && sh > 0.55 ? 1 : 0, 3); }
   const kk = H / RX * 1.5, k0 = kk * 0.6; for (const g of seg) { g[6] = Math.max(g[2], g[5]); g[7] = (g[0] + g[3]) / 2; g[8] = (g[1] + g[4]) / 2; g[9] = Math.hypot(g[3] - g[0], g[4] - g[1]) / 2; } seg.sort((a, b) => b[6] - a[6]);
-  const NZ = Math.ceil(RZ * 2 / (z === 0 ? 1 : 1.7)), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ), nseg = seg.length;
+  const NZ = Math.ceil(RZ * 2 / [1.2, 1.9, 2.1][z]), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ), nseg = seg.length;
+  /* slow bends of the ridges come from a coarse grid */
+  const gs = z === 0 ? 2 : 4, GW = Math.ceil(W / gs) + 2, GH = Math.ceil(NZ / 3) + 2, wx = new Float32Array(GW * GH), wz = new Float32Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const X0 = i * gs + 0.5 - cx, Z0 = -RZ + j * 3 * dz; wx[j * GW + i] = ns.fbm(X0 * 0.05, Z0 * 0.05, 2) * S.rough * 2; wz[j * GW + i] = ns.fbm(X0 * 0.05 + 40, Z0 * 0.05 + 9, 2) * S.rough * 2; }
+  const warp = (a, i, j) => { const u = i / gs, v = j / 3, iu = u | 0, iv = v | 0, fu = u - iu, fv = v - iv, k = iv * GW + iu; return (a[k] * (1 - fu) + a[k + 1] * fu) * (1 - fv) + (a[k + GW] * (1 - fu) + a[k + GW + 1] * fu) * fv; };
   const sx2 = z === 0 ? 1 : 2; for (let j = 0; j < NZ; j++) for (let i = 0; i < W + sx2 - 1; i += sx2) {
     if (i >= W) i = W - 1; const X0 = i + 0.5 - cx, Z0 = -RZ + j * dz, rho = Math.sqrt(X0 * X0 / (RX * RX) + Z0 * Z0 / (RZ * RZ)); if (rho > 1.02) { hm[j * W + i] = -9; continue; }
-    const X = X0 + ns.fbm(X0 * 0.05, Z0 * 0.05, 2) * S.rough * 2, Z = Z0 + ns.fbm(X0 * 0.05 + 40, Z0 * 0.05 + 9, 2) * S.rough * 2; let m = -9;
+    const X = X0 + warp(wx, i, j), Z = Z0 + warp(wz, i, j); let m = -9;
     for (let k = 0; k < nseg; k++) {
       const g = seg[k]; if (g[6] <= m) break; const bx = X - g[7], bz = Z - g[8], lim = (g[6] - m) / k0 + g[9]; if (bx * bx + bz * bz > lim * lim) continue;
       const ax = g[3] - g[0], az = g[4] - g[1]; let t = ((X - g[0]) * ax + (Z - g[1]) * az) / (ax * ax + az * az); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = X - g[0] - ax * t, ez = Z - g[1] - az * t, base = g[2] + (g[5] - g[2]) * t; if (base <= m) continue; const q = base - Math.sqrt(ex * ex + ez * ez) * kk * (0.6 + 0.6 * base / H); if (q > m) m = q;
@@ -354,12 +314,13 @@ function artMountMesa(g, z) { const hm = Float32Array.from(g.hm), st = g.H * [0.
 /* look at it from the front, slightly above: nearer slopes cover what lies behind */
 function artMountView(g) { const { W, h, NZ, dz, hm, RZ, S } = g, yc = h - 4 - S.D, zi = new Int16Array(W * h).fill(-1); for (let i = 0; i < W; i++) { let ymin = h; for (let j = NZ - 1; j >= 0; j--) { const m = hm[j * W + i]; if (m <= 0.2) continue; const y = Math.max(0, Math.round(yc + (-RZ + j * dz) / RZ * S.D - m)), y2 = Math.min(ymin, Math.round(yc + (-RZ + j * dz) / RZ * S.D) + 1); if (y < ymin) { for (let q = y; q < y2; q++) zi[q * W + i] = j; ymin = y; } } } g.zi = zi; return g; }
 function artMountLight(z, v, g) {   // per picture point: light, height, steepness, gully, cell random and ground position
-  const { S, W, h, NZ, dz, hm, zi, H } = g, fl = artField(S.cell[0], S.cell[1], 0.42, 21, 0.55), fr = artField(S.cell[0], S.cell[1], 0.42, 22, -0.55), N = W * h, li = new Float32Array(N), ee = new Float32Array(N), st = new Float32Array(N), gu = new Float32Array(N), rn = new Float32Array(N), ix = new Int16Array(N), jx = new Int16Array(N), step = z === 0 ? 1 : 2, i1 = 1 / (2 * step), i2 = 1 / (2 * dz);
+  const { S, W, h, NZ, dz, hm, zi, H } = g, fl = artField(S.cell[0], S.cell[1], 0.42, 21, 0.55), fr = artField(S.cell[0], S.cell[1], 0.42, 22, -0.55), N = W * h, li = new Float32Array(N), ee = new Float32Array(N), st = new Float32Array(N), gu = new Float32Array(N), rn = new Float32Array(N), ix = new Int16Array(N), jx = new Int16Array(N), first = new Int32Array(N), step = z === 0 ? 1 : 2, i1 = 1 / (2 * step), i2 = 1 / (2 * dz);
   for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
     const p = y * W + x, j0 = zi[p]; if (j0 < 0) continue; const R0 = j0 * W, F = hm[R0 + Math.min(W - 1, x + 2)] > hm[R0 + Math.max(0, x - 2)] ? fl : fr, q = ((y + v * 23) % 96) * 96 + (x + v * 37 + z * 11) % 96; let i = Math.round(x + F.dx[q]), yy = Math.round(y + F.dy[q]);
     if (i < 0 || i >= W || yy < 0 || yy >= h || zi[yy * W + i] < 0 || Math.abs(zi[yy * W + i] - j0) * dz > 7) { i = x; yy = y; } const j = zi[yy * W + i], r = j * W, m = hm[r + i];
+    const c = yy * W + i, f0 = first[c] - 1; rn[p] = F.rr[q]; ix[p] = i; jx[p] = j; if (f0 >= 0) { li[p] = li[f0]; ee[p] = ee[f0]; st[p] = st[f0]; gu[p] = gu[f0]; continue; } first[c] = p + 1;   // a leaf cell is worked out once
     const gx = (Math.max(0, hm[r + Math.min(W - 1, i + step)]) - Math.max(0, hm[r + Math.max(0, i - step)])) * i1, gz = (Math.max(0, hm[Math.min(NZ - 1, j + 1) * W + i]) - Math.max(0, hm[Math.max(0, j - 1) * W + i])) * i2, sl = gx * gx + gz * gz, G = (hm[r + Math.max(0, i - 5)] + hm[r + Math.min(W - 1, i + 5)]) / 2 - m;
-    li[p] = (gx * 0.74 + gz * 0.12 + 0.42) / Math.sqrt(sl + 1); ee[p] = m / H; st[p] = Math.sqrt(sl); gu[p] = G < -4 ? -4 : G > 4 ? 4 : G; rn[p] = F.rr[q]; ix[p] = i; jx[p] = j;
+    li[p] = (gx * 0.74 + gz * 0.12 + 0.42) / Math.sqrt(sl + 1); ee[p] = m / H; st[p] = Math.sqrt(sl); gu[p] = G < -4 ? -4 : G > 4 ? 4 : G;
   }
   return g.light = { li, ee, st, gu, rn, ix, jx };
 }
@@ -465,11 +426,12 @@ function artDebris(v) {
 const ART_VOLC = { S: { w: 200, h: 156, H: 114, D: 27, cell: [4.6, 6], rough: 4 }, rc: 0.2 };
 function artVolcanoGeo() {
   const S = ART_VOLC.S, rc = ART_VOLC.rc, W = S.w, H = S.H, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, ns = new Noise(77), NZ = Math.ceil(RZ * 2 / 1.5), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ);
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < W; i++) {
-    const X = i + 0.5 - cx, Z = -RZ + j * dz, u = X / RX, v = Z / RZ, rho0 = Math.sqrt(u * u + v * v), th = Math.atan2(v, u), c = Math.cos(th), s = Math.sin(th), rho = rho0 * (1 + ns.at(c * 2.2 + 5, s * 2.2 + 3) * 0.13 * rho0), k = j * W + i; if (rho > 1) { hm[k] = -9; continue; }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < W + 1; i += 2) {
+    if (i >= W) i = W - 1; const X = i + 0.5 - cx, Z = -RZ + j * dz, u = X / RX, v = Z / RZ, rho0 = Math.sqrt(u * u + v * v), th = Math.atan2(v, u), c = Math.cos(th), s = Math.sin(th), rho = rho0 * (1 + ns.at(c * 2.2 + 5, s * 2.2 + 3) * 0.13 * rho0), k = j * W + i; if (rho > 1) { hm[k] = -9; continue; }
     const a = th * 6 + ns.at(rho * 5 + 2, c * 2.4 + s * 1.7) * 2.4 + ns.at(c * 3, s * 3) * 2, rib = 1 - Math.abs(Math.sin(a)), t = clamp((rho - rc) / (1 - rc), 0, 1), rim = H * (0.99 + ns.at(c * 1.9 + 9, s * 1.9 + 1) * 0.07 - 0.1 * Math.exp(-Math.pow((th - 1.35) / 0.55, 2)));
     let h = H * 1.33 * Math.pow(1 - rho, 1.28) + (rib - 0.45) * 15 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.8) + ns.at(X * 0.13, Z * 0.13) * 3.4 * Math.min(1, t * 6 + 0.12); h = Math.min(h, rim); if (rho < rc) h = rim - 34 * (1 - Math.pow(rho / rc, 2.4)); hm[k] = Math.max(h, rho > 0.97 ? 0.3 : 0.6);
   }
+  for (let j = 0; j < NZ; j++) for (let i = 1; i < W - 1; i += 2) hm[j * W + i] = (hm[j * W + i - 1] + hm[j * W + i + 1]) / 2;
   return artMountView({ S, W, h: S.h, NZ, dz, hm, H, RZ, RX, ns });
 }
 /* streams: [angle, half width, how far down (0..1), wobble] */
@@ -523,7 +485,7 @@ function artBare(cv, blobs, x, yj, yt, ramp, sd, o = {}) {
       for (let j = 0; j < 2; j++) { if (r() < 0.3) continue; const g = T[(T.length * (0.4 + r() * 0.45)) | 0], h = a + (j ? 0.8 : -0.8) + (r() - 0.5) * 0.4, l = 2 + r() * 2.6; artLimb(cv, [g, [g[0] + Math.cos(h) * l, g[1] + Math.sin(h) * l + (o.droop || 0) * 2]], 1, 1, [c, c, c, c]); }
     }
   }
-  for (const [X, Y, w] of snow) if (!cv.get(X, Y) && cv.get(X, Y + 1)) cv.set(X, Y, ART_SNOW[w > 1 && !cv.get(X, Y - 1) ? 4 : 3]);
+  if (o.snow !== false) for (const [X, Y, w] of snow) if (!cv.get(X, Y) && cv.get(X, Y + 1)) cv.set(X, Y, ART_SNOW[w > 1 && !cv.get(X, Y - 1) ? 4 : 3]);
 }
 /* little heap of snow at the foot of a trunk */
 function artSnowFoot(cv, x, y, w, sd = 0) { for (let i = -w; i <= w; i++) { const h = Math.round((1 - (i / w) * (i / w)) * 2.4 + hash2(i, sd) * 1.2 - 0.4); for (let j = 0; j <= h; j++) cv.set(x + i, y + 1 - j, ART_SNOW[j === h ? 4 : j === 0 ? 2 : 3]); } }
@@ -536,15 +498,17 @@ const ART_OAK = [
 ];
 /* scatter small blossoms or fruits over the lit part of a crown */
 function artBlossom(cv, sd, n, cols, y1 = 48, big = 0) { const r = artRng(sd * 131 + 9); let k = 0; for (let g = 0; g < n * 14 && k < n; g++) { const x = r() * cv.w | 0, y = r() * y1 | 0; if (!cv.get(x, y) || !cv.get(x - 1, y) || !cv.get(x + 2, y) || !cv.get(x, y - 2) || !cv.get(x, y + 2)) continue; const d = (x / cv.w * 0.45 + y / y1 * 0.6); if (r() < d - 0.25) continue; k++; const L = d < 0.55 ? 2 : 1; cv.set(x, y, cols[L]); if (r() < 0.75) cv.set(x + 1, y, cols[1]); if (big || r() < 0.4) { cv.set(x, y + 1, cols[1]); if (big) { cv.set(x + 1, y + 1, cols[0]); if (r() < 0.5) cv.set(x - 1, y, cols[2]); if (r() < 0.4) cv.set(x, y - 1, cols[2]); } } } }
+/* fallen leaves round the foot */
+function artFallen(cv, x0, yb, c, sd) { const r = artRng(sd); for (let i = 0; i < 14; i++) { const x = x0 + (r() - 0.5) * 38 | 0, y = yb - 3 + r() * 8 | 0; if (!cv.get(x, y)) { cv.set(x, y, c[3 + (r() * 2 | 0)]); if (r() < 0.5) cv.set(x + 1, y, c[2]); } } }
 function artOak(v, s) {
-  const cv = new PxCanvas(64, 80), O = ART_OAK[v], yb = 68;
-  const BK = s === 3 ? ART_BARK_COLD : ART_BARK; artTrunk(cv, 32, yb, s === 3 ? 30 : 40, 8, s === 3 ? 4.5 : 7, BK, { seed: v, lean: O.lean, shade: s === 3 ? 0 : 14, flare: 0.3 }); artRoots(cv, 32, yb, 9, BK, 3, v === 1 ? 1.2 : 1);
-  if (s === 3) { artBare(cv, O.blobs, 32 + O.lean * 0.7, 48, 30, ART_BARK_COLD, v + 1); artSnowFoot(cv, 29, yb + 1, 6, v); }
+  const bald = s === 4; if (bald) s = 3; const cv = new PxCanvas(64, 80), O = ART_OAK[v], yb = 68;
+  const BK = s === 3 && !bald ? ART_BARK_COLD : ART_BARK; artTrunk(cv, 32, yb, s === 3 ? 30 : 40, 8, s === 3 ? 4.5 : 7, BK, { seed: v, lean: O.lean, shade: s === 3 ? 0 : 14, flare: 0.3 }); artRoots(cv, 32, yb, 9, BK, 3, v === 1 ? 1.2 : 1);
+  if (s === 3) { artBare(cv, O.blobs, 32 + O.lean * 0.7, 48, 30, bald ? ART_BARK : ART_BARK_COLD, v + 1, { snow: !bald }); if (!bald) artSnowFoot(cv, 29, yb + 1, 6, v); else artFallen(cv, 32, yb, artRamp(ART_LEAF.eik[2][v]), v + 77); }
   else {
     artLimb(cv, [[31, 52], [25, 45], [21, 38]], 4, 3, ART_BARK, { hi: 2, lo: 0 }); artLimb(cv, [[33, 52], [40, 46], [44, 38]], 4, 3, ART_BARK, { hi: 2, lo: 0 });
     artFoliage(cv, O.blobs, artRamp(ART_LEAF.eik[s][v]), { seed: v * 5 + 3, key: 'eik' + v });
     if (s === 0) v === 1 ? artBlossom(cv, 7, 70, artRamp('#d98bb0 #f6c3d6 #fff1f4'), 50, 1) : artBlossom(cv, v + 3, 16, artRamp('#e9e2a4 #f8f4cf #fffef0'));
-    if (s === 2) { const c = artRamp(ART_LEAF.eik[2][v]), r = artRng(v + 77); for (let i = 0; i < 12; i++) { const x = 32 + (r() - 0.5) * 38 | 0, y = yb - 3 + r() * 8 | 0; if (!cv.get(x, y)) { cv.set(x, y, c[3 + (r() * 2 | 0)]); if (r() < 0.5) cv.set(x + 1, y, c[2]); } } }
+    if (s === 2) artFallen(cv, 32, yb, artRamp(ART_LEAF.eik[2][v]), v + 77);
   }
   artShade(cv, 36, yb, s === 3 ? 14 : 18, s === 3 ? 4 : 5.4, v, s === 3 ? 60 : 82); return cv;
 }
@@ -556,13 +520,13 @@ const ART_BIRCH = [
   { st: [[32, 70, 30, 10, 5.2, 2.2, -1.5]], blobs: [[25, 50, 7, 6, -0.4], [39, 50, 7, 5, -0.6], [18, 42, 7, 6], [45, 41, 7, 7], [31, 44, 8, 6, -0.2], [20, 32, 8, 7], [42, 31, 8, 7], [31, 34, 8, 7], [23, 22, 8, 7], [39, 21, 8, 7], [30, 12, 8, 8], [31, 25, 7, 6]] },
 ];
 function artBirch(v, s) {
-  const cv = new PxCanvas(64, 80), O = ART_BIRCH[v];
+  const bald = s === 4; if (bald) s = 3; const cv = new PxCanvas(64, 80), O = ART_BIRCH[v];
   for (const [x, yb, xt, yt, wb, wt, bend] of O.st) {
     const C = artTrunk(cv, x, yb, yt, wb, wt, ART_BARK_BIRCH, { seed: v + 2, lean: xt - x, bend, flare: 0.5, bx: 3, by: 9, shade: 0 }), r = artRng(v * 7 + x);
     for (let i = 3; i < C.length; i += 3 + (r() * 4 | 0)) { const [c, y, w] = C[i], a = Math.round(c - w / 2), n = Math.max(1, Math.round(w * (0.3 + r() * 0.4))), k = r() < 0.5 ? a : a + Math.round(w) - n; for (let j = 0; j < n; j++) cv.set(k + j, y, pxHex(i < 6 ? '#4a3d48' : '#5a4f5c')); if (r() < 0.3) cv.set(k + (n > 1 ? 1 : 0), y - 1, pxHex('#7a7080')); }
     if (s === 3) continue; for (let i = 0; i < 5; i++) { const [c, y] = C[Math.min(C.length - 1, 22 + i * 7)]; const d = i & 1 ? 1 : -1; artLimb(cv, [[c, y], [c + d * 5, y - 5], [c + d * 10, y - 7]], 1, 1, artRamp('#4a3d48 #5a4f5c #5a4f5c #5a4f5c')); }
   }
-  if (s === 3) { const [x, , xt] = O.st[0]; artBare(cv, O.blobs, (x + xt) / 2, 50, 14, artRamp('#3a2f40 #5f5563 #8d8590 #c9c3c4'), v + 11, { w: 1.9, twigs: 5, droop: 0.7 }); artSnowFoot(cv, 31, 71, 5, v + 3); }
+  if (s === 3) { const [x, , xt] = O.st[0]; artBare(cv, O.blobs, (x + xt) / 2, 50, 14, artRamp('#3a2f40 #5f5563 #8d8590 #c9c3c4'), v + 11, { w: 1.9, twigs: 5, droop: 0.7, snow: !bald }); if (!bald) artSnowFoot(cv, 31, 71, 5, v + 3); else artFallen(cv, 32, 70, artRamp(ART_LEAF.berk[2][0]), v + 60); }
   else { artFoliage(cv, O.blobs, artRamp(ART_LEAF.berk[s][0]), { field: artField(2.7, 2.5, 0.45, 3), seed: v * 3 + 1, kr: 1.5, rag: 0.5, base: 2.5, hole: 9, key: 'berk' + v }); if (s === 0) { const r = artRng(v + 5); for (let i = 0; i < 16; i++) { const x = 14 + r() * 36 | 0, y = 14 + r() * 36 | 0; if (cv.get(x, y) && cv.get(x, y + 3)) { cv.set(x, y, pxHex('#e9d98a')); cv.set(x, y + 1, pxHex('#c9b25a')); } } } }
   artShade(cv, 35, 70, s === 3 ? 10 : 15, s === 3 ? 3.4 : 4.6, v + 4, s === 3 ? 58 : 76); return cv;
 }
@@ -656,16 +620,16 @@ function artAcacia(v) {
 /* willow: gnarled stem under curtains of hanging twigs */
 const ART_WILLOW = [{ dom: [[20, 22, 11, 9], [44, 23, 11, 9], [32, 16, 13, 10]], w: 23, lo: 58 }, { dom: [[18, 24, 10, 9], [45, 21, 11, 10], [30, 17, 12, 9]], w: 23, lo: 60 }, { dom: [[21, 20, 12, 9], [46, 25, 10, 8], [34, 15, 12, 9]], w: 23, lo: 56 }];
 function artWillow(v, s) {
-  const cv = new PxCanvas(64, 80), O = ART_WILLOW[v], B = ART_BARK_GREY, r = artRng(v * 23 + 2), yb = 68, R = artRamp(ART_LEAF.wilg[s === 3 ? 1 : s][0]);
+  const bald = s === 4; if (bald) s = 3; const cv = new PxCanvas(64, 80), O = ART_WILLOW[v], B = ART_BARK_GREY, r = artRng(v * 23 + 2), yb = 68, R = artRamp(ART_LEAF.wilg[s === 3 ? 1 : s][0]);
   const strand = (x, y0, y1, k, ph) => { for (let y = y0; y <= y1; y++) { const X = Math.round(x + Math.sin((y - y0) * 0.13 + ph) * 0.8), t = (y - y0) / (y1 - y0 + 1), T = k - (x - 32) / 23 * 0.9 - t * 0.7 + (((y + ph * 9 | 0) % 5) < 2 ? 0.7 : -0.2); cv.set(X, y, R[clamp(Math.round(T), 0, 5)]); if (((y + ph * 7 | 0) % 4) < 2 && y < y1 - 1) cv.set(X + 1, y, R[clamp(Math.round(T - 0.9), 0, 5)]); } };
   const domeY = x => { let m = 99; for (const [a, b, c, d] of O.dom) { const u = (x - a) / c; if (Math.abs(u) < 1) m = Math.min(m, b - d * Math.sqrt(1 - u * u)); } return m; };
   if (s < 3) for (let i = 0; i < 26; i++) { const x = 32 + (i / 25 - 0.5) * 2 * (O.w - 1) + r() - 0.5; if (Math.abs(x - 32) < 4.5) continue; strand(x, Math.max(20, domeY(x) + 6) | 0, O.lo - 6 - r() * 8 - (Math.abs(x - 32) < 10 ? 6 : 0) | 0, 0.9, r() * 6); }
   artTrunk(cv, 32, yb, s === 3 ? 34 : 24, 10, 8, B, { seed: v + 3, lean: [1, -1.5, 1.5][v], bend: [-1.5, 1.5, -1][v], shade: s === 3 ? 0 : 22, flare: 0.3 }); artRoots(cv, 32, yb, 11, B, 3, 1.1); cv.ell(33, 54, 1.6, 2.4, B[0]);
   if (s === 3) {
     const tw = artRamp('#5d4c4a #7d6a58 #9a855f #b39d6c'), str = (x, y0, y1, c, ph) => { for (let y = y0; y <= y1; y++) { const X = Math.round(x + Math.sin((y - y0) * 0.13 + ph) * 0.9); if (!cv.get(X, y)) cv.set(X, y, c); } };
-    for (const [x, y, w] of [[12, 27, 2.6], [20, 17, 3], [30, 12, 2.6], [41, 14, 3], [52, 25, 2.6], [26, 21, 2.2], [46, 22, 2.2]]) { const S = artLimb(cv, [[32, 40], [32 + (x - 32) * 0.35, y + 11], [x, y]], w + 0.8, 1.4, B, { hi: x < 32 ? 4 : 3, lo: 1, keep: 1, thin: 2 }); S.forEach(([X, Y], i) => { if (i < 5) return; const q = Math.floor(X), p = Math.floor(Y - 1.7 + i / S.length); if (!cv.get(q, p) && cv.get(q, p + 1)) cv.set(q, p, ART_SNOW[4]); }); }
-    for (let i = 0; i < 34; i++) { const x = 32 + (i / 33 - 0.5) * 46 + (r() - 0.5) * 1.6, m = Math.abs(x - 32), y0 = Math.max(12, domeY(x) + 1 + (i % 3) * 4), y1 = (m < 9 ? 30 + r() * 8 : O.lo - 2 - r() * 16); if (y0 > 45) continue; str(x, y0 | 0, y1 | 0, tw[clamp((r() * 2 | 0) + (x < 30 ? 1 : 0) + (i % 3 ? 0 : 1), 0, 3)], r() * 6); if (i % 3 === 0 || r() < 0.4) { cv.set(Math.round(x), (y0 | 0) - 1, ART_SNOW[4]); cv.set(Math.round(x) + 1, y0 | 0, ART_SNOW[3]); } }
-    artSnowFoot(cv, 29, yb + 1, 7, v + 5);
+    for (const [x, y, w] of [[12, 27, 2.6], [20, 17, 3], [30, 12, 2.6], [41, 14, 3], [52, 25, 2.6], [26, 21, 2.2], [46, 22, 2.2]]) { const S = artLimb(cv, [[32, 40], [32 + (x - 32) * 0.35, y + 11], [x, y]], w + 0.8, 1.4, B, { hi: x < 32 ? 4 : 3, lo: 1, keep: 1, thin: 2 }); S.forEach(([X, Y], i) => { if (i < 5) return; const q = Math.floor(X), p = Math.floor(Y - 1.7 + i / S.length); if (!bald && !cv.get(q, p) && cv.get(q, p + 1)) cv.set(q, p, ART_SNOW[4]); }); }
+    for (let i = 0; i < 34; i++) { const x = 32 + (i / 33 - 0.5) * 46 + (r() - 0.5) * 1.6, m = Math.abs(x - 32), y0 = Math.max(12, domeY(x) + 1 + (i % 3) * 4), y1 = (m < 9 ? 30 + r() * 8 : O.lo - 2 - r() * 16); if (y0 > 45) continue; str(x, y0 | 0, y1 | 0, tw[clamp((r() * 2 | 0) + (x < 30 ? 1 : 0) + (i % 3 ? 0 : 1), 0, 3)], r() * 6); if ((i % 3 === 0 || r() < 0.4) && !bald) { cv.set(Math.round(x), (y0 | 0) - 1, ART_SNOW[4]); cv.set(Math.round(x) + 1, y0 | 0, ART_SNOW[3]); } }
+    if (!bald) artSnowFoot(cv, 29, yb + 1, 7, v + 5);
   } else {
     artFoliage(cv, O.dom, R, { field: artField(2.5, 6, 0.45, 12), seed: v * 4 + 6, kr: 1.3, kb: 2.2, rag: 0.15, key: 'wilg' + v });
     for (let i = 0; i < 24; i++) { const x = 32 + (i / 23 - 0.5) * 2 * O.w + (r() - 0.5) * 1.4, y0 = Math.max(14, domeY(x) + 3 + r() * 6), m = Math.abs(x - 32); if (y0 > 60) continue; strand(x, y0 | 0, (m < 9 ? 34 + r() * 9 : O.lo - r() * 12) | 0, 3 + r() * 1.2, r() * 6); }
@@ -687,26 +651,27 @@ function artCactus(v) {
 const ART_YOUNGFIR = ['......0', '.....040', '.....0310', '....04320', '....043210', '...0044320', '....0332100', '...04432210', '..0444332110', '...003322100', '..04443322110', '.0444433221110', '..00300330000', '......ab', '......ab', '.....aabb'];
 const ART_SNOWFIR = ['......w', '.....0w0', '.....wvu0', '....0wvu0', '....043210', '...0wwvu20', '....0wvvu00', '...04332210', '..0wwwvvuu10', '...0wwvvu100', '..04433322110', '.0wwwwvvvuuu10', '..00w0vv00u00', '......ab', '......ab', '....wwwvvu'];
 function artSapling(kind, s) {
-  const cv = new PxCanvas(24, 26), yb = 21;
+  const bald = s === 4; if (bald) s = 3; const cv = new PxCanvas(24, 26), yb = 21;
   if (kind) { const f = artRamp(ART_LEAF.den[s ? 1 : 0]), M = s === 3 ? ART_SNOWFIR : ART_YOUNGFIR, p = { a: ART_BARK[3], b: ART_BARK[1], w: ART_SNOW[4], v: ART_SNOW[3], u: ART_SNOW[1] }; for (let i = 0; i < 6; i++) p[i] = f[i]; cv.map(M, p, 5, yb - 16); }
-  else { artLimb(cv, [[12, yb], [12, yb - 6], [12.4, yb - 12]], 1.8, 1, ART_BARK, { hi: 3, lo: 1, thin: 2 }); if (s === 3) { for (const [a, b] of [[8, 9], [16, 8], [10, 6], [14, 5]]) { artLimb(cv, [[12, 13], [(12 + a) / 2, b + 2], [a, b]], 1, 1, [ART_BARK[1], ART_BARK[2], ART_BARK[2], ART_BARK[2]]); cv.set(a, b - 1, ART_SNOW[4]); } } else artFoliage(cv, [[9, 12, 4, 3.6], [15, 12, 4, 3.6], [12, 7, 4.6, 4.4]], artRamp(ART_LEAF.eik[s][s === 2 ? 0 : 1]), { field: artField(2.6, 2.4, 0.42, 2), seed: 3 + s, kr: 1.1 }); }
-  if (s === 3) artSnowFoot(cv, 11, yb + 1, 3, s); artShade(cv, 13, yb, 6, 2, 3, 66); return cv;
+  else { artLimb(cv, [[12, yb], [12, yb - 6], [12.4, yb - 12]], 1.8, 1, ART_BARK, { hi: 3, lo: 1, thin: 2 }); if (s === 3) { for (const [a, b] of [[8, 9], [16, 8], [10, 6], [14, 5]]) { artLimb(cv, [[12, 13], [(12 + a) / 2, b + 2], [a, b]], 1, 1, [ART_BARK[1], ART_BARK[2], ART_BARK[2], ART_BARK[2]]); if (!bald) cv.set(a, b - 1, ART_SNOW[4]); } } else artFoliage(cv, [[9, 12, 4, 3.6], [15, 12, 4, 3.6], [12, 7, 4.6, 4.4]], artRamp(ART_LEAF.eik[s][s === 2 ? 0 : 1]), { field: artField(2.6, 2.4, 0.42, 2), seed: 3 + s, kr: 1.1 }); }
+  if (s === 3 && !bald) artSnowFoot(cv, 11, yb + 1, 3, s); artShade(cv, 13, yb, 6, 2, 3, 66); return cv;
 }
 
+/* the work in small steps, so a loading bar can move in between */
 function artNature(add) {
-  for (let v = 0; v < 3; v++) {
-    for (let s = 0; s < 4; s++) { add(`tree_eik_${v}_${s}`, artOak(v, s), 32, 68); add(`tree_berk_${v}_${s}`, artBirch(v, s), 32, 70); add(`tree_wilg_${v}_${s}`, artWillow(v, s), 32, 68); if (s === 2) add.alias(`tree_den_${v}_2`, `tree_den_${v}_1`); else add(`tree_den_${v}_${s}`, artPine(v, s), 32, 74); }
-    const [p, px, py] = artPalm(v); add(`tree_palm_${v}_0`, p, px, py); add(`tree_woudreus_${v}_0`, artGiant(v), 32, 76); add(`tree_acacia_${v}_0`, artAcacia(v), 32, 60); add(`tree_cactus_${v}_0`, artCactus(v), 18, 40);
-    for (const k of ['palm', 'woudreus', 'acacia', 'cactus']) for (let s = 1; s < 4; s++) add.alias(`tree_${k}_${v}_${s}`, `tree_${k}_${v}_0`);
-  }
-  for (let s = 0; s < 4; s++) { add(`sapling_loof_${s}`, artSapling(0, s), 12, 21); add(`sapling_naald_${s}`, artSapling(1, s), 12, 21); }
-  const put = (n, a) => add(n, a[0], a[1], a[2]);
-  for (let i = 0; i < 2; i++) { put('stump_' + i, artStump(i)); put('mush_' + i, artMush(i)); put('iron_' + i, artOre(0, i)); put('gold_' + i, artOre(1, i)); put('reed_' + i, artReed(i)); for (let j = 0; j < 2; j++) put(`bush_${i}_${j}`, artBush(i, j)); }
-  for (let i = 0; i < 3; i++) { put('rock_' + i, artBoulder(i)); put('grave_' + i, artGrave(i)); put('ruin_' + i, artRuin(i)); }
-  for (let i = 0; i < 4; i++) put('flower_' + i, artFlower(i));
-  for (let z = 0; z < 3; z++) for (let v = 0; v < 3; v++) { const g = artMountView(artMountGeo(z, v)); for (let c = 0; c < 2; c++) put(`mount_${z}_${v}_${c}`, artMount(z, v, c, g)); put(`mount_${z}_${v}_2`, artMesa(z, v)); }
-  artDeco(add); for (let i = 0; i < 3; i++) { put('burnt_' + i, artBurnt(i)); put('debris_' + i, artDebris(i)); }
-  { const g = artVolcanoGeo(), a = artVolcano(g, 0), b = artVolcano(g, 1); add('volcano_0', a[0], a[1], a[2]); add('volcano_1', b[0], b[1], b[2], null, b[3]); }
+  const put = (n, a) => add(n, a[0], a[1], a[2]), J = [];
+  for (let v = 0; v < 3; v++) J.push(() => {
+    for (let s = 0; s < 5; s++) { add(`tree_eik_${v}_${s}`, artOak(v, s), 32, 68); add(`tree_berk_${v}_${s}`, artBirch(v, s), 32, 70); add(`tree_wilg_${v}_${s}`, artWillow(v, s), 32, 68); if (s === 2 || s === 4) add.alias(`tree_den_${v}_${s}`, `tree_den_${v}_1`); else add(`tree_den_${v}_${s}`, artPine(v, s), 32, 74); }
+    put(`tree_palm_${v}_0`, artPalm(v)); add(`tree_woudreus_${v}_0`, artGiant(v), 32, 76); add(`tree_acacia_${v}_0`, artAcacia(v), 32, 60); add(`tree_cactus_${v}_0`, artCactus(v), 18, 40);
+    for (const k of ['palm', 'woudreus', 'acacia', 'cactus']) for (let s = 1; s < 5; s++) add.alias(`tree_${k}_${v}_${s}`, `tree_${k}_${v}_0`);
+  });
+  J.push(() => {
+    for (let s = 0; s < 5; s++) { add(`sapling_loof_${s}`, artSapling(0, s), 12, 21); if (s < 4) add(`sapling_naald_${s}`, artSapling(1, s), 12, 21); } add.alias('sapling_naald_4', 'sapling_naald_1');
+    for (let i = 0; i < 2; i++) { put('stump_' + i, artStump(i)); put('mush_' + i, artMush(i)); put('iron_' + i, artOre(0, i)); put('gold_' + i, artOre(1, i)); put('reed_' + i, artReed(i)); for (let j = 0; j < 2; j++) put(`bush_${i}_${j}`, artBush(i, j)); }
+    for (let i = 0; i < 3; i++) { put('rock_' + i, artBoulder(i)); put('grave_' + i, artGrave(i)); put('ruin_' + i, artRuin(i)); put('burnt_' + i, artBurnt(i)); put('debris_' + i, artDebris(i)); } for (let i = 0; i < 4; i++) put('flower_' + i, artFlower(i)); artDeco(add);
+  });
+  for (let z = 0; z < 3; z++) J.push(() => { for (let v = 0; v < 3; v++) { const g = artMountView(artMountGeo(z, v)); for (let c = 0; c < 2; c++) put(`mount_${z}_${v}_${c}`, artMount(z, v, c, g)); put(`mount_${z}_${v}_2`, artMesa(z, v)); } });
+  J.push(() => { const g = artVolcanoGeo(), a = artVolcano(g, 0), b = artVolcano(g, 1); put('volcano_0', a); add('volcano_1', b[0], b[1], b[2], null, b[3]); }); return J;
 }
 
 /* ------------------------------------------------------------------ ground textures
@@ -762,11 +727,11 @@ function buildGround() {
   strew(34, 0.5, (x, y) => { if (r() < 0.5) { set(x, y, pxHex('#fbf3de')); set(x + 1, y, pxHex('#f0dcc8')); set(x + 2, y, pxHex('#fbf3de')); set(x, y + 1, pxHex('#d8a994')); set(x + 1, y + 1, pxHex('#e9c4b0')); set(x + 1, y - 1, pxHex('#fbf3de')); } else { set(x, y, pxHex('#a98d5e')); set(x + 1, y - 1, pxHex('#a98d5e')); set(x + 2, y - 1, pxHex('#b99c6a')); } });
 
   /* ---- grass ---- */
-  { base(6, '#5a8d41 #629746 #6a9f49 #72a74e #7bb054', { a: 1.7, b: 1.3, k: 0.8 }); const DK = cols('#4c7d3b #568a40 #619646'), MD = cols('#588c40 #679d48 #7cb155'), LT = cols('#629746 #7db255 #9cc868'); strew(8, 0.62, (x, y) => tuft(x, y, 3, DK, 1), 0.9); strew(9, 0.6, (x, y) => tuft(x, y, 3, MD, 2)); strew(12, 0.6, (x, y) => tuft(x, y, 4, LT, 2), 0.8); strew(4.4, 0.35, (x, y) => { set(x, y, pick2(cols('#5b9042 #84b95b'))); if (r() < 0.5) set(x, y - 1, pxHex('#79ae52')); });
+  { base(6, '#5d8a45 #65924a #6d9a4e #75a153 #7eaa59', { a: 1.7, b: 1.3, k: 0.8 }); const DK = cols('#4f7a3f #598744 #64914a'), MD = cols('#5b8944 #6a984d #7daa5a'), LT = cols('#65924a #7eac59 #9abf6c'); strew(8, 0.62, (x, y) => tuft(x, y, 3, DK, 1), 0.9); strew(9, 0.6, (x, y) => tuft(x, y, 3, MD, 2)); strew(12, 0.6, (x, y) => tuft(x, y, 4, LT, 2), 0.8); strew(4.4, 0.35, (x, y) => { set(x, y, pick2(cols('#5b9042 #84b95b'))); if (r() < 0.5) set(x, y - 1, pxHex('#79ae52')); });
     strew(32, 0.5, (x, y) => { for (const [a, b] of [[0, 0], [2, 1], [-1, 2], [3, -1]]) { if (r() < 0.25) continue; const c = pxHex('#4f8740'), e = pxHex('#6fa84f'); set(x + a, y + b, c); set(x + a + 1, y + b, e); set(x + a, y + b - 1, e); } }); strew(38, 0.5, (x, y) => { const n = 1 + (r() * 3 | 0); for (let i = 0; i < n; i++) { const X = x + (r() * 8 | 0), Y = y + (r() * 6 | 0); set(X, Y, pxHex('#f7f3e4')); if (r() < 0.6) { set(X + 1, Y, pxHex('#f3d667')); set(X + 2, Y, pxHex('#f7f3e4')); set(X + 1, Y - 1, pxHex('#f7f3e4')); set(X + 1, Y + 1, pxHex('#dfe0c4')); } } }); strew(50, 0.5, (x, y) => pebble(x, y, cols('#5c7a4a #8b9478 #b1b59a'))); }
 
   /* ---- meadow: longer grass and many small flowers ---- */
-  { base(7, '#6c9e49 #76a94e #7fb154 #89ba5a #95c463', { a: 1.6, b: 1.3, k: 0.8 }); const A1 = cols('#5b8f42 #6da34a #8dbf5d'), B1 = cols('#6a9f48 #8abc5a #b1d778'); strew(7.4, 0.65, (x, y) => tuft(x, y, 4, A1, 2), 0.7); strew(9, 0.65, (x, y) => tuft(x, y, 5, B1, 2)); const F1 = [['#fdf9ec', '#f3d255'], ['#f6d047', '#c98a2a'], ['#f095ab', '#c2566f'], ['#a99be8', '#6e5fbf'], ['#f2795e', '#b4433a']]; strew(14, 0.6, (x, y) => { const [a, b] = F1[(big[((y & AGM) << 8) | (x & AGM)] * 9 + r() * 2 | 0) % 5].map(pxHex), n = 2 + (r() * 4 | 0); for (let i = 0; i < n; i++) { const X = x + (r() * 11 | 0) - 5, Y = y + (r() * 8 | 0) - 4; set(X, Y, a); set(X + 1, Y, a); set(X, Y + 1, b); if (r() < 0.5) set(X, Y - 1, a); set(X, Y + 2, pxHex('#5b8f42')); } }, 1); strew(6, 0.25, (x, y) => set(x, y, pick2(cols('#fdf9ec #f6e07a #c5b8f2')))); }
+  { base(7, '#6d9a4d #77a452 #80ac58 #8ab45f #96bd68', { a: 1.6, b: 1.3, k: 0.8 }); const A1 = cols('#5b8f42 #6da34a #8dbf5d'), B1 = cols('#6a9f48 #8abc5a #b1d778'); strew(7.4, 0.65, (x, y) => tuft(x, y, 4, A1, 2), 0.7); strew(9, 0.65, (x, y) => tuft(x, y, 5, B1, 2)); const F1 = [['#fdf9ec', '#f3d255'], ['#f6d047', '#c98a2a'], ['#f095ab', '#c2566f'], ['#a99be8', '#6e5fbf'], ['#f2795e', '#b4433a']]; strew(14, 0.6, (x, y) => { const [a, b] = F1[(big[((y & AGM) << 8) | (x & AGM)] * 9 + r() * 2 | 0) % 5].map(pxHex), n = 2 + (r() * 4 | 0); for (let i = 0; i < n; i++) { const X = x + (r() * 11 | 0) - 5, Y = y + (r() * 8 | 0) - 4; set(X, Y, a); set(X + 1, Y, a); set(X, Y + 1, b); if (r() < 0.5) set(X, Y - 1, a); set(X, Y + 2, pxHex('#5b8f42')); } }, 1); strew(6, 0.25, (x, y) => set(x, y, pick2(cols('#fdf9ec #f6e07a #c5b8f2')))); }
 
   /* ---- forest floor: litter, twigs, moss, roots ---- */
   { base(8, '#3f6632 #476f35 #4f783a #58803f #648a47', { a: 1.6, b: 1.4, k: 0.9 }); const c = C2, mo = cols('#5f8f44 #74a44f #8cb75c'); cells(c, (q, k) => { const v = mid[(q + 4096) & (A - 1)]; return v > 0.66 && k > 0.35 ? mo[k > 0.9 ? 2 : k > 0.66 ? 1 : 0] : v < 0.3 && k > 0.4 ? pxHex(k > 0.8 ? '#72623f' : k > 0.55 ? '#655739' : '#595138') : 0; }); const lf = [cols('#5c4a2c #846438 #9d7a45'), cols('#54422c #755534 #8f6c40'), cols('#5f5630 #85783f #a39250'), cols('#5f402b #855236 #a06a44')]; strew(6.6, 0.55, (x, y) => { const R = pick2(lf); set(x, y, R[2]); set(x + 1, y, R[1]); set(x, y + 1, R[1]); if (r() < 0.55) set(x + 1, y + 1, R[0]); if (r() < 0.4) set(x - 1, y, R[1]); }, 0.5); strew(11, 0.5, (x, y) => tuft(x, y, 4, cols('#345a30 #4b7c39 #77a94f'), 2), 0.8); strew(24, 0.55, (x, y) => { const dx = r() < 0.5 ? 1 : -1, n = 5 + (r() * 6 | 0), s = (r() - 0.5) * 0.9; line(x, y + 1, dx, s, n, pxHex('#4a3828')); line(x, y, dx, s, n, pxHex('#8a6a48')); if (r() < 0.6) line(Math.round(x + dx * n * 0.5), Math.round(y + s * n * 0.5), dx * 0.7, -0.8, 3, pxHex('#7a5c3f')); }); strew(46, 0.55, (x, y) => { set(x, y, pxHex('#d9604a')); set(x + 1, y, pxHex('#b8432f')); set(x, y - 1, pxHex('#f0876a')); set(x + 1, y - 1, pxHex('#fbeed8')); set(x, y + 1, pxHex('#efe2c6')); }); strew(30, 0.4, (x, y) => pebble(x, y, cols('#3d4a3c #6f7466 #979a86'), 2)); }
