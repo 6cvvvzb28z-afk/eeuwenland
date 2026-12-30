@@ -1,0 +1,71 @@
+'use strict';
+/* Start-up, the main loop, new worlds, saving. */
+if (typeof UI !== 'undefined') window.UI = UI; if (typeof Sound !== 'undefined') window.Sound = Sound;
+
+/* ------------------------------------------------------------------ worlds */
+const WN1 = 'Al Bra Cor Dun El Fa Gal Hes Il Jor Kel Lor Mar Nor Or Pel Ros Sil Tor Ul Val Wes Yl Zan Mer Ed Vin'.split(' '), WN2 = 'dara ven mar ion eth undar aar iel os enne oria eria avon wyn dor land esse moor'.split(' ');
+App.worldName = seed => WN1[(hash2(seed, 1) * WN1.length) | 0] + WN2[(hash2(seed, 2) * WN2.length) | 0];
+function seedPeoples(list, n = 12) { for (const r of list) { let b = -1, bs = -1e9; for (let k = 0; k < 1100; k++) { const i = rint(G.N), x = i % G.W, y = (i / G.W) | 0; if (G.region[i] < 1 || G.regionSize[G.region[i]] < 900) continue; let near1 = 1e9; for (const p of S.people) near1 = Math.min(near1, dist2(p.x, p.y, x, y)); if (near1 < 1300) continue; const s = siteScore(r, x, y); if (s > bs) { bs = s; b = i; } } if (b >= 0) godPeople(r, b % G.W + 0.5, ((b / G.W) | 0) + 0.5, n); } S.gods = 0; }
+App.newWorld = function (o) {
+  o = Object.assign({ seed: (Math.random() * 1e9) | 0, W: 224, H: 320, kind: 'continent', climate: 'gematigd', peoples: 'alle' }, o); newGame(o); S.title = o.title || App.worldName(o.seed); if (o.peoples === 'alle') seedPeoples([0, 1, 2, 3, 4]); else if (Array.isArray(o.peoples)) seedPeoples(o.peoples);
+  App.sel = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; if (GL.ok) upAll(); View.fit(); App.started = true; App.slot = o.slot || 'w' + Date.now().toString(36); App.demo = !!o.demo; if (window.UI && UI.refresh) UI.refresh(true); return S;
+};
+App.preview = function (o, cv) { const g0 = G, s0 = S, r0 = _rs; try { S = null; const g = genWorld(Object.assign({ W: 224, H: 320, kind: 'continent' }, o)); App.thumb(cv, g); } finally { G = g0; S = s0; _rs = r0; } };
+
+/* ---- saved worlds live in this browser (IndexedDB) ---- */
+function idb() { return new Promise((res, rej) => { let r; try { r = indexedDB.open('eeuwenland', 1); } catch (e) { return rej(e); } r.onupgradeneeded = () => { r.result.createObjectStore('worlds', { keyPath: 'slot' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); }); }
+async function idbDo(mode, fn) { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); } finally { d.close(); } }
+async function zip(s) { if (!window.CompressionStream) return s; const b = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return await new Response(b).arrayBuffer(); }
+async function unzip(d) { if (typeof d === 'string') return d; return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+let _saving = false;
+App.save = async function (force) {
+  if (!S || App.demo || !App.started || _saving) return false; _saving = true; let ok = false; try { const slot = App.slot, meta = { slot, name: S.title, year: yearNow(), pop: S.people.length, when: Date.now() }, data = await zip(saveString()); try { await idbDo('readwrite', st => st.put(Object.assign({ data }, meta))); ok = true; localStorage.setItem('eeuwenland-laatste', slot); } catch (e) { console.warn('bewaren in de browser lukt niet', e); } if (window.Cloud && Cloud.ready && (force || Date.now() - Cloud.last > 240000)) ok = (await Cloud.save(meta, data)) || ok; if (ok) App.lastSave = Date.now(); } catch (e) { console.warn('bewaren lukt niet', e); } finally { _saving = false; } return ok; };
+App.listSaves = async function () { let a = []; try { a = (await idbDo('readonly', st => st.getAll())).map(({ slot, name, year, pop, when }) => ({ slot, name, year, pop, when })); } catch (e) { /* no local storage */ } if (window.Cloud) for (const c of await Cloud.list()) { const o = a.find(q => q.slot === c.slot); if (!o) a.push({ slot: c.slot, name: c.name, year: c.year, pop: c.pop, when: c.when, cloud: 1 }); else { o.cloud = 1; if (c.when > o.when + 1000) Object.assign(o, { name: c.name, year: c.year, pop: c.pop, when: c.when, newer: 1 }); } } return a.sort((x, y) => y.when - x.when); };
+App.loadSlot = async function (slot) {
+  let data = null, when = 0; try { const r = await idbDo('readonly', st => st.get(slot)); if (r) { data = r.data; when = r.when; } } catch (e) { /* try online */ } if (window.Cloud && Cloud.ready) { try { const c = (await Cloud.list()).find(q => q.slot === slot); if (c && c.when > when + 1000) { const d = await Cloud.load(slot); if (d) data = d; } } catch (e) { /* use the local copy */ } } if (!data) return false;
+  try { loadString(await unzip(data)); } catch (e) { console.warn('laden lukt niet', e); return false; } App.slot = slot; App.demo = false; App.sel = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; if (window.UI && UI.refresh) UI.refresh(true); return true; };
+App.deleteSlot = async function (slot) { if (window.Cloud) Cloud.del(slot); try { await idbDo('readwrite', st => st.delete(slot)); return true; } catch (e) { return false; } };
+
+/* let the world live on for a number of years in one go; tell() gets 0..1. Resolves with what happened. */
+App.catchUp = async function (years, tell) {
+  const n0 = S.people.length, t0 = S.time, goal = S.time + years * YEAR, l0 = S.log.length ? S.log[S.log.length - 1] : null, was = App.paused; App.paused = true; App.busy = 1; const fxo = FXON; FXON = false; try { while (S.time < goal) { const a = performance.now(); while (performance.now() - a < 28 && S.time < goal) simStep(0.5); if (tell) tell((S.time - t0) / (goal - t0)); await new Promise(r => setTimeout(r, 0)); } } finally { FXON = fxo; App.paused = was; App.busy = 0; FXQ.length = 0; G.chunkDirty.fill(1); G.dirtyA = G.dirtyB = G.dirtyC = true; }
+  const i = l0 ? S.log.indexOf(l0) : -1; return { from: yearOf(t0), to: yearNow(), before: n0, after: S.people.length, news: S.log.slice(i + 1).filter(l => l.imp >= 3) };
+};
+
+/* ------------------------------------------------------------------ loop */
+const Loop = { last: 0, acc: 0, ui: 0, snd: 0, sav: 0, ft: 16, bad: 0, cpu: 0, frames: 0 };
+function resize() { const v = View, c = document.getElementById('map'), w = innerWidth, h = innerHeight; if (!w || !h) return; const s0 = v.w; v.w = w; v.h = h; c.width = Math.round(w * v.dpr); c.height = Math.round(h * v.dpr); if (G) { v.min = Math.min(w / G.W, h / G.H) * 0.96; if (s0 !== w) v.s = Math.max(v.s, v.min); v.clampPos(); } }
+function simAdvance(dt) {
+  const v = App.speed, st = v <= 1 ? 0.05 : v <= 3 ? 0.1 : v <= 10 ? 0.2 : v <= 30 ? 0.35 : 0.5; let left = Math.min(dt * v, st * 9 + 0.2), done = 0; const t0 = performance.now(), budget = v <= 3 ? 14 : 10;
+  while (left > 1e-4) { const q = Math.min(st, left); simStep(q); left -= q; done += q; if (performance.now() - t0 > budget) break; } App.eff = lerp(App.eff, done / Math.max(1e-3, dt), 0.05);
+}
+function camera(dt) {
+  const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.exp(lerp(a, b, k)); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
+  else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3, k); } }
+  else if (Math.abs(v.vx) + Math.abs(v.vy) > 4 && !Touch.pts.size) { v.x += v.vx * dt / v.s; v.y += v.vy * dt / v.s; const k = Math.pow(0.02, dt); v.vx *= k; v.vy *= k; }
+  // centre things in the part of the screen that is not covered
+  const c = window.UI && UI.covered ? UI.covered() : { top: 0, bottom: 0 }, goal = App.sel || App.followId ? (c.top - c.bottom) / 2 : 0; v.cy += (goal - v.cy) * (1 - Math.pow(0.001, dt)); if (Math.abs(goal - v.cy) < 0.3) v.cy = goal; if (!App.followId) v.clampPos();
+}
+function soundInfo() {
+  const v = View, a = SHOW.acts || {}, x = clamp(v.x | 0, 0, G.W - 1), y = clamp(v.y | 0, 0, G.H - 1), r = clamp(v.w / 2 / v.s, 3, 60); let wa = 0, fo = 0, hi = 0, de = 0, sn = 0, n = 0; for (let k = 0; k < 40; k++) { const X = (x + (Math.random() - 0.5) * 2 * r) | 0, Y = (y + (Math.random() - 0.5) * 2 * r * v.h / v.w) | 0; if (!inb(X, Y)) { wa++; n++; continue; } const t = G.terr[Y * G.W + X]; n++; if (isWater(t)) wa++; else if (t === T.FOREST || t === T.JUNGLE || t === T.SWAMP) fo++; else if (t >= T.HILL && t <= T.PEAK) hi++; else if (t === T.DESERT || t === T.SAVANNA) de++; else if (t === T.SNOW || t === T.TUNDRA) sn++; }
+  const t = S.tById.get(G.own[y * G.W + x]); return { zoom: v.s, x, y, hour: hourNow(), season: seasonNow(), rain: S.weather.rain, snow: S.weather.snow || 0, storm: S.weather.k === 'storm', paused: App.paused, speed: App.speed, water: wa / n, forest: fo / n, hills: hi / n, desert: de / n, snowland: sn / n, village: clamp((SHOW.built || 0) / Math.max(4, r), 0, 1), people: SHOW.people || 0, acts: { chop: a[A.CHOP] | 0, mine: a[A.MINE] | 0, build: a[A.BUILD] | 0, farm: (a[A.FARM] | 0) + (a[A.HARVEST] | 0), smith: a[A.SMITH] | 0, fight: SHOW.fight || 0, pray: (a[A.PRAY] | 0) + (a[A.PREACH] | 0), dance: a[A.DANCE] | 0, music: a[A.MUSIC] | 0, play: a[A.PLAY] | 0, sail: a[A.SAIL] | 0 }, animals: SHOW.anim || {}, war: (SHOW.fight || 0) > 1, fire: SHOW.fire || 0, feast: !!(t && t.feast === dayNow()) };
+}
+function frame(ms) {
+  requestAnimationFrame(frame); const now = ms / 1000, raw = (ms - Loop.last) / 1000; Loop.last = ms; if (!S || !GL.ok || document.hidden) return; const dt = clamp(raw, 0.001, 0.05); Loop.frames++; const c0 = performance.now();
+  try {
+    if (App.started && !App.paused) simAdvance(dt); camera(dt); drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); }
+    if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
+    if (now - Loop.sav > 75) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
+  } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }
+  // picture quality follows what the phone can handle
+  Loop.cpu = lerp(Loop.cpu, performance.now() - c0, 0.05); Loop.ft = lerp(Loop.ft, raw * 1000, 0.04); if (Loop.frames % 90 === 0) { const v = View, mx = Math.min(devicePixelRatio || 1, App.set.hq ? 2.5 : 1.5); if (Loop.ft > 27 && Loop.cpu < 14 && v.dpr > 1.25) { v.dpr = Math.max(1.25, v.dpr - 0.25); Loop.bad++; resize(); } else if (Loop.ft < 17.6 && v.dpr < mx - 0.01 && Loop.bad < 2) { v.dpr = Math.min(mx, v.dpr + 0.25); resize(); } }
+}
+function onLog(e) { if (window.UI && UI.log && App.started && !App.demo && !App.busy) UI.log(e); }
+function boot() {
+  const c = document.getElementById('map'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;display:block'; App.loadSettings(); View.dpr = Math.min(devicePixelRatio || 1, App.set.hq ? 2 : 1.5); resize(); let ok = false; try { ok = glInit(c); } catch (e) { console.error(e); } if (!ok) { document.body.classList.add('nogl'); const d = document.createElement('p'); d.className = 'nogl'; d.textContent = 'Dit spel heeft WebGL nodig. Zet op je iPhone de isolatiemodus uit voor deze app, of open het in Safari.'; document.body.appendChild(d); return; }
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.ok = false; }); c.addEventListener('webglcontextrestored', () => { try { glInit(c); if (S) upAll(); } catch (e) { console.error(e); } });
+  FXON = true; inputInit(c); addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) App.save(); else Loop.last = performance.now(); }); addEventListener('pagehide', () => App.save()); if (window.Cloud) Cloud.init();
+  const q = location.hash.slice(1); if (window.UI && UI.init) UI.init(); App.newWorld({ seed: 2, demo: true }); requestAnimationFrame(frame); const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => { App.save(); return App.demo ? {} : { slot: App.slot, x: View.x, y: View.y, s: View.s, speed: App.speed, paused: App.paused }; });
+  const start = async d => { document.body.classList.add('klaar'); if (d && d.slot && await App.loadSlot(d.slot)) { View.x = d.x; View.y = d.y; View.s = d.s; App.speed = d.speed || 1; App.paused = !!d.paused; return; } if (window.UI && UI.startScreen && q !== 'test') UI.startScreen(); }; if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}
+boot();

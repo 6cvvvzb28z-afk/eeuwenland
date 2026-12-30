@@ -1,0 +1,234 @@
+'use strict';
+/* Interface, part 1: a small toolkit, the clock and the counter, time control, the tool bar with its trays, map layers,
+   news, and the sheet that carries every card. Part 2 (84) holds the cards, part 3 (86) the start screen and menu.
+   Everything here is Delft blue: white glazed tiles with cobalt painting, orange only for what is active. Works without network. */
+
+/* ================================================================== toolkit */
+var Kit = (() => {
+  const add = (e, kids) => { for (const k of kids) { if (k === null || k === undefined || k === false || k === '') continue; if (Array.isArray(k)) add(e, k); else e.append(k); } return e; };
+  const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; return add(e, kids); };
+  const snd = k => { try { if (window.Sound && Sound.fx) Sound.fx(k, 0, 1); } catch (e) { /* silence is fine */ } };
+  const btn = (cls, fn, ...kids) => { const b = el('button', cls, ...kids); b.type = 'button'; if (fn) b.addEventListener('click', e => { snd('tap'); fn(b, e); }); return b; };
+  const lab = (e, text) => { e.setAttribute('aria-label', text); return e; };
+  /* asks once more before something that cannot be undone; the label sits in .l */
+  const sure = (b, fn, ask = 'Zeker weten?') => { const l = b.querySelector('.l') || b, was = l.textContent; let t = 0; b.addEventListener('click', () => { snd('tap'); if (t) { clearTimeout(t); t = 0; b.classList.remove('ask'); l.textContent = was; fn(b); } else { b.classList.add('ask'); l.textContent = ask; t = setTimeout(() => { t = 0; b.classList.remove('ask'); l.textContent = was; }, 2800); } }); return b; };
+
+  /* values that follow the world: every binding writes only when its value changed */
+  class Live {
+    constructor() { this.a = []; this.b = []; this.n = 0; }
+    on(f, slow) { (slow ? this.b : this.a).push(f); f(); return this; }
+    text(e, f, slow) { let o; this.on(() => { const v = f(); if (v !== o) e.textContent = o = v; }, slow); return e; }
+    style(e, k, f, slow) { let o; this.on(() => { const v = f(); if (v !== o) e.style.setProperty(k, o = v); }, slow); return e; }
+    flag(e, c, f, slow) { let o; this.on(() => { const v = !!f(); if (v !== o) e.classList.toggle(c, o = v); }, slow); return e; }
+    show(e, f, slow) { let o; this.on(() => { const v = !!f(); if (v !== o) e.hidden = !(o = v); }, slow); return e; }
+    /* a list is rebuilt when its signature changes, never while a finger is on it */
+    list(box, sig, make, slow = true) { let o; this.on(() => { const s = sig(); if (s === o || (o !== undefined && Kit.busy())) return; o = s; box.replaceChildren(); add(box, [make()]); }, slow); return box; }
+    run(all) { this.n++; for (const f of this.a) f(); if (all || this.n % 4 === 0) for (const f of this.b) f(); }
+  }
+
+  let down = 0, last = -1e9;
+  const watch = root => { root.addEventListener('pointerdown', () => { down = 1; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (down) { down = 0; last = performance.now(); } }, true); root.addEventListener('scroll', () => { last = performance.now(); }, true); };
+  const busy = () => down > 0 || performance.now() - last < 350;
+
+  const store = { get(k, d) { try { const v = localStorage.getItem('eeuwenland-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('eeuwenland-' + k, JSON.stringify(v)); } catch (e) { /* no storage */ } } };
+  /* 'Koninkrijk Eikenland' -> 'Eikenland' */
+  const PRE = typeof PREFIX !== 'undefined' ? PREFIX : /^(Koninkrijk|Hertogdom|Graafschap|Rijk van|Hof van|Kring van|Klan|Bergrijk|De Hallen van|Horde|Stam van|Gemeenschap|Het|De)\s+/;
+  const short = n => (n.replace(PRE, '') || n).replace(/^./, c => c.toUpperCase());
+  const plural = (n, one, many) => fmt(n) + ' ' + (n === 1 ? one : many);
+  return { add, el, btn, lab, sure, snd, Live, watch, busy, store, short, plural };
+})();
+
+/* ================================================================== the sheet: one panel, a stack of views */
+/* a view = { key, size: 'half'|'full'|'auto', sel, make(V) }; make fills V.head(...) and V.bd and may use V.live and V.ft */
+const Sheet = {
+  root: null, hd: null, bd: null, ft: null, inn: null, stack: [], view: null, V: null, state: 'dicht', vis: 0, h: 0, full: 700, half: 400, top60: 480, side: false, drag: null, _t: 0,
+
+  init(ui) {
+    const { el, btn, lab } = Kit; this.root = el('section', 'sheet', this.hd = el('header', 'hd'), this.bd = el('div', 'bd scr', this.inn = el('div', 'in')), this.ft = el('div', 'ft')); this.root.hidden = true; this.root.setAttribute('role', 'dialog'); ui.append(this.root); Kit.watch(this.root);
+    this.back = lab(btn('rb back', () => this.goBack(), icon('terug', 20)), 'Terug'); this.x = lab(btn('rb', () => this.dismiss(), icon('sluit', 20)), 'Sluiten');
+    // drag by the header
+    const hd = this.hd; hd.addEventListener('pointerdown', e => { if (this.side || e.target.closest('button,input') || (e.pointerType === 'mouse' && e.button)) return; try { hd.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } this.dragStart(e.clientY); });
+    hd.addEventListener('pointermove', e => { if (this.drag && this.drag.hd) this.dragMove(e.clientY); }); for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, () => { if (this.drag && this.drag.hd) this.dragEnd(); });
+    // pull the content down when it is at the top
+    let t = null; const bd = this.bd; bd.addEventListener('touchstart', e => { const f = e.touches[0]; t = e.touches.length > 1 || this.side || (e.target.closest && e.target.closest('.slid,.scx,input')) ? null : { x: f.clientX, y: f.clientY, on: 0 }; }, { passive: true });
+    bd.addEventListener('touchmove', e => { if (!t) return; const f = e.touches[0], dy = f.clientY - t.y, dx = f.clientX - t.x; if (!t.on) { if (!dy && !dx) return; if (bd.scrollTop <= 0 && dy > 0 && dy >= Math.abs(dx) && e.cancelable) { t.on = 1; this.dragStart(t.y, true); } else { t = null; return; } } if (e.cancelable) e.preventDefault(); this.dragMove(f.clientY); }, { passive: false });
+    for (const n of ['touchend', 'touchcancel']) bd.addEventListener(n, () => { if (t && t.on) this.dragEnd(); t = null; });
+  },
+
+  open(v, o = {}) {
+    if (this.view && this.view.key === v.key && !o.force) { this.V.live.run(true); if (o.size) this.snap(o.size); return; }
+    const was = this.state; if (was === 'dicht') Kit.snd('open'); if (was === 'dicht') this.stack.length = 0; if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
+    this.view = v; App.sel = v.sel || null; this.root.hidden = false; this.build(); this.bd.scrollTop = o.back ? v.top || 0 : 0;
+    const want = o.size || (o.back && v.state) || v.size || 'half'; this.snap(was === 'full' && !o.back && !o.size && want !== 'auto' ? 'full' : want);
+  },
+  build() {
+    const { el, Live } = Kit, v = this.view, me = this, r = this.root, keep = ['in2', 'vol', 'glij'].filter(c => r.classList.contains(c)); this.hd.replaceChildren(); this.inn.replaceChildren(); this.ft.replaceChildren(); r.className = ['sheet', v.cls || '', this.side ? 'side' : '', ...keep].filter(Boolean).join(' ');
+    this.V = { live: new Live(), bd: this.inn, ft: this.ft, view: v, head(o) {
+      const L = this.live, h2 = el('h2'), p = el('p', 'sub'); if (typeof o.title === 'function') L.text(h2, o.title); else h2.textContent = o.title; if (typeof o.sub === 'function') L.text(p, o.sub); else p.textContent = o.sub || ''; this.h2 = h2; if (h2.textContent.length > 17) h2.className = 'lang'; this.tt = el('div', 'tt', h2, o.sub ? p : null);
+      me.hd.replaceChildren(el('i', 'grab')); me.hd.append(...[me.stack.length ? me.back : null, o.pic ? el('div', 'pic', o.pic) : null, this.tt, me.x].filter(Boolean)); r.setAttribute('aria-label', h2.textContent); return this.tt;
+    } };
+    this.hd.append(el('i', 'grab'), this.x); try { v.make(this.V); } catch (e) { console.error(e); this.inn.append(el('p', 'leeg', 'Hier ging iets mis. Sluit dit venster en probeer het nog eens.')); }
+  },
+  /* the same view once more, for example after an action that changes its shape */
+  redo() { if (!this.view) return; const y = this.bd.scrollTop; this.build(); this.bd.scrollTop = y; if (this.state === 'auto') this.snap('auto'); },
+  goBack() { const v = this.stack.pop(); if (v) this.open(v, { back: true }); else this.dismiss(); },
+  /* closed by the player */
+  dismiss() { Kit.snd('close'); if (App.sel) App.select(null); else { this.close(); UI.refresh(true); } },
+  close() { if (this.state === 'dicht') return; this.view = null; this.V = null; this.stack.length = 0; App.sel = null; this.snap('dicht'); const a = document.activeElement; if (a && this.root.contains(a)) a.blur(); },
+
+  target(st) { return st === 'full' ? this.full : st === 'half' ? this.half : st === 'auto' ? Math.min(this.top60, Math.ceil(this.hd.offsetHeight + this.ft.offsetHeight + this.inn.offsetHeight)) : 0; },
+  /* move to a resting place: only the transform animates, the real height is set before or after */
+  snap(st) {
+    const r = this.root, from = this.vis; clearTimeout(this._t); r.hidden = false; this.state = st; r.classList.toggle('vol', st === 'full');
+    if (this.side) { r.style.height = ''; r.style.transform = ''; this.vis = 0; r.classList.remove('glij'); if (st === 'dicht') { r.classList.remove('in2'); this._t = setTimeout(() => { if (this.state === 'dicht') r.hidden = true; }, 240); } else { void r.offsetWidth; r.classList.add('in2'); } UI.place(); return; }
+    r.classList.remove('in2', 'glij'); if (st === 'auto') r.style.height = 'auto'; const to = this.target(st), H = Math.max(from, to, 1); r.style.height = H + 'px'; r.style.transform = `translate3d(0,${H - from}px,0)`; void r.offsetWidth; r.classList.add('glij'); r.style.transform = `translate3d(0,${H - to}px,0)`; this.vis = to; this.h = H; UI.place();
+    this._t = setTimeout(() => { r.classList.remove('glij'); r.style.transform = ''; if (this.state === 'dicht') r.hidden = true; else { r.style.height = this.vis + 'px'; this.h = this.vis; } }, 250);
+  },
+  dragStart(y, body) { clearTimeout(this._t); const r = this.root; r.classList.remove('glij'); this.h = this.full; r.style.height = this.full + 'px'; r.style.transform = `translate3d(0,${this.full - this.vis}px,0)`; this.drag = { y, v0: this.vis, ly: y, lt: performance.now(), v: 0, hd: !body, moved: 0 }; },
+  dragMove(y) { const d = this.drag; if (!d) return; const t = performance.now(), q = Math.max(1, t - d.lt); d.v = d.v * 0.6 + (y - d.ly) / q * 0.4; d.ly = y; d.lt = t; d.moved = Math.max(d.moved, Math.abs(y - d.y)); this.vis = clamp(d.v0 - (y - d.y), 0, this.full); this.root.style.transform = `translate3d(0,${this.full - this.vis}px,0)`; UI.place(true); },
+  dragEnd() {
+    const d = this.drag; this.drag = null; if (!d) return; const small = this.view && this.view.size === 'auto', rest = small ? Math.min(d.v0, this.top60) : this.half, F0 = this.full, v = this.vis, fast = performance.now() - d.lt < 120 ? d.v : 0, down = v < d.v0; let st;
+    if (d.moved < 5) st = this.state; else if (fast > 0.45) st = v > rest + 30 && !small ? 'half' : 'dicht'; else if (fast < -0.45) st = 'full'; else if (down) st = v < rest * 0.7 ? 'dicht' : v < F0 - (F0 - rest) * 0.3 ? 'half' : 'full'; else st = v > rest + (F0 - rest) * 0.3 ? 'full' : 'half';
+    if (small && st !== 'dicht') st = 'auto'; if (st === 'dicht') { this.dismiss(); if (this.state !== 'dicht') this.snap('dicht'); } else this.snap(st);
+  },
+  run(force) { if (this.V && this.state !== 'dicht' && !this.drag) this.V.live.run(force); },
+};
+
+/* ================================================================== the tools of the god */
+const TOOLS = (() => {
+  const mens = (race, ic) => ({ cat: 'leven', k: RACES[race].key, race, n: RACES[race].many, ic, one: RACES[race].one, many: RACES[race].many.toLowerCase() });
+  const dier = (k, n, one, many) => ({ cat: 'dier', k, n, ic: k, one, many });
+  const land = (k, n, ic, t) => ({ cat: 'land', k, n, ic, t, brush: true }), act = cat => (k, n, ic, t) => ({ cat, k, n, ic, t }), hem = act('hemel'), too = act('toorn'), vol = act('volken');
+  const T0 = {
+    leven: { vraag: 'Wie zet je op de wereld?', list: [mens(0, 'mens'), mens(1, 'elf'), mens(2, 'dwerg'), mens(3, 'ork'), mens(4, 'kabouter'), { cat: 'hand', k: 'hand', n: 'Hand', ic: 'grijp', t: 'Sleep een mens of dier op en zet het ergens anders neer.', gap: 1 }, dier('schaap', 'Schapen', 'schaap', 'schapen'), dier('koe', 'Oerrunderen', 'oerrund', 'oerrunderen'), dier('hert', 'Herten', 'hert', 'herten'), dier('konijn', 'Konijnen', 'konijn', 'konijnen'), dier('zwijn', 'Zwijnen', 'zwijn', 'zwijnen'), dier('wolf', 'Wolven', 'wolf', 'wolven'), dier('beer', 'Beren', 'beer', 'beren'), dier('draak', 'Draak', 'draak', 'draken')] },
+    land: { vraag: 'Wat wil je aan het land veranderen?', list: [land('hoger', 'Land omhoog', 'hoger', 'Veeg en het land komt omhoog. Zee wordt kust.'), land('lager', 'Land omlaag', 'lager', 'Veeg en het land zakt. Kust wordt zee.'), land('gum', 'Gum', 'gum', 'Veeg dode bomen, stronken, ruïnes en roet weg.'), land('bos', 'Bos', 'bos', 'Veeg om bos te planten.'), land('gras', 'Grasland', 'gras', 'Veeg om er groen grasland van te maken.'), land('bloem', 'Bloemen', 'bloem', 'Veeg om bloemenweides te zaaien.'), land('rivier', 'Water', 'rivier', 'Kleine kwast: een rivier. Grote kwast: een meer.'), land('berg', 'Gebergte', 'berg', 'Veeg om bergen op te duwen.'), land('zand', 'Woestijn', 'zand', 'Veeg om het land te laten verdrogen.'), land('sneeuw', 'Sneeuw', 'sneeuwland', 'Veeg om het land te laten bevriezen.'), land('moeras', 'Moeras', 'moeras', 'Veeg om het land drassig te maken.'), land('struik', 'Bessen', 'struik', 'Veeg voor bessenstruiken. Eten voor wie ze vindt.'), land('rots', 'Rotsen', 'rots', 'Veeg voor rotsen. Mijnwerkers halen er steen.'), land('erts', 'IJzererts', 'erts', 'Veeg voor erts. Smeden maken er gereedschap en wapens van.'), land('goud', 'Goud', 'goud', 'Veeg voor goud. Goed voor de handel en mooie huizen.'), land('wis', 'Kaal maken', 'wis', 'Veeg om bomen, struiken en rotsen weg te halen.')] },
+    hemel: { vraag: 'Wat geef je de wereld?', list: [hem('zegen', 'Zegen', 'zegen', 'Tik op mensen: ze worden gezond, blij en sterk.'), hem('genees', 'Genees', 'genees', 'Tik op zieken en gewonden en ze zijn beter.'), hem('oogst', 'Goede oogst', 'oogst', 'Tik op een dorp en de akkers staan vol graan.'), hem('vrucht', 'Vruchtbaar', 'vrucht', 'Tik op een dorp: meer groei en meer kinderen.'), hem('regen', 'Regen', 'regen', 'Tik en het gaat overal regenen. Blust ook branden.'), hem('zon', 'Zon', 'zon', 'Tik en de lucht klaart overal op.'), hem('sneeuw', 'Sneeuw', 'sneeuw', 'Tik en het gaat overal sneeuwen.'), hem('wijsheid', 'Wijsheid', 'wijsheid', 'Tik op een dorp: het hele rijk leert sneller.'), hem('goudregen', 'Goud-regen', 'goudregen', 'Tik op een dorp en het regent er goud.'), hem('pijl', 'Liefdes-pijl', 'pijl', 'Zoom in en tik op iemand. Die wordt verliefd.'), hem('held', 'Held maken', 'held', 'Zoom in en tik op iemand. Die wordt een halfgod.')] },
+    toorn: { vraag: 'Waarmee straf je de wereld?', list: [too('bliksem', 'Bliksem', 'bliksem', 'Tik waar de bliksem moet inslaan.'), too('vuur', 'Vuur', 'vuur', 'Tik om brand te stichten. In de zomer gaat het hard.'), too('vulkaan', 'Vulkaan', 'vulkaan', 'Tik op een berg en hij barst uit. Elders rijst een nieuwe vulkaan op.'), too('meteoor', 'Vallende ster', 'meteoor', 'Tik waar de ster moet inslaan.'), too('beving', 'Aard-beving', 'beving', 'Tik en de grond schudt. Huizen storten in.'), too('vloed', 'Vloed-golf', 'vloed', 'Tik op een kust en de zee komt het land op.'), too('wind', 'Wervel-wind', 'wind', 'Tik om een wervelwind los te laten.'), too('storm', 'Onweer', 'storm', 'Tik en het gaat overal onweren.'), too('misoogst', 'Misoogst', 'misoogst', 'Tik op een dorp en de oogst verpietert.'), too('droogte', 'Droogte', 'droogte', 'Tik voor een lange droogte. Akkers groeien dan nauwelijks.'), too('plaag', 'Ziekte', 'plaag', 'Tik op mensen: er breekt een ziekte uit.'), too('eclips', 'Zons-verduistering', 'eclips', 'Tik en de zon gaat uit. Iedereen schrikt.'), { cat: 'dier', k: 'draak', n: 'Draak', ic: 'draak', one: 'draak', many: 'draken' }] },
+    volken: { vraag: 'Zet je volken tegen elkaar op, of juist niet?', list: [vol('praat', 'Audiëntie', 'praat', 'Tik op een rijk en praat met de vorst.'), vol('oorlog', 'Oorlog stoken', 'zwaard', 'Tik op een rijk en daarna op zijn vijand.'), vol('vrede', 'Vrede stichten', 'duif', 'Tik op twee rijken die met elkaar vechten.'), vol('verbond', 'Verbond sluiten', 'hand', 'Tik op twee rijken die bondgenoten worden.'), vol('twist', 'Ruzie zaaien', 'ruzie', 'Tik op twee rijken om hun band te vergiftigen.'), vol('opstand', 'Opstand stoken', 'opstand', 'Tik op een rijk en het volk keert zich tegen de macht.'), vol('kalm', 'Volk kalmeren', 'kalm', 'Tik op een rijk en de onrust zakt weg.'), vol('profeet', 'Profeet roepen', 'profeet', 'Zoom in en tik op iemand. Die verkondigt jouw geloof.')] },
+  };
+  for (const k in LANDTOOLS) if (!T0.land.list.some(t => t.k === k)) T0.land.list.push(land(k, LANDTOOLS[k], hasIcon(k) ? k : 'landschap', 'Veeg over het land.'));
+  T0.leven.list.find(t => t.k === 'draak').t = T0.toorn.list.find(t => t.k === 'draak').t = 'Tik en een draak daalt neer. Dorpen, berg je.'; return T0;
+})();
+const TOOL_CATS = [['kijken', 'Kijken', 'oog'], ['leven', 'Leven', 'mensje'], ['land', 'Land', 'landschap'], ['hemel', 'Hemel', 'hemel'], ['toorn', 'Toorn', 'bliksem'], ['volken', 'Volken', 'volken'], ['overzicht', 'Overzicht', 'boekrol']];
+
+/* ================================================================== UI */
+window.UI = (() => {
+  const { el, btn, lab, snd, store, short } = Kit;
+  let ui, top, clockB, popB, sky, news, legend, float, strip, stripB = {}, layB, layP, chip, tray, trayHint, trayCtl, bar, barB = {}, toastE, probe, ready = false;
+  const cov = { top: 0, bottom: 0, left: 0, right: 0 }, NONE = { top: 0, bottom: 0, left: 0, right: 0 };
+  let cat = 'kijken', count = store.get('groep', 5), begin = false, safe = { t: 0, r: 0, b: 0, l: 0 }, trayH = 0, barH = 60, side = false, before = null, toastT = 0;
+  const race = i => (typeof RACE_HEX !== 'undefined' ? RACE_HEX : ['#d9883a', '#4fae6a', '#7f8fa8', '#a8433a', '#b06fc4'])[i];
+
+  /* ------------------------------------------------ clock: a tiny Delft scene with sun, moon and weather */
+  const SUNP = ['....#....', '.#.....#.', '...###...', '..#www#..', '#.#www#.#', '..#www#..', '...###...', '.#.....#.', '....#....'], MOONP = ['..www..', '.ww....', 'ww.....', 'ww.....', 'ww.....', '.ww....', '..www..'], CLOUDP = ['....###.....', '..##www##...', '.#wwwwwww##.', '#wwwwwwwwww#', '.##########.'];
+  const MILLP = ['#.....#', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#.#.#.', '#.###.#', '..###..', '.#####.', '.#####.'];
+  let skyKey = ''; function drawSky() {
+    const w = S.weather, fast = App.speed >= 30 && !App.paused, h = fast ? 12 : hourNow(), key = (fast ? 'f' : Math.floor(h * 3)) + w.k; if (key === skyKey) return; skyKey = key; const c = sky.getContext('2d'), W = 46, H = 36, px = (x, y, q, a = 1, b = 1) => { c.fillStyle = q; c.fillRect(Math.round(x), Math.round(y), a, b); };
+    c.setTransform(3, 0, 0, 3, 0, 0); const day = clamp((h - 5) / 1.8, 0, 1) * clamp((20.4 - h) / 1.8, 0, 1), dusk = day > 0 && day < 1, bg = hexMix('#1b3576', dusk ? '#8ba6e0' : '#dce6f8', dusk ? 0.75 : day); px(0, 0, bg, W, H); if (day > 0.2) { px(0, 0, hexMix(bg, '#a9bfe8', 0.35), W, 7); px(0, 7, hexMix(bg, '#a9bfe8', 0.16), W, 6); } else for (const [x, y] of [[5, 5], [13, 11], [22, 4], [31, 9], [39, 5], [42, 15], [9, 18], [27, 15]]) px(x, y, '#c9d7f5');
+    const put = (m, x, y, P) => m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (P[r[i]]) px(x + i, y + j, P[r[i]]); }), ink = day > 0.3 ? '#1c3b8a' : '#0c1c48';
+    if (h > 5 && h < 20.6) { const t = (h - 5) / 15.6; put(SUNP, 1 + t * (W - 11), 24 - Math.sin(t * Math.PI) * 22, { '#': '#1c3b8a', w: '#fbfcfa' }); } if (h < 6 || h > 19.4) { const t = ((h + 24 - 19.4) % 24) / 10.6; put(MOONP, 3 + t * (W - 13), 22 - Math.sin(t * Math.PI) * 18, { w: '#fbfcfa' }); }
+    const cl = { '#': hexMix(bg, '#1c3b8a', 0.55), w: day > 0.3 ? '#fbfcfa' : '#8fa5d6' }; if (w.k !== 'helder' && w.k !== 'mist') { put(CLOUDP, 4, 6, cl); put(CLOUDP, 25, 3, cl); put(CLOUDP, 17, 11, cl); } if (w.k === 'regen' || w.k === 'storm') for (let i = 0; i < 9; i++) px(5 + i * 4.5, 17 + (i * 5) % 9, day > 0.3 ? '#3b5fb3' : '#a9bfe8', 1, 3); if (w.k === 'storm') put(['..##', '.##.', '####', '.##.', '##..', '#...'], 21, 16, { '#': day > 0.3 ? '#1c3b8a' : '#fbfcfa' }); if (w.k === 'sneeuw') for (let i = 0; i < 12; i++) px(3 + i * 3.6, 16 + (i * 7) % 12, day > 0.3 ? '#5b7fcb' : '#fbfcfa');
+    for (let x = 0; x < W; x++) { const y = 29 - Math.round(Math.sin(x * 0.16 + 0.6) * 1.4); px(x, y, ink, 1, H - y); } put(MILLP, 32, 18, { '#': ink }); px(6, 26, ink, 5, 4); px(7, 25, ink, 3, 1); px(8, 24, ink); for (let x = 1; x < W; x += 5) { px(x, 32, '#5b7fcb', 3, 1); px(x + 2, 34, '#3b5fb3', 3, 1); } if (w.k === 'mist') for (let i = 0; i < 4; i++) px(i % 2 ? 6 : 0, 14 + i * 5, 'rgba(246,247,243,.72)', W - 6, 2);
+  }
+  const clockLine = () => { if (App.paused) return 'De tijd staat stil'; const h = hourNow(), w = (WEATHER[S.weather.k] || '').toLowerCase(), v = App.speed; if (v >= 30) return Math.max(1, Math.round(App.eff)) + ' keer zo snel'; if (v >= 10) return (h < 6 ? 'nacht' : h < 12 ? 'ochtend' : h < 18 ? 'middag' : 'avond') + ', ' + w; const m = v > 1 ? 0 : Math.floor((h % 1) * 6) * 10; return `${Math.floor(h)}:${m < 10 ? '0' + m : m}, ${w}`; };
+
+  /* ------------------------------------------------ building the page */
+  function init() {
+    if (ready) return; ready = true; ui = document.getElementById('ui'); const root = document.documentElement.style, u = s => `url(${s})`; root.setProperty('--glaze', u(glazeURL())); for (let i = 0; i < 4; i++) { root.setProperty('--h' + i, u(ornament(0, i, 'licht'))); root.setProperty('--b' + i, u(ornament(1, i))); }
+    probe = el('i', 'probe'); ui.append(probe);
+    // top
+    sky = el('canvas', 'sky'); sky.width = 138; sky.height = 108; clockB = lab(btn('tile clock', () => UI.overview('kroniek'), sky, el('span', 'ct', el('b'), el('small'))), 'Tijd en weer, open de kroniek');
+    popB = lab(btn('tile count', () => UI.census(), icon('mensen', 20), el('span', 'ct', el('b'), el('small', '', 'wezens'))), 'Levende wezens'); const menuB = lab(btn('tile sq', () => UI.menu(), icon('menu', 20)), 'Menu'); top = el('div', 'top', clockB, el('span', 'grow'), popB, menuB);
+    news = el('div', 'news'); news.setAttribute('aria-live', 'polite');
+    // time and layers
+    strip = el('div', 'tile strip'); stripB.p = lab(btn('sp', () => App.toggle(), icon('pauze', 20)), 'Tijd stilzetten'); strip.append(stripB.p); for (const v of App.SPEEDS) { const b = lab(btn('sp', () => App.setSpeed(v), v === 0.5 ? '½' : '' + v), `Snelheid ${v === 0.5 ? 'half' : v + ' keer'}`); stripB[v] = b; strip.append(b); }
+    layB = lab(btn('tile sq lay', () => togglePop(), icon('lagen', 20)), 'Kaartlagen'); layP = el('div', 'tile laypop hoek'); layP.hidden = true; for (const [m, n, ic, d] of [['', 'Gewoon', 'landschap', 'het land zoals het is'], ['rijk', 'Rijken', 'schild', 'wie bezit welk land'], ['geloof', 'Geloof', 'geloof', 'waar men in gelooft'], ['volk', 'Volken', 'mensen', 'waar elk volk woont']]) { const b = btn('lr', () => { before = null; if ((App.mode || '') !== m) App.setMode(m || App.mode); togglePop(false); }, icon(ic, 30), el('span', '', el('b', '', n), el('small', '', d))); b.dataset.m = m; layP.append(b); }
+    legend = el('div', 'legend scx'); legend.hidden = true; chip = el('div', 'tile chip'); chip.hidden = true; float = el('div', 'float', legend, chip, el('div', 'fr', strip, layB), layP);
+    // tools
+    trayHint = el('p', 'hint'); trayCtl = el('div', 'ctl'); tray = el('div', 'tray', el('div', 'th', trayHint, trayCtl), el('div', 'tl scx')); tray.hidden = true; bar = el('nav', 'bar'); lab(bar, 'Gereedschap'); for (const [k, n, ic] of TOOL_CATS) { const b = btn('tb hoek', () => tapCat(k), icon(ic, 30), el('span', '', n)); barB[k] = b; bar.append(b); }
+    toastE = el('div', 'tile toast'); toastE.hidden = true; toastE.setAttribute('role', 'status'); ui.append(top, news, float, toastE, tray, bar); Sheet.init(ui);
+    addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout); document.addEventListener('touchstart', () => { }, { passive: true });
+    document.addEventListener('touchmove', e => { if (e.target.closest && !e.target.closest('.scr,.scx,.slid,input') && e.cancelable) e.preventDefault(); }, { passive: false }); document.addEventListener('pointerdown', e => { if (!layP.hidden && !(e.target.closest && e.target.closest('.laypop,.lay'))) togglePop(false); }, true);
+    layout(); pixelFont().then(layout);
+  }
+  const togglePop = on => { layP.hidden = on === undefined ? !layP.hidden : !on; layB.classList.toggle('aan', !layP.hidden || !!App.mode); for (const b of layP.children) b.classList.toggle('aan', b.dataset.m === (App.mode || '')); };
+
+  /* ------------------------------------------------ where everything sits */
+  function layout() {
+    if (!ready) return; const c = getComputedStyle(probe), n = k => parseFloat(c[k]) || 0; safe = { t: n('paddingTop'), r: n('paddingRight'), b: n('paddingBottom'), l: n('paddingLeft') }; const W = innerWidth, H = innerHeight; side = W >= 820 || (W > H && H < 540); ui.classList.toggle('breed', side); ui.classList.toggle('laag', H < 540); ui.classList.toggle('smal', W < 372);
+    Sheet.side = side; Sheet.full = Math.round(H - safe.t - 10); Sheet.half = Math.round(clamp(H * 0.52, 300, Math.max(300, Math.min(500, H - 190)))); Sheet.top60 = Math.round(Math.max(Sheet.half, Math.min(H * 0.62, H - safe.t - 150))); barH = bar.offsetHeight; trayH = tray.hidden ? 0 : tray.offsetHeight; if (Sheet.state !== 'dicht') { const r = Sheet.root; r.classList.toggle('side', side); r.style.transform = ''; if (side) { r.style.height = ''; Sheet.vis = 0; r.classList.add('in2'); } else { r.classList.remove('in2'); if (Sheet.state === 'auto') r.style.height = 'auto'; Sheet.vis = Sheet.target(Sheet.state); r.style.height = Sheet.vis + 'px'; } } place();
+  }
+  /* the time strip rides on top of whatever covers the bottom */
+  function place(now) {
+    if (!ready) return; const open = Sheet.state !== 'dicht', dock = Math.max(barH + trayH, side ? 0 : Sheet.vis), full = !side && open && Sheet.vis > Sheet.top60 + 20; float.classList.toggle('glij', !now); float.style.transform = `translate3d(0,${-dock}px,0)`; toastE.style.bottom = dock + 64 + 'px'; float.classList.toggle('weg', full); ui.classList.toggle('open', open); ui.classList.toggle('vol', full);
+    cov.top = top.offsetTop + top.offsetHeight; cov.bottom = dock; cov.right = side && open ? 408 + safe.r : 0;
+  }
+
+  /* ------------------------------------------------ tools */
+  function tapCat(k) {
+    togglePop(false); const same = cat === k && !tray.hidden; leaveTool(); if (k === 'overzicht') { setCat('kijken'); UI.overview(); return; } setCat(k === 'kijken' || same ? 'kijken' : k);
+  }
+  /* the realm layer is switched on for the tools that need it, and put back afterwards */
+  const layerBack = () => { const b = before; before = null; if (b !== null && (App.mode || '') !== b) App.setMode(b || App.mode); };
+  function leaveTool() { App.pick = 0; layerBack(); if (App.tool) App.setTool(null); }
+  function setCat(k) {
+    cat = k; const D = TOOLS[k], tl = tray.lastChild; tray.hidden = !D; if (D) { tl.replaceChildren(); for (const t of D.list) { if (t.gap) tl.append(el('i', 'gap')); const b = btn('tt2 hoek', () => pickTool(t), icon(t.ic, 40), el('span', '', ...t.n.split('-').flatMap((s, i) => i ? ['\u00ad', s] : [s]))); b._t = t; tl.append(b); if (t.k === 'hand') tl.append(el('i', 'gap')); } tl.scrollLeft = 0; ctl(); } hintKey = ''; refresh(true); trayH = tray.hidden ? 0 : tray.offsetHeight; place();
+  }
+  function pickTool(t) {
+    if (App.tool && App.tool.k === t.k && App.tool.cat === t.cat) { leaveTool(); return; } const need = t.cat === 'volken' && t.k !== 'profeet'; if (!need) layerBack(); else if (before === null) { before = App.mode || ''; if (App.mode !== 'rijk') App.setMode('rijk'); }
+    toastE.hidden = true; App.pick = 0; App.setTool({ cat: t.cat, k: t.k, n: t.n.replace('-', ''), race: t.race, count: t.k === 'draak' ? 1 : count, brush: !!t.brush }); ctl();
+  }
+  /* group size for the living, brush size for the land, and always a way back */
+  function ctl() {
+    trayCtl.replaceChildren(); const t = App.tool; if (cat === 'leven' && (!t || t.cat !== 'hand') && !(t && t.k === 'draak')) { const s = el('div', 'seg'); for (const n of [1, 5, 20]) s.append(lab(btn(count === n ? 'aan' : '', () => { count = n; store.set('groep', n); if (App.tool) App.setTool(Object.assign({}, App.tool, { count: n })); hintKey = ''; ctl(); refresh(true); }, '' + n), `Groepen van ${n}`)); trayCtl.append(s); }
+    if (cat === 'land') { const dot = el('i', 'dot'), show = () => { const d = 5 + App.brush * 5; dot.style.width = dot.style.height = d + 'px'; }; const st = d => () => { App.brush = clamp(App.brush + d, 1, 5); show(); }; show(); trayCtl.append(el('div', 'step', lab(btn('', st(-1), icon('min', 20)), 'Kleinere kwast'), el('span', '', dot), lab(btn('', st(1), icon('plus', 20)), 'Grotere kwast'))); }
+    if (t) trayCtl.append(btn('klaar', () => { leaveTool(); setCat('kijken'); }, 'Klaar'));
+  }
+  let hintKey = ''; function hintText() {
+    const t = App.tool, D = TOOLS[cat]; if (!D) return ''; if (!t) return D.vraag; if (t.cat === 'volken' && App.pick) { const r = S && S.rById.get(App.pick), n = r ? short(r.name) : ''; if (n) return { oorlog: `${n} tegen …? Tik op het andere rijk.`, vrede: `Vrede tussen ${n} en …? Tik op het andere rijk.`, verbond: `Verbond tussen ${n} en …? Tik op het andere rijk.`, twist: `Ruzie tussen ${n} en …? Tik op het andere rijk.` }[t.k] || n; }
+    const d = D.list.find(q => q.k === t.k && q.cat === t.cat); if (!d) return D.vraag; if (d.t) return d.t; return count === 1 ? `Tik op het land en er verschijnt 1 ${d.one}.` : `Tik op het land en er verschijnen ${count} ${d.many}.`;
+  }
+
+  /* ------------------------------------------------ what the colours on the map mean */
+  function legendTap(sel) { const t = App.tool; if (t && t.cat === 'volken' && t.k !== 'profeet' && sel.k === 'realm') { const r = S.rById.get(sel.id), c = r && S.tById.get(r.cap); if (c) App.use(View.sx(c.x + 0.5), View.sy(c.y + 0.5)); refresh(true); } else App.select(sel); }
+  let legKey = ''; function drawLegend() {
+    const m = App.mode || ''; let list = [], key = m; if (m === 'rijk') { list = S.realms.slice().sort((a, b) => realmPop(b) - realmPop(a)).map(r => [realmShield(r, 16), short(r.name), { k: 'realm', id: r.id }]); key += S.realms.map(r => r.id + r.name).join(); } else if (m === 'geloof') { list = S.faiths.slice().sort((a, b) => b.n - a.n).map(f => [faithBadge(f, 20), f.name, { k: 'faith', id: f.id }]); key += S.faiths.map(f => f.id + f.name).join(); } else if (m === 'volk') { const c = [0, 0, 0, 0, 0]; for (const t of S.towns) c[t.race] += t.people.length; list = c.map((n, i) => [n, i]).filter(q => q[0]).sort((a, b) => b[0] - a[0]).map(([, i]) => { const d = el('i', 'stip'); d.style.background = race(i); return [d, RACES[i].many, null]; }); key += list.map(q => q[1]).join(); }
+    if (key === legKey) return; legKey = key; legend.replaceChildren(); legend.hidden = !m; layB.classList.toggle('aan', !!m || !layP.hidden); if (!m) return; if (!list.length) legend.append(el('span', 'lg', m === 'geloof' ? 'Nog niemand gelooft in iets.' : 'Er zijn nog geen dorpen.')); for (const [i, n, sel] of list) legend.append(sel ? btn('lg', () => legendTap(sel), i, n) : el('span', 'lg', i, n));
+  }
+
+  /* ------------------------------------------------ keeping up with the world, about four times a second */
+  const last = {}; const put = (k, v, f) => { if (last[k] !== v) { last[k] = v; f(v); } };
+  function refresh(force) {
+    if (!ready || !S || begin) return; if (force) skyKey = '';
+    put('jaar', `${SEASON_NAMES[seasonNow()]}, jaar ${fmt(yearNow())}`, v => { clockB.querySelector('b').textContent = v; }); put('uur', clockLine(), v => { clockB.querySelector('small').textContent = v; }); drawSky(); put('pop', fmt(S.people.length + S.animals.length), v => { popB.querySelector('b').textContent = v; });
+    put('tijd', App.paused + '/' + App.speed, () => { stripB.p.classList.toggle('aan', App.paused); stripB.p.replaceChildren(icon(App.paused ? 'speel' : 'pauze', 20, App.paused ? 'wit' : 'blauw')); lab(stripB.p, App.paused ? 'Tijd laten lopen' : 'Tijd stilzetten'); for (const v of App.SPEEDS) { stripB[v].classList.toggle('aan', !App.paused && v === App.speed); stripB[v].classList.toggle('straks', App.paused && v === App.speed); stripB[v].setAttribute('aria-pressed', v === App.speed); } });
+    const t = App.tool; if (!t && before !== null && last.tool !== '-') layerBack(); put('tool', t ? t.cat + t.k : '-', () => { for (const q of tray.lastChild.children) if (q._t) q.classList.toggle('aan', !!t && q._t.k === t.k && q._t.cat === t.cat); if (TOOLS[cat]) ctl(); }); const ov = !!(Sheet.view && Sheet.view.key === 'overzicht'); put('cat', cat + ov, () => { for (const k in barB) { const on = k === 'overzicht' ? ov : k === cat && !(ov && k === 'kijken'); barB[k].classList.toggle('aan', on); barB[k].setAttribute('aria-pressed', on); } });
+    const h = hintText(); if (h !== hintKey) { hintKey = h; trayHint.textContent = h; trayHint.classList.toggle('doe', !!App.tool); if (!tray.hidden && tray.offsetHeight !== trayH) { trayH = tray.offsetHeight; place(); } }
+    drawLegend(); const fo = App.followId ? App.followKind === 'animal' ? S.animals.find(q => q.id === App.followId) : S.pById.get(App.followId) : null, own = fo && App.sel && App.sel.id === App.followId; put('volg', fo && !own ? App.followId : 0, id => { chip.hidden = !id; chip.replaceChildren(); if (id) chip.append(btn('', () => App.select({ k: App.followKind, id }), icon('volg', 20), el('span', '', 'Je volgt ', el('b', '', fo.name || SPEC[fo.k].n))), lab(btn('x', () => { App.follow(0); refresh(true); }, icon('sluit', 20)), 'Stop met volgen')); }); Sheet.run(force);
+  }
+
+  /* ------------------------------------------------ news */
+  const shown = [], queue = [], recent = new Map(); let nieuwsT = 0; function log(e) {
+    const work = !!App.tool || (tray && !tray.hidden), open = ready && ui.classList.contains('open'); if (!ready || begin || App.busy || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || open || work)) || ui.classList.contains('vol')) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
+    const big = e.imp >= 3 && !work, rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; queue.push(e); return; } drop(rival, true); } showNews(e, big);
+  }
+  function showNews(e, big) {
+    const n = { e, big, t: performance.now() }; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(hasIcon(e.k) ? e.k : 'boekrol', big ? 40 : 20), el('span', '', e.text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), (big ? 4300 : 3600) * (App.speed >= 30 ? 0.65 : 1)); if (big && n.t - nieuwsT > 3000) { nieuwsT = n.t; snd('news'); }
+  }
+  function drop(n, quiet) { const i = shown.indexOf(n); if (i < 0) return; shown.splice(i, 1); clearTimeout(n.to); n.el.classList.add('uit'); if (quiet) { n.el.remove(); return; } setTimeout(() => { n.el.remove(); if (queue.length) { const e = queue.shift(); recent.delete(e.text); log(e); } }, 180); }
+  const clearNews = () => { queue.length = 0; for (const n of shown.slice()) { clearTimeout(n.to); n.el.remove(); } shown.length = 0; };
+  function toast(t, ms = 2600, ic) { if (!ready || !t) return; toastE.replaceChildren(...(ic ? [icon(ic, 30)] : []), el('span', '', t)); toastE.hidden = false; toastE.classList.remove('uit'); clearTimeout(toastT); toastT = setTimeout(() => { toastE.classList.add('uit'); toastT = setTimeout(() => { toastE.hidden = true; }, 200); }, ms); }
+
+  /* ------------------------------------------------ for the rest of the game */
+  return {
+    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side,
+    /* open a card; a tap on empty land closes the card that is open */
+    show(sel) { if (!ready || begin) return; if (sel.k === 'tile' && Sheet.state !== 'dicht' && !side && Sheet.view && !Sheet.view.key.startsWith('tile')) { App.sel = null; Sheet.close(); refresh(true); return; } const v = Cards.view(sel); if (!v) { App.sel = null; Sheet.close(); refresh(true); return; } togglePop(false); if (!App.tool && !tray.hidden) setCat('kijken'); Sheet.open(v); refresh(true); },
+    hide() { if (!ready) return; Sheet.close(); refresh(true); },
+    /* the start screen hides everything that belongs to a running game */
+    begin(on) { begin = on; ui.classList.toggle('begin', on); if (on) { clearNews(); togglePop(false); Sheet.close(); App.tool = null; cat = 'kijken'; tray.hidden = true; trayH = 0; before = null; } else { skyKey = legKey = hintKey = ''; for (const k in last) delete last[k]; layout(); refresh(true); } }, get beginning() { return begin; },
+    category(k) { leaveTool(); setCat(k); }, tool(k) { for (const c in TOOLS) { const t = TOOLS[c].list.find(q => q.k === k); if (t) { if (cat !== c) setCat(c); pickTool(t); return true; } } return false; },
+    /* from a line in the chronicle to the place where it happened */
+    goLog(e) { const p = e.who && S.pById.get(e.who); if (Sheet.state !== 'dicht') { App.sel = null; Sheet.close(); } App.follow(0); if (e.x || e.y) App.flyTo(p ? p.x : e.x, p ? p.y : e.y, clamp(View.s, 12, 26)); if (p) App.select({ k: 'person', id: p.id }); else { toast(e.text, 3800, e.k); refresh(true); } },
+  };
+})();

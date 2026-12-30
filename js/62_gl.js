@@ -1,0 +1,169 @@
+'use strict';
+/* WebGL2 layer: shaders, textures and the sprite batch. Knows nothing about people or villages. */
+
+const ART = 32;                         // art pixels per tile
+const GL = { ok: false, gl: null, atlas: null, detail: null };
+
+const VS_FULL = `#version 300 es
+precision highp float; layout(location=0) in vec2 aPos; void main(){ gl_Position=vec4(aPos,0.999,1.); }`;
+
+/* The ground. Every art pixel looks at the four nearest tiles and lets them vote, so borders are round and ragged instead of square. */
+const FS_GROUND = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
+uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines;
+uniform sampler2D uA,uB,uC,uE,uRv,uPal,uL; uniform sampler2DArray uDet;
+out vec4 o;
+float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+vec4 A(ivec2 c){ return texelFetch(uA,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
+vec4 B(ivec2 c){ return texelFetch(uB,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
+vec4 C(ivec2 c){ return texelFetch(uC,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
+bool wat(float t){ return t<4.5&&!(t>2.5&&t<3.5); }
+uniform float uDetS; vec3 det(vec2 p,float t){ return texture(uDet,vec3(p*uDetS,t)).rgb; }
+void main(){
+  vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), wp=uCam+(px-uRes*.5)/uS, p=(floor(wp/uQ)+.5)*uQ;
+  vec2 f=p-.5; ivec2 b=ivec2(floor(f)); vec2 r=fract(f);
+  float n1=vn(p*2.3), n2=vn(p*2.3+41.7), n3=vn(p*6.1+9.3); r=clamp(r+(vec2(n1,n2)-.5)*.62+(n3-.5)*.16,0.,1.);
+  vec4 a0=A(b),a1=A(b+ivec2(1,0)),a2=A(b+ivec2(0,1)),a3=A(b+ivec2(1,1));
+  vec4 w=vec4((1.-r.x)*(1.-r.y),r.x*(1.-r.y),(1.-r.x)*r.y,r.x*r.y), t=floor(vec4(a0.r,a1.r,a2.r,a3.r)+.5);
+  vec4 iw=vec4(wat(t.x),wat(t.y),wat(t.z),wat(t.w)), rv=vec4(equal(t,vec4(3.)));
+  float W=dot(w,iw); bool water=W>.5;
+  // best land (or water) kind by summed weight; river tiles borrow the look of their banks
+  vec4 k=water?iw:(1.-iw)*(1.-rv); if(dot(k,vec4(1))<.5){ k=1.-iw; } vec4 q=w*k; float bt=6.,bw=-1.;
+  float s0=q.x+(t.y==t.x?q.y:0.)+(t.z==t.x?q.z:0.)+(t.w==t.x?q.w:0.), s1=q.y+(t.x==t.y?q.x:0.)+(t.z==t.y?q.z:0.)+(t.w==t.y?q.w:0.), s2=q.z+(t.x==t.z?q.x:0.)+(t.y==t.z?q.y:0.)+(t.w==t.z?q.w:0.), s3=q.w+(t.x==t.w?q.x:0.)+(t.y==t.w?q.y:0.)+(t.z==t.w?q.z:0.);
+  if(s0>bw&&k.x>0.){bw=s0;bt=t.x;} if(s1>bw&&k.y>0.){bw=s1;bt=t.y;} if(s2>bw&&k.z>0.){bw=s2;bt=t.z;} if(s3>bw&&k.w>0.){bw=s3;bt=t.w;}
+  if(bt>2.5&&bt<3.5) bt=6.;
+  float temp=dot(w,vec4(a0.g,a1.g,a2.g,a3.g))/255., moist=dot(w,vec4(a0.b,a1.b,a2.b,a3.b))/255.;
+  vec2 uv=p/uWorld; float e=texture(uE,uv).r*255.;
+  // rivers come from their own fine mask
+  float rm=texture(uRv,uv).r + (n3-.5)*.10 + (n1-.5)*.07; bool river=!water&&rm>.5-uThin&&dot(rv,vec4(1.))>.5;
+  vec3 col; float glow=0.; bool wet=water||river; float shade=1.;
+  if(wet){
+    float deep; vec3 sh=vec3(.33,.68,.78), md=vec3(.175,.45,.68), dp=vec3(.115,.31,.555);
+    if(river){ deep=clamp((rm-.5)*1.3,0.,1.)*.55; sh=vec3(.36,.66,.80); md=vec3(.24,.54,.76); }
+    else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
+    float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
+    // moving glints
+    vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); if(uS>9.) col+=step(.50,wv)*vec3(.09,.12,.12)*(river?.8:1.); else col+=(wv-.25)*.05;
+    // surf along the coast
+    if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
+    else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
+    // ice in hard winters
+    float ice=smoothstep(.10,.0,temp-uWinter*.24+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
+  } else {
+    col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
+    float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
+    if(bt>5.5&&bt<9.5) col*=mix(vec3(1.),uGrass,.85); else if(bt>9.5&&bt<10.5) col*=mix(vec3(1.),uGrass,.4);
+    col*=mix(vec3(1.05,1.02,.92),vec3(.96,1.,.98),clamp(moist,0.,1.));
+    // light on slopes
+    vec2 d1=vec2(1.1)/uWorld; float sl=(texture(uE,uv+d1).r-texture(uE,uv-d1).r)*255.; sl=clamp(sl*.028,-.30,.24); sl=floor(sl*14.+.5+(h21(floor(p*32.)+5.)-.5)*.5)/14.; shade+=sl;
+    // the bank just above water is dark, sand just beside it is wet
+    if(W>.33) col*=mix(1.,.86,smoothstep(.33,.5,W)); if(rm>.30&&dot(rv,vec4(1.))>.5) col=mix(col,col*vec3(.74,.72,.70),smoothstep(.34,.48,rm));
+    vec4 b0=B(b),b1=B(b+ivec2(1,0)),b2=B(b+ivec2(0,1)),b3=B(b+ivec2(1,1));
+    // trodden paths and paved roads; diagonal neighbours are joined
+    vec2 r2=clamp(fract(p-.5)+(vec2(n2,n1)-.5)*.34,0.,1.); vec4 w2=vec4((1.-r2.x)*(1.-r2.y),r2.x*(1.-r2.y),(1.-r2.x)*r2.y,r2.x*r2.y);
+    vec4 we=vec4(b0.r,b1.r,b2.r,b3.r)/255., ro=vec4(b0.g,b1.g,b2.g,b3.g); vec4 pv=max(we*.62,step(.5,ro)); float pa=dot(w2,pv)+min(w2.x*pv.x,w2.w*pv.w)*1.1+min(w2.y*pv.y,w2.z*pv.z)*1.1;
+    vec4 cv=step(1.5,ro); float co=dot(w2,cv)+min(w2.x*cv.x,w2.w*cv.w)*1.1+min(w2.y*cv.y,w2.z*cv.z)*1.1;
+    float wide=uThin*.9; vec3 dirt=mix(vec3(.60,.47,.33),vec3(.74,.61,.42),n3)*(bt==11.||bt==5.?1.12:1.); if(bt==14.) dirt=vec3(.70,.70,.68);
+    float gr=h21(floor(p*32.)+11.); if(pa>.60-wide+(gr-.5)*.10) col=dirt*(.94+gr*.1); else if(pa>.26+gr*.34) col=mix(col,dirt,.62);
+    if(co>.56-wide){ vec2 cp=p*6.; cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float ch=h21(floor(cp)); vec3 st=mix(vec3(.52,.51,.52),vec3(.69,.67,.64),ch); if(uS>22.) st*=(cf.x<.14||cf.y<.16)?.70:1.; col=st; }
+    float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
+    // snow creeps south in winter
+    float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(pa>.6) cover*=.35; col=mix(col,sc2,cover*.95); }
+    col*=shade;
+  }
+  // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 4 = north to south)
+  { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
+    for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;
+      if(g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
+      if(g2>3.5&&g2<4.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
+    if(kd>.5){ float a=floor(al*32.); if(abs(bd)<bw2){ vec3 wd=mix(vec3(.52,.36,.22),vec3(.66,.48,.30),h21(vec2(floor(a/4.),kd*7.)))*(.95+.1*h21(vec2(a,floor(bd*32.)))); if(mod(a,4.)<1.) wd*=.70; if(abs(bd)>bw2-.075){ wd=vec3(.43,.29,.18)*(bd<0.?1.3:1.05); if(mod(a,11.)<3.) wd*=1.3; } col=wd; }
+      else if(kd<1.5&&bd>0.&&bd<bw2+.085) col=vec3(.27,.18,.12); else if(wet&&(kd<1.5?bd>0.&&bd<bw2+.24:bd>0.&&bd<bw2+.14)) col*=.66; } }
+  // who owns the land
+  if(uLines>0.||uMode>0){
+    vec4 c0=C(b),c1=C(b+ivec2(1,0)),c2=C(b+ivec2(0,1)),c3=C(b+ivec2(1,1)); vec2 r3=clamp(fract(p-.5)+(vec2(n1,n2)-.5)*.3,0.,1.); vec4 w3=vec4((1.-r3.x)*(1.-r3.y),r3.x*(1.-r3.y),(1.-r3.x)*r3.y,r3.x*r3.y);
+    vec4 id=uMode==2?vec4(c0.g,c1.g,c2.g,c3.g):uMode==3?vec4(c0.b,c1.b,c2.b,c3.b):vec4(c0.r,c1.r,c2.r,c3.r); id=floor(id+.5);
+    float z0=w3.x+(id.y==id.x?w3.y:0.)+(id.z==id.x?w3.z:0.)+(id.w==id.x?w3.w:0.), z1=w3.y+(id.x==id.y?w3.x:0.)+(id.z==id.y?w3.z:0.)+(id.w==id.y?w3.w:0.), z2=w3.z+(id.x==id.z?w3.x:0.)+(id.y==id.z?w3.y:0.)+(id.w==id.z?w3.w:0.), z3=w3.w+(id.x==id.w?w3.x:0.)+(id.y==id.w?w3.y:0.)+(id.z==id.w?w3.z:0.);
+    float m=z0,g=id.x; if(z1>m){m=z1;g=id.y;} if(z2>m){m=z2;g=id.z;} if(z3>m){m=z3;g=id.w;}
+    if(g>.5){ vec3 pc=texelFetch(uPal,ivec2(int(g+.5),uMode==2?1:uMode==3?2:0),0).rgb; float ed=1.-m; float th=clamp(2.2/uS,.07,.34); if(uMode>0){ float hatch=.44; col=mix(col,pc,hatch); if(ed>.5-th*1.4) col=mix(col,pc*.55,.85); } else if(ed>.5-th&&!wet) col=mix(col,pc,uLines); }
+  }
+  // clouds drift over, rain darkens
+  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
+  vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
+  
+  col=mix(col,vec3(.80,.84,.86)*uAmb,uFog*(.42+.25*vn(p*.12+uTime*.05)));
+  o=vec4(col,1.);
+}`;
+
+/* Sprites. mode 0 = picture, 1 = colour-coded person, 2 = glows by itself, 3 = flat colour */
+const VS_SPRITE = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in float aR; layout(location=3) in vec4 aRect; layout(location=4) in vec2 aAn; layout(location=5) in vec4 aF; layout(location=6) in vec4 c0; layout(location=7) in vec4 c1; layout(location=8) in vec4 c2; layout(location=9) in vec4 c3; layout(location=10) in vec4 aX;
+uniform vec2 uCam,uRes,uAtlas; uniform float uS,uTime,uY0,uY1,uWind; uniform vec4 uShadow; // xy = direction, z = on
+out vec2 vUV; flat out vec4 vF; flat out vec4 v0,v1,v2,v3,vX; out float vH;
+void main(){
+  vec2 wh=aRect.zw, lp=aC*wh-aAn; if(aF.y>.5) lp.x=-lp.x; lp*=aP.w; float up=max(0.,-lp.y);
+  if(aR!=0.){ float s=sin(aR),c=cos(aR); lp=vec2(lp.x*c-lp.y*s,lp.x*s+lp.y*c); }
+  lp.x+=sin(uTime*1.7+aP.x*1.3+aP.y*2.1)*aF.z*uWind*up*.0009;
+  vec2 w=aP.xy+lp/32.; w.y-=aP.z;
+  if(uShadow.z>0.){ float h=max(0.,-lp.y)/32.+aP.z; w=vec2(aP.x+lp.x/32.+h*uShadow.x, aP.y+max(lp.y,0.)/32.-h*uShadow.y); }
+  vec2 sc=(w-uCam)*uS/(uRes*.5); float d=.92-1.84*(aP.y+aX.y*8.-4.-uY0)/(uY1-uY0);
+  gl_Position=vec4(sc.x,-sc.y,clamp(d,-.98,.98),1.); vUV=(aRect.xy+aC*wh)/uAtlas; vF=aF; v0=c0; v1=c1; v2=c2; v3=c3; vX=aX; vH=1.-aC.y;
+}`;
+const FS_SPRITE = `#version 300 es
+precision highp float; precision mediump sampler2D;
+uniform sampler2D uT,uL; uniform vec2 uRes; uniform vec3 uAmb; uniform vec4 uShadow; uniform float uRain;
+in vec2 vUV; flat in vec4 vF; flat in vec4 v0,v1,v2,v3,vX; in float vH; out vec4 o;
+void main(){
+  vec4 c; float al=vF.w/255.;
+  if(vF.x>.5&&vF.x<1.5){ c=textureLod(uT,vUV,0.); if(c.a<.5) discard; float sh=c.r*2.; int m=int(c.g*255./16.+.5); vec3 k=m==1?v0.rgb:m==2?v1.rgb:m==3?v2.rgb:m==4?v3.rgb:m==5?vec3(.46,.33,.23):m==6?vec3(.78,.82,.86):m==7?vec3(.96,.93,.88):m==8?vec3(.55,.38,.23):vec3(.17,.125,.13); c=vec4(clamp(k*sh,0.,1.),1.); }
+  else if(vF.x>2.5){ c=vec4(v0.rgb,1.); }
+  else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb; }
+  if(vX.x>0.&&vH>vX.x) discard;
+  if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
+  if(vF.x<1.5||vF.x>2.5){ vec3 li=texture(uL,gl_FragCoord.xy/uRes).rgb*2.; li=mix(li,uAmb,.25); { float mx=max(li.r,max(li.g,li.b)); if(mx>1.15) li*=mix(1.,1.15/mx,.88); } c.rgb*=max(li,vec3(.06))*mix(vec3(1.),vec3(.84,.88,.94),uRain*.7); }
+  o=c*al;
+}`;
+/* soft round lights, added together in a small picture */
+const VS_LIGHT = `#version 300 es
+precision highp float; layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in vec4 aK; uniform vec2 uCam,uRes; uniform float uS; out vec2 vC; flat out vec4 vK;
+void main(){ vC=aC*2.-1.; vec2 w=aP.xy+vC*aP.z; vec2 s=(w-uCam)*uS/(uRes*.5); gl_Position=vec4(s.x,-s.y,0.,1.); vK=aK; }`;
+const FS_LIGHT = `#version 300 es
+precision mediump float; in vec2 vC; flat in vec4 vK; out vec4 o; void main(){ float d=dot(vC,vC); if(d>1.) discard; float a=(1.-d); a*=a; o=vec4(vK.rgb*a*vK.a,0.); }`;
+
+function glProg(gl, vs, fs) { const sh = (t, s) => { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('shader: ' + gl.getShaderInfoLog(q)); return q; }; const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('link: ' + gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; }
+
+/* ---- instance buffer: 14 words per sprite ---- */
+const SW = 14;
+class Batch {
+  constructor(n) { this.cap = n; this.f = new Float32Array(n * SW); this.u = new Uint32Array(this.f.buffer); this.n = 0; }
+  grow() { this.cap *= 2; const f = new Float32Array(this.cap * SW); f.set(this.f); this.f = f; this.u = new Uint32Array(f.buffer); }
+  /* s = sprite [x,y,w,h,ax,ay]; colours are 0xAABBGGRR */
+  add(s, x, y, z, sc, rot, mode, flip, sway, alpha, c0, c1, c2, c3, clip, bias) {
+    if (this.n >= this.cap) this.grow(); const o = this.n++ * SW, f = this.f, u = this.u;
+    f[o] = x; f[o + 1] = y; f[o + 2] = z; f[o + 3] = sc; f[o + 4] = rot; u[o + 5] = s[0] | s[1] << 16; u[o + 6] = s[2] | s[3] << 16; u[o + 7] = (s[4] & 0xffff) | s[5] << 16; u[o + 8] = mode | (flip ? 256 : 0) | sway << 16 | alpha << 24; u[o + 9] = c0; u[o + 10] = c1; u[o + 11] = c2; u[o + 12] = c3; u[o + 13] = clip | bias << 8;
+  }
+}
+const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer
+function spriteAttribs(gl) {
+  const st = SW * 4, a = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, st, o); gl.vertexAttribDivisor(l, 1); };
+  a(1, 4, gl.FLOAT, false, 0); a(2, 1, gl.FLOAT, false, 16); a(3, 4, gl.UNSIGNED_SHORT, false, 20); a(4, 2, gl.SHORT, false, 28); a(5, 4, gl.UNSIGNED_BYTE, false, 32); a(6, 4, gl.UNSIGNED_BYTE, true, 36); a(7, 4, gl.UNSIGNED_BYTE, true, 40); a(8, 4, gl.UNSIGNED_BYTE, true, 44); a(9, 4, gl.UNSIGNED_BYTE, true, 48); a(10, 4, gl.UNSIGNED_BYTE, true, 52);
+}
+
+function glInit(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl) return false; GL.gl = gl;
+  GL.ground = glProg(gl, VS_FULL, FS_GROUND); GL.sprite = glProg(gl, VS_SPRITE, FS_SPRITE); GL.light = glProg(gl, VS_LIGHT, FS_LIGHT);
+  const q = GL.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  const tri = GL.tri = gl.createVertexArray(); gl.bindVertexArray(tri); const tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  GL.dyn = glBatchVAO(gl); GL.dynFlat = glBatchVAO(gl); GL.dynFx = glBatchVAO(gl);
+  GL.lvao = gl.createVertexArray(); gl.bindVertexArray(GL.lvao); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); GL.lbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, GL.lbuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1); gl.bindVertexArray(null);
+  if (!GL.atlas) { GL.atlas = buildAtlas(); GL.detail = buildGround(); }
+  // art atlas, colours multiplied by alpha for clean edges when shrunk; people are never shrunk so their codes stay exact
+  const at = GL.atlas, src = at.px, pm = new Uint8Array(src.length); for (let i = 0; i < src.length; i += 4) { const a = src[i + 3]; if (a === 255) { pm[i] = src[i]; pm[i + 1] = src[i + 1]; pm[i + 2] = src[i + 2]; pm[i + 3] = 255; } else if (a) { pm[i] = src[i] * a / 255; pm[i + 1] = src[i + 1] * a / 255; pm[i + 2] = src[i + 2] * a / 255; pm[i + 3] = a; } }
+  GL.tAtlas = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, GL.tAtlas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, at.W, at.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, pm); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const d = GL.detail; GL.tDet = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, GL.tDet); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, d.size, d.size, d.layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, d.px); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const mk = (flt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, flt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  GL.tA = mk(gl.NEAREST); GL.tB = mk(gl.NEAREST); GL.tC = mk(gl.NEAREST); GL.tE = mk(gl.LINEAR); GL.tRv = mk(gl.LINEAR); GL.tPal = mk(gl.NEAREST); GL.tL = mk(gl.LINEAR); GL.fbo = gl.createFramebuffer(); GL.lw = 0; GL.chunks = null; GL.ok = true; return true;
+}
+function glBatchVAO(gl) { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, GL.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); spriteAttribs(gl); gl.bindVertexArray(null); return { v, b, n: 0, cap: 0 }; }
+function glUploadBatch(o, batch, usage) { const gl = GL.gl; o.n = batch.n; if (!batch.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const sz = batch.n * SW * 4; if (sz > o.cap) { o.cap = usage === gl.STATIC_DRAW ? sz : Math.ceil(sz * 1.5); gl.bufferData(gl.ARRAY_BUFFER, o.cap, usage); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.f, 0, batch.n * SW); }
