@@ -62,17 +62,17 @@ const tempo = () => typeof App !== 'undefined' && App.started && !App.busy ? cla
 /* the ground itself is changed by js/41_land.js */
 const dig = (x, y, r, d, o) => { if (typeof landDig === 'function') return landDig(x, y, r, d, o); let n = 0; disc(x, y, r, (i, X, Y, q) => { const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'fire') removeBuilding(b, true); if (G.bld[i] || isWater(G.terr[i])) return; if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, T.ASH); G.elev[i] = Math.max(98, G.elev[i] - d * (1 - q * q / (r * r))); G.scorch[i] = 255; n++; }); G.dirtyE = G.dirtyB = true; return n; };
 const heap = (x, y, r, h, o) => typeof landRaise === 'function' ? landRaise(x, y, r, h, o) : 0;
-const crack = (a, b, c, d, w, h) => typeof landCrack === 'function' ? landCrack(a, b, c, d, w, h) : 0;
+const crack = (a, b, c, d, w, h, o) => typeof landCrack === 'function' ? landCrack(a, b, c, d, w, h, o) : 0;
 
 /* ---- what the interface shows: n = name, uitleg = one short line, reach = does the circle matter; tel = what is counted [one, many], leeg = nobody here, nee = why not */
 const POWER_INFO = {
   zegen: { n: 'Zegen', uitleg: 'Maakt mensen gezond, blij en sterk.', reach: true, tel: ['mens is gezegend', 'mensen zijn gezegend'], leeg: 'Hier is niemand. De grond bloeit er wel van op.' },
   genees: { n: 'Genees', uitleg: 'Zieken en gewonden worden meteen beter.', reach: true, tel: ['zieke is beter', 'zieken en gewonden zijn beter'], leeg: 'Niemand is hier ziek of gewond.' },
-  oogst: { n: 'Goede oogst', uitleg: 'De akkers staan meteen vol eten.', reach: true, tel: ['akker staat vol', 'akkers staan vol'], leeg: 'Hier is geen akker. Kies een plek bij een dorp.' },
+  oogst: { n: 'Goede oogst', uitleg: 'De akkers staan meteen vol eten.', reach: true, tel: ['akker staat vol', 'akkers staan vol'], leeg: 'Geen akker binnen de cirkel. Kies een groter bereik.' },
   vrucht: { n: 'Vruchtbaar', uitleg: 'Meer kinderen, en alles groeit sneller.', reach: true, tel: ['kind is op komst', 'kinderen zijn op komst'], leeg: 'Alles staat in bloei. Er komt nu geen kind bij.' },
   regen: { n: 'Regen', uitleg: 'Een bui die akkers laat groeien en brand blust.', reach: true },
-  zon: { n: 'Zon', uitleg: 'De lucht klaart overal op en het ijs smelt.', reach: false },
-  sneeuw: { n: 'Sneeuw', uitleg: 'Een sneeuwbui die het land wit maakt.', reach: true },
+  zon: { n: 'Zon', uitleg: 'De lucht klaart overal op.', reach: false },
+  sneeuw: { n: 'Sneeuw', uitleg: 'Een sneeuwbui. Kinderen spelen, vuren doven.', reach: true },
   wijsheid: { n: 'Wijsheid', uitleg: 'Een heel rijk leert in één klap veel bij.', reach: false, leeg: 'Tik op het land van een dorp.' },
   goudregen: { n: 'Goudregen', uitleg: 'Het regent goud. Buren worden soms jaloers.', reach: true, tel: ['mens raapt goud op', 'mensen rapen goud op'], leeg: 'Hier is niemand om het goud op te rapen.' },
   pijl: { n: 'Liefdespijl', uitleg: 'Wie alleen is, wordt op slag verliefd.', reach: true, tel: ['nieuw paar', 'nieuwe paren'], leeg: 'Tik op iemand, of kies een groter bereik.', nee: ['Dit kan alleen bij een volwassene.', 'Er is hier niemand die bij elkaar past.'] },
@@ -85,17 +85,11 @@ const POWER_INFO = {
   vloed: { n: 'Vloedgolf', uitleg: 'De zee komt het land op en gaat weer terug.', reach: true, leeg: 'Kies een plek in de buurt van zee.' },
   wind: { n: 'Wervelwind', uitleg: 'Sleurt bomen, daken en mensen mee.', reach: true },
   storm: { n: 'Onweer', uitleg: 'Een zware bui met bliksem trekt over het land.', reach: true },
-  misoogst: { n: 'Misoogst', uitleg: 'De akkers verdorren waar je bij staat.', reach: true, tel: ['akker is verdord', 'akkers zijn verdord'], leeg: 'Hier is geen akker. Kies een plek bij een dorp.' },
+  misoogst: { n: 'Misoogst', uitleg: 'De akkers verdorren waar je bij staat.', reach: true, tel: ['akker is verdord', 'akkers zijn verdord'], leeg: 'Geen akker binnen de cirkel. Kies een groter bereik.' },
   droogte: { n: 'Droogte', uitleg: 'Heel lang geen regen. Het gras wordt geel.', reach: true },
   plaag: { n: 'Ziekte', uitleg: 'Er breekt een besmettelijke ziekte uit.', reach: true, tel: ['mens is ziek', 'mensen zijn ziek'], leeg: 'Hier is niemand om ziek te maken.' },
   eclips: { n: 'Zonsverduistering', uitleg: 'De zon gaat uit en iedereen schrikt.', reach: false },
   kernbom: { n: 'Atoombom', uitleg: 'Eén flits en alles is weg. Het land blijft jaren ziek.', reach: true },
-  laser: { n: 'Laserstraal', uitleg: 'Sleep over het land en brand er een diepe geul in.', reach: true, brush: true },
-  zwartgat: { n: 'Zwart gat', uitleg: 'Zuigt alles op en klapt dan met een knal dicht.', reach: true },
-  zinkgat: { n: 'Zinkgat', uitleg: 'De grond zakt weg, met alles wat erop staat.', reach: true },
-  sprinkhanen: { n: 'Sprinkhanen', uitleg: 'Een zwerm die akkers en bomen kaal eet.', reach: true },
-  ijstijd: { n: 'IJstijd', uitleg: 'Jaren winter. Meren en rivieren vriezen dicht.', reach: false },
-  zandstorm: { n: 'Zandstorm', uitleg: 'Een muur van zand trekt over het land.', reach: true },
   draak: { n: 'Draak', uitleg: 'Een draak daalt neer. Dorpen, berg je.', reach: false },
   hand: { n: 'Hand', uitleg: 'Til een mens of dier op en zet het ergens neer.', reach: false },
   praat: { n: 'Audiëntie', uitleg: 'Praat met de leider van een rijk.', reach: false }, oorlog: { n: 'Oorlog stoken', uitleg: 'Tik op twee rijken en ze vallen elkaar aan.', reach: false },
@@ -106,18 +100,27 @@ const POWER_INFO = {
 /* what to tell the player after a power was used; '' = the picture says enough */
 function powerSay(k, n) { const q = POWER_INFO[k]; if (!q) return ''; if (n > 0) return q.tel ? `${fmt(n)} ${n === 1 ? q.tel[0] : q.tel[1]}.` : ''; if (n < 0) return (q.nee && q.nee[-n - 1]) || 'Dat lukt hier niet.'; return q.leeg || 'Hier gebeurt niets.'; }
 
+/* how large a power really is for a chosen reach, in tiles: what the ring on the map shows */
+const POWER_RING = { regen: R => byReach(R, [1.7, 3.6, 7.5, 14, 28]), storm: R => byReach(R, [3.6, 3.6, 7.5, 14, 28]), droogte: R => byReach(R, [2.5, 6, 11, 19, 34]), beving: R => byReach(R, [5, 9, 16, 24, 36]), vulkaan: R => byReach(R, [3.4, 4.6, 6, 8, 11]) * 1.4, meteoor: R => byReach(R, [2, 3.6, 5.2, 14, 28]), kernbom: R => byReach(R, [8, 11, 13, 17, 22]) * 1.9, vloed: R => byReach(R, [4, 6, 9, 15, 24]), wind: R => Math.max(2, R) };
+POWER_RING.sneeuw = POWER_RING.regen;
+const powerRing = (k, R) => POWER_RING[k] ? POWER_RING[k](R) : POWER_INFO[k] && !POWER_INFO[k].reach ? 1.4 : Math.max(0.9, R);
+
 /* the reach that belongs to a call without one, for the buttons on the cards of a person or a village */
 const POWER_R = { bliksem: 0, pijl: 0, held: 0, vuur: 1.5, meteoor: 7, laser: 0 };
+/* While time stands still the player can go on placing things. What needs time to happen waits in S.pending as 'straks' and starts when time runs again. */
+const HOLD = { bliksem: 1, vuur: 1, vulkaan: 1, beving: 1, vloed: 1, eclips: 1, laser: 1, zwartgat: 1, zinkgat: 1 };
+const stillTime = () => typeof App !== 'undefined' && App.started && App.paused && !App.busy;
 function godAct(k, x, y, R = POWER_R[k] === undefined ? 7 : POWER_R[k]) {
-  const f = POWER[k]; if (!f) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++;
-  const i = (y | 0) * G.W + (x | 0); return f(x, y, R, S.tById.get(G.own[i]) || (R > 2 ? townsIn(x, y, R)[0] : null) || null, i);
+  if (!POWER[k]) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++; if (!HOLD[k] || !stillTime()) return godDo(k, x, y, R);
+  let at = S.time; if (k === 'laser') for (const q of S.pending) if (q.k === 'straks' && q.p === k && q.at >= at) at = q.at + 0.035; S.pending.push({ k: 'straks', p: k, x, y, R, at }); fx('mark', x, y); return 1;
 }
+function godDo(k, x, y, R) { const i = (y | 0) * G.W + (x | 0); return POWER[k](x, y, R, S.tById.get(G.own[i]) || (R > 2 ? townsIn(x, y, R)[0] : null) || null, i); }
 
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
-const EVENT = {}, TICKS = [], DAILY = [], LATER = {};
+const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};
 function later(k, days, x, y, o) { if (!S.later) S.later = []; S.later.push(Object.assign({ k, at: S.time + DAY * days, x: x | 0, y: y | 0 }, o)); if (S.later.length > 240) S.later.shift(); }
 function eventsTick(dt) {
-  for (let k = S.pending.length - 1; k >= 0; k--) { const q = S.pending[k]; if (!q || S.time < q.at) continue; S.pending.splice(k, 1); if (EVENT[q.k]) EVENT[q.k](q); }
+  if (S.pending.length) { const now = []; S.pending = S.pending.filter(q => { if (S.time < q.at) return true; now.push(q); return false; }); if (now.length > 1) now.sort((a, b) => a.at - b.at); for (const q of now) if (EVENT[q.k]) EVENT[q.k](q); }
   for (const f of TICKS) f(dt); const L = S.later; if (L && L.length) for (let k = L.length - 1; k >= 0; k--) { const q = L[k]; if (!q || S.time < q.at) continue; L.splice(k, 1); if (LATER[q.k]) LATER[q.k](q); }
   if (S.pday !== DN) { S.pday = DN; for (const f of DAILY) f(); } if (S.plague && S.time > S.plague) S.plague = 0;
 }
@@ -179,8 +182,8 @@ LATER.overvloed = q => { const t = S.tById.get(q.id); if (!t || t.food < t.eat *
 LATER.mager = q => { const t = S.tById.get(q.id); if (!t || t.food > t.eat * 1.5) return; if (fresh('mager' + t.id, 10)) addLog('honger', `In ${t.name} wordt de soep steeds dunner`, t.x, t.y, 1); for (const p of t.people) p.mood = Math.max(5, p.mood - 8); };
 
 /* ------------------------------------------------------------------ weather that stays within the circle
-   S.showers: {k: regen | storm | sneeuw, x, y, r, t0, until, dx, dy, n}; S.dries and S.snows: {x, y, r, t0, until} */
-function shower(k, x, y, R, days) { const r = byReach(R, [1.7, 3.6, 7.5, 14, 28]); if (!S.showers) S.showers = []; if (S.showers.length > 11) S.showers.shift(); const w = { k, x, y, r, t0: S.time, until: S.time + DAY * days, dx: 0, dy: 0, n: 0 }; S.showers.push(w); return w; }
+   S.showers: {k: regen | storm | sneeuw, x, y, r, t0, until, dx, dy, n}; S.dries: {x, y, r, t0, until} */
+function shower(k, x, y, R, days) { const r = POWER_RING.regen(R); if (!S.showers) S.showers = []; if (S.showers.length > 11) S.showers.shift(); const w = { k, x, y, r, t0: S.time, until: S.time + DAY * days, dx: 0, dy: 0, n: 0 }; S.showers.push(w); return w; }
 const inRain = (x, y) => (S.showers || []).some(w => w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < w.r * w.r);
 POWER.regen = (x, y, R) => {
   const w = shower('regen', x, y, R, 0.45), ts = townsIn(x, y, R); let dry = S.drought > S.time; if (S.drought > S.time) S.drought = R >= 14 ? 0 : S.drought - DAY * 0.5;
@@ -188,9 +191,9 @@ POWER.regen = (x, y, R) => {
   if (dry) for (const t of ts) { t.feast = Math.max(t.feast, DN); if (fresh('regenfeest' + t.id, 6)) addLog('regen', `Eindelijk regen in ${t.name}. Kinderen dansen in de plassen`, t.x, t.y, 2); } if (ts.length && R > 2) witness('regen', x, y, w.r, true); return 1;
 };
 POWER.storm = (x, y, R) => { const w = shower('storm', x, y, Math.max(3, R), 0.34), a = rnd() * 6.283, v = 0.35 + rnd() * 0.3; w.dx = Math.cos(a) * v; w.dy = Math.sin(a) * v * 0.7; S.blow = { k: 'onweer', t: S.time }; const t = townsIn(x, y, R)[0]; if (t && fresh('onweer' + t.id, 5)) addLog('vuur', `Zwaar onweer trekt over ${t.name}`, x, y, 1); return 1; };
-POWER.sneeuw = (x, y, R) => { const w = shower('sneeuw', x, y, R, 0.5); if (!S.snows) S.snows = []; S.snows.push({ x, y, r: w.r, t0: S.time, until: S.time + DAY * 1.6 }); if (S.snows.length > 8) S.snows.shift(); near(x, y, w.r, false, p => { if (ageOf(p) < RACES[p.race].adult) p.mood = Math.min(100, p.mood + 10); }); const t = townsIn(x, y, R)[0]; if (t && SN !== 3 && fresh('sneeuw' + t.id, 8)) addLog('sneeuw', `Er valt sneeuw op ${t.name}, midden in de ${SEASON_NAMES[SN].toLowerCase()}`, x, y, 2); return 1; };
-POWER.zon = () => { S.weather.k = 'helder'; S.weather.until = S.time + DAY * 0.7; for (const w of S.showers || []) w.until = Math.min(w.until, S.time + 2); for (const q of S.snows || []) q.until = Math.min(q.until, S.time + 6); if (S.ice && S.ice.until > S.time) S.ice.until -= YEAR; fx('sun', 0, 0); for (const p of S.people) p.mood = Math.min(100, p.mood + 4); return 1; };
-POWER.droogte = (x, y, R) => { const r = byReach(R, [2.5, 6, 11, 19, 34]); if (!S.dries) S.dries = []; S.dries.push({ x, y, r, t0: S.time, until: S.time + DAY * 4 }); if (S.dries.length > 8) S.dries.shift(); if (R >= 28) S.drought = Math.max(S.drought || 0, S.time + DAY * 3); for (const w of S.showers || []) if (w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < r * r) w.until = S.time; if (S.weather.rain > 0) { S.weather.k = 'helder'; S.weather.until = S.time + DAY; } const t = townsIn(x, y, r)[0]; addLog('vuur', t ? `Boven ${t.name} sluit de hemel zich: een lange droogte begint` : 'De hemel sluit zich: een lange droogte begint', x, y, R > 7 ? BIG(9) : 2); return 1; };
+POWER.sneeuw = (x, y, R) => { const w = shower('sneeuw', x, y, R, 0.5); near(x, y, w.r, false, p => { if (ageOf(p) < RACES[p.race].adult) p.mood = Math.min(100, p.mood + 10); }); const t = townsIn(x, y, R)[0]; if (t && CN !== 3 && fresh('sneeuw' + t.id, 8)) addLog('sneeuw', `Er valt sneeuw op ${t.name}, midden in de ${SEASON_NAMES[CN].toLowerCase()}`, x, y, 2); return 1; };
+POWER.zon = () => { S.weather.k = 'helder'; S.weather.until = S.time + DAY * 0.7; for (const w of S.showers || []) w.until = Math.min(w.until, S.time + 2); fx('sun', 0, 0); for (const p of S.people) p.mood = Math.min(100, p.mood + 4); return 1; };
+POWER.droogte = (x, y, R) => { const r = POWER_RING.droogte(R); if (!S.dries) S.dries = []; S.dries.push({ x, y, r, t0: S.time, until: S.time + DAY * 4 }); if (S.dries.length > 8) S.dries.shift(); if (R >= 28) S.drought = Math.max(S.drought || 0, S.time + DAY * 3); for (const w of S.showers || []) if (w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < r * r) w.until = S.time; if (S.weather.rain > 0) { S.weather.k = 'helder'; S.weather.until = S.time + DAY; } const t = townsIn(x, y, r)[0]; addLog('vuur', t ? `Boven ${t.name} sluit de hemel zich: een lange droogte begint` : 'De hemel sluit zich: een lange droogte begint', x, y, R > 7 ? BIG(9) : 2); return 1; };
 TICKS.push(dt => {
   const L = S.showers; if (L && L.length) for (let k = L.length - 1; k >= 0; k--) {
     const w = L[k]; if (S.time > w.until) { L.splice(k, 1); if (w.k !== 'sneeuw') LATER.bloei({ x: w.x | 0, y: w.y | 0, r: w.r * 0.8 }); continue; } w.x = clamp(w.x + w.dx * dt, 1, G.W - 2); w.y = clamp(w.y + w.dy * dt, 1, G.H - 2); w.n -= dt; if (w.n > 0) continue; w.n = 0.5; const r2 = w.r * w.r, wet = w.k !== 'sneeuw';
@@ -201,7 +204,6 @@ TICKS.push(dt => {
     if (typeof landWet === 'function') landWet(w.x, w.y, w.r, 0.5); if (w.k === 'storm') { if (chance(0.1 + w.r * 0.011)) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * w.r; bolt(w.x + Math.cos(a) * d, w.y + Math.sin(a) * d, false); } }
   }
   const D = S.dries; if (D && D.length) { S.dryN = (S.dryN || 0) - dt; if (S.dryN <= 0) { S.dryN = 1; for (let k = D.length - 1; k >= 0; k--) { const q = D[k]; if (S.time > q.until) { D.splice(k, 1); G.dirtyA = true; continue; } const r2 = q.r * q.r; for (const b of S.buildings) if (b.type === 'field' && b.st === 1 && dist2(b.x + 1, b.y + 1, q.x, q.y) < r2) b.gr = Math.max(0, b.gr - 0.0085 * (1 - (CROP[b.kind] || CROP.graan).hardy * 0.7)); for (let n = Math.ceil(r2 * 0.03); n > 0; n--) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * q.r, i = clampY(q.y + Math.sin(a) * d) * G.W + clampX(q.x + Math.cos(a) * d); if (isWater(G.terr[i])) continue; G.moist[i] = Math.max(20, G.moist[i] - 4); if (G.feat[i] === F.FLOWER) setFeat(i, 0, 0); else if (G.feat[i] === F.BUSH && G.grow[i] > 40) { G.grow[i] -= 30; markChunk(i); } } } } }
-  const N = S.snows; if (N) for (let k = N.length - 1; k >= 0; k--) if (S.time > N[k].until) { N.splice(k, 1); G.dirtyA = true; G.chunkDirty.fill(1); }
 });
 
 /* ---- meddling with people, faiths and realms ---- */

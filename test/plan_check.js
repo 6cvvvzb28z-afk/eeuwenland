@@ -13,8 +13,8 @@
   }
   // streets: loose ends, blobs, parallel pieces
   for (const i of t.pl.str) {
-    const x = i % W, y = (i / W) | 0, k = g.str[i]; if (k !== 2 && k !== 3) continue; let n = 0; for (let z = 0; z < 8; z++) if (isS(i + DIR8[z][0] + DIR8[z][1] * W) || g.str[i + DIR8[z][0] + DIR8[z][1] * W] === 1) n++;
-    if (n <= 1) { let near1 = 0; for (let v = -3; v <= 2; v++) for (let u = -3; u <= 3; u++) { const j = i + u + v * W; if (solid(j) || isWater(g.terr[j]) || g.terr[j] >= T.HILL) near1 = 1; } if (!near1 && !(S.ways || []).some(w => w.p.includes(i))) say('straat naar nergens', x, y); }
+    const x = i % W, y = (i / W) | 0, k = g.str[i]; if (k !== 2 && k !== 3) continue; const gate = t.wall && t.wall.i.some((j, z) => 'HGVWg'.includes(t.wall.k[z]) && dist2(j % W, (j / W) | 0, x, y) < 100); let n = 0; for (let z = 0; z < 8; z++) if (isS(i + DIR8[z][0] + DIR8[z][1] * W) || g.str[i + DIR8[z][0] + DIR8[z][1] * W] === 1) n++;
+    if (n <= 1 && k === 2 && !gate) { let near1 = 0; for (let v = -3; v <= 2; v++) for (let u = -3; u <= 3; u++) { const j = i + u + v * W; if (solid(j) || isWater(g.terr[j]) || g.terr[j] >= T.HILL) near1 = 1; } if (!near1 && !(S.ways || []).some(w => w.p.includes(i))) say('straat naar nergens', x, y); }
     if (isS(i + 1) && isS(i + W) && isS(i + W + 1) && g.str[i + 1] < 4 && g.str[i + W] < 4 && g.str[i + W + 1] < 4) say('dubbele straat', x, y);
     if (g.bld[i]) say('huis op straat', x, y);
   }

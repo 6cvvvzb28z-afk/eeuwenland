@@ -28,6 +28,10 @@ const App = {
   loadSettings() { try { Object.assign(this.set, JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}')); if (this.set.reach !== undefined) this.reach = this.set.reach; } catch (e) { /* no storage: defaults */ } },
   saveSettings() { try { localStorage.setItem('eeuwenland-instellingen', JSON.stringify(this.set)); } catch (e) { /* fine */ } },
 };
+/* the long times (31_ages.js): what the player may choose, what time it is, and starting one. years: 0 = until I say otherwise, undefined = the world decides */
+App.AGES = AGE_KEYS.map(k => ({ k, n: AGES[k].n, uitleg: AGES[k].uitleg }));
+App.age = () => { const a = S && S.age; if (!a) return { k: 'gewoon', n: AGES.gewoon.n, kort: AGES.gewoon.kort, year: 1, god: 0, left: null }; return { k: a.k, n: AGES[a.k].n, kort: AGES[a.k].kort, year: ageYear(), god: a.god, left: a.god && a.until < 1e11 ? Math.max(0, Math.ceil((a.until - S.time) / YEAR)) : null, forever: a.until > 1e11 }; };
+App.setAge = (k, years) => { const ok = ageSet(k, years, true); if (ok) { S.gods++; G.dirtyA = true; if (window.UI) UI.refresh(true); } return ok; };
 /* favourites (49_favs.js) */
 App.fav = id => { const on = favToggle(id); if (window.UI) UI.refresh(true); return on; };
 App.isFav = id => !!favOf(id);

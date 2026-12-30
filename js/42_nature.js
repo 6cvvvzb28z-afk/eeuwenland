@@ -43,8 +43,8 @@ function newYear() {
   for (const t of S.towns) { if (t.crop || t.people.length < 10 || n < 5) continue; const q = rnd(); if (q < 0.016) { const w = CULT[t.race].crop; t.crop = { v: -1, until: S.time + DAY * 3.4 }; addLog('honger', { graan: `Sprinkhanen vreten de akkers van ${t.name} kaal`, boomgaard: `Een late vorst vernielt de bloesem van ${t.name}`, zwammen: `Een vreemde schimmel tast de zwammen van ${t.name} aan`, zwijnen: `Een zwijnenziekte gaat rond in ${t.name}`, moestuin: `Slakken vreten de moestuinen van ${t.name} leeg` }[w], t.x, t.y, 2); } else if (q < 0.036) { t.crop = { v: 1, until: S.time + DAY * 3.4 }; if (fresh('rijk' + t.id, 12)) addLog('aar', `Een uitzonderlijk goed jaar voor ${t.name}`, t.x, t.y, 1); } }
 }
 function seasonTurn() {
-  if (SN === 0) newYear(); if (S.year.k === 'droog' && SN === 1 && !(S.drought > S.time)) { S.drought = S.time + DAY * 1.6; if (S.towns.length && fresh('droogte', 9)) addLog('zon', 'Wekenlang valt er geen druppel. De oogst verdort op het veld', 0, 0, 2); }
-  if (S.year.k === 'streng' && SN === 3 && S.towns.length && fresh('streng', 11)) addLog('sneeuw', 'Een strenge winter houdt het land in zijn greep', 0, 0, 2);
+  if (SN === 0) newYear(); if (S.year.k === 'droog' && SN === 1 && !(S.drought > S.time)) { S.drought = S.time + DAY * 1.6; if (S.towns.length && fresh('droogte', 9)) addLog('zon', 'Wekenlang valt er geen druppel. De oogst verdort op het veld', 0, 0, fresh('droogte2', 30) ? 2 : 1); }
+  if (S.year.k === 'streng' && SN === 3 && S.towns.length && fresh('streng', 11)) addLog('sneeuw', 'Een strenge winter houdt het land in zijn greep', 0, 0, fresh('streng2', 35) ? 2 : 1);
 }
 
 /* ---- weather ---- */

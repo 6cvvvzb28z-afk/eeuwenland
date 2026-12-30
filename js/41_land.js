@@ -33,7 +33,7 @@ function landDig(cx, cy, r, depth, o = {}) {
   if (!g.pit) g.pit = new Uint8Array(g.N); let ch = 0, lo = 255, lip = 0, ln = 0; const low = [];
   for (let dy = -Ri; dy <= Ri; dy++) for (let dx = -Ri; dx <= Ri; dx++) {
     const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1) continue; const d = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy); if (d > R) continue;
-    const i = Y * W + X, q = d / Math.max(0.5, r) + (r > 1.5 ? (hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * 0.18 : 0), e0 = g.elev[i], t = g.terr[i]; let dh;
+    const i = Y * W + X, q = d / Math.max(0.5, r) + (r > 1.5 ? (hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * 0.18 * smooth(0.55, 1, d / r) : 0), e0 = g.elev[i], t = g.terr[i]; let dh;
     if (q < 1) dh = -depth * (1 - q * q) - 0.5; else if (rim && q < 1.45) dh = depth * rim * Math.sin((q - 1) / 0.45 * Math.PI); else { if (!isWater(t)) { lip += e0; ln++; } continue; }
     if (isWater(t)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
     const e = clamp(Math.round(e0 + dh), 24, 255); if (q < 1) {

@@ -238,17 +238,272 @@ const ART_RABBIT = {
 function artBeast(k, pose) {
   const cv = new PxCanvas(64, 60), X = 31, G = 52;
   if (k === 'konijn') { const R = artRamp('#5a4238 #86664e #ac8a68 #cdb08a #e8d5b4 #fbf1dc'), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); p.r = pxHex('#e0a596'); const m = ART_RABBIT[pose]; cv.map(m, p, X - 6, G - m.length + 1 - (pose === 'w2' ? 3 : pose === 'w1' ? 1 : 0)); cv.outline(0.72, 0.6); return [cv, X, G]; }
-  const B = ART_BEAST[k], R = artRamp(B.ramp), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); const f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', low = z ? -B.top - 2 : 0, bob = f === 1 || f === 3 ? -1 : 0, col = c => p[c];
+  const B = ART_BEAST[k], R = artRamp(B.ramp), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); if (B.pal) for (const q in B.pal) p[q] = pxHex(B.pal[q]); const f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', low = z ? -B.top - 2 : 0, bob = f === 1 || f === 3 ? -1 : 0, col = c => p[c];
   const leg = (x, far, ph) => { const dx = f < 0 ? 0 : [2.4, 0, -2.4, 0][(f + ph) & 3], up = f >= 0 && ((f + ph) & 3) === 3 ? 2 : 0, c = col(B.leg[far ? 1 : 0]), h = -B.top, w = B.lw; const n = h * 2; for (let i = 0; i <= n; i++) { const t = i / n, xx = Math.round(X + x + dx * t * t + (up ? 1.4 * Math.sin(t * 3) : 0)), y = Math.round(G - h + bob + (h - bob - up) * t); for (let j = 0; j < w; j++) cv.set(xx + j, y, i >= n - 1 ? col(B.hoof) : j === w - 1 && w > 2 ? pxMix(c, PX_INK, 0.35) : c); } };
   if (!z) { leg(B.legs[1], 1, 2); leg(B.legs[3], 1, 0); } if (B.tail) cv.map(B.tail, p, X + B.tx, G + B.ty + low + bob + (z ? 1 : 0)); if (!z) { leg(B.legs[0], 0, 0); leg(B.legs[2], 0, 2); }
-  cv.map(B.body, p, X + B.bx, G + B.by + low + bob); if (z) { for (const x of [B.legs[0], B.legs[2]]) { cv.rect(X + x, G - 1, B.lw + 4, 2, col(B.leg[0])); cv.rect(X + x + B.lw + 3, G - 1, 1, 2, col(B.hoof)); } }
+  cv.map(B.body, p, X + B.bx, G + B.by + low + bob); if (B.gear) cv.map(B.gear[0], p, X + B.gear[1], G + B.gear[2] + low + bob); if (z) { for (const x of [B.legs[0], B.legs[2]]) { cv.rect(X + x, G - 1, B.lw + 4, 2, col(B.leg[0])); cv.rect(X + x + B.lw + 3, G - 1, 1, 2, col(B.hoof)); } }
   const H = g && B.headG ? B.headG : z ? B.head.map(r => r.replace(/#/g, 'b')) : B.head, hx = g && B.headG ? B.gx : B.hx + (g ? B.graze[0] : z ? B.sleep[0] : f === 0 || f === 2 ? 0 : 0), hy = g ? (B.headG ? B.gy : B.hy + B.graze[1]) : z ? B.hy + low - 0 + (B.sleep[1] >> 1) : B.hy + bob + (f === 2 ? 1 : 0);
   /* seam so the head stands clear of the body */
   const h = new PxCanvas(24, 24); h.map(H, p, 1, 1); const o = []; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (!h.get(x, y)) { const c = cv.get(X + hx + x - 1, G + hy + y - 1); if (c && (h.get(x + 1, y) || h.get(x, y - 1))) o.push(X + hx + x - 1, G + hy + y - 1, pxMix(c, PX_INK, 0.42)); } for (let i = 0; i < o.length; i += 3) cv.set(o[i], o[i + 1], o[i + 2]); cv.blit(h, X + hx - 1, G + hy - 1);
   cv.outline(0.72, 0.58); return [cv, X, G];
 }
+/* tame kinds: the white deer of the elves, the war wolf and the boar of the orcs */
+ART_BEAST.tamhert = { ...ART_BEAST.hert, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff', pal: { O: '#fff3b0', o: '#f2c94c', q: '#b98a2a' } };
+ART_BEAST.tamhinde = { ...ART_BEAST.hinde, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff' };
+ART_BEAST.tamwolf = { ...ART_BEAST.wolf, ramp: '#1e1c26 #34323e #4e4e5a #6c6e7a #8e929a #b4b8ba', pal: { r: '#c43a30', R: '#7d2030', v: '#7a5a3a', V: '#523a2c', i: '#f3ead0' }, gear: [['..i....i..', '.VvvvvvvV.', 'RrVvvvvVrR', '.rR....Rr.', '..r....r..'], -7, -18] };
+ART_BEAST.tamzwijn = { ...ART_BEAST.zwijn, pal: { r: '#c43a30', R: '#7d2030', i: '#f3ead0' }, gear: [['r', 'R', 'r', 'R', 'r', 'R'], 2, -15] };
 const ART_BPOSE = ['w0', 'w1', 'w2', 'w3', 'g0', 'z0'];
-function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 'zwijn', 'koe', 'wolf', 'beer']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
+function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 'zwijn', 'koe', 'wolf', 'beer', 'tamhert', 'tamhinde', 'tamwolf', 'tamzwijn']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
+/* ------------------------------------------------------------------ more animals
+   A four-legged animal is built from soft ovals (the coat), a drawn head on a neck, a tail and four legs that step.
+   Everything is given from the point on the ground under the middle of the body; the animal looks to the right. */
+const ART_ZP = { ...ART_FUR, r: pxHex('#d8433b'), R: pxHex('#8f2434'), t: pxHex('#f08a2c'), T: pxHex('#b0561e'), x: pxHex('#1c1620'), X: pxHex('#3a3140'), g: pxHex('#2f8f5a'), G: pxHex('#1c5a44'), u: pxHex('#8f9aa8'), U: pxHex('#5a6474'), i: pxHex('#f3ead0'), I: pxHex('#cbb994'), l: pxHex('#5a9ad8'), L: pxHex('#2f5fa8'), s: pxHex('#c9d3da'), S: pxHex('#8d98a6'), m: pxHex('#4a3636'), M: pxHex('#2e2228'), Y: pxHex('#c9982c'), v: pxHex('#7a5a3a'), V: pxHex('#523a2c') };
+/* coat of overlapping ovals shaded as one body: light on the back, dark under the belly. part: [x, y, rx, ry, tone, ramp no., not counted for the light] */
+function artCoat(cv, parts, ramps, o = {}) {
+  const RS = Array.isArray(ramps[0]) || ramps[0] instanceof Uint32Array ? ramps : [ramps]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
+  for (const p of parts) { a0 = Math.min(a0, p[0] - p[2]); a1 = Math.max(a1, p[0] + p[2]); b0 = Math.min(b0, p[1] - p[3]); b1 = Math.max(b1, p[1] + p[3]); if (p[6]) continue; x0 = Math.min(x0, p[0] - p[2]); x1 = Math.max(x1, p[0] + p[2]); y0 = Math.min(y0, p[1] - p[3]); y1 = Math.max(y1, p[1] + p[3]); }
+  if (o.y0 !== undefined) y0 = o.y0; if (o.y1 !== undefined) y1 = o.y1; const X0 = Math.floor(a0) - 3, Y0 = Math.floor(b0) - 3, w = Math.ceil(a1) - X0 + 4, h = Math.ceil(b1) - Y0 + 4, tn = new Int8Array(w * h).fill(-1), pr = new Uint8Array(w * h);
+  const hi = o.hi === undefined ? 4.9 : o.hi, lo = o.lo === undefined ? 1.9 : o.lo, cu = o.curv === undefined ? 0.7 : o.curv, f = o.fur ? artField(o.fur[0], o.fur[1], 0.45, o.fur[3] || 93) : null, fa = f ? o.fur[2] : 0, rag = o.rag || 0, n = RS[0].length - 1, np = parts.length;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let x = X0 + i + 0.5, y = Y0 + j + 0.5, k = 0; if (f) { const q = (((Y0 + j) % 96 + 96) % 96) * 96 + ((X0 + i) % 96 + 96) % 96; k = f.rr[q] - 0.5; if (rag) { const r2 = o.ragV ? rag * clamp((y - y0) / (y1 - y0) * 1.5 - 0.15, 0.12, 1) : rag; x += f.dx[q] * r2; y += f.dy[q] * r2; } }
+    let hit = -1, z = 0; for (let q = np - 1; q >= 0; q--) { const p = parts[q], u = (x - p[0]) / p[2], v = (y - p[1]) / p[3], s = u * u + v * v; if (s < 1) { hit = q; z = Math.sqrt(1 - s); break; } } if (hit < 0) continue;
+    const p = parts[hit], V = clamp((y - y0) / (y1 - y0), 0, 1), U = (x - x0) / (x1 - x0), T = hi - (hi - lo) * Math.pow(V, o.pw || 0.9) - (U - 0.4) * (o.side === undefined ? 0.7 : o.side) + (z - 0.6) * cu + (p[4] || 0) + k * fa; tn[j * w + i] = T < 0 ? 0 : T > n ? n : Math.round(T); pr[j * w + i] = hit;
+  }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, t = tn[q]; if (t < 0) continue; const p = parts[pr[q]], under = j + 1 >= h || tn[q + w] < 0, X = X0 + i, Y = Y0 + j, T = under && o.rim !== 0 ? Math.max(0, t - 1) : t, c = o.pat ? o.pat(X, Y, T, pr[q], RS) : 0; cv.set(X, Y, c || RS[p[5] || 0][T]); }
+}
+/* one leg from the hip to the foot. C = colours [lit, middle, shade, foot]; ph: 0 forward, 1 under the body, 2 behind, 3 lifted, -1 standing */
+function artLegQ(cv, x, yt, yg, w0, w1, C, o = {}) {
+  const ph = o.ph === undefined ? -1 : o.ph, st = o.stride || 2, s = ph < 0 ? 0 : [st, 0, -st, st * 0.4][ph], up = ph === 3 ? (o.lift || 2) : 0, n = Math.max(1, yg - up - yt), bd = (o.bend || 0) * (ph === 3 ? 2.2 : 1), fh = o.fh || 1; let a = 0, b = 0;
+  for (let i = 0; i <= n; i++) { const t = i / n, cx = x + s * t + Math.sin(t * Math.PI) * bd, w = w0 + (w1 - w0) * t; a = Math.round(cx - w / 2); b = Math.max(a + 1, Math.round(cx + w / 2)); const y = yt + i, foot = i > n - fh, K = o.sock && t >= o.sock[0] ? o.sock[1] : C, bd2 = o.bands && i % 3 === 1 && !foot; for (let X = a; X < b; X++) cv.set(X, y, bd2 ? o.bands : foot ? K[3] : X === a && b - a > 2 ? K[0] : X === b - 1 && b - a > 1 ? K[2] : K[1]); }
+  if (o.paw) { cv.set(b, yg - up, C[o.paw > 1 ? 3 : 1]); if (o.paw > 2) cv.set(a - 1, yg - up, C[3]); }
+}
+/* blit a drawn part with a dark seam where it lies on what is there already */
+function artStamp(cv, rows, pal, x, y, flip) { const hh = rows.length, ww = Math.max(...rows.map(r => r.length)), at = (i, j) => { const r = rows[j]; if (!r) return 0; const c = r[flip ? ww - 1 - i : i]; return c && c !== '.' && c !== ' ' ? pal[c] : 0; }, o = []; for (let j = -1; j <= hh; j++) for (let i = -1; i <= ww; i++) if (!at(i, j) && (at(i + 1, j) || at(i, j - 1) || at(i - 1, j) || at(i, j + 1))) { const c = cv.get(x + i, y + j); if (c >>> 24 === 255) o.push(x + i, y + j, pxMix(c, PX_INK, 0.4)); } for (let k = 0; k < o.length; k += 3) cv.set(o[k], o[k + 1], o[k + 2]); for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const c = at(i, j); if (c) cv.set(x + i, y + j, c); } }
+
+const ART_ZOO = {
+  paard: { ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -17, 11, 5.5], [-8, -17.6, 5.6, 6.3], [8, -17.2, 5, 6.4]], leg: [12, 3.4, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'cbax', lf: 'baax', sock: [0.45, 'mMMx'], bend: [-0.9, 0.3],
+    neck: [9, -19, 7, 4.4], na: [2, 4], mane: 'Mm', head: ['.dc......', 'cddd.....', 'cdd#dd...', '.cdddddd.', '..ccdddee', '....ccdek', '......ckk'], hx: 13, hy: -32, hg: [5, 21], hz: [3, 12], tail: [[[-12, -21], [-16, -18], [-16, -8]], 3, 2.2, 'M', 'm'] },
+  tampaard: { like: 'paard', ramp: '#2f1a22 #55302a #7e4a30 #a56a3c #c68d52 #e3b67c', sock: [0.55, 'wWSx'], head: ['.dc......', 'cddd.....', 'cdw#dd...', '.cdwwddd.', '..ccwwdee', '....ccwwk', '......ckk'], collar: 1 },
+  vos: { cw: 56, ch: 40, ramp: '#4a2420 #7e3c22 #b05a26 #d87e30 #f0a54c #fbd08a', B: [[0, -8.4, 7, 3.3], [-5, -8.6, 3.6, 3.7], [5, -8.8, 3.6, 3.8], [-10, -8, 4.6, 2.7, -0.3, 0, 1], [-14.4, -6.6, 2.7, 2.2, 0, 1, 1]], R2: '#8a8f9c #b9bfc8 #dfe3e6 #ffffff #ffffff #ffffff', leg: [5, 2, 1.4, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'XXxx', lf: 'xxxx', bend: [-0.5, 0.2],
+    neck: [5, -10, 4, 3.4], na: [1, 4], head: ['c...c...', 'Xc.cX...', 'ceeedc..', 'cee#eee.', '.ceeeewn', '..wwwww.', '...ww...'], hx: 5, hy: -17, hg: [3, 9], hz: [2, 7] },
+  poolvos: { like: 'vos', ramp: '#7a7f92 #a7adbb #cdd3da #e6eaee #f6f8fa #ffffff', lc: 'edcc', lf: 'dccb', head: ['c...c...', 'dc.cd...', 'ceeedc..', 'cee#eee.', '.ceeeefn', '..fffff.', '...ff...'] },
+  geit: { cw: 56, ch: 48, ramp: '#3a2e30 #5e4c44 #84705c #a69476 #c5b796 #e2d8ba', B: [[0, -11, 7.4, 4], [-5, -11.3, 4, 4.3], [4.6, -11.6, 4, 4.6]], leg: [7, 2.4, 1.6, 2, 2], lx: [-6, -4, 4, 6], lc: 'cbak', lf: 'baak', bend: [-0.6, 0.2], fur: [2, 3.4, 0.9],
+    neck: [6, -13, 5, 3.6], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#ddd.', '.cdddee', '..ccden', '...ee..', '...e...'], hx: 8, hy: -21, hg: [3, 13], hz: [1, 8], horn: [[[10, -20], [8, -25], [3, -27], [-1, -24]], 2.4, 1, 'oOq'], tail: [[[-9, -14], [-11, -16]], 2, 1.4, 'c', 'b'] },
+  tamgeit: { like: 'geit', ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', lc: 'edck', lf: 'dcbk', horn: [[[10, -20], [9, -23], [7, -24]], 1.6, 1, 'oOq'], udder: [-6, -7], bell: 1 },
+  leeuwin: { cw: 72, ch: 48, ramp: '#4a2e26 #7a5232 #a67a40 #c99e54 #e2c078 #f4dea6', B: [[0, -14, 10.5, 4.9], [-8, -13.4, 5.2, 5.4], [7, -13.6, 5.6, 5.8]], leg: [8, 3, 2.4, 2.6, 2], lx: [-9, -6, 6, 9], lc: 'dcbb', lf: 'cbaa', bend: [-0.7, 0.3], paw: 1,
+    neck: [8, -15, 7, 6], na: [1, 4], head: ['.cc......', 'cddcc....', 'cddddddd.', 'cdd#ddeee', 'cdddddeen', '.cddddee.', '..cddee..'], hx: 10, hy: -22, hg: [3, 10], hz: [2, 8], tail: [[[-12, -15], [-17, -11], [-20, -15], [-19, -20]], 1.7, 1.4, 'c', 'b'], tuft: 'M' },
+  leeuw: { like: 'leeuwin', maneB: [[8.5, -16.5, 7, 8.2], [11, -21, 6, 6]], maneR: '#2e1a1e #4d2a22 #71402a #965a30 #b87a3e #d49c58', hy: -23, hx: 11 },
+  tijger: { like: 'leeuwin', ramp: '#4a2418 #8a4420 #c26a24 #e8912e #f8b64e #fdd98a', B: [[0, -13.6, 12, 4.8], [-9, -13.2, 5.2, 5.2], [8, -13.4, 5.4, 5.6]], lx: [-10, -7, 7, 10], stripes: 1, head: ['.xc......', 'cddcx....', 'cdxddddd.', 'cdd#dxwww', 'cxddddwwn', '.cdxdwww.', '..cwwww..'], hx: 11, tail: [[[-13, -15], [-18, -11], [-22, -14], [-22, -19]], 1.8, 1.6, 'd', 'x'], tuft: 'x' },
+  kameel: { cw: 72, ch: 68, ramp: '#5a3a2c #8a6040 #b58a58 #d4ae76 #e9cf9c #f8ebc8', B: [[0, -21, 10.5, 5.6], [-8, -20.5, 5.4, 6.2], [8, -20.6, 4.8, 6.6], [-1, -27, 6.4, 5.2, 0.2]], leg: [15, 3, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'dcbv', lf: 'cbav', bend: [-0.5, 0.3], fh: 2, knee: 1,
+    neck: [[[10, -21], [15, -21], [17, -28], [17, -35]], 5, 3.2], na: [1, 4], head: ['.dd.....', 'cddddd..', 'cd#dddde', '.cdddddn', '..ccdde.'], hx: 15, hy: -40, hg: [6, 30], hz: [4, 18], tail: [[[-12, -23], [-14, -18], [-13, -13]], 1.6, 1.4, 'c', 'b'] },
+  zebra: { like: 'paard', ramp: '#6a6672 #9a96a0 #c8c5c8 #e6e4e2 #f7f6f2 #ffffff', zeb: 1, mane: 'xX', sock: null, lc: 'edcx', lf: 'dcbx', bands: 'x', head: ['.dx......', 'xddx.....', 'cxd#xd...', '.cdxdxdd.', '..xcdxdee', '....xcdXX', '......XXX'], tail: [[[-12, -21], [-15, -18], [-15, -10]], 2, 1.6, 'd', 'e'], tuft: 'x' },
+  veulen: { cw: 56, ch: 48, ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -14, 7, 3.6], [-5, -14.4, 3.8, 4.2], [5, -14.2, 3.4, 4.3]], leg: [10, 2.2, 1.5, 2.2, 3], lx: [-6, -4, 4, 6], lc: 'cbax', lf: 'baax', bend: [-0.8, 0.3],
+    neck: [5, -16, 4.6, 3.2], na: [1, 3], mane: 'Mm', head: ['.dc....', 'cddd...', 'cd#ddd.', '.ccddde', '...ccek'], hx: 8, hy: -25, hg: [3, 17], hz: [2, 10], tail: [[[-8, -16], [-10, -14], [-10, -10]], 2.4, 1.8, 'M', 'm'] },
+  rendier: { cw: 64, ch: 64, ramp: '#3a3034 #5c4c48 #80705e #a49478 #c6b898 #e4dcc0', R2: '#8a8f9c #b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff', B: [[0, -15, 9.5, 5], [-7, -15.4, 5, 5.6], [7, -15, 5, 6.4], [8.4, -13.4, 3.4, 4.6, 0, 1]], leg: [10, 2.6, 1.8, 2.2, 2], lx: [-8, -5, 6, 9], lc: 'cbak', lf: 'baak', sock: [0.6, 'edck'], bend: [-0.7, 0.3],
+    neck: [8, -18, 6.4, 4.6], na: [1, 3], head: ['.dc.....', 'cddd....', 'cd#ddd..', '.cdddde.', '..ccdenn', '....ee..'], hx: 11, hy: -28, hg: [4, 19], hz: [2, 11], tail: [[[-10, -18], [-12, -17]], 2.4, 2, 'f', 'e'],
+    antler: [[[13, -27], [10, -33], [12, -38], [17, -40]], [[11, -32], [7, -36]], [[11.6, -36], [10, -41]], [[14, -27], [18, -30], [20, -29]], [[15, -39], [16, -43]]] },
+  ijsbeer: { cw: 72, ch: 48, ramp: '#8a8478 #b5b0a2 #d8d4c6 #eeebe0 #faf8f0 #ffffff', B: [[0, -14, 12, 6.4], [-9, -14.4, 6.6, 7.4], [8, -14, 6, 7]], leg: [8, 4.6, 4, 2.4, 2], lx: [-10, -6, 6, 10], lc: 'edcc', lf: 'dcbb', bend: [-0.5, 0.2], paw: 1,
+    neck: [11, -15, 8, 6], na: [1, 3], head: ['.dd......', 'cdddd....', 'cdd#dddd.', 'cddddddfn', '.cddddff.', '..ccdd...'], hx: 14, hy: -20, hg: [2, 11], hz: [2, 9], tail: [[[-15, -15], [-17, -13]], 2.6, 2, 'd', 'c'] },
+  antilope: { cw: 56, ch: 56, ramp: '#4a2e22 #7a4e2e #a8743c #cf9a52 #e8c07c #f8e2b0', B: [[0, -14.6, 8, 3.8], [-6, -14.8, 4, 4.4], [6, -14.6, 3.8, 4.6]], belly: [-13.4, 'V'], leg: [11, 2, 1.3, 2.4, 3], lx: [-7, -5, 5, 7], lc: 'dcbx', lf: 'cbax', bend: [-0.8, 0.3],
+    neck: [6, -17, 4.4, 3], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#dde.', '.ccdden', '...ee..'], hx: 8, hy: -26, hg: [4, 19], hz: [2, 11], horn: [[[10, -26], [9, -31], [11, -35]], 1.2, 1, 'SsS'], hornD: [-2, 0], tail: [[[-9, -17], [-10, -13]], 1.4, 1.2, 'x', 'X'] },
+  aap: { cw: 48, ch: 40, ramp: '#33241e #574030 #7c5e42 #a07e58 #c2a074 #dec196', B: [[0, -9, 6, 3.4], [-4.5, -9, 3.4, 3.8], [4, -9.6, 3.4, 4]], leg: [6, 2.2, 1.6, 2, 2], lx: [-5, -3, 3, 5], lc: 'cbab', lf: 'baaa', bend: [-0.6, 0.3], paw: 1,
+    neck: [4, -11, 4, 3.6], na: [1, 3], head: ['.cdd..', 'cdddd.', 'cdooo.', 'cdo#oo', '.cooo.', '..oo..'], hx: 4, hy: -17, hg: [2, 7], hz: [1, 6], tail: [[[-7, -10], [-11, -12], [-13, -17], [-10, -20], [-8, -18]], 1.5, 1.3, 'c', 'b'] },
+  krokodil: { cw: 80, ch: 28, ax: 38, ramp: '#1e2a22 #33442c #4e6236 #6c8242 #8ea256 #b4c276', B: [[-24, -4, 7, 1.7, 0, 0, 1], [-16, -4.8, 7, 2.7, 0, 0, 1], [-5, -5.6, 9, 3.6], [6, -5.6, 6, 3.4]], belly: [-3.6, 0, 'O'], ridge: [-28, 10], leg: [3, 2.6, 2.2, 1.6, 1], lx: [-9, -6, 5, 8], lc: 'cbab', lf: 'baaa', paw: 3, lie: 0, hi: 4.3, lo: 1.6,
+    head: ['..cc........', '.cdddcc.....', 'cd#ddddddddc', '.wcwcwcwcwc.', '..bcccccccc.'], hx: 9, hy: -9, hg: [0, 1], hz: [0, 3] },
+  varken: { cw: 56, ch: 40, ramp: '#7a4048 #a8606a #d08a8e #eeb0ac #fbd0c8 #ffe9e2', B: [[0, -10, 9, 5], [-6, -10, 5, 5.4], [6, -10, 5, 5.6]], leg: [5, 2.6, 2, 1.8, 2], lx: [-7, -5, 4, 6], lc: 'dcbK', lf: 'cbaK', bend: [-0.3, 0.1], side: 0.4,
+    neck: [7, -11, 7, 6.4], na: [1, 3], head: ['..bc....', '.cdddd..', 'cddddddd', 'cdd#dddc', '.cddddcc', '..cddd..'], hx: 8, hy: -15, hg: [2, 7], hz: [1, 6], tail: [[[-9, -12], [-11, -14], [-12, -12], [-10.6, -11]], 1.2, 1.2, 'c', 'b'] },
+  hond: { cw: 48, ch: 40, ramp: '#16121a #2a2430 #403a48 #5a5462 #7a7482 #a09aa6', R2: '#8a8f9c #b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff', B: [[0, -9.4, 6.4, 3.4], [-4.6, -9.6, 3.6, 3.8], [4.6, -9.8, 3.6, 4.2], [5.6, -8.4, 2.4, 3, 0, 1]], leg: [6, 2.2, 1.6, 2, 2], lx: [-5, -3, 4, 6], lc: 'dcbb', lf: 'cbaa', sock: [0.55, 'wWSW'], bend: [-0.5, 0.2], paw: 1,
+    neck: [5, -11, 4.6, 3.8], na: [1, 4], head: ['.cc.....', 'cdddc...', 'ccd#dww.', '.ccdwwwn', '..wwwww.', '...ww...'], hx: 5, hy: -18, hg: [3, 9], hz: [2, 7], tail: [[[-7, -11], [-10, -14], [-9, -17]], 2.2, 1.5, 'c', 'd'], tuft: 'w' },
+  kaalschaap: { cw: 48, ch: 40, ramp: '#8a7a78 #b5a59c #d6c8ba #eadfd0 #f6efe4 #fffaf2', B: [[0, -10.6, 7.4, 4], [-5, -10.8, 4, 4.4], [5, -10.8, 3.8, 4.6]], shear: 1, leg: [6, 2.2, 1.6, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
+    neck: [5, -12, 5, 4], na: [1, 2], head: ['.HH.....', 'HHHHHH..', '.HHH#HH.', '..HHHHHh', '..hHHHh.', '...hh...'], hx: 6, hy: -17, hg: [2, 9], hz: [1, 7], tail: [[[-7, -12], [-9, -10]], 2, 1.6, 'd', 'c'] },
+  lam: { cw: 40, ch: 32, ramp: '#8a7e86 #b3a9a6 #d6cec4 #ece6da #f8f5ec #ffffff', B: [[0, -8.4, 4.8, 3.3], [-3, -8.6, 3, 3.4], [3, -8.8, 3, 3.6]], fur: [2, 2, 1.2], rag: 0.5, leg: [5, 1.6, 1.3, 1.6, 2], lx: [-4, -2, 2, 4], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
+    neck: [3, -10, 4, 3.4], na: [1, 2], head: ['e..e..', 'HHHH..', 'HH#HH.', '.HHHHh', '..hh..'], hx: 3, hy: -15, hg: [2, 8], hz: [1, 6], tail: [[[-5, -9], [-6, -7]], 1.8, 1.4, 'e', 'd'] },
+  kalf: { cw: 56, ch: 44, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -11.4, 7.6, 4.4], [-5.4, -11.6, 3.9, 4.8], [5.4, -11.4, 3.7, 5]], leg: [8, 2.4, 1.9, 2.2, 2], lx: [-6, -4, 4, 6], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, side: 0.4, lo: 2.4, curv: 0.4,
+    neck: [6, -13, 5.6, 4.6], na: [1, 3], head: ['.c.....', 'cXXdd..', 'XX#ddd.', 'cXdddpp', '.cddpP.', '..cdp..'], hx: 7, hy: -19, hg: [2, 11], hz: [1, 8], tail: [[[-8, -15], [-10, -11], [-10, -7]], 1.4, 1.2, 'd', 'c'], tuft: 'X' },
+  tamkoe: { cw: 72, ch: 52, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -15, 12.5, 6.6], [-9, -15.4, 5.8, 7], [9, -15.2, 5.4, 7.4]], leg: [9, 3.2, 2.6, 2.4, 2], lx: [-10, -7, 7, 10], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, udder: [-8, -9], side: 0.4, lo: 2.4, curv: 0.4,
+    neck: [10, -17, 8, 6.5], na: [1, 4], head: ['.o.......', '..ddXX...', '.cXXXddd.', 'cdXX#dddd', 'cdXXdddpp', '.cddddpPp', '..cdddpp.'], hx: 12, hy: -23, hg: [3, 14], hz: [2, 10], tail: [[[-14, -20], [-16, -15], [-16, -8]], 1.6, 1.4, 'd', 'c'], tuft: 'X' },
+};
+const artZooGet = k => { const A = ART_ZOO[k]; return A.like ? { ...artZooGet(A.like), ...A, like: null } : A; };
+function artAnimal(k, pose) {
+  const A = artZooGet(k), cw = A.cw || 72, ch = A.ch || 60, cv = new PxCanvas(cw, ch), X = A.ax || (cw >> 1) - 2, G = ch - 7, R = artRamp(A.ramp), P = { ...ART_ZP }; 'abcdef'.split('').forEach((c, i) => { P[c] = R[i]; });
+  const f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', LH = A.leg[0], low = z ? LH - (A.lie === undefined ? 1 : A.lie) : 0, bob = f === 1 || f === 3 ? -1 : 0, by = G + low + bob, C1 = [...A.lc].map(c => P[c]), C2 = [...A.lf].map(c => P[c]), bn = A.bend || [0, 0];
+  const leg = (i, far) => { const x = X + A.lx[i], hind = i < 2, ph = f < 0 ? -1 : (f + (hind === !!far ? 0 : 2)) & 3; if (z) { const y = G - 1, w = Math.max(2, Math.round(A.leg[2] + 0.4)), n = hind ? 3 : 5, C = far ? C2 : C1; if (far) return; for (let q = 0; q < n; q++) for (let j = 0; j < w; j++) cv.set(x + (hind ? 2 : 0) + q, y - w + 1 + j, q === n - 1 ? C[3] : j === 0 ? C[0] : C[1]); return; }
+    artLegQ(cv, x, G - LH - 1 + bob, G, A.leg[1], A.leg[2], far ? C2 : C1, { ph, stride: A.leg[3], lift: A.leg[4], bend: bn[hind ? 0 : 1], fh: A.fh, paw: A.paw, bands: A.bands ? P[A.bands] : 0, sock: A.sock ? [A.sock[0], [...A.sock[1]].map((c, q) => far && q < 3 ? pxMix(P[c], PX_INK, 0.25) : P[c])] : null }); if (A.knee) { const yk = G - (LH >> 1) + bob; cv.set(x + (ph === 0 ? 1 : ph === 2 ? -1 : 0), yk, (far ? C2 : C1)[0]); } };
+  leg(1, 1); leg(3, 1);
+  const lim = (T, dy) => { if (!T) return; const pts = T[0].map(p => [X + p[0], dy + p[1]]), c = [P[T[4]] || P[T[3]], P[T[3]], P[T[3]], P[T[3]]]; artLimb(cv, pts, T[1], T[2], [c[0], c[1], c[1], c[1]], { hi: 3, lo: 0, thin: 1 }); return pts[pts.length - 1]; };
+  const te = lim(A.tail, by); if (te && A.tuft) { cv.set(Math.round(te[0]), Math.round(te[1]), P[A.tuft]); cv.set(Math.round(te[0]) - 1, Math.round(te[1]) - 1, P[A.tuft]); cv.set(Math.round(te[0]), Math.round(te[1]) - 1, P[A.tuft]); cv.set(Math.round(te[0]) - 1, Math.round(te[1]), P[A.tuft]); }
+  leg(0, 0); leg(2, 0);
+  /* the coat */
+  const parts = A.B.map(p => [X + p[0], by + p[1], p[2], p[3], p[4] || 0, p[5] || 0, p[6] || 0]), RS = [R, A.R2 ? artRamp(A.R2) : R]; let pat = null;
+  if (A.stripes) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, s = u + v * 0.25 + Math.sin(v * 0.55 + (u >> 2)) * 0.7; return v > -10.4 ? (T > 1 ? P.w : P.W) : ((s % 4) + 4) % 4 < 1.05 && v < -11.2 ? D : 0; }; }
+  if (A.belly) { const C = A.belly[2] ? P[A.belly[2]] : 0, D = A.belly[1] ? P[A.belly[1]] : 0, v0 = A.belly[0]; pat = (x, y, T) => { const v = y - by; return v > v0 + 1 ? (C ? (T > 1 ? C : pxMix(C, PX_INK, 0.2)) : (T > 1 ? P.w : P.W)) : D && v > v0 - 0.2 ? D : 0; }; }
+  if (A.zeb) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, hq = u < -4, s = hq ? u * 0.55 + v * 0.95 + 40 : u + v * 0.22 + Math.sin(v * 0.6) * 0.5 + 40; return (s % 3.3) < 1.25 ? D : 0; }; }
+  if (A.shear) pat = (x, y, T, part, RS) => ((x - X + 99) % 3 === 0 && T > 1 && T < 5 ? RS[0][T - 1] : 0);
+  if (A.patch) { const F = artField(7, 6, 0.42, 97), D = [P.x, P.X]; pat = (x, y, T) => { const q = (((y - by + 96) % 96 + 96) % 96) * 96 + ((x - X + 96) % 96 + 96) % 96; return hash2(F.id[q], 7) < 0.46 ? D[T > 3 ? 1 : 0] : 0; }; }
+  artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv });
+  if (A.udder && !z) artStamp(cv, ['pp.', 'ppP', '.p.'], P, X + A.udder[0], by + A.udder[1]);
+  /* neck, mane and head */
+  const hx = X + A.hx + (g ? A.hg[0] : z ? A.hz[0] : 0), hy = by - low + (z ? low : 0) + A.hy + (g ? A.hg[1] : z ? A.hz[1] : f === 2 ? 1 : 0);
+  if (A.maneB) artCoat(cv, A.maneB.map(p => [X + p[0] + (g ? A.hg[0] * 0.6 : z ? A.hz[0] * 0.6 : 0), by + p[1] + (g ? A.hg[1] * 0.6 : z ? A.hz[1] * 0.5 : 0), p[2], p[3]]), artRamp(A.maneR), { fur: [2.2, 3, 1.5], rag: 0.9, hi: 4, lo: 0.8 });
+  if (A.neck) { const N = A.neck, e = [hx + A.na[0], hy + A.na[1]], pts = Array.isArray(N[0]) ? (g || z ? [[X + N[0][0][0], by + N[0][0][1]], [(X + N[0][0][0] + e[0]) / 2 + 2, (by + N[0][0][1] + e[1]) / 2 + (g ? 3 : 1)], e] : [...N[0].slice(0, -1).map(p => [X + p[0], by + p[1]]), e]) : [[X + N[0], by + N[1]], e], W = Array.isArray(N[0]) ? [N[1], N[2]] : [N[2], N[3]];
+    const S = artLimb(cv, pts, W[0], W[1], R, { hi: 4, lo: 2, ret: 1 }); if (A.mane) for (let i = 1; i < S.length - 1; i++) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length, nx = dy / l, ny = -dx / l, s = ny > 0 ? -1 : 1, x = Math.round(S[i][0] + nx * s * w * 0.5 - 0.5), y = Math.round(S[i][1] + ny * s * w * 0.5 - 0.5); cv.set(x, y, P[A.mane[0]]); cv.set(x, y + 1, P[A.mane[1]]); }
+    if (A.zeb) for (let i = 2; i < S.length - 1; i += 4) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length; for (let q = -w / 2; q <= w / 2; q += 0.5) { const x = Math.round(S[i][0] - dy / l * q - 0.5), y = Math.round(S[i][1] + dx / l * q - 0.5); if (cv.get(x, y)) cv.set(x, y, P.x); } }
+    if (A.collar && !z) { const q = S[2] || S[0]; for (let j = -4; j <= 4; j++) { cv.set(Math.round(q[0] + j * 0.35), Math.round(q[1] + j), j === -4 ? P.y : P.V); cv.set(Math.round(q[0] + j * 0.35) + 1, Math.round(q[1] + j), P.v); } } }
+  if (A.ridge) for (let x = A.ridge[0]; x < A.ridge[1]; x += 2) { for (let y = by - 14; y < by; y++) if (cv.get(X + x, y)) { cv.set(X + x, y - 1, R[3]); cv.set(X + x, y, R[1]); break; } }
+  if (A.antler) { const O = [P.q, P.o, P.O, P.O], Q = [P.q, P.q, P.o, P.o]; for (const d of [[-3, 1, Q], [0, 0, O]]) for (const T of A.antler) artLimb(cv, T.map(p => [hx - A.hx + p[0] + d[0], hy - A.hy + p[1] + d[1]]), 1.7, 1, d[2], { hi: 3, lo: 1, thin: 2 }); }
+  if (A.horn) for (const d of [A.hornD ? [...A.hornD, 1] : [-2, 1, 1], [0, 0, 0]]) { const T = A.horn, c = [...T[3]].map(q => P[q]); artLimb(cv, T[0].map(p => [hx - X - A.hx + X + p[0] + d[0], hy - by - A.hy + by + p[1] + d[1]]), T[1], T[2], [c[2], c[d[2] ? 2 : 0], c[d[2] ? 2 : 1], c[1]], { hi: 3, lo: 1, thin: 1 }); }
+  artStamp(cv, z ? A.head.map(r => r.replace(/#/g, 'b')) : A.head, P, hx, hy); if (A.bell && !z) { cv.set(hx + 1, hy + 7, P.y); cv.set(hx + 1, hy + 8, P.Y); }
+  cv.outline(0.72, 0.58); return [cv, X, G];
+}
+const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam'];
+
+/* ---- the giants: mammoth and elephant. Trunk, tusks and ears are drawn on a body of the same kind */
+const ART_JUMBO = {
+  mammoet: { ramp: '#2a1a1e #4a2c28 #6e4430 #94603c #b6824f #d4a870', B: [[-15, -26, 11, 12], [-3, -29, 14, 13.5], [6, -33, 12, 14], [23, -38, 8.5, 12], [15, -32, 8, 9]], fur: [2.4, 5, 1.7], rag: 1, LH: 14, lw: 7, lx: [-16, -9, 8, 15], hang: [-26, 26, 5], ear: [17, -37, 3, 4.6],
+    eye: [26, -40], trunk: [[28, -33], [32, -24], [30, -13], [32, -6], [36, -7]], trunkG: [[28, -33], [33, -22], [35, -9], [39, -3], [43, -3]], trunkZ: [[28, -33], [33, -24], [37, -17], [43, -15]], tw: [6.6, 3], tusk: [[26, -27], [34, -17], [42, -15], [46, -22], [44, -29]], kw: [3.6, 1.3], tail: [[-26, -28], [-28, -19]], low: 11 },
+  olifant: { ramp: '#33303a #524e58 #736e76 #958f93 #b8b1ae #d8d1c8', B: [[-14, -27, 11, 12], [-2, -28.5, 14, 12], [9, -28, 10, 12.6], [20, -32, 8, 9.6]], fur: [3, 2.2, 0.5], rag: 0, LH: 15, lw: 6.6, lx: [-15, -8, 7, 14], bigEar: [12, -31, 7.4, 10],
+    eye: [23, -34], trunk: [[26, -30], [30, -22], [29, -12], [31, -5], [34, -6]], trunkG: [[26, -30], [31, -20], [33, -8], [36, -2], [40, -2]], trunkZ: [[26, -30], [31, -22], [35, -16], [40, -14]], tw: [6, 2.8], tusk: [[24, -25], [29, -19], [35, -18]], kw: [2.8, 1.1], tail: [[-25, -30], [-28, -22], [-27, -15]], low: 12 },
+};
+function artJumbo(k, pose) {
+  const A = ART_JUMBO[k], cv = new PxCanvas(112, 76), X = 50, G = 68, R = artRamp(A.ramp), f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', low = z ? A.low : 0, bob = f === 1 || f === 3 ? -1 : 0, by = G + low + bob, IV = [pxHex('#fff8e2'), pxHex('#e9dcb6'), pxHex('#b9a67e')];
+  const leg = (i, far) => { const x = X + A.lx[i], hind = i < 2, ph = f < 0 ? -1 : (f + (hind === !!far ? 0 : 2)) & 3, C = far ? [R[1], R[1], R[0], R[0]] : [R[3], R[2], R[1], R[1]]; if (z) { if (far) return; for (let q = 0; q < 8; q++) for (let j = 0; j < 4; j++) cv.set(x + q - (hind ? 2 : 0), G - 4 + j, q === 7 ? R[1] : R[j === 0 ? 3 : 2]); return; }
+    artLegQ(cv, x, G - A.LH - 2 + bob, G, A.lw, A.lw - 0.4, C, { ph, stride: 2.4, lift: 2, bend: hind ? -0.5 : 0.2 }); const up = ph === 3 ? 2 : 0, dx = ph < 0 ? 0 : [2.4, 0, -2.4, 1][ph]; if (!far) for (const a of [-1, 1]) cv.set(Math.round(x + dx + a + 1), G - up, IV[1]); };
+  const tusk = (dx, dy, far) => artLimb(cv, A.tusk.map(p => [X + p[0] + dx, by + p[1] + dy]), A.kw[0], A.kw[1], far ? [IV[2], IV[2], IV[1], IV[1]] : [IV[2], IV[1], IV[0], IV[0]], { hi: 3, lo: 1, thin: far ? 1 : 2 });
+  leg(1, 1); leg(3, 1); tusk(-4, -1, 1); artLimb(cv, A.tail.map(p => [X + p[0], by + p[1]]), 2.4, 1.6, R, { hi: 2, lo: 0 }); { const e = A.tail[A.tail.length - 1]; cv.rect(X + e[0] - 1, by + e[1], 2, 3, R[0]); } leg(0, 0); leg(2, 0);
+  artCoat(cv, A.B.map(p => [X + p[0], by + p[1], p[2], p[3], p[4] || 0]), R, { fur: A.fur, rag: A.rag, ragV: 1, hi: 4.7, lo: 1.5, curv: 0.6 });
+  if (A.hang) for (let x = A.hang[0]; x < A.hang[1]; x++) { let y = -1; for (let q = by - 6; q > by - 40; q--) if (cv.get(X + x, q)) { y = q; break; } if (y < 0) continue; const n = Math.round(hash2(x, 91) * A.hang[2] + (z ? -2 : 0)); for (let j = 1; j <= n; j++) if (y + j < G - 1) cv.set(X + x, y + j, R[hash2(x >> 1, j + 7) < 0.4 ? 2 : 1]); }
+  if (A.ear) { const e = A.ear; cv.ell(X + e[0], by + e[1], e[2], e[3], (x, y, u, v) => R[u + v > 0.5 ? 0 : u + v < -0.6 ? 2 : 1]); }
+  if (A.bigEar) { const e = A.bigEar; cv.ell(X + e[0], by + e[1], e[2], e[3], (x, y, u, v) => { const q = u * u + v * v; return R[q > 0.7 ? (u + v > -0.1 ? 0 : 4) : u + v > 0.4 ? 1 : 2]; }); }
+  cv.set(X + A.eye[0], by + A.eye[1], PX_INK); cv.set(X + A.eye[0] - 1, by + A.eye[1] - 1, R[1]); cv.set(X + A.eye[0], by + A.eye[1] - 1, R[1]);
+  const TP = z ? A.trunkZ.map((p, i) => [p[0], i < 2 ? p[1] : p[1] + (G - by)]) : g ? A.trunkG : A.trunk, sway = f < 0 ? 0 : [1, 0, -1, 0][f], S = artLimb(cv, TP.map((p, i) => [X + p[0] + (i > 2 ? sway : 0), (z && i > 1 ? G - 4 + (i - 2) : by + p[1])]), A.tw[0], A.tw[1], R, { hi: 3, lo: 1, thin: 2, ret: 1 });
+  for (let i = 4; i < S.length - 2; i += 4) cv.set(Math.round(S[i][0] - 1), Math.round(S[i][1]), R[1]); tusk(0, 0, 0);
+  cv.outline(0.72, 0.58); return [cv, X, G];
+}
+/* ---- small and odd ones are drawn pose by pose. Letters a..f are the coat */
+const ART_SMALL = {
+  zeehond: { ramp: '#30333f #4c5261 #6d7684 #909aa5 #b7c0c6 #dde3e2', ax: 11,
+    w0: ['..............bcc.....', '.............cddddc...', '............cddd#dn...', '............cdddddd...', '......ccccccdddeee....', '...cccdddddddddeee....', '.bccdddddcdddddee.....', 'bbccdddcdddddeee.bb...', 'b.bbccccccccee...bbb..'],
+    w1: ['...............bcc....', '..............cddddc..', '.............cddd#dn..', '.........cccccdddddd..', '......cccdddddddeee...', '....ccdddddcdddeee....', '..bccddddddddeee......', '.bbccdcdddddee..bb....', 'bb.bbcccccee....bbb...'],
+    z0: ['.......ccccccccc......', '....cccdddddddddccc...', '..ccdddddcdddddddddc..', '.bccddddddddcdddbddn..', 'bbccccccceeeeeeeee....', 'b..bb.........bbb.....'], map: { w2: 'w0', w3: 'w1', g0: 'w1' } },
+  eekhoorn: { ramp: '#4a2418 #7e3c20 #b05a28 #d68238 #f0aa58 #fbd698', ax: 6,
+    w0: ['.ccd.......', 'cddee......', 'cdeed..c.c.', 'cdeed..ddd.', '.cded.dd#d.', '..cddddddn.', '...cdddww..', '...cdddw...', '...d..d....'],
+    w1: ['ccd.........', 'cdee........', '.cdeed..c.c.', '..cdddddddd.', '...cdddd#dn.', '...dddwww...', '..d.....d...'],
+    g0: ['.ccd.......', 'cddee..c.c.', 'cdeed..ddd.', 'cdeed.dd#d.', '.cdeddddn..', '..cddddwq..', '..cdddww...', '..cdddw....', '..dd.d.....'],
+    z0: ['..cddc....', '.cdeedc.c.', 'cdeedddddd', 'cdeddddbdn', '.cddddww..'], map: { w2: 'w0', w3: 'w1' } },
+  bever: { ramp: '#2a1c1e #4a3026 #6e4a30 #8e663e #ae8654 #cba874', ax: 8,
+    w0: ['.......ccccc....', '.....ccdddddcc..', '....cddddddddd.c', 'UU.cdddddddddddd', 'UUUcdddddddddd#dn', '.UUccdddddddddddt', '...bccccccccddd..', '...b.b.....b.b...'],
+    w1: ['.......ccccc....', '.....ccdddddcc..', '....cddddddddd.c', 'UU.cdddddddddddd', 'UUUcdddddddddd#dn', '.UUccdddddddddddt', '...bccccccccddd..', '....bb......bb...'],
+    g0: ['.........cc.c...', '........cdddd...', '.......cddd#dn..', '......cdddddtqq.', '.....cddddddqq..', 'UU..cdddddddd...', 'UUUcddddddddd...', '.UUccccccccdd...', '....bb....bb....'], map: { w2: 'w0', w3: 'w1', z0: 'w0' } },
+  kip: { ramp: '#5a3222 #8a522c #b87a3c #d9a258 #f0c880 #fbe4b0', ax: 5,
+    w0: ['.....rr...', '....ddd...', '....d#dy..', '.c..ddr...', 'ccddddd...', 'cdddded...', '.cdddee...', '..cdde....', '...t.t....', '..tt.tt...'],
+    w1: ['.....rr...', '....ddd...', '....d#dy..', '.c..ddr...', 'ccddddd...', 'cdddded...', '.cdddee...', '..cdde....', '...tt.....', '..tt.t....'],
+    g0: ['..........', '.c........', 'ccdddd....', 'cddddddr..', '.cddddddd.', '..cddeed#y', '...t.t..y.', '..tt.tt...'],
+    z0: ['.....rr...', '....ddd...', '.c..d#dy..', 'ccddddr...', 'cdddded...', '.cdddee...', '..cdde....'], map: { w2: 'w0', w3: 'w1' } },
+  haan: { ramp: '#4a1e1e #7e3222 #b0522a #d67a36 #eea24e #fbd08a', ax: 6,
+    w0: ['.......rr...', '......rrr...', 'G.....ee....', 'GG....e#ey..', 'gGG...eer...', 'GgG..eeer...', '.Ggcdddd....', '..gcddde....', '..ccdde.....', '...cde......', '....t.t.....', '...tt.tt....'],
+    w1: ['.......rr...', '......rrr...', 'G.....ee....', 'GG....e#ey..', 'gGG...eer...', 'GgG..eeer...', '.Ggcdddd....', '..gcddde....', '..ccdde.....', '...cde......', '....tt......', '...tt.t.....'],
+    g0: ['G...........', 'GG..........', 'gGG.........', 'GgGcdddd....', '.Ggcddddrr..', '..ccddeeee..', '...cdee.e#y.', '....t.t..ry.', '...tt.tt....'], map: { w2: 'w0', w3: 'w1', z0: 'w0' } },
+  kuiken: { ramp: '#8a6a1e #c49a2a #ecc944 #fbe58a #fff6c8 #ffffff', ax: 2, w0: ['.dd..', 'dd#t.', 'cddd.', '.cd..', '.t.t.'], w1: ['.dd..', 'dd#t.', 'cddd.', '.cd..', '..t..'], g0: ['.....', 'cdd..', 'cddd.', '.cd#t', '.t.t.'], map: { w2: 'w0', w3: 'w1', z0: 'w0' } },
+};
+function artSmall(k, pose) { const A = ART_SMALL[k], m = A[pose], R = artRamp(A.ramp), P = { ...ART_ZP }; 'abcdef'.split('').forEach((c, i) => { P[c] = R[i]; }); if (A.pal) for (const q in A.pal) P[q] = pxHex(A.pal[q]); const w = Math.max(...m.map(r => r.length)), cv = new PxCanvas(w + 8, m.length + 8); cv.map(m, P, 4, 4); cv.outline(0.72, 0.58); return [cv, 4 + A.ax, 3 + m.length]; }
+/* the hare is the rabbit with long black-tipped ears and a greyer coat */
+function artHare(pose) { const R = artRamp('#4a4038 #72624e #988668 #baa888 #d8c9aa #efe4cc'), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); p.r = pxHex('#d9a892'); p.x = pxHex('#1c1620'); const m0 = ART_RABBIT[pose], up = pose === 'g0' || pose === 'w0', m = up ? [m0[0].replace(/b/g, 'x'), m0[0], ...m0] : m0, cv = new PxCanvas(24, 24); cv.map(m, p, 6, 20 - m.length - (pose === 'w2' ? 3 : pose === 'w1' ? 1 : 0)); if (!up) { cv.set(9, 20 - m.length - (pose === 'w2' ? 3 : pose === 'w1' ? 1 : 0), p.x); } cv.outline(0.72, 0.6); return [cv, 12, 19]; }
+/* snake: a body that waves, coils up to sleep and rears its head to strike */
+function artSnake(pose) {
+  const cv = new PxCanvas(40, 24), X = 20, G = 18, R = artRamp('#3a3222 #5e5230 #867a40 #ac9f56 #cfc47a'), f = pose[0] === 'w' ? +pose[1] : 0, D = pxHex('#3a2a22'), band = S => { for (let i = 3; i < S.length - 3; i += 5) { cv.set(Math.round(S[i][0]), Math.round(S[i][1] - 0.6), D); cv.set(Math.round(S[i][0]) + 1, Math.round(S[i][1] - 0.6), D); } };
+  if (pose === 'z0') { for (const [rx, ry, y, t] of [[8, 3.4, -3, 0], [6, 2.6, -5, 1], [3.4, 1.8, -7, 2]]) cv.ell(X, G + y, rx, ry, (x, yy, u, v) => u * u + v * v > 0.36 || t === 2 ? R[clamp(Math.round(2.4 + t * 0.6 - v * 1.4 - ((x + t) % 4 === 0 ? 1.4 : 0)), 0, 4)] : 0); cv.map(['dd#', 'cdd'], { c: R[2], d: R[3], '#': PX_INK }, X + 1, G - 9); cv.outline(0.72, 0.58); return [cv, X, G]; }
+  const up = pose === 'g0', pts = []; for (let i = 0; i <= 8; i++) { const x = -11 + i * 2.5, t = i / 8; pts.push([X + x, G - 2 - Math.sin(x * 0.75 + f * Math.PI / 2) * 1.7 * (1 - t * 0.3) - (up ? Math.pow(Math.max(0, t - 0.55) / 0.45, 1.4) * 9 : 0)]); }
+  const S = artLimb(cv, pts, 1.6, 3, R, { hi: 3, lo: 1, thin: 2, ret: 1 }); band(S); const e = pts[pts.length - 1], hx = Math.round(e[0]), hy = Math.round(e[1]); cv.map(['.dd.', 'dd#d', 'cddd'], { c: R[2], d: R[3], '#': PX_INK }, hx - 1, hy - 2); if (f === 1 || f === 3 || up) { cv.set(hx + 3, hy, ART_ZP.r); cv.set(hx + 4, hy - (up ? 1 : 0), ART_ZP.r); }
+  cv.outline(0.72, 0.58); return [cv, X, G];
+}
+/* what a hunter leaves behind */
+function artCarcass(v) { const m = v ? ['....ww..ww..ww.......', '...w..ww..ww..w......', '..wRrw.rw.rw.rww..ww.', '.wRrrrRrrRrrRrrwwwww#', 'wwRRrRRRrRRRrRRww.ww.', '.w.RRR.RRR.RRRw......'] : ['...w.w.w...', '..wrwrwrw.w', '.wRrRrRrww#', 'w.RRRRRRw..'], cv = new PxCanvas(m[0].length + 8, m.length + 8); cv.map(m, ART_ZP, 4, 4); cv.outline(0.7, 0.55); return [cv, 4 + (m[0].length >> 1), 3 + m.length]; }
+/* farm cart on two wheels with shafts for a horse; f: wheel position, load: hay on it */
+function artCart(f, load) {
+  const cv = new PxCanvas(64, 44), X = 26, G = 36, O = ARB.oak, T = ARB.timber; for (let i = 0; i < 26; i++) for (let j = 0; j < 7; j++) cv.set(X - 13 + i, G - 15 + j, O[clamp((j === 0 ? 5 : j === 6 ? 1 : i % 5 === 4 ? 2 : 3) - (i > 18 ? 1 : 0), 0, 5)]); for (const a of [-13, 12]) { cv.rect(X + a, G - 20, 2, 6, T[3]); cv.rect(X + a, G - 20, 1, 6, T[4]); } cv.rect(X - 13, G - 20, 27, 1, T[4]);
+  for (let i = 0; i < 17; i++) { const y = G - 10 - Math.round(i * 0.45); cv.set(X + 13 + i, y, T[4]); cv.set(X + 13 + i, y + 1, T[2]); }   // shafts
+  if (load) { const m = artStraw(5, 3); cv.ell(X, G - 19, 13, 7.4, (x, y, u, v) => y > G - 16 ? 0 : ARB.thatch[clamp(Math.round(3.5 - u * 1.1 - v * 1.3 + m(x, y)), 0, 5)]); cv.line(X - 9, G - 16, X - 4, G - 26, T[1]); cv.line(X + 7, G - 16, X + 3, G - 26, T[1]); }
+  cv.ell(X - 1, G - 6, 6.5, 6.5, (x, y, u, v) => { const q = Math.sqrt(u * u + v * v), a = Math.atan2(v, u) / Math.PI * 4 + (f ? 0.5 : 0); return q > 0.74 ? T[u + v < -0.2 ? 4 : 2] : q < 0.26 ? ARB.iron[3] : Math.abs(a - Math.round(a)) < 0.2 / Math.max(0.3, q) ? T[3] : 0; });
+  cv.outline(0.7, 0.55); artShade(cv, X + 1, G, 13, 2.6, 940 + f, 72); return [cv, X, G];
+}
+/* ---- in the sea. What is under water is see-through, so the waves of the ground show through it */
+const ART_SEA = { deep: pxHex('#16304e'), back: artRamp('#1c2638 #2c3c54 #43607c #6485a2 #8fb0c6'), foam: pxHex('#f4fbff'), mist: pxHex('#d8eef8') };
+function artFishes(f) {   // a school: dark shapes that shift, and each time another one flashes silver
+  const cv = new PxCanvas(44, 28), F = ['.xxx.x', 'xxxxxx', '.xxx.x'], P = [[6, 5], [20, 3], [31, 8], [12, 13], [25, 16], [4, 19], [34, 20], [17, 22]], D = pxAlpha(ART_SEA.deep, 150), Sv = pxAlpha(pxHex('#e4f6fb'), 235);
+  P.forEach(([x, y], i) => { const dx = Math.round(Math.sin(f * 1.57 + i * 1.3) * 1.6), dy = Math.round(Math.cos(f * 1.57 + i * 2.1) * 0.8), fl = (i + f * 3) % 8 === 0; cv.map(F, { x: fl ? Sv : D }, x + dx, y + dy); if (fl) cv.set(x + dx + 2, y + dy, pxHex('#ffffff')); else if ((i + f) % 3 === 0) cv.set(x + dx + 1, y + dy + 1, pxAlpha(pxHex('#3a6a9a'), 170)); }); return [cv, 22, 14];
+}
+function artShark(f) {   // a fin that cuts the water, the long shadow of the fish under it
+  const cv = new PxCanvas(52, 28), X = 28, G = 18; cv.ell(X - 2, G + 3, 19, 3.6, (x, y, u, v) => pxAlpha(ART_SEA.deep, u > 0.75 ? 70 : 120)); for (let i = 0; i < 7; i++) cv.set(X - 22 - (i >> 1), G + 3 + (i & 1 ? 1 : -1) * (1 + (i >> 2)), pxAlpha(ART_SEA.deep, 110));
+  cv.map(['....u..', '...uU..', '...sU..', '..usU..', '..usUU.', '.uusUU.', '.ussUUU', 'uussUUU'], ART_ZP, X - 3, G - 8); cv.outline(0.7, 0.5);
+  const W = ART_SEA.foam, n = 5 + (f & 1) * 2; for (let i = 0; i < n; i++) { cv.set(X - 5 - i * 2 + (f >> 1), G + (i >> 1), pxAlpha(W, 230 - i * 22)); cv.set(X + 5 - i + (f >> 1), G + 1 + (i >> 1), pxAlpha(W, 210 - i * 24)); } for (let i = -4; i < 5; i++) cv.set(X + i, G, pxAlpha(W, (i + f) & 1 ? 240 : 150)); return [cv, X, G];
+}
+function artWhale(f) {   // 0 the back, 1 it blows, 2 it rolls under, 3 the tail
+  const cv = new PxCanvas(88, 56), X = 44, G = 44, B = ART_SEA.back, W = ART_SEA.foam; cv.ell(X, G + 4, 36, 6, (x, y, u, v) => pxAlpha(ART_SEA.deep, u * u + v * v > 0.6 ? 60 : 105));
+  const foam = (x0, x1, k) => { for (let x = x0; x <= x1; x++) { const q = hash2(x, k + f); cv.set(x, G + (q > 0.7 ? 1 : 0), pxAlpha(W, q > 0.3 ? 235 : 140)); if (q > 0.82) cv.set(x, G - 1, pxAlpha(W, 200)); } };
+  if (f < 3) { const rx = f === 2 ? 15 : 24, ry = f === 2 ? 4.6 : 7.4, cx = X + (f === 2 ? 3 : 0); for (let x = -rx; x < rx; x++) { const u = (x + 0.5) / rx, h = Math.round(Math.sqrt(1 - u * u) * ry); for (let j = 0; j < h; j++) cv.set(cx + x, G - 1 - j, B[clamp(Math.round(1.2 + (j / ry) * 2.6 - u * 0.8 + (hash2(x >> 2, j >> 1) - 0.5) * 0.7), 0, 4)]); }
+    if (f === 2) cv.map(['.cc.', 'cddc', 'bcdd'], { b: B[1], c: B[2], d: B[3] }, cx - 8, G - 8); cv.outline(0.66, 0.5); foam(cx - rx - 2, cx + rx + 2, 3);
+    if (f === 1) { const M = ART_SEA.mist; for (let j = 0; j < 15; j++) { const w = 1 + j * 0.34; for (let i = -Math.round(w); i <= Math.round(w); i++) if (hash2(i + 20, j) < 0.78 - j * 0.02) cv.set(X + 9 + i + (j > 9 ? 1 : 0), G - 8 - j, pxAlpha(j < 4 ? W : M, 240 - j * 11)); } } }
+  else { const T = [[X - 2, G + 1], [X - 3, G - 8], [X - 1, G - 15]]; artLimb(cv, T, 7, 3.4, B, { hi: 3, lo: 1 }); for (const s of [-1, 1]) cv.poly([[X - 1, G - 14], [X - 1 + s * 13, G - 23], [X - 1 + s * 14, G - 19], [X - 1 + s * 6, G - 13], [X - 1, G - 11]], (x, y) => B[clamp(Math.round(2.6 - (y - G + 18) * 0.25 - (s > 0 ? 0.7 : 0)), 0, 4)]); cv.outline(0.66, 0.5); foam(X - 9, X + 6, 5); for (const [a, b] of [[-9, -13], [7, -15], [-4, -9], [5, -8]]) cv.set(X + a, G + b + 6, pxAlpha(W, 220)); }
+  return [cv, X, G];
+}
+/* stork's nest of twigs for on a roof, with or without the bird */
+function artNest(bird) { const cv = new PxCanvas(40, 44), cx = 20, yb = 38, T = artRamp('#3a2a2c #5c4336 #836248 #a98660 #c9aa82'); cv.ell(cx, yb - 3, 8.6, 3.6, (x, y, u, v) => T[clamp(Math.round(2.4 - v * 1.6 - u * 0.5 + (hash2(x, y >> 1) - 0.5) * 1.6), 0, 4)]); const r = artRng(77); for (let i = 0; i < 12; i++) { const x = cx - 9 + r() * 15, y = yb - 6 + r() * 4, a = (r() - 0.5) * 1.2; cv.line(Math.round(x), Math.round(y), Math.round(x + Math.cos(a) * 3), Math.round(y + Math.sin(a) * 1.5), T[1 + (r() * 3 | 0)]); }
+  if (bird) { const A = ART_BIRD.ooievaar, P = { ...ART_ZP }; cv.map(A.sit.slice(0, 14), P, cx - 5, yb - 5 - 14); } for (let x = cx - 7; x < cx + 7; x++) if (hash2(x, 3) < 0.6) cv.set(x, yb - 6, T[3 + (hash2(x, 5) * 2 | 0)]); cv.outline(0.7, 0.55); return [cv, cx, yb]; }
+function artFauna(add) { for (const k of ART_ZOOK) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artAnimal(k, p)); for (const k in ART_JUMBO) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artJumbo(k, p));
+  for (const k in ART_SMALL) { const A = ART_SMALL[k]; for (const p of ART_BPOSE) if (A[p]) add(`a_${k}_${p}`, ...artSmall(k, p)); for (const p in A.map) add.alias(`a_${k}_${p}`, `a_${k}_${A.map[p]}`); } add('nest_ooievaar', ...artNest(1)); add('nest_ooievaar_leeg', ...artNest(0));
+  for (const p of ART_BPOSE) { add('a_haas_' + p, ...artHare(p)); add('a_slang_' + p, ...artSnake(p)); } add('carcass_0', ...artCarcass(0)); add('carcass_1', ...artCarcass(1)); for (let i = 0; i < 4; i++) add('cart_' + i, ...artCart(i & 1, i > 1));
+  for (let f = 0; f < 4; f++) { add('a_vis_w' + f, ...artFishes(f)); add('a_haai_w' + f, ...artShark(f)); add('a_walvis_w' + f, ...artWhale(f)); } for (const k of ['vis', 'haai', 'walvis']) { add.alias(`a_${k}_g0`, `a_${k}_w0`); add.alias(`a_${k}_z0`, `a_${k}_w0`); } }
+/* ------------------------------------------------------------------ birds
+   On the wing they are seen from above at a slant: at the top of a beat the far wing looks long and the near one short,
+   at the bottom the other way round. Sitting and swimming are small drawn pictures. */
+const ART_BIRD = {
+  eend: { L: 4.6, th: 2.6, span: 9, chord: 5, body: '#4a3a34 #6f5a48 #96806a #b8a488 #d6c6a8', wing: '#3a3238 #5c5048 #84766a #a89a88', tip: '#2e2830', bar: '#3f7fd0', head: '#1c5a44', neck: 2.4, beak: '#f0c43a', tail: 2,
+    sit: ['......GG...', '.....GgGy..', '.....Gg.yy.', '.....ww....', '.bccddddd..', 'bccdllddde.', 'wccddddee..', '.wcdddee...', '...t..t....', '..tt.tt....'], swim: 8 },
+  zwaan: { L: 7, th: 3.2, span: 17, chord: 6.5, body: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9 #ffffff', wing: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9', tip: '#dfe1e6', head: '#ffffff', neck: 6, beak: '#f08a2c', beakL: 2, legs: '#2a2430', tail: 1.6,
+    sit: ['.......ww...', '......wwwtt.', '......ww#x..', '......ww....', '.....ww.....', '.....ww.....', '..wwwww.....', '.wwwwwwww...', 'wwwwwwwwW...', 'WwwwwwwW....', '.WWWWWW.....', '...x.x......', '..xx.xx.....'], swim: 11 },
+  reiger: { L: 6, th: 2.6, span: 15, chord: 6.5, body: '#4a5262 #6f7a8a #98a4b0 #c0cad2 #e4eaee', wing: '#4a5262 #6f7a8a #98a4b0 #c0cad2', tipW: 0.42, tip: '#2f3644', head: '#f6f7f9', neck: 2, beak: '#e9b93a', beakL: 4, legs: '#b89a5a', tail: 1.4,
+    sit: ['....ww.....', '...wxwyyy..', '...ww......', '...cc......', '..cc.......', '..cc.......', '..ccc......', '.cdddc.....', 'bcddddc....', 'bbcdddc....', '.bbcdd.....', '..bb.......', '...Y.Y.....', '...Y.Y.....', '...Y.Y.....', '...Y.Y.....', '..YY.YY....'] },
+  meeuw: { L: 4.5, th: 2.2, span: 12, chord: 4.6, body: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9 #ffffff', wing: '#6a7280 #8d98a6 #b0bac4 #ccd4da', tipW: 0.22, tip: '#221c26', head: '#ffffff', neck: 1, beak: '#f0c43a', tail: 1.6,
+    sit: ['....ww...', '...ww#y..', '...www...', '.SSswww..', 'xSSssww..', '.xSssww..', '..www....', '...y.y...'], swim: 7 },
+  kraai: { L: 4.4, th: 2.3, span: 10, chord: 5.6, body: '#16121a #2a2430 #3a3444 #4e4858 #646070', wing: '#16121a #2a2430 #3a3444 #4a4454', tip: '#16121a', head: '#2a2430', neck: 1, beak: '#5a5462', tail: 2,
+    sit: ['....XX...', '...XX#u..', '...XXXu..', '.xXXXX...', 'xxXxXX...', '.xxXXX...', '..xXX....', '...u.u...'], step: ['....XX...', '...XX#u..', '...XXXu..', '.xXXXX...', 'xxXxXX...', '.xxXXX...', '..xXX....', '....uu...'], peck: ['.........', '.xXXX....', 'xxXxXXX..', '.xxXXXXX.', '..xXX.X#u', '...u.u..u'] },
+  uil: { L: 4, th: 3, span: 10, chord: 6.4, body: '#3a2a22 #5e4630 #86683f #a98a54 #c9ad72', wing: '#3a2a22 #5e4630 #86683f #a98a54', tipW: 0.3, tip: '#3a2a22', head: '#86683f', hr: 2.4, neck: 0.4, beak: '#f0c43a', beakL: 1, tail: 1.4,
+    sit: ['.c....c.', 'cddddddc', 'dy#dd#yd', 'dddttddd', 'cdededec', 'cededede', '.cdeded.', '.cddddc.', '..t..t..'] },
+  sneeuwuil: { like: 'uil', body: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9 #ffffff', wing: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9', tip: '#babdc6', head: '#ffffff',
+    sit: ['.e....e.', 'eeeeeeee', 'ey#ee#ye', 'eeexxeee', 'deeceeed', 'decedece', '.deeeed.', '.ddeedd.', '..e..e..'] },
+  arend: { L: 5.6, th: 2.8, span: 17, chord: 7.4, body: '#2e2018 #4a3424 #6a4c30 #8a683e #a88650', wing: '#2e2018 #4a3424 #6a4c30 #8a683e', tipW: 0.2, tip: '#1c1418', head: '#f3ead0', hr: 1.9, neck: 0.8, beak: '#f0c43a', beakL: 2, hook: 1, tail: 2.6, tailC: '#f3ead0',
+    sit: ['...www...', '..wwwwyy.', '..ww#wy..', '..cwww...', '.cddd....', 'cddddd...', 'cdddddd..', 'cddddd...', '.cdddd...', '.wcdd....', 'ww.y.y...'] },
+  gier: { L: 5.8, th: 3, span: 19, chord: 8, body: '#241c20 #3a2e30 #544640 #6e5e50 #8a7a66', wing: '#241c20 #3a2e30 #544640 #6e5e50', tipW: 0.24, tip: '#16121a', head: '#e0a596', hr: 1.5, neck: 1.6, neckC: '#f3ead0', beak: '#5a5462', beakL: 2, hook: 1, tail: 2,
+    sit: ['....pp...', '...pp#u..', '...pp.u..', '..www....', '.cddww...', 'cddddd...', 'cdddddd..', 'cddddd...', 'cdddd....', '.cddd....', '..u.u....'] },
+  papegaai: { L: 4.4, th: 2.2, span: 11, chord: 5.4, body: '#7d2030 #b0303a #d8433b #ee6a4e #f99a78', wing: '#b0303a #d8433b #f0c43a #f0c43a', tipW: 0.46, tip: '#2f5fa8', head: '#d8433b', neck: 0.8, beak: '#f3ead0', beakL: 2, hook: 1, tail: 4, tailW: 0.12, tailC: '#b0303a',
+    sit: ['..rrr...', '.rrrrw..', '.rr#wi..', '.rrr.I..', '.rrrr...', 'rryyr...', 'rylLr...', 'ryLLr...', '.rLL....', '.rL.t...', '..L.....', '..L.....', '..R.....'] },
+  zwaluw: { L: 3, th: 1.4, span: 8.5, chord: 3, sweep: 2.5, body: '#1c2a52 #2f4a8a #f3ead0 #f3ead0 #ffffff', wing: '#16203e #1c2a52 #2f4a8a #2f4a8a', tip: '#16203e', head: '#1c2a52', neck: 0.4, beak: '#16121a', beakL: 1, tail: 3, fork: 1, tailC: '#1c2a52',
+    sit: ['..LL..', '.LL#x.', '.Lrw..', 'LLww..', 'L.w...', 'L..u..'] },
+  ooievaar: { L: 6.5, th: 2.8, span: 16, chord: 6, body: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9 #ffffff', wing: '#8d8f9c #babdc6 #dfe1e6 #f6f7f9', tipW: 0.5, tip: '#221c26', head: '#f6f7f9', neck: 5, beak: '#d8433b', beakL: 4, legs: '#d8433b', tail: 1.6,
+    sit: ['....ww......', '...wwwwrrr..', '...w#w..rr..', '....ww......', '....ww......', '...www......', '..wwwww.....', '.wwwwwww....', 'xxwwwwww....', 'xxxxwwww....', '.xxxxww.....', '..xxx.......', '....r.r.....', '....r.r.....', '....r.r.....', '....r.r.....', '....r.r.....', '...rr.rr....'] },
+};
+const artBirdGet = k => { const A = ART_BIRD[k]; return A.like ? { ...ART_BIRD[A.like], ...A } : A; };
+function artBirdFly(k, f) {
+  const A = artBirdGet(k), cv = new PxCanvas(64, 56), cx = 30, cy = 28, B = artRamp(A.body), Wg = artRamp(A.wing), tipC = pxHex(A.tip), S = A.span, near = [0.74, 1, 0.74, 0.4][f], far = [0.74, 0.42, 0.74, 1][f], sweep = [1.5, 3, 1.5, 0][f] + (A.sweep || 0), ch = A.chord, tw = A.tipW === undefined ? 0.28 : A.tipW;
+  const wing = (dir, len, tone) => { const sx = cx + A.L * 0.25, ty = cy + dir * S * len, tx = sx - sweep - S * 0.12; cv.poly([[sx + ch * 0.5, cy], [tx + ch * 0.32, ty - dir * 0.5], [tx - ch * 0.2, ty], [sx - ch * 0.5, cy + dir * 1.2]], (x, y) => { const t = Math.abs(y - cy) / Math.max(1, Math.abs(ty - cy)), back = x < sx - ch * 0.12 - sweep * t; return t > 1 - tw || (back && t > 0.55 && A.tipW) ? tipC : Wg[clamp(Math.round(2.2 + tone - (back ? 1 : 0) + (t < 0.2 ? -0.5 : 0)), 0, Wg.length - 1)]; }); if (A.bar) { const t = 0.42, y = Math.round(cy + dir * S * len * t); cv.set(Math.round(sx - sweep * t - 1), y, pxHex(A.bar)); cv.set(Math.round(sx - sweep * t), y, pxHex(A.bar)); } };
+  wing(-1, far, f === 3 ? 0.8 : f === 1 ? -0.4 : 0.3); if (A.legs) { for (let i = 0; i < A.L + 3; i++) cv.set(Math.round(cx - A.L - 1 - i), cy + (i > A.L ? 1 : 0), pxHex(A.legs)); }
+  const tW = A.tailW === undefined ? 0.45 : A.tailW; for (let i = 0; i <= A.tail * 2; i++) for (let j = -Math.ceil(i * tW + 0.6); j <= Math.ceil(i * tW + 0.6); j++) if (!A.fork || Math.abs(j) >= Math.ceil(i * tW + 0.6) - 0.5 || i < 2) cv.set(Math.round(cx - A.L + 1 - i), cy + j, A.tailC ? pxHex(A.tailC) : B[clamp(2 - (j > 0 ? 1 : 0), 0, 4)]);
+  wing(1, near, f === 1 ? 0.6 : f === 3 ? -0.6 : 0);
+  cv.ell(cx, cy, A.L, A.th, (x, y, u, v) => B[clamp(Math.round(2.9 - v * 1.3 - u * 0.4), 0, B.length - 1)]); const hx = cx + A.L + A.neck, H = pxHex(A.head), nk = A.neckC ? pxHex(A.neckC) : H; for (let i = 0; i < A.neck + 1; i++) { cv.set(Math.round(cx + A.L - 1 + i), cy - 1, nk); cv.set(Math.round(cx + A.L - 1 + i), cy, pxMix(nk, PX_INK, 0.18)); }
+  const hr = A.hr || 1.6; cv.ell(hx, cy - 0.5, hr, hr, (x, y, u, v) => v > 0.3 ? pxMix(H, PX_INK, 0.2) : H); cv.set(Math.round(hx), Math.round(cy - 1), PX_INK); for (let i = 0; i < (A.beakL || 2); i++) cv.set(Math.round(hx + hr + i), cy - (i > 2 ? 0 : 1) + (A.hook && i === (A.beakL || 2) - 1 ? 1 : 0), pxHex(A.beak));
+  cv.outline(0.7, 0.55); return [cv, cx, cy];
+}
+function artBirdSit(k, mode) {   // mode 0 sitting or standing, 1 swimming, 2 pecking (head down), 3 second step
+  const A = artBirdGet(k), m = A.sit, w = Math.max(...m.map(r => r.length)), cv = new PxCanvas(w + 12, m.length + 12), B = artRamp(A.body), P = { ...ART_ZP }; 'abcde'.split('').forEach((c, i) => { P[c] = B[i]; }); if (A.pal) for (const q in A.pal) P[q] = pxHex(A.pal[q]);
+  const rows = mode === 1 ? m.slice(0, A.swim) : mode === 3 && A.step ? A.step : mode === 2 && A.peck ? A.peck : m, yb = 6 + rows.length; cv.map(rows, P, 6, 6); cv.outline(0.7, 0.55);
+  if (mode === 1) { const y = yb, c = pxHex('#cfe8f4'), d = pxHex('#8fc0e0'); for (let i = -2; i < w + 2; i++) { const e = i < 1 || i > w - 2; if ((i + 20) % 5 !== 3) cv.set(6 + i, y - (e ? 1 : 0), pxAlpha(e ? d : c, e ? 150 : 215)); } for (const i of [1, w - 4]) cv.set(6 + i, y + 1, pxAlpha(d, 130)); }
+  return [cv, 6 + (w >> 1), yb + (mode === 1 ? 0 : -1)];
+}
+function artBirds(add) {
+  for (const k in ART_BIRD) { const A = artBirdGet(k); for (const f of [0, 1, 3]) add(`a_${k}_fly_${f}`, ...artBirdFly(k, f)); add.alias(`a_${k}_fly_2`, `a_${k}_fly_0`); add(`a_${k}_sit`, ...artBirdSit(k, 0)); if (A.swim) add(`a_${k}_swim`, ...artBirdSit(k, 1));
+    if (A.step) { add(`a_${k}_w1`, ...artBirdSit(k, 3)); add.alias(`a_${k}_w0`, `a_${k}_sit`); add.alias(`a_${k}_w2`, `a_${k}_sit`); add.alias(`a_${k}_w3`, `a_${k}_w1`); } else for (let f = 0; f < 4; f++) add.alias(`a_${k}_w${f}`, `a_${k}_sit`);
+    if (A.peck) add(`a_${k}_g0`, ...artBirdSit(k, 2)); else add.alias(`a_${k}_g0`, `a_${k}_sit`); add.alias(`a_${k}_z0`, `a_${k}_sit`); }
+}
 /* ------------------------------------------------------------------ pack donkey, boats */
 ART_BEAST.ezel = { ramp: '#473a42 #6e5f60 #93857e #b5a899 #d2c7b6 #ebe2d2', bx: -13, by: -20, body: ['.bccddddddddccb......', 'bccdddddddddddccb....', 'bccddddddddddddccb...', 'bcccdddddddddddccb...', 'bbccddddddddddcccb...', '.bbccccddddddcccb....', '..bbccccffffccbb.....', '...abbbfffffbba......'],
   head: ['...b..b....', '..bcb.cb...', '..bcb.cb...', '..bpc.pc...', '...bc.cb...', '..bcccdc...', '.abcdddddb.', 'abccdd#ddfe', 'abccdddfffe', 'abcc.ddfffn', 'abccc..eee.', 'abcccc.....', '.bcccc.....'], hx: 2, hy: -27, graze: [2, 6], sleep: [0, 5], tail: ['.c..', 'bc..', 'b...', 'b...', 'bb..', 'aa..', 'a...'], tx: -16, ty: -18, legs: [-10, -7, 2, 5], top: -13, lw: 2, leg: ['d', 'c'], hoof: 'n' };
@@ -340,4 +595,4 @@ function artEffects(add) {
   for (let i = 0; i < 2; i++) { c = new PxCanvas(20, 20); artStone(c, 10, 14, 5.4, 5.6, artRamp('#5a1c22 #a53224 #e8602a #ffa23c #ffdf74 #fffbd8'), 91 + i * 3, { sides: 6, tops: 3 }); c.outline(0.35, 0.2, pxHex('#7a1f22')); const r = artRng(i + 3); for (let k = 0; k < 5; k++) c.set(5 + r() * 11 | 0, 3 + r() * 5 | 0, ART_FIRE[3]); add('fx_lavaball_' + i, c, 10, 10); }
   for (const k in ART_FX) { const m = ART_FX[k], w = Math.max(...m.map(r => r.length)), solid = /spark|star|flake|halo/.test(k), a = artThing(m, w >> 1, m.length >> 1, { pal: ART_FXPAL, k: solid ? 0.35 : 0.72, lit: solid ? 0.2 : 0.6, rim: /bfly|flake/.test(k) ? 0 : 1 }); add(k, a[0], a[1], a[2]); }
 }
-function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artTravel(add), () => artEffects(add)]; }
+function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => artBirds(add), () => artTravel(add), () => artEffects(add)]; }

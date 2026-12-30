@@ -19,7 +19,7 @@ function godErase(cx, cy, r) {
 Object.assign(CAUSE, { lava: 'kwam om in de lava', vloed: 'werd meegesleurd door de vloed' }); Object.assign(BLOWS, { onweer: 'het onweer' });
 /* the living: gone within r0, wounded between r0 and r1, less with the distance; a roof helps. Returns how many people died */
 function hurt(x, y, r0, r1, dmg, why, o = {}) {
-  const L = [], B = []; let n = 0; near(x, y, r1, false, (p, d) => { L.push([p, Math.sqrt(d)]); }); near(x, y, r1, true, (a, d) => { B.push([a, Math.sqrt(d)]); });
+  const L = [], B = []; let n = 0; near(x, y, r1, false, (p, d) => { L.push([p, Math.sqrt(d)]); }); near(x, y, r1, true, (a, d) => { B.push([a, Math.sqrt(d)]); }); L.sort((a, b) => (a[0].job === 'vorst' ? 1 : 0) - (b[0].job === 'vorst' ? 1 : 0));      // rulers last, so that no heir is crowned who is gone a moment later
   for (const [p, d] of L) {
     if (p.dead || p.held) continue; if (d < r0) { if (p.hero && !o.all) { p.hp = Math.max(1, p.hp * 0.3); p.inside = 0; life(p, 'krabbelde overeind uit de krater'); continue; } p.inside = 0; vanish(p, why); n++; continue; }
     p.hp -= dmg * (1 - (d - r0) / Math.max(0.1, r1 - r0)) * rrange(0.6, 1.3) * (p.inside ? 0.45 : 1) * (p.hero ? 0.35 : 1); if (p.hp <= 0) { die(p, why); n++; } else if (!p.inside && !o.still) runFrom(p, x, y, 8 + r1 * 0.5);
@@ -55,10 +55,11 @@ POWER.vuur = (x, y, R, t, i) => {
 
 /* ------------------------------------------------------------------ falling stars: one with a crater, or with a large reach a whole shower */
 POWER.meteoor = (x, y, R) => {
-  const v = tempo(), put = (X, Y, r, wait) => S.pending.push({ k: 'meteoor', x: clamp(X, 2, G.W - 3), y: clamp(Y, 2, G.H - 3), r, t0: S.time + wait * v, at: S.time + (wait + 1.4) * v }); fx('gier', x, y);
+  const v = tempo(), put = (X, Y, r, wait) => S.pending.push({ k: 'meteoor', x: clamp(X, 2, G.W - 3), y: clamp(Y, 2, G.H - 3), r, t0: S.time + wait * v, at: S.time + (wait + 1.4) * v, w: wait });
   if (R < 14) { put(x, y, byReach(R, [2, 3.6, 5.2]), 0); return 1; } const n = R < 28 ? 14 : 32; put(x, y, 4.4, 0); for (let k = 1; k < n; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R; put(x + Math.cos(a) * d, y + Math.sin(a) * d, k % 6 === 0 ? 3 + rnd() * 1.4 : 1.2 + rnd() * 1.3, 0.3 + rnd() * (R < 28 ? 4 : 7)); }
   S.said.sterren = S.time; const t = townsIn(x, y, R)[0]; addLog('ster', t ? `Het regent sterren boven ${t.name}` : 'Het regent sterren uit de hemel', x, y, BIG(9)); return n;
 };
+TICKS.push(() => { for (const q of S.pending) if (q.k === 'meteoor' && !q.s && S.time > q.t0) { q.s = 1; if (!q.w || q.r > 2.8) fx('gier', q.x, q.y); } });
 EVENT.meteoor = q => {
   const { x, y } = q, r = q.r || 5, i = clampY(y) * G.W + clampX(x), t = S.tById.get(G.own[i]), wet = isWater(G.terr[i]); S.blow = { k: 'meteoor', t: S.time }; fx('boom', x, y, r, wet ? 1 : 0);
   if (!(S.said.sterren && S.time - S.said.sterren < 14 * tempo())) addLog('vuur', r > 3 ? 'Een vallende ster slaat een krater in het land' : t ? `Een vallende ster slaat in bij ${t.name}` : 'Een vallende ster slaat in', x, y, r > 3 ? BIG(9) : 2);
@@ -73,14 +74,14 @@ function lostTown(t, x, y) { const L = t.people.slice(), R = realmOf2(t); for (c
 
 /* ------------------------------------------------------------------ earthquake: houses fall, the ground tears open, mountain tops come down, and later there is an aftershock */
 POWER.beving = (x, y, R, t) => {
-  const r = byReach(R, [5, 9, 16, 24, 36]); S.blow = { k: 'aardbeving', t: S.time }; fx('quake', x, y, r); addLog('vuur', t ? `Een aardbeving treft ${t.name}` : 'Een aardbeving schudt het land', x, y, R > 0 ? BIG(9) : 2); tremor(x, y, r, 1); const n = byReach(R, [0, 1, 2, 4, 6]);
-  for (let k = 0; k < n; k++) { const a = rnd() * 6.283, d = k ? r * (0.2 + rnd() * 0.5) : 0; S.pending.push({ k: 'scheur', at: S.time + (0.3 + k * 0.45) * tempo(), x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, a: rnd() * 6.283, n: 3 + rint(3) + (r > 20 ? 2 : 0), w: 0.7 + rnd() * 0.6 }); }
+  const r = POWER_RING.beving(R); S.blow = { k: 'aardbeving', t: S.time }; fx('quake', x, y, r); addLog('vuur', t ? `Een aardbeving treft ${t.name}` : 'Een aardbeving schudt het land', x, y, R > 0 ? BIG(9) : 2); tremor(x, y, r, 1); const n = byReach(R, [0, 1, 2, 4, 6]);
+  for (let k = 0; k < n; k++) { const a = rnd() * 6.283, d = k ? r * (0.2 + rnd() * 0.5) : 0; S.pending.push({ k: 'scheur', at: S.time + (0.3 + k * 0.45) * tempo(), x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, a: rnd() * 6.283, n: 3 + rint(3) + (r > 20 ? 2 : 0), w: 0.42 + rnd() * 0.3 }); }
   let m = byReach(R, [0, 1, 2, 4, 8]); for (let k = 0; k < 60 && m > 0; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r, X = clampX(x + Math.cos(a) * d), Y = clampY(y + Math.sin(a) * d), z = G.terr[Y * G.W + X]; if (z !== T.PEAK && z !== T.MOUNTAIN) continue; m--; S.pending.push({ k: 'bergval', at: S.time + (0.6 + rnd() * 2) * tempo(), x: X, y: Y }); }
   if (R > 0) later('naschok', 0.3 + rnd() * 0.5, x, y, { r: r * 0.7 }); witness('beving', x, y, r, false); return 1;
 };
 function tremor(x, y, r, k) { batter(x, y, 0, r, d => (1 - d / (r * 1.06)) * rrange(25, 135) * k, { kill: 0.6 }); disc(x, y, r, i => { if (chance(0.035 * k) && !isWater(G.terr[i])) G.scorch[i] = Math.max(G.scorch[i], 150); }); G.dirtyB = true; panic(x, y, 0, r, 8, 60); near(x, y, r, true, a => { if (a.k !== 'draak') scare(a, x, y); }); }
-/* a crack runs over the land in short bends */
-EVENT.scheur = q => { let { x, y, a } = q; for (let k = 0; k < q.n; k++) { const l = 2.2 + rnd() * 2.4, X = clamp(x + Math.cos(a) * l, 2, G.W - 3), Y = clamp(y + Math.sin(a) * l, 2, G.H - 3); hurtLine(x, y, X, Y, q.w, 30, 'aardbeving'); crack(x, y, X, Y, q.w * (1 - k / (q.n + 2)), 44 - k * 4); fx('dust', X, Y); x = X; y = Y; a += rrange(-0.8, 0.8); } };
+/* a crack runs over the land in short bends; it stops at the water, except now and then, when a river pours into it */
+EVENT.scheur = q => { let { x, y, a } = q; const wild = chance(0.1); if (!wild && nearestTile(x, y, 2.6, i => isWater(G.terr[i])) >= 0) return; for (let k = 0; k < q.n; k++) { const l = 2.2 + rnd() * 2.4, X = clamp(x + Math.cos(a) * l, 2, G.W - 3), Y = clamp(y + Math.sin(a) * l, 2, G.H - 3); if (!wild && nearestTile(X, Y, 2.6, i => isWater(G.terr[i])) >= 0) break; hurtLine(x, y, X, Y, 0.8, 30, 'aardbeving'); crack(x, y, X, Y, q.w * (1 - k / (q.n + 2)), 40 - k * 4); fx('dust', X, Y); x = X; y = Y; a += rrange(-0.8, 0.8); } };
 function hurtLine(x0, y0, x1, y1, w, dmg, why) { const n = Math.max(1, Math.ceil(dist(x0, y0, x1, y1) / Math.max(0.5, w))), hit = new Set(); for (let k = 0; k <= n; k++) near(lerp(x0, x1, k / n), lerp(y0, y1, k / n), w + 0.25, false, p => { if (p.inside || p.held || hit.has(p)) return; hit.add(p); }); let c = 0; for (const p of hit) { p.hp -= dmg * (p.hero ? 0.3 : 1); if (p.hp <= 0) { die(p, why); c++; } } return c; }
 EVENT.bergval = q => { fx('crumble', q.x + 0.5, q.y + 0.5, 2.6); dig(q.x + 0.5, q.y + 0.5, 2.4 + rnd(), 34, { rim: 0 }); for (let k = 0; k < 7; k++) { const j = clampY(q.y + rint(9) - 4) * G.W + clampX(q.x + rint(9) - 4); if (!G.feat[j] && !G.bld[j] && !G.road[j] && !isWater(G.terr[j]) && G.terr[j] !== T.PEAK) setFeat(j, F.ROCK, 255); } };
 LATER.naschok = q => { S.blow = { k: 'aardbeving', t: S.time }; fx('quake', q.x, q.y, q.r); tremor(q.x, q.y, q.r, 0.4); const t = S.tById.get(G.own[q.y * G.W + q.x]); if (t) addLog('vuur', `Een naschok jaagt iedereen in ${t.name} de straat op`, q.x, q.y, 1); };
@@ -191,4 +192,4 @@ function handDrop(h) {
 }
 
 const _godLand0 = godLand;
-godLand = function (tool, cx, cy, r) { return tool === 'gum' ? godErase(cx, cy, r) : tool === 'laser' ? godAct('laser', cx, cy, r) : _godLand0(tool, cx, cy, r); };
+godLand = function (tool, cx, cy, r) { return tool === 'gum' ? godErase(cx, cy, r) : tool === 'laser' ? godAct('laser', cx, cy, typeof App !== 'undefined' ? App.REACH[App.reach].r : r) : _godLand0(tool, cx, cy, r); };

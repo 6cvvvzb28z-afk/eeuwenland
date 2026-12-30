@@ -4,10 +4,11 @@
 /* ------------------------------------------------------------------ camera */
 const View = {
   x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cy: 0,       // s = css px per tile, cy = shift for covered screen parts
-  fly(x, y, s) { this.f = { x0: this.x, y0: this.y, s0: this.s, x1: x + 0.5, y1: y + 0.5, s1: clamp(s || Math.max(this.s, 16), this.min, this.max), t: 0, d: clamp(0.35 + dist(this.x, this.y, x, y) * 0.004, 0.4, 0.9) }; this.vx = this.vy = 0; },
+  fly(x, y, s) { this.f = { x0: this.x, y0: this.y, s0: this.s, x1: x + 0.5, y1: y + 0.5 - liftAt(x + 0.5, y + 0.5), s1: clamp(s || Math.max(this.s, 16), this.min, this.max), t: 0, d: clamp(0.35 + dist(this.x, this.y, x, y) * 0.004, 0.4, 0.9) }; this.vx = this.vy = 0; },
   fit() { this.min = Math.min(this.w / G.W, this.h / G.H) * 0.96; this.s = Math.max(this.w / G.W, Math.min(this.h / G.H, this.w / G.W * 1.35)); this.x = G.W / 2; this.y = G.H / 2; },
   sx(x) { return (x - this.x) * this.s + this.w / 2; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
-  wx(px) { return (px - this.w / 2) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },
+  wx(px) { return (px - this.w / 2) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },       // flat map position
+  gy(px, py) { return groundY(this.wx(px), this.wy(py)); }, ly(x, y) { return this.sy(y - liftAt(x, y)); },                        // gy: the land really seen at a point of the screen; ly: where on the screen a spot on the land is drawn
   clampPos() { const mx = this.w / 2 / this.s, my = this.h / 2 / this.s, px = Math.max(0, G.W / 2 - mx), py = Math.max(0, G.H / 2 - my), ex = Math.min(mx * 0.7, 14), ey = Math.min(my * 0.7, 20); this.x = clamp(this.x, G.W / 2 - px - ex, G.W / 2 + px + ex); this.y = clamp(this.y, G.H / 2 - py - ey, G.H / 2 + py + ey); },
 };
 
@@ -45,7 +46,23 @@ function upC() {
   const pal = new Uint8Array(64 * 3 * 4), put = (row, i, hex) => { const n = parseInt(hex.slice(1), 16), o = (row * 64 + i) * 4; pal[o] = n >> 16; pal[o + 1] = (n >> 8) & 255; pal[o + 2] = n & 255; pal[o + 3] = 255; }; REALM_COLORS.forEach((c, i) => put(0, i + 1, c)); S.faiths.slice(0, 60).forEach((f, i) => put(1, i + 1, f.color)); RACE_HEX.forEach((c, i) => put(2, i + 1, c)); texUp(GL.tPal, 64, 3, pal); g.dirtyC = false;
 }
 const RACE_HEX = ['#d9883a', '#4fae6a', '#7f8fa8', '#a8433a', '#b06fc4'];
-function upE() { texUp(GL.tE, G.W, G.H, G.elev, 1); G.dirtyE = false; }
+/* High land stands up on the screen (see the ground shader). Rel.e0: the height where that starts, Rel.k: tiles of lift per height unit, Rel.max: the most there is.
+   Tex.em holds for every tile the highest lift that land to the south of it can throw over it: the shader only searches where that is more than nothing. */
+const Rel = { e0: 132, k: 0.034, max: 6.6, amp: 78, ramp: 34 };
+function upE() {
+  const g = G, W = g.W, H = g.H, N = g.N, E = g.elev; Rel.e0 = (typeof landBands === 'function' ? landBands()[0] : 135) - 3; if (!Tex.em || Tex.em.length !== N) Tex.em = new Uint8Array(N); const M = Tex.em, e0 = Rel.e0, k = Rel.k, sc = 255 / Rel.max;
+  // first the highest of three neighbours in a row, then look south as far as a lift can reach
+  if (!Tex.em2 || Tex.em2.length !== N) Tex.em2 = new Uint8Array(N); const R = Tex.em2; for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { let m = E[i]; if (x > 0 && E[i - 1] > m) m = E[i - 1]; if (x < W - 1 && E[i + 1] > m) m = E[i + 1]; R[i] = m; }
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { let m = 0; for (let d = -1; d <= 7; d++) { const Y = y + d; if (Y < 0 || Y >= H) continue; const e = R[i + d * W]; if (e <= e0) continue; const a = clamp((e - e0) / Rel.ramp, 0, 1), l = (e - e0 + a * a * (3 - 2 * a) * Rel.amp * 0.88) * k; if (l >= d - 1.2 && l > m) m = l; } M[i] = m > 0 ? Math.min(255, Math.ceil(m * sc) + 1) : 0; }
+  texUp(GL.tE, W, H, E, 1); texUp(GL.tEm, W, H, M, 1); g.dirtyE = false;
+}
+/* how far the land at a spot is lifted on the screen, in tiles */
+function liftAt(x, y) { if (!G || x < 0.5 || y < 0.5 || x > G.W - 0.5 || y > G.H - 0.5) return 0; const e = landHeight(x, y); return e > Rel.e0 ? Math.max(0, reliefAt(x, y) - Rel.e0) * Rel.k : 0; }
+/* the spot on the land that is seen at a flat map position: the same walk from the south as the shader makes */
+function groundY(x, yf) {
+  const g = G, M = Tex.em; if (!M || !g || x < 0 || x >= g.W || yf < 0 || yf >= g.H) return yf; const mx = M[(yf | 0) * g.W + (x | 0)] / 255 * Rel.max; if (mx < 0.04) return yf;
+  let yy = yf + mx; const dy = mx / 22; for (let i = 0; i < 22; i++) { const y2 = yy - dy; if (y2 - yf - liftAt(x, y2) <= 0) { let lo = y2, hi = yy; for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (m - yf - liftAt(x, m) <= 0) lo = m; else hi = m; } return (lo + hi) / 2; } yy = y2; } return yf;
+}
 function upRiver() {
   const g = G, R = 4, w = g.W * R, h = g.H * R, m = new Uint8Array(w * h);
   for (const L of g.riv || []) for (let k = 0; k + 5 < L.length; k += 3) {
@@ -63,14 +80,15 @@ let SprM = null;
 const _miss = new Set();
 function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } return s; }
 /* how wintry it is right now: 0 .. 1 */
-function winterNow() { const d = dayNow() % 4 + (S.time % DAY) / DAY; return d < 0.45 ? 1 - d / 0.45 : d > 2.72 ? Math.min(1, (d - 2.72) / 0.5) : 0; }
-function coldAt(i, w) { return w * 0.60 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
+function winterNow() { return S.frost === undefined ? yearFrost() : S.frost; }       // ordinary winters and the long ones: see 31_ages.js
+function coldAt(i, w) { return w * 0.60 + Math.max(0, w - 1) * 1.7 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
+const RELIEF = true;      // mountains are real land with a height, drawn by the ground itself; the old loose mountain pictures are no longer placed
 function buildChunk(ci, B) {
-  const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(), s = seasonNow(), pr = (S.time % DAY) / DAY * 1.5; B.n = 0;
+  const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(), [s, pr] = seasonLook(); B.n = 0;
   // two rounds: first what you must see from far away, then the second and third tree of every tile, which are left out when the whole world is in view
   for (let far2 = 0; far2 < 2; far2++) { if (far2) B.nf = B.n; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = y * g.W + x, t = g.terr[i], f = g.feat[i]; if (far2 && (!f || f > F.CACTUS)) continue;
-    if (!far2 && t >= T.HILL && t <= T.PEAK) {
+    if (!far2 && !RELIEF && t >= T.HILL && t <= T.PEAK) {
       const h = hash2(x, y * 3 + 1), road = g.road[i] || g.wear[i] > 130 || g.bld[i]; if (!road) {
         const cold = coldAt(i, w), desert = g.temp[i] > 178 && g.moist[i] < 128, c = desert ? 2 : cold > -0.06 || (t === T.PEAK && g.temp[i] < 175) ? 1 : 0; let sz = -1;
         if (t === T.PEAK && (x + (y >> 1) * 2) % 3 === 0 && y % 2 === 0) sz = 2; else if (t === T.PEAK && h < 0.3) sz = 1; else if (t === T.MOUNTAIN && (x + (y >> 1)) % 2 === 0 && y % 2 === 0) sz = h < 0.12 ? 2 : 1; else if (t === T.MOUNTAIN && h < 0.16) sz = 0; else if (t === T.HILL && !f && h < 0.09) sz = 0;
@@ -107,22 +125,27 @@ const _cb = { B: null };
 function chunksUpdate(max) {
   const gl = GL.gl, g = G, n = g.cw * g.ch; if (!GL.chunks || GL.chunks.length !== n) { if (GL.chunks) for (const c of GL.chunks.concat(GL.deco || [])) { gl.deleteBuffer(c.b); gl.deleteVertexArray(c.v); } GL.chunks = []; GL.deco = []; for (let i = 0; i < n; i++) { GL.chunks.push(glBatchVAO(gl)); GL.deco.push(glBatchVAO(gl)); } g.chunkDirty.fill(1); _cb.B = new Batch(4200); }
   // season steps: a sixth of the trees changes colour at a time
-  const key = dayNow() * 7 + ((S.time % DAY) / DAY * 7 | 0); if (key !== GL.seasonKey) { GL.seasonKey = key; GL.stale = n; GL.staleI = 0; }
+  const key = seasonLook()[2]; if (key !== GL.seasonKey) { GL.seasonKey = key; GL.stale = n; GL.staleI = 0; }
   const make = i => { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; GL.deco[i].key = -1; }; let k = 0; const vis = visChunks(); for (const i of vis) { if (k >= max) break; if (g.chunkDirty[i]) { make(i); k++; } } for (const i of vis) { if (k >= max) break; if (GL.chunks[i].key !== key) { make(i); k++; } }
   if (View.s > DECO_S) for (const i of vis) { if (k >= max + 4) break; if (GL.deco[i].key !== key) { buildDeco(i, _cb.B); glUploadBatch(GL.deco[i], _cb.B, gl.STATIC_DRAW); GL.deco[i].key = key; k++; } }
 }
 const DECO_S = 11;
-function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
+function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5 + Rel.max) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
 
 /* ------------------------------------------------------------------ light of the hour */
 const DAYL = [[0, .30, .36, .64], [4.6, .32, .38, .66], [6, .74, .60, .64], [7.4, 1.0, .90, .80], [9.5, 1.03, 1.0, .96], [16, 1.03, 1.0, .95], [18.2, 1.04, .84, .64], [19.6, .80, .58, .62], [21, .44, .46, .70], [22.5, .32, .38, .66], [24, .30, .36, .64]];
 const Lit = { r: 1, g: 1, b: 1, sun: 1, night: 0, sx: 0, sy: 0.4 };
+function daylAt(h, o) { let k = 0; while (k < DAYL.length - 2 && DAYL[k + 1][0] <= h) k++; const a = DAYL[k], b = DAYL[k + 1], t = (h - a[0]) / (b[0] - a[0]); o[0] = lerp(a[1], b[1], t); o[1] = lerp(a[2], b[2], t); o[2] = lerp(a[3], b[3], t); return o; }
+const _dl = [0, 0, 0], LOWSUN = [1.0, 0.85, 0.68], LONGNIGHT = [0.33, 0.39, 0.70];
 function lightNow() {
-  const h = hourNow(); let k = 0; while (k < DAYL.length - 2 && DAYL[k + 1][0] <= h) k++; const a = DAYL[k], b = DAYL[k + 1], t = (h - a[0]) / (b[0] - a[0]); let r = lerp(a[1], b[1], t), g = lerp(a[2], b[2], t), bl = lerp(a[3], b[3], t); const w = S.weather, dim = 1 - 0.16 * (w.cloud || 0) * 0.6 - 0.16 * w.rain; r *= dim; g *= dim; bl *= dim * 1.02;
+  const h = hourNow(), sky = S.sky || 0; let r, g, bl, lowsun = 0;
+  if (sky >= 0) { daylAt(h, _dl); lowsun = (1 - dayLight(h, 0)) * sky; r = lerp(_dl[0], LOWSUN[0], lowsun); g = lerp(_dl[1], LOWSUN[1], lowsun); bl = lerp(_dl[2], LOWSUN[2], lowsun); }         // the Long Day: at night the sun hangs low and golden
+  else { const sh = -sky * 8, a0 = 4.6 + sh, a1 = 7.4 + sh, b0 = 18.2 - sh, up = clamp((h - a0) / 2.8, 0, 1), dn = clamp((22.5 - sh - h) / 4.3, 0, 1), L = Math.min(up, dn); daylAt(L >= 1 ? 7.4 + (h - a1) / Math.max(0.01, b0 - a1) * 10.8 : up <= dn ? 4.6 + L * 2.8 : 22.5 - L * 4.3, _dl); const n = clamp(-sky, 0, 1) * (1 - L); r = lerp(_dl[0], LONGNIGHT[0], n * 0.5); g = lerp(_dl[1], LONGNIGHT[1], n * 0.5); bl = lerp(_dl[2], LONGNIGHT[2], n * 0.5); }   // shorter days, and in the Long Night only a glow at noon
+  const w = S.weather, dim = 1 - 0.16 * (w.cloud || 0) * 0.6 - 0.16 * w.rain; r *= dim; g *= dim; bl *= dim * 1.02;
   // at high speed the days would flicker: keep it light
-  const calm = App.paused ? 0 : App.speed >= 60 ? 1 : App.speed >= 30 ? 0.8 : App.speed >= 10 ? 0.25 : 0; Lit.calm = Lit.calm === undefined ? calm : lerp(Lit.calm, calm, 0.06); const c = Math.max(Lit.calm, clamp((7 - View.s) / 5, 0, 1) * 0.42); Lit.r = lerp(r, 1, c); Lit.g = lerp(g, 0.99, c); Lit.b = lerp(bl, 0.95, c);
+  const calm = App.paused ? 0 : App.speed >= 60 ? 1 : App.speed >= 30 ? 0.8 : App.speed >= 10 ? 0.25 : 0; Lit.calm = Lit.calm === undefined ? calm : lerp(Lit.calm, calm, 0.06); const c = Math.max(Lit.calm, clamp((7 - View.s) / 5, 0, 1) * 0.42), nk = Math.pow(clamp(-sky, 0, 1), 1.25); Lit.r = lerp(r, lerp(1, 0.36, nk), c); Lit.g = lerp(g, lerp(0.99, 0.42, nk), c); Lit.b = lerp(bl, lerp(0.95, 0.74, nk), c);       /* seen fast or from far the light is that of the time we live in: bright, or the blue of the Long Night */
   if (S.eclipse > S.time) { const q = Math.sin(clamp((S.time - S.eclipse0) / (S.eclipse - S.eclipse0), 0, 1) * Math.PI), e = clamp(q * 1.7, 0, 1); Lit.r = lerp(Lit.r, 0.30, e); Lit.g = lerp(Lit.g, 0.26, e); Lit.b = lerp(Lit.b, 0.42, e); }
-  Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); const sun = clamp(Math.sin((h - 5.6) / 14 * Math.PI) * 2.2, 0, 1); Lit.sun = lerp(sun * (1 - 0.7 * (w.cloud || 0) * 0.5 - 0.3 * w.rain), 0.8, c); Lit.sx = lerp(clamp((h - 12.6) / 6.4, -1, 1) * 1.25, 0.55, c); Lit.sy = lerp(0.30 + 0.12 * Math.abs(h - 12.6) / 6, 0.36, c);
+  Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); let sun = clamp(Math.sin((h - 5.6) / 14 * Math.PI) * 2.2, 0, 1); if (sky > 0) sun = Math.max(sun, lowsun * 0.8); else if (sky < 0) sun *= dayLight(h, sky); const day = 1 - nk; Lit.sun = lerp(sun * (1 - 0.7 * (w.cloud || 0) * 0.5 - 0.3 * w.rain), 0.8 * day, c); Lit.sx = lerp(lowsun > 0.3 ? Math.sin((h - 12.6) / 24 * 6.2832) * 1.35 : clamp((h - 12.6) / 6.4, -1, 1) * 1.25, 0.55, c); Lit.sy = lerp(lowsun > 0.3 ? 0.5 : 0.30 + 0.12 * Math.abs(h - 12.6) / 6, 0.36, c);
 }
 
 /* ------------------------------------------------------------------ effects */

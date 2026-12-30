@@ -32,10 +32,12 @@ const LONEHOME = ['Kluis van ', 'Lommer van ', 'Groeve van ', 'Kamp van ', 'Holl
 function homestead(race, p, n) { let s = n < 2 ? LONEHOME[race] + p.name : FAMHOME[race] + p.fam, k = 2; const b = s; while (S.names.has(s)) s = b + ' ' + ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII'][k++ % 8]; return s; }
 /* people of one kind who settle close together belong to one realm */
 function kinRealm(race, x, y) { const reg = G.region[y * G.W + x]; let b = null, bd = 2100; for (const t of S.towns) { const r = realmOf2(t); if (!r || !r.alive || r.race !== race || t.race !== race || G.region[t.y * G.W + t.x] !== reg) continue; const d = dist2(t.x, t.y, x, y); if (d < bd) { bd = d; b = r; } } return b; }
+/* realm: the country it belongs to, nothing (then kin close by or a new one), or 'vrij' for settlers who want a land of their own */
 function foundTown(p, x, y, realm) {
-  const race = realm ? realm.race : p.race, geo = geoOf(x, y); if (!realm) realm = kinRealm(race, x, y);
+  const free = realm === 'vrij'; if (free) realm = null;
+  const race = realm ? realm.race : p.race, geo = geoOf(x, y); if (!realm && !free) realm = kinRealm(race, x, y);
   const with1 = []; near(x, y, 16, false, q => { if (q !== p && !q.town && !q.army && !q.trek && q.race === race) with1.push(q); }); with1.sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y)); if (with1.length > 39) with1.length = 39;
-  const small = with1.length + 1 < 7 && !realm, name = small ? homestead(race, p, with1.length + 1) : placeName(race, geo, S.names); S.names.add(name);
+  const small = with1.length + 1 < 7 && !realm && !free, name = small ? homestead(race, p, with1.length + 1) : placeName(race, geo, S.names); S.names.add(name);
   const t = {
     id: S.nid++, name, race, realm: realm ? realm.id : 0, x, y, founded: S.time, people: [], blds: [], food: 14, wood: 8, stone: 0, iron: 0, gold: 0, tools: 0, arms: 0, made: {}, cap: 60, rad: 7, era: realm ? realm.era : 0, leader: 0, alarm: 0, feast: -9,
     beds: 0, eat: 1, cem: 0, shore: [], pave: [], cut: 0, green: 0, temp: G.temp[y * G.W + x], wed: 0, births: 0, deaths: 0, loyal: 80, captured: 0, faith: 0, fshare: 0, day: dayNow(), plan: S.time + 1.5, partners: [], fert: 0, geo, orig: realm ? realm.id : 0, trades: 0, noway: {},
@@ -371,8 +373,11 @@ function trekThink(p) {
   if (k.town) { const t = S.tById.get(k.town); if (t) { if (dist2(p.x, p.y, t.x, t.y) < 30) { joinTown(p, t); if (k.lead === p.id && t.leader !== p.id) { const o = S.pById.get(t.leader); if (o && o.job === 'leider') { o.job = ''; o.sched = null; } t.leader = p.id; if (p.job !== 'vorst') p.job = 'leider'; } return; } if (go(p, t.x, t.y, 'trek', k.id, 2, 9000)) return; } p.trek = 0; return; }
   if (!go(p, k.x, k.y, 'trek', k.id, 2, 9000)) p.trek = 0;
 }
+/* settlers far from home, with a proud leader or a ruler nobody loves, start a country of their own */
+function ownLand(p, k, R) { const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, k.x, k.y) : 60, r = S.pById.get(R.ruler); return R.tn > 2 && chance((0.1 + (far > 48 ? 0.14 : 0) + (has(p, 'ambitie') || has(p, 'zwerf') ? 0.2 : 0) + (r && r.cha < 0.35 ? 0.12 : 0) + (p.faith && R.faith && p.faith !== R.faith ? 0.15 : 0)) * roomForRealm()); }
+function freeLand(t, R, p) { const r = realmOf2(t); if (!r || r === R) return; r.era = R.era; t.era = R.era; r.know = Math.max(ERAS[R.era].k, R.know * 0.85); r.faith = p.faith || R.faith; r.faithT = S.time; addMod(r.id, R.id, 'aanspraak op het oude land', -12, 0.995); const L = addMod(r.id, R.id, 'weggelopen kolonisten', -14); L.known = 1; L.truce = S.time + YEAR * 6; addLog('vlag', `De kolonisten in ${t.name} willen geen heer boven zich: zij noemen hun land ${rN(r)}`, t.x, t.y, BIG(3.6), p.id); }
 function trekArrive(p) {
   const k = S.kById.get(p.trek); if (!k) { p.trek = 0; return; } if (k.town) return trekThink(p); if (!isAdult(p)) { p.g = 'trek'; act(p, A.IDLE, 3); return; }
   if (dist2(p.x, p.y, k.x, k.y) > 40) return; const R = S.rById.get(k.realm); if (S.towns.some(t => dist2(t.x, t.y, k.x, k.y) < 300) || G.bld[k.site]) { k.until = 0; p.trek = 0; return; }
-  const t = foundTown(p, k.x, k.y, R && R.alive ? R : null); k.town = t.id; t.food += k.food; t.wood += k.wood;
+  const own = R && R.alive && ownLand(p, k, R), t = foundTown(p, k.x, k.y, own ? 'vrij' : R && R.alive ? R : null); if (own) freeLand(t, R, p); k.town = t.id; t.food += k.food; t.wood += k.wood;
 }

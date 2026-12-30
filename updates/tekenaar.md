@@ -38,3 +38,8 @@ Plaatjes: shots/art_pleinen.png en shots/art_hoofdstad.png
 **30 dec, 22:55** – Alles van deze ronde is getekend: 1200 plaatjes in totaal. Nieuw sinds de vorige keer: het muurtje om de begraafplaats heeft nu echte hoeken. Ook heb ik het tekenen bij het opstarten ongeveer een vijfde sneller gemaakt. Dat was nodig, want er zijn bijna tweehonderd plaatjes bijgekomen: het duurt daardoor nog ongeveer even lang als aan het begin van de avond. Een bewaarde kopie op je telefoon kan het vanaf de tweede keer bijna in één klap maken, dat moet nog aan het spel gekoppeld worden.
 Op het plaatje zie je hoe rijke steden eruit kunnen zien. Daarvoor heb ik in een testwereld alle huizen groot gemaakt. In een gewoon spel groeit een stad daar langzaam naartoe.
 Plaatje: shots/art_city.png
+
+**30 dec, 23:15** – Nieuwe opdracht: veel meer dieren. De eerste lichting staat in het spel: vos, poolvos, wild paard, steenbok, leeuw en leeuwin, tijger, kameel, olifant, zeehond, eend, ooievaar met nest op het dak, en als pronkstuk de mammoet. Voor de boeren: zwartbonte koe, werkpaard, witte geit, kip, haan en kuiken, plus een koeienstal met rieten dak waar een koe over de halve deur kijkt. Vogels vliegen echt, met een vleugelslag in vier standen.
+Nu bezig: de rest van de dieren per streek (rendier, ijsbeer, zebra, krokodil, walvis, uil, arend en nog zo'n dertig).
+Daarna: varkens, honden, lammetjes, karren, hokken en hekken, stallen voor de andere volken, en regen en sneeuw die je echt ziet.
+Plaatje: shots/art_dieren.png
