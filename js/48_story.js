@@ -9,7 +9,7 @@ function census() {
 
 /* ---- important events are kept apart from the chronicle, which forgets small things ----
    one line: [time, icon, text, x, y, importance, who, race, 1 = a woman] */
-const KEEP2 = { kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1 };
+const KEEP2 = { ziel: 1, toren: 1, kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1 };
 const _addLog0 = addLog;
 addLog = function (k, text, x, y, imp = 2, who = 0) {
   _addLog0(k, text, x, y, imp, who); if (!S.annals) S.annals = [];
@@ -28,7 +28,18 @@ const story = (() => {
   /* the time when a new age begins: first people to get there, and those who follow */
   const TIJD = { Bronstijd: ['leerde als eerste koper en tin tot brons smelten', 'het geheim van het brons'], IJzertijd: ['smeedde als eerste ijzer', 'het ijzer'], Middeleeuwen: ['bouwde als eerste hoog in steen, met torens en poorten', 'de kunst van torens en poorten'], 'Gouden Eeuw': ['werd zo rijk dat men sprak van een gouden eeuw', 'eenzelfde rijkdom'] };
 
-  /* [pattern, kind, weight, (match, event, tools) => [who, verb, rest]]. The verb stands alone so that a time can go in front: "In het jaar 9 stichtte Yda ..." */
+  /* names of realms are compared without their article and told with it: "in de Horde Tandvlakte", "het Koninkrijk Eikendam" */
+  const RIJKT = 'Heilig Rijk|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk van|Bergrijk|Hof van|Republiek|Gildenstaat|Legerstaat|Vrije Staat|Dorpenbond|Raad van|Stam van|Kring van|Klan|Horde|Gemeenschap|Hoeve van|Kluis van', HETN = /^(Heilig|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Bergrijk|Hof)/;
+  const KAAL = new RegExp(`\\b(?:[Dd]e|[Hh]et) (?=(?:${RIJKT}) [A-Z])`, 'g'), RIJKN = new RegExp(`(\\b(?:[Dd]e|[Hh]et) )?\\b(${RIJKT})(?= [A-Z])`, 'g'), kaal = s => s.replace(KAAL, ''), lidw = s => s.replace(RIJKN, (q, art, n) => (art ? art.toLowerCase() : HETN.test(n) ? 'het ' : 'de ') + n), lid = s => lidw(s).replace(/(^|[.!?] )(het|de) (?=[A-Z])/g, (q, a, w) => a + cap1(w) + ' ');
+  const laag = s => s.replace(/^(De|Het|Een) /, q => q.toLowerCase()), MV = /(Kinderen|Zusters|roepers|[Bb]roeders|Dienaren|Getuigen|Zaaiers|kijkers|Volgelingen|Lichten)\b/;     // faiths with a plural name
+  /* what a ruler decides (POLSAY in 36_realm.js, effect() in 47_audience.js), told in the past tense */
+  const BELEID = { 'laat het leger versterken': 'liet het leger versterken', 'zweert de oorlog af': 'zwoer de oorlog af', 'verhoogt de belasting': 'verhoogde de belasting', 'laat elk seizoen feest vieren': 'liet elk seizoen feest vieren', 'roept een groot feest uit': 'riep een groot feest uit', 'neemt de bossen in bescherming': 'nam de bossen in bescherming', 'laat het bos kappen': 'liet het bos kappen', 'wil grootse bouwwerken zien': 'wilde grootse bouwwerken zien', 'stuurt het volk naar school': 'stuurde het volk naar school', 'zoekt nieuw land voor het volk': 'zocht nieuw land voor het volk', 'laat de voorraadschuren vullen': 'liet de voorraadschuren vullen', 'laat de graanschuren vullen': 'liet de graanschuren vullen', 'opent de poorten voor handelaars': 'opende de poorten voor handelaars', 'sluit de grenzen': 'sloot de grenzen', 'duldt nog maar één geloof': 'duldde nog maar één geloof', 'geeft ieder zijn eigen geloof': 'gaf ieder zijn eigen geloof' };
+  const split = s => { const i = s.indexOf(' '); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1)]; };
+  /* 1 = a woman, 0 = a man, 2 = the title does not tell */
+  const sekse = s => VROUW.test(s) ? 1 : /^(Koning|Woudheer|Bergkoning|Krijgsheer|Woudhoeder|Gildemeester|Hogepriester|Pijlheer|Hamermeester|Opperkrijgsheer)\b/.test(s) ? 0 : 2, zijn = f => f === 2 ? '' : f ? 'haar ' : 'zijn ';
+
+  /* [pattern, kind, weight, (match, event, tools) => [who, verb, rest]]. The verb stands alone so that a time can go in front: "In het jaar 9 stichtte Yda ..."
+     The first pattern that fits is used. New news in the simulation needs a line here: node test/story_lines.js shows what is missing. */
   const R = [
     [/^De eerste (\S+) betreden de wereld$/, 'komst', 9, m => ({ list: ['de eerste ' + m[1]], z: L => L.length > 1 ? [lijst(L), 'kwamen', 'het land binnen'] : [L[0], 'stonden', 'ineens tussen de bomen. Niemand wist waar ze vandaan kwamen, zijzelf ook niet'] })],
     [/^(.+) is gesticht door (.+)$/, 'stad', 3, (m, e, t) => ({ list: [m[1]], one: STICHT[e.race] ? t.v(STICHT[e.race](m[2], m[1], e.f)) : [m[2], 'stichtte', m[1]], z: L => L.length === 2 ? [lijst(L), 'verrezen', 'aan de rand van het bekende land'] : ['er', 'kwamen', `${tel(L.length)} dorpen bij: ${lijst(L)}`] })],
@@ -41,13 +52,22 @@ const story = (() => {
     [/^Het leger van (.+) slaat op de vlucht$/, 'vlucht', 0.5, m => ({ a: m[1], one: [`het leger van ${m[1]}`, 'sloeg', 'op de vlucht'] })],
     [/^Vrede: (.+) wint de oorlog van (.+) \((\d+) gevallenen\)$/, 'einde', 3, m => ({ a: m[1], b: m[2], n: +m[3], win: m[1], one: [m[1], 'won', `de oorlog van ${m[2]}`] })],
     [/^(.+) en (.+) sluiten vrede \((\d+) gevallenen\)$/, 'einde', 3, m => ({ a: m[1], b: m[2], n: +m[3], one: [`${m[1]} en ${m[2]}`, 'sloten', 'vrede'] })],
+    [/^Vrede: (.+) wint de (.+) van (.+), na (\d+) jaar en (\d+) gevallenen$/, 'einde', 3, m => ({ a: m[1], b: m[3], n: +m[5], win: m[1], one: [m[1], 'won', `de ${m[2]} van ${m[3]}`] })],
+    [/^(.+) en (.+) sluiten vrede na (\d+) jaar strijd en (\d+) gevallenen(?:\. (.+) betaalt voortaan schatting)?$/, 'einde', 3, m => ({ a: m[1], b: m[2], n: +m[4], cijns: m[5] || '', one: [`${m[1]} en ${m[2]}`, 'sloten', 'vrede'] })],
+    [/^(.+) belegert (.+)$/, 'aanval', 1.5, m => ({ a: m[1], to: m[2], one: [m[1], 'belegerde', m[2]] })],
+    [/^(.+) houdt stand: het leger van (.+) slaat op de vlucht$/, 'vlucht', 1.6, m => ({ a: m[2], to: m[1], one: [m[1], 'hield', `stand, en het leger van ${m[2]} sloeg op de vlucht`] })],
+    [/^(.+) onderwerpt zich aan (.+) en betaalt voortaan schatting$/, 'buig', 5, m => ({ one: [m[1], 'boog', `voor ${m[2]} en betaalde voortaan schatting`] })],
+    [/^(Orks|Een bende) uit (.+) plunder(?:en|t) (.+)$/, 'roof', 1.5, m => ({ one: [`${m[1].charAt(0).toLowerCase() + m[1].slice(1)} uit ${m[2]}`, m[1] === 'Orks' ? 'plunderden' : 'plunderde', m[3]] })],
+    [/^Elfen uit (.+) verjagen de houthakkers van (.+): het woud is geen brandhout$/, 'roof', 1.8, m => ({ one: [`elfen uit ${m[1]}`, 'verjoegen', `de houthakkers van ${m[2]}. Het woud was geen brandhout, vonden ze`] })],
     [/^De hemel dwingt (.+) en (.+) tot vrede$/, 'einde', 6, m => ({ a: m[1], b: m[2], sky: 1, one: ['de hemel', 'dwong', `${m[1]} en ${m[2]} tot vrede`] })],
     [/^(.+) is niet meer \((\d+) jaar oud geworden\)$/, 'val', 7, m => ({ a: m[1], one: +m[2] > 60 ? [m[1], 'hield', `na ${m[2]} jaar op te bestaan. Wat bleef, waren verhalen en een paar stenen`] : [m[1], 'verdween', `van de kaart, nog maar ${tel(+m[2])} jaar oud`] })],
     [/^(.+) is verlaten$/, 'leeg', 2.6, (m, e, t) => ({ list: [m[1]], one: t.v([[m[1], 'liep', 'leeg. Het gras groeide er weer over de drempels'], [m[1], 'werd', 'verlaten. De wind had er voortaan het rijk alleen']]), z: L => [lijst(L), 'liepen', 'leeg'] })],
+    [/^De laatste bewoners van (.+) trekken naar (.+)$/, 'leeg', 2.4, m => ({ list: [m[1]], one: ['de laatste bewoners van ' + m[1], 'trokken', `naar ${m[2]}. Achter hen viel de deur in het slot`], z: L => [lijst(L), 'liepen', 'leeg'] })],
     [/^(.+) is ontstaan$/, 'rijk', 2, m => ({ one: [m[1], 'ontstond', ''] })],
     [/^Profeet (.+?) (stierf|bezweek|sneuvelde|werd|kwam|verdween|verdronk|verloor)(.*) op (\d+)-jarige leeftijd$/, 'dood', 3.2, m => ({ who: m[1], one: ['profeet ' + m[1], ...dood(m[2] + m[3], +m[4])] })],
-    [/^(.+?) van (.+) (stierf|bezweek|sneuvelde|werd|kwam|verdween|verdronk|verloor)\b(.*) \((\d+) jaar\)$/, 'dood', 2.4, m => ({ who: m[1], r: m[2], w: /ouderdom/.test(m[4]) ? 2.2 : 3.4, f: VROUW.test(m[1]) ? 1 : 0, one: [`${lc(m[1])} van ${m[2]}`, ...dood(m[3] + m[4], +m[5])] })],
-    [/^(.+), (\S+) van (\S+), is de nieuwe (.+) van (.+)$/, 'kroon', 1.4, m => ({ r: m[5], na: f => `${f ? 'Haar' : 'Zijn'} ${m[2]} ${m[1]} nam de macht over.`, one: [m[1], 'volgde', `${m[3]} op als ${m[4]} van ${m[5]}`] })],
+    [/^(.+?) van (.+) (stierf|bezweek|sneuvelde|werd|kwam|verdween|verdronk|verloor)\b(.*) \((\d+) jaar\)$/, 'dood', 2.4, m => ({ who: m[1], r: m[2], w: /ouderdom/.test(m[4]) ? 2.2 : 3.4, f: sekse(m[1]), one: [`${lc(m[1])} van ${m[2]}`, ...dood(m[3] + m[4], +m[5])] })],
+    [new RegExp(`^(.+?) van ((?:${RIJKT}) .+?) (stierf|bezweek|sneuvelde|werd|kwam|verdween|verdronk|verloor)\\b(.*?)(?: na (\\d+) jaar aan de macht)?$`), 'dood', 2.2, (m, e, t) => { const y = +m[5] || 0, oud = /ouderdom/.test(m[4]), na = y ? `na ${y} jaar aan de macht` : ''; return { who: m[1], r: m[2], w: (oud ? 2 : 3.4) + Math.min(1.6, y / 28), f: sekse(m[1]), one: [`${lc(m[1])} van ${m[2]}`, ...(oud ? t.v([['stierf', na || 'oud en moe'], ['sloot', 'voorgoed de ogen' + (na && ', ' + na)], ['overleed', y ? `na een bewind van ${y} jaar` : 'vredig in bed'], ['blies', 'de laatste adem uit' + (na && ', ' + na)], ['stierf', 'oud en moe' + (y ? `, na een bewind van ${y} jaar` : '')]]) : [m[3], m[4].trim() + (na && (m[4].trim() ? ', ' : '') + na)])] }; }],
+    [/^(.+), (\S+) van (\S+), is de nieuwe (.+) van (.+)$/, 'kroon', 1.4, m => ({ r: m[5], na: f => cap1(`${zijn(f)}${m[2]} ${m[1]} nam de macht over.`), one: [m[1], 'volgde', `${m[3]} op als ${m[4]} van ${m[5]}`] })],
     [/^(.+) is gekozen tot (.+) van (.+)$/, 'kroon', 1.4, m => ({ r: m[3], na: () => `Het volk wees ${m[1]} aan als opvolger.`, one: [m[1], 'werd', `gekozen tot ${m[2]} van ${m[3]}`] })],
     [/^Verkiezingen: (.+) wint met (\d+)% en volgt (.+) op als (.+) van (.+)$/, 'stem', 1.8, m => ({ r: m[5], one: [m[1], 'won', `de verkiezingen in ${m[5]} met ${m[2]}% van de stemmen en loste ${m[3]} af als ${m[4]}`] })],
     [/^Verkiezingen: (.+) wint met (\d+)% in (.+)$/, 'stem', 1.8, m => ({ r: m[3], one: [m[1], 'won', `de verkiezingen in ${m[3]} met ${m[2]}% van de stemmen`] })],
@@ -55,7 +75,7 @@ const story = (() => {
     [/^De oudsten van (.+) wijzen (.+) aan als (.+)$/, 'kroon', 1.4, m => ({ r: m[1], na: () => `De oudsten staken de hoofden bij elkaar en wezen ${m[2]} aan.`, one: [`de oudsten van ${m[1]}`, 'wezen', `${m[2]} aan als ${m[3]}`] })],
     [/^(.+) verslaat (.+) in een duel en grijpt de macht in (.+)$/, 'kroon', 3.4, m => ({ r: m[3], na: () => `${m[1]} en ${m[2]} vochten om de macht. Alleen ${m[1].split(' ')[0]} stond daarna nog overeind.`, one: [m[1], 'versloeg', `${m[2]} in een duel en greep de macht in ${m[3]}`] })],
     [/^(.+) neemt het bevel over (.+)$/, 'kroon', 1.6, m => ({ r: m[2], na: () => `${m[1]} nam het bevel over.`, one: [m[1], 'nam', `het bevel over ${m[2]}`] })],
-    [/^(.+), (zoon|dochter) van (.+), bestijgt de troon van (.+)$/, 'kroon', 1.6, m => ({ r: m[4], na: f => `${f ? 'Haar' : 'Zijn'} ${m[2]} ${m[1]} besteeg de troon.`, one: [m[1], 'besteeg', `de troon van ${m[4]}`] })],
+    [/^(.+), (zoon|dochter) van (.+), bestijgt de troon van (.+)$/, 'kroon', 1.6, m => ({ r: m[4], na: f => cap1(`${zijn(f)}${m[2]} ${m[1]} besteeg de troon.`), one: [m[1], 'besteeg', `de troon van ${m[4]}`] })],
     [/^(.+) wordt (hogepriester|hogepriesteres) van (.+)$/, 'kroon', 1.6, m => ({ r: m[3], na: () => `${m[1]} werd ${m[2]}.`, one: [m[1], 'werd', `${m[2]} van ${m[3]}`] })],
     [/^Door de hemel aangewezen: (.+) is de nieuwe (.+) van (.+)$/, 'hemel', 5, m => ({ one: ['de hemel', 'wees', `${m[1]} aan als ${m[2]} van ${m[3]}. Tegen de hemel spreekt niemand op`] })],
     [/^(.+) is geboren, kind van (.+)$/, 'kind', 0.2, m => ({ name: m[1], pa: m[2], one: [`${m[1]}, kind van ${m[2]},`, 'werd', 'geboren'] })],
@@ -64,7 +84,6 @@ const story = (() => {
     [/^(.+) wordt (.+): (.+) regeert als ([^,]+)(?:, (.+))?$/, 'omslag', 6, m => ({ r: m[2], one: [m[1], 'werd', `${m[2]}, met ${m[3]} als ${m[4]}${m[5] ? '. ' + cap1(verl(m[5])) : ''}`] })],
     [/^(.+) geeft vrijwillig macht aan het volk: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gaf', `uit vrije wil de macht aan het volk. ${m[2]} heette voortaan ${m[3]}`] })],
     [/^(.+) verandert alles: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gooide', `alles om. ${m[2]} heette voortaan ${m[3]}`] })],
-    [/^(.+) wordt (.+)$/, 'omslag', 3, m => ({ one: [m[1], 'werd', m[2]] })],
     [/^(.+) doet afstand van de troon$/, 'omslag', 4, m => ({ one: [lc(m[1]), 'deed', 'afstand van de troon'] })],
     [/^De opstand in (.+) is neergeslagen(?:\. (.+) moet vluchten)?$/, 'neer', 4, m => ({ to: m[1], one: [`de opstand in ${m[1]}`, 'werd', `neergeslagen${m[2] ? `. ${m[2]} moest vluchten` : ''}`] })],
     [/^Staatsgreep in (.+)! (.+) omsingelt het raadhuis met soldaten$/, 'opstand', 6, m => ({ one: [m[2], 'omsingelde', `met soldaten het raadhuis van ${m[1]}`] })],
@@ -72,17 +91,19 @@ const story = (() => {
     [/^Revolutie in (.+)! (?:(.+): )?[Hh]et volk pikt het niet langer$/, 'opstand', 6, m => ({ to: m[1], one: ['in ' + m[1], 'pikte', `het volk het niet langer${m[2] ? ` (${m[2].charAt(0).toLowerCase() + m[2].slice(1)})` : ''}. De straten stroomden vol`] })],
     [/^Burgeroorlog in (.+)! (.+)\. (.+?) (?:gaat|gaan) verder als (.+)$/, 'opstand', 7, m => ({ one: ['in ' + m[1], 'brak', `een burgeroorlog uit. ${verl(m[2])}, en ${m[3].charAt(0).toLowerCase() + m[3].slice(1)} ${/dorpen/.test(m[3]) ? 'gingen' : 'ging'} verder als ${m[4]}`] })],
     [/^Opstand! (.+) scheidt zich af van (.+) onder leiding van (.+)$/, 'opstand', 5, m => ({ one: [m[1], 'kwam', `in opstand. Onder leiding van ${m[3]} ging het dorp zijn eigen weg, los van ${m[2]}`] })],
+    [/^Opstand! (.+) werpt het juk van (.+) af\. (.+) herrijst onder leiding van (.+)$/, 'opstand', 5, m => ({ one: [m[1], 'wierp', `het juk van ${m[2]} af. Onder leiding van ${m[4]} herrees ${m[3]}`] })],
     [/^(.+) komt in opstand en keert terug naar (.+)$/, 'opstand', 3.5, m => ({ one: [m[1], 'kwam', `in opstand en sloot zich weer aan bij ${m[2]}`] })],
     [/^Onrust in (.+): (.+)$/, 'mor', 1.4, m => ({ one: ['in ' + m[1], 'begon', `het volk te morren: ${m[2]}`] })],
     [/^Overal in (.+) klinken opruiende woorden$/, 'hemel', 4, m => ({ one: ['overal in ' + m[1], 'klonken', 'opruiende woorden. Niemand kon zeggen wie ermee was begonnen'] })],
     [/^Een diepe rust daalt neer over (.+)$/, 'hemel', 3.5, m => ({ one: ['een diepe rust', 'daalde', `neer over ${m[1]}`] })],
-    [/^(.+) krijgt een visioen van (.+) en sticht (.+)$/, 'geloof', 5.5, (m, e, t) => ({ one: t.v([[m[1], 'kreeg', `een visioen van ${m[2]}. Wie het verhaal hoorde, geloofde het, en zo ontstond ${m[3]}`], [m[1], 'hoorde', `de stem van ${m[2]} en begon te vertellen. Dat was het begin van ${m[3]}`]]) })],
+    [/^(.+) krijgt een visioen van (.+) en sticht (.+)$/, 'geloof', 5.5, (m, e, t) => ({ one: t.v([[m[1], 'kreeg', `een visioen van ${m[2]}. Wie het verhaal hoorde, geloofde het, en zo ${MV.test(m[3]) ? 'ontstonden' : 'ontstond'} ${m[3]}`], [m[1], 'hoorde', `de stem van ${m[2]} en begon te vertellen. Dat was het begin van ${m[3]}`]]) })],
     [/^Na een teken uit de hemel sticht (.+?) (De|Het|Orde|Kerk|Pad)(.*)$/, 'geloof', 6, m => ({ one: [m[1], 'zag', `een teken aan de hemel en stichtte ${m[2]}${m[3]}`] })],
     [/^Na een teken uit de hemel sticht (.+)$/, 'geloof', 6, m => ({ one: ['een teken aan de hemel', 'was', `het begin van een nieuw geloof, gesticht door ${m[1]}`] })],
     [/^Een stem uit de hemel roept (.+) tot profeet van (.+)$/, 'hemel', 6, m => ({ one: ['een stem uit de hemel', 'riep', `${m[1]} tot profeet van ${m[2]}`] })],
     [/^Kerkscheuring: (.+) breekt met (.+) en begint (.+)$/, 'geloof', 4.5, m => ({ one: [m[1], 'brak', `met ${m[2]} en begon een eigen leer: ${m[3]}`] })],
     [/^De tempel neemt de macht over in (.+)\. (.+) regeert voortaan in naam van (.+)$/, 'omslag', 6, m => ({ one: ['de tempel', 'nam', `de macht over in ${m[1]}. ${m[2]} regeerde voortaan in naam van ${m[3]}`] })],
-    [/^(.+) gaat over op (.+)$/, 'bekeer', 1.2, m => ({ kind: 'bekeer' + m[2], list: [m[1]], z: L => [m[2], 'kreeg', `volgelingen in ${lijst(L)}`] })],
+    [/^(.+) gaat over op (.+)$/, 'bekeer', 1.2, m => ({ kind: 'bekeer' + m[2], list: [m[1]], z: L => [m[2], MV.test(m[2]) ? 'kregen' : 'kreeg', `volgelingen in ${lijst(L)}`] })],
+    [/^(.+) breekt met (.+) en maakt (.+) het geloof van (.+)$/, 'geloof', 3.6, m => ({ one: [lc(m[1]), 'brak', `met ${m[2]} en maakte ${m[3]} het geloof van heel ${m[4]}`] })],
     [/^(.+) maakt (.+) het geloof van (.+)$/, 'geloof', 2, m => ({ one: [lc(m[1]).replace(/ bekeert zich en$/, ''), 'maakte', `${m[2]} het geloof van heel ${m[3]}`] })],
     [/^Niemand gelooft nog in (.+)$/, 'geloof', 3.4, m => ({ one: ['de laatste gelovige van ' + m[1], 'stierf', 'of ging iets anders geloven. Een god zonder volk zwijgt'] })],
     [/^Onder het oog van de hemel sluiten (.+) en (.+) een verbond$/, 'hemel', 4, m => ({ one: [`${m[1]} en ${m[2]}`, 'sloten', 'onder het oog van de hemel een verbond'] })],
@@ -93,6 +114,7 @@ const story = (() => {
     [/^(.+) ontmoet (.+)$/, 'ontmoet', 1.8, (m, e, t) => ({ one: t.v([[`verkenners van ${m[1]}`, 'zagen', `in de verte rook. Het was ${m[2]}`], [`${m[1]} en ${m[2]}`, 'stonden', 'voor het eerst oog in oog']]) })],
     [/^Eerste handel tussen (.+) en (.+): (.+) voor (.+)$/, 'handel', 1.8, (m, e, t) => ({ w: t.first('handel') ? 5 : 1.4, one: [`${m[1]} en ${m[2]}`, 'ruilden', `voor het eerst ${m[3]} tegen ${m[4]}`] })],
     [/^Koninklijk huwelijk: (.+) en (.+) verbinden (.+) en (.+)$/, 'trouw', 4.5, m => ({ one: [`${m[1]} en ${m[2]}`, 'trouwden', `met elkaar. Zo werden ${m[3]} en ${m[4]} familie`] })],
+    [/^(.+) trouwt met (.+) in (.+)$/, 'trouw', 1.6, m => ({ one: [lc(m[1]), 'trouwde', `met ${m[2]} in ${m[3]}`] })],
     [/^(.+) en (.+) zijn getrouwd in (.+)$/, 'trouw', 1.6, m => ({ one: [`${m[1]} en ${m[2]}`, 'trouwden', `in ${m[3]}`] })],
     [/^Getroffen door een liefdespijl: (.+) en (.+)$/, 'hemel', 5, m => ({ one: [`${m[1]} en ${m[2]}`, 'werden', 'op slag verliefd. Wie erbij stond, zwoer dat er iets door de lucht vloog'] })],
     [/^(.+) wordt een halfgod: (.+)$/, 'hemel', 6, m => ({ one: [m[1], 'werd', `meer dan een sterveling. Men sprak voortaan van ${m[2]}`] })],
@@ -127,6 +149,42 @@ const story = (() => {
     [/^(.+) heeft nu een (.+)$/, 'bouw', 3, m => ({ one: ['in ' + m[1], 'kwam', `een ${m[2]} gereed`] })],
     [/^In (.+) begint de bouw van (.+)$/, 'bouw', 2, m => ({ one: ['in ' + m[1], 'begon', `de bouw van ${m[2]}`] })],
     [/^(.+) leidt (\d+) kolonisten uit (.+) naar nieuw land$/, 'trek', 1, m => ({ one: [m[1], 'leidde', `${tel(+m[2])} kolonisten uit ${m[3]} naar nieuw land`] })],
+    [/^(.+) maakt (.+) de nieuwe hoofdstad van (.+)$/, 'stadrijk', 2.6, m => ({ one: [lc(m[1]), 'maakte', `${m[2]} tot de nieuwe hoofdstad van ${m[3]}`] })],
+    [/^(.+) is een dorp geworden en heet voortaan (.+)$/, 'groei', 1.6, (m, e, t) => ({ w: t.first('groei') ? 4 : 1.6, one: [laag(m[1]), 'groeide', `uit tot een echt dorp en heette voortaan ${m[2]}`] })],
+    [/^(.+) is geen dorp meer maar een stad: er wonen nu honderd (\S+)$/, 'grootstad', 5, m => ({ one: [m[1], 'werd', `te groot voor een dorp. Er woonden nu honderd ${m[2]}, en men sprak van een stad`] })],
+    [/^(.+) telt nu (\d+) inwoners en is een (.+) geworden$/, 'grootstad', 5.5, m => ({ one: [m[1], 'groeide', `uit tot een ${m[3]} met ${m[2]} inwoners`] })],
+    [/^(.+) is weer opgebouwd na (.+)$/, 'herstel', 2.4, m => ({ one: [m[1], 'was', `weer opgebouwd na ${m[2]}`] })],
+    [/^De (.+) van (.+) is klaar$/, 'muur', 2.4, m => ({ one: [`de ${m[1]} van ${m[2]}`, 'kwam', 'klaar'] })],
+    [/^(.+) is uit zijn (.+) gegroeid en legt een ruimere aan$/, 'muur', 1.6, m => ({ one: [m[1], 'groeide', `uit zijn ${m[2]} en legde een ruimere aan`] })],
+    [/^De koorts heerst in (.+)$/, 'koorts', 2.2, m => ({ list: [m[1]], z: L => ['de koorts', 'heerste', `in ${lijst(L)}`] })],
+    [/^Reizigers brengen de koorts van (.+) mee naar (.+)$/, 'koorts', 1.4, m => ({ list: [m[2]], z: L => ['de koorts', 'heerste', `in ${lijst(L)}`] })],
+    [/^De koorts in (.+) is voorbij\. Er zijn (\d+) doden te betreuren$/, 'koortsweg', 2.8, m => ({ w: +m[2] > 9 ? 4.5 : 2.8, one: ['de koorts', 'trok', `weg uit ${m[1]}. Er waren ${tel(+m[2])} doden te betreuren`] })],
+    [/^De koorts verlaat (.+) als bij toverslag$/, 'hemel', 4, m => ({ one: ['de koorts', 'verdween', `als bij toverslag uit ${m[1]}`] })],
+    [/^Verkenner (.+) ontdekt (.+)$/, 'ontmoet', 1.8, m => ({ one: ['verkenner ' + m[1], 'ontdekte', m[2]] })],
+    [/^(.+) stuurt karren vol (.+) naar het hongerige (.+)$/, 'hulpgoed', 2.4, m => ({ one: [m[1], 'stuurde', `karren vol ${m[2]} naar het hongerige ${m[3]}`] })],
+    [/^Uit verre streken komt (.+) aan in (.+)$/, 'gast', 0.9, m => ({ one: ['uit verre streken', 'kwam', `${m[1]} aan in ${m[2]}`] })],
+    [/^Een strenge winter houdt het land in zijn greep$/, 'winter', 0.6, (m, e, t) => ({ w: t.first('winter') ? 2.4 : 0.6, one: ['een strenge winter', 'hield', 'het land in zijn greep'] })],
+    [/^Wekenlang valt er geen druppel\. De oogst verdort op het veld$/, 'droog', 0.6, (m, e, t) => ({ w: t.first('droog') ? 2.6 : 0.6, one: ['er', 'viel', 'wekenlang geen druppel, en de oogst verdorde op het veld'] })],
+    [/^Sprinkhanen vreten de akkers van (.+) kaal$/, 'vraat', 0.6, (m, e, t) => ({ w: t.first('vraat') ? 2.4 : 0.6, list: [m[1]], z: L => ['sprinkhanen', 'vraten', `de akkers van ${lijst(L)} kaal`] })],
+    [/^Een late vorst vernielt de bloesem van (.+)$/, 'vorst', 0.6, (m, e, t) => ({ w: t.first('vorst') ? 2.4 : 0.6, one: ['een late vorst', 'vernielde', `de bloesem van ${m[1]}`] })],
+    [/^Een vreemde schimmel tast de zwammen van (.+) aan$/, 'schimmel', 0.6, (m, e, t) => ({ w: t.first('schimmel') ? 2.4 : 0.6, one: ['een vreemde schimmel', 'tastte', `de zwammen van ${m[1]} aan`] })],
+    [/^Een zwijnenziekte gaat rond in (.+)$/, 'zwijnpest', 0.6, (m, e, t) => ({ w: t.first('zwijnpest') ? 2.4 : 0.6, one: ['een zwijnenziekte', 'ging', `rond in ${m[1]}`] })],
+    [/^Slakken vreten de moestuinen van (.+) leeg$/, 'slakken', 0.6, (m, e, t) => ({ w: t.first('slakken') ? 2.4 : 0.6, one: ['slakken', 'vraten', `de moestuinen van ${m[1]} leeg`] })],
+    [/^(.+) jaagt de plunderaars uit (.+) weg$/, 'roof', 1.6, m => ({ one: [m[1], 'joeg', `de plunderaars uit ${m[2]} weg`] })],
+    [/^(.+) geeft het beleg van (.+) op$/, 'vlucht', 1.6, m => ({ a: m[1], to: m[2], one: [m[1], 'gaf', `het beleg van ${m[2]} op`] })],
+    [/^Het regent sterren (boven .+|uit de hemel)$/, 'ramp', 7, m => ({ one: ['het', 'regende', `sterren ${m[1]}. Waar ze neerkwamen, bleef niets heel`] })],
+    [/^Een vallende ster slaat in(?: bij (.+))?$/, 'ramp', 3, m => ({ one: ['een ster', 'viel', `uit de hemel${m[1] ? `, vlak bij ${m[1]}` : ''}`] })],
+    [/^In (.+) smeden ze gereedschap van sterrenijzer uit de krater$/, 'sterijzer', 2.8, m => ({ one: ['de smeden van ' + m[1], 'haalden', 'ijzer uit de krater en maakten er gereedschap van dat nooit bot werd'] })],
+    [/^Een regen van bliksems treft (.+)$/, 'ramp', 5, m => ({ one: ['een regen van bliksems', 'trof', m[1]] })],
+    [/^Wervelwinden razen (door .+|over het land)$/, 'ramp', 5, m => ({ one: ['wervelwinden', 'raasden', `${m[1]} en namen mee wat los zat`] })],
+    [/^Boven (.+) sluit de hemel zich: een lange droogte begint$/, 'ramp', 5, m => ({ one: ['boven ' + m[1], 'sloot', 'de hemel zich. Er viel geen druppel meer en de beken werden stil'] })],
+    [/^Op de vulkaangrond bij (.+) groeit alles twee keer zo hoog$/, 'zegenas', 2.2, m => ({ one: ['op de vulkaangrond bij ' + m[1], 'groeide', 'alles twee keer zo hoog'] })],
+    [/^De vloed liet vette klei achter: de akkers van (.+) doen het beter dan ooit$/, 'zegenklei', 2.2, m => ({ one: ['de vloed', 'liet', `vette klei achter, en de akkers van ${m[1]} deden het beter dan ooit`] })],
+    [/^Liefde hangt in de lucht: (\d+) nieuwe paren(?: in (.+))?$/, 'hemel', 4, m => ({ one: ['er', 'hing', `liefde in de lucht${m[2] ? ' van ' + m[2] : ''}. ${cap1(tel(+m[1]))} paren vonden elkaar`] })],
+    [/^(.+) bouwt een heiligdom, uit dank voor (.+)$/, 'hemel', 3, m => ({ one: [m[1], 'bouwde', `een heiligdom, uit dank voor ${m[2]}`] })],
+    [/^In (.+) staan de wiegen op een rij: (\d+) kinderen in korte tijd$/, 'wiegen', 2.6, m => ({ one: ['in ' + m[1], 'stonden', `de wiegen op een rij. ${cap1(tel(+m[2]))} kinderen kwamen er in korte tijd bij`] })],
+    [new RegExp(`^(.+?) van ((?:${RIJKT}) .+?) (${Object.keys(BELEID).join('|')})$`), 'beleid', 0.9, m => ({ one: [`${lc(m[1])} van ${m[2]}`, ...split(BELEID[m[3]])] })],
+    [/^(.+) wordt (.+)$/, 'omslag', 3, m => ({ one: [m[1], 'werd', m[2]] })],      // very general, so it comes last
   ];
   /* how each people founds a village: (who, name, woman) => choices of [who, verb, rest] */
   const STICHT = [
@@ -136,7 +194,6 @@ const story = (() => {
     (p, n) => [[p, 'plantte', `een paal met schedels in de grond en noemde die plek ${n}`], [p, 'brulde', `dat deze grond voortaan ${n} heette. Niemand sprak dat tegen`]],
     (p, n, f) => [[p, 'groef', `het eerste hol van ${n}`], [p, 'zette', `${f ? 'haar' : 'zijn'} muts neer op een heuveltje: hier kwam ${n}`]],
   ];
-  const split = s => { const i = s.indexOf(' '); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 1)]; };
   /* the few present-tense words that events can carry along */
   const verl = s => s.replace(/\bvindt de dood\b/, 'vond de dood').replace(/\bwordt verbannen\b/, 'werd verbannen').replace(/\bmoet voortaan zelf op het veld werken\b/, 'moest voortaan zelf op het veld werken').replace(/\broept de dorpen op tot opstand\b/, 'riep de dorpen op tot opstand').replace(/\berkent dat niet\b/, 'wilde dat niet erkennen');
   function dood(how, age) {
@@ -149,7 +206,7 @@ const story = (() => {
   function read(A) {
     const seen = new Set(), out = [];
     for (const a of A) {
-      const e = { t: a[0], y: Math.floor(a[0] / YEAR) + 1, text: a[2], x: a[3], yy: a[4], imp: a[5], who: a[6] || 0, race: a[7] === undefined ? -1 : a[7], f: a[8] || 0, kind: 'rest', w: a[5] >= 3 ? 3 : 1, one: null };
+      const e = { t: a[0], y: Math.floor(a[0] / YEAR) + 1, text: kaal(a[2]), x: a[3], yy: a[4], imp: a[5], who: a[6] || 0, race: a[7] === undefined ? -1 : a[7], f: a[8] || 0, kind: 'rest', w: a[5] >= 3 ? 3 : 1, one: null, nr: out.length };
       const T = { first: k => { if (seen.has(k)) return false; seen.add(k); return true; }, v: c => c[(hash2(e.t, e.x * 3 + e.yy) * c.length) | 0] };
       for (const [re, kind, w, fn] of R) { const m = re.exec(e.text); if (!m) continue; e.kind = kind; e.w = w; Object.assign(e, fn(m, e, T)); break; }
       if (e.kind === 'stad') e.w = seen.size < 60 && T.first('stad' + e.race) ? 5 : 2.4; out.push(e);
@@ -165,7 +222,7 @@ const story = (() => {
     const big = mid.filter(q => q.kind === 'leger').sort((p, q) => q.n - p.n)[0], won = [...new Map(mid.filter(q => q.kind === 'verover').map(q => [q.to, q])).values()], att = [...new Set(mid.filter(q => q.kind === 'aanval').map(q => q.to))].filter(n => !won.some(q => q.to === n)); if (big && big.n > 9) s.push(`Uit ${big.from} trokken ${big.n} krijgers op.`);
     if (won.length) { const by = [...new Set(won.map(q => q.a))]; s.push(by.length === 1 ? `${lijst(won.map(q => q.to))} ${won.length > 1 ? 'vielen' : 'viel'} in handen van ${by[0]}.` : `${lijst(won.map(q => q.to))} wisselden van eigenaar.`); } if (att.length) s.push(att.length > 1 ? `Om ${lijst(att.slice(0, 3))} werd zwaar gevochten, zonder dat de muren braken.` : `Voor ${att[0]} werd zwaar gevochten, maar het hield stand.`);
     const now = !end && S.wars.some(w => { const a = S.rById.get(w.a), b = S.rById.get(w.b); return a && b && ((a.name === e.a && b.name === e.b) || (a.name === e.b && b.name === e.a)); }), lang = end ? hoelang(end.t - e.t) : '';
-    if (end && end.sky) s.push(`Toen greep de hemel in: de wapens werden zwaar als lood, en ${lang} was het vrede.`); else if (end && end.kind === 'val') s.push(`Het eindigde ${lang}, toen er van ${end.a} niets meer over was.`); else if (end) { const d = end.n ? `${end.n === 1 ? 'Er was één dode gevallen' : `Er waren ${tel(end.n)} doden gevallen`}` : 'Er was geen druppel bloed gevloeid'; s.push(end.win ? `${cap1(lang)} gaf ${end.b} zich gewonnen. ${d}.` : `${cap1(lang)} sloten ze vrede. ${d}, en niemand had gewonnen.`); } else if (now) s.push('De strijd is nog altijd niet beslist.');
+    if (end && end.sky) s.push(`Toen greep de hemel in: de wapens werden zwaar als lood, en ${lang} was het vrede.`); else if (end && end.kind === 'val') s.push(`Het eindigde ${lang}, toen er van ${end.a} niets meer over was.`); else if (end) { const d = end.n ? `${end.n === 1 ? 'Er was één dode gevallen' : `Er waren ${tel(end.n)} doden gevallen`}` : 'Er was geen druppel bloed gevloeid'; s.push(end.win ? `${cap1(lang)} gaf ${end.b} zich gewonnen. ${d}.` : `${cap1(lang)} sloten ze vrede. ${d}, en ${end.cijns ? `${end.cijns} betaalde voortaan schatting` : 'niemand had gewonnen'}.`); } else if (now) s.push('De strijd is nog altijd niet beslist.');
     e.tail = s; e.w = 6 + won.length * 1.5 + (end && end.n > 12 ? 1.5 : 0) + (end && end.sky ? 1 : 0); e.long = 1; e.one = [e.a, 'verklaarde', `de oorlog aan ${e.b}`]; return e;
   }
 
@@ -174,30 +231,29 @@ const story = (() => {
     const d = e.y - prev.y; let c; if (!st.n) c = [`In het jaar ${e.y}`]; else if (d === 0) { const q = Math.floor((e.t % YEAR) / DAY), pq = Math.floor((prev.t % YEAR) / DAY); c = q !== pq ? [SEIZ[q], 'Kort daarna', SEIZ[q], ''] : LEAD0; } else if (d === 1) c = ['Een jaar later', 'Het jaar daarop', 'Het volgende jaar']; else if (d <= 6) c = [`${cap1(tel(d))} jaar later`, `In het jaar ${e.y}`, `Na ${tel(d)} jaar`]; else c = [`Pas in het jaar ${e.y}`, `${cap1(tel(d))} jaar later, in ${e.y},`];
     let i = (hash2(e.t, e.x + st.n) * c.length) | 0; if (c[i] === st.last && c.length > 1) i = (i + 1) % c.length; st.last = c[i]; st.n++; return c[i];
   }
-  /* realms get their article: "in de Horde Tandvlakte", "het Koninkrijk Eikendam" */
-  const RIJKN = /(\b(?:[Dd]e|[Hh]et) )?\b(Heilig Rijk|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Bergrijk|Hof van|Republiek|Gildenstaat|Legerstaat|Vrije Stad|Dorpenbond|Raad van|Stam|Kring van|Klan|Horde|Gemeenschap|Hoeve van|Kluis van)(?= [A-Z])/g, HETN = /^(Heilig|Koninkrijk|Keizerrijk|Hertogdom|Graafschap|Rijk|Bergrijk|Hof)/;
-  const zin = (lead, [s, v, r = '']) => { const rr = r ? (r.startsWith(',') ? r : ' ' + r) : ''; let z = lead ? `${lead} ${v} ${s}${rr}` : `${s} ${v}${rr}`; z = z.replace(/^(.+?),? (\S+) er er /, '$1 $2 er ').replace(RIJKN, (q, art, n) => (art ? art.toLowerCase() : HETN.test(n) ? 'het ' : 'de ') + n); return cap1(z) + (/[.!?]$/.test(z) ? '' : '.'); };
+  const zin = (lead, [s, v, r = '']) => { const rr = r ? (r.startsWith(',') ? r : ' ' + r) : ''; let z = lead ? `${lead} ${v} ${s}${rr}` : `${s} ${v}${rr}`; z = lid(z.replace(/^(.+?),? (\S+) er er /, '$1 $2 er ')); return cap1(z) + (/[.!?]$/.test(z) ? '' : '.'); };
 
   /* splits the years into chapters and tells the events of each chapter */
-  return function () {
+  const vertel = function () {
     const A0 = S.annals && S.annals.length ? S.annals : S.log.filter(l => l.imp >= 2).map(l => [l.t, l.k, l.text, l.x, l.y, l.imp]).sort((a, b) => a[0] - b[0]); if (!A0.length) return [];
     const now = yearNow(), E = read(A0), later = new Map(); for (const e of E) if (e.kind === 'oorlog') saga(e, E); for (const e of E) if (e.kind === 'kroon' && e.who) later.set(e.who, e);
     for (const e of E) if (e.kind === 'kind' && e.who && later.has(e.who)) { const l = later.get(e.who); if (l.t > e.t) { e.w = 2.2; e.one = [e.name, 'werd', `geboren, kind van ${e.pa}. Niemand kon weten dat dit kind ooit over ${l.r} zou regeren`]; } }
     for (const e of E) if (e.kind === 'dood' && e.r) { const q = E.find(z => z.kind === 'kroon' && !z.in && Math.abs(z.t - e.t) <= 2 && z.r === e.r && z.na); if (q) { q.in = 1; e.tail = [q.na(e.f)]; e.w = Math.max(e.w, q.w + 0.8); } }
+    for (const e of E) if (e.kind === 'opstand') for (const q of E) if (q.kind === 'rijk' && Math.abs(q.t - e.t) < 3) q.in = 1;     // a civil war already tells that a new realm was born
     const eras = E.filter(e => e.kind === 'tijd' && e.w > 5).map(e => e.y), step = now > 600 ? 60 : now > 300 ? 45 : now > 120 ? 32 : 22, cuts = [1]; for (let y = 2, last = 1; y <= now; y++) if (y - last >= step || (y - last >= step * 0.6 && eras.includes(y))) { cuts.push(y); last = y; } if (cuts.length > 1 && now - cuts[cuts.length - 1] < step * 0.3) cuts.pop();
     const popAt = y => { const t = (y - 1) * YEAR; let b = null; for (const h of S.hist) { if (h.t <= t + 1) b = h; else break; } return b ? b.n : 0; }, used = new Set(), out = [], kies = (a, s) => a[(hash2(s | 0, a.length * 7 + 3) * a.length) | 0];
     cuts.forEach((from, c) => {
       const lastC = c === cuts.length - 1, to = lastC ? now : cuts[c + 1] - 1, ev = E.filter(e => e.y >= from && e.y <= to); if (!ev.length && !lastC) return;
       const p0 = popAt(from), p1 = lastC ? S.people.length : popAt(to + 1), P = [], add = (s, e) => P.push({ s, x: e ? e.x : undefined, y: e ? e.yy : undefined, t: e ? e.t : 0 });
       const T1 = titel(ev, c, p0, p1).find(q => !used.has(q)) || `De jaren ${from} tot ${to}`; used.add(T1);
-      if (c === 0) add(kies(['In het begin was er alleen water, steen en woud. Er was niemand om er een naam aan te geven.', 'Eerst waren er alleen de zee, de bergen en het geluid van de wind.', 'Voordat iemand de jaren telde, hoorde het land aan de dieren.'], S.seed)); else add(p0 ? kies([`Het was het jaar ${from}. Er leefden ${fmt(p0)} zielen in de wereld${p1 > p0 * 1.3 ? ', en dat werden er snel meer' : p1 < p0 * 0.85 ? ', maar niet voor lang' : ''}.`, `Wie in het jaar ${from} op een heuvel stond, zag de rook van ${p0 > 120 ? 'veel haarden' : 'een paar haarden'}. De wereld telde ${fmt(p0)} zielen.`], from) : `Het was het jaar ${from} en de wereld was leeg.`);
+      if (c === 0) add(kies(['In het begin was er alleen water, steen en woud. Er was niemand om er een naam aan te geven.', 'Eerst waren er alleen de zee, de bergen en het geluid van de wind.', 'Voordat iemand de jaren telde, hoorde het land aan de dieren.'], S.seed)); else add(p0 ? kies([`Het was het jaar ${from}. Er leefden ${fmt(p0)} zielen in de wereld${p1 > p0 * 1.3 ? ', en dat werden er snel meer' : p1 < p0 * 0.85 ? ', maar niet voor lang' : ''}.`, `Wie in het jaar ${from} op een heuvel stond, zag de rook van ${p0 > 120 ? 'veel haarden' : 'een paar haarden'}. De wereld telde ${fmt(p0)} zielen.`, `Toen het jaar ${from} aanbrak, leefden er ${fmt(p0)} zielen${p1 > p0 * 1.3 ? '. Het zouden er snel meer worden' : ''}.`, `${fmt(p0)} zielen zagen de zon opkomen op de eerste dag van het jaar ${from}.`], from) : `Het was het jaar ${from} en de wereld was leeg.`);
       // what is worth telling: the heaviest events, the rest is summed up
-      let tell = ev.filter(e => !e.in && (e.one || e.list)).map(e => [e.w + hash2(e.t, e.x + 5) * 1.2, e]).filter(q => q[0] >= 1.9).sort((a, b) => b[0] - a[0]).slice(0, lastC ? 18 : 14).map(q => q[1]).sort((a, b) => a.t - b.t);
+      let tell = ev.filter(e => !e.in && (e.one || e.list)).map(e => [e.w + hash2(e.t, e.x + 5) * 1.2, e]).filter(q => q[0] >= 1.9).sort((a, b) => b[0] - a[0]).slice(0, lastC ? 18 : 14).map(q => q[1]).sort((a, b) => a.t - b.t || a.nr - b.nr);
       // neighbours of the same kind become one sentence
       const G2 = []; for (const e of tell) { const g = e.list && G2.length ? G2.slice(-3).find(q => q.list && q.kind === e.kind && e.y - q.y <= (e.kind === 'stad' ? 4 : 3)) : null; if (g) { if (!g.list.includes(e.list[0])) g.list.push(e.list[0]); } else G2.push(e.list ? Object.assign({}, e, { list: e.list.slice() }) : e); }
       const st = { n: 0, last: '' }; let buf = [], len = 0, anchor = null, prev = { y: from, t: 0 }; const flush = () => { if (buf.length) add(buf.join(' '), anchor); buf = []; len = 0; anchor = null; };
       for (const e of G2) {
-        const parts = e.list && (e.list.length > 1 || !e.one) ? e.z(e.list) : e.one, s = [zin(when(e, prev, st), parts), ...(e.tail || [])].join(' '); if (e.long || (len && len + s.length > 430)) flush(); if (!anchor && (e.x || e.yy)) anchor = e; buf.push(s); len += s.length; prev = e; if (e.long || len > 330) flush();
+        const parts = e.list && (e.list.length > 1 || !e.one) ? e.z(e.list) : e.one, w0 = when(e, prev, st), lead = /(^|, )na /.test(parts[2] || '') ? w0.replace(/^Na (.+) jaar$/, (q, n) => `${cap1(n)} jaar later`) : w0, s = [zin(lead, parts), ...(e.tail || []).map(lid)].join(' '); if (e.long || (len && len + s.length > 430)) flush(); if (!anchor && (e.x || e.yy)) anchor = e; buf.push(s); len += s.length; prev = e; if (e.long || len > 330) flush();
       } flush();
       const k = ev.filter(e => e.kind === 'kind').length, tr = ev.filter(e => e.kind === 'trouw').length, h = ev.filter(e => e.kind === 'handel').length, more = []; if (k > 2) more.push(`${k > 12 ? fmt(k) : tel(k)} vorstenkinderen geboren`); if (tr > 1) more.push(`${tel(tr)} bruiloften gevierd waar men jaren later nog over sprak`);
       if (more.length) add(`Intussen ging het gewone leven door. Er werden ${more.join(' en ')}.${h > 2 ? ` Tussen ${tel(h)} paren van dorpen begon handel.` : ''}`);
@@ -211,15 +267,17 @@ const story = (() => {
   /* chapter titles, the most telling first */
   function titel(ev, c, p0, p1) {
     const top = k => ev.filter(e => e.kind === k && !e.in).sort((a, b) => b.w - a.w)[0], n = k => ev.filter(e => e.kind === k).length, T = [], war = top('oorlog'), val = top('val'), ramp = ev.filter(e => e.kind === 'ramp'), om = top('omslag'), gel = ev.filter(e => e.kind === 'geloof' && e.w > 4);
-    if (c === 0) T.push('De eerste vuren', 'Het begin'); if (val) T.push(`De val van ${val.a}`); if (n('oorlog') > 3) T.push('Jaren van zwaard en vuur', 'Bloed op de grens'); if (ramp.length > 1) T.push('De toorn van de hemel', 'Rampjaren', 'Toen de aarde beefde'); if (war && war.w > 7) T.push(`De oorlog tegen ${war.b}`); if (om && om.w > 4) T.push('Het volk staat op', 'Een ander bewind'); if (n('honger') > 1) T.push('De magere jaren'); if (n('hemel') > 3) T.push('Tekens aan de hemel', 'De hand van de hemel'); if (gel.length > 1) T.push('De tijd van de profeten', 'Stemmen in de nacht'); if (war) T.push('Oorlog aan de horizon', 'De wapens uit de kast', `De twist met ${war.b}`);
-    const era = ev.find(e => e.kind === 'tijd' && e.w > 5); if (era) { const m = /betreedt de (.+)$/.exec(era.text); if (m) T.push(m[1] === 'Bronstijd' ? 'Het geheim van het brons' : m[1] === 'IJzertijd' ? 'IJzer en vuur' : m[1] === 'Middeleeuwen' ? 'Torens en poorten' : 'De gouden eeuw'); } if (p1 > p0 * 1.35) T.push('De jaren van groei', 'Volle dorpen', 'Kinderen in alle straten'); if (!war) T.push('De lange vrede', 'Stille jaren', 'Een tijd van rust'); T.push('Kronen en karavanen', 'Het rad draait door', 'Tussen oorlog en handel', 'Zonen en dochters', 'Wegen door het woud', 'Wat de ouden vertelden'); return T;
+    if (c === 0) T.push('De eerste vuren', 'Het begin'); if (val) T.push(`De val van ${lidw(val.a)}`); if (n('oorlog') > 3) T.push('Jaren van zwaard en vuur', 'Bloed op de grens'); if (ramp.length > 1) T.push('De toorn van de hemel', 'Rampjaren', 'Toen de aarde beefde'); if (war && war.w > 7) T.push(`De oorlog tegen ${lidw(war.b)}`); if (om && om.w > 4) T.push('Het volk staat op', 'Een ander bewind'); if (n('honger') > 1) T.push('De magere jaren'); if (n('hemel') > 3) T.push('Tekens aan de hemel', 'De hand van de hemel'); if (gel.length > 1) T.push('De tijd van de profeten', 'Stemmen in de nacht'); if (war) T.push('Oorlog aan de horizon', 'De wapens uit de kast', `De twist met ${lidw(war.b)}`);
+    const era = ev.find(e => e.kind === 'tijd' && e.w > 5); if (era) { const m = /betreedt de (Bronstijd|IJzertijd|Middeleeuwen|Gouden Eeuw)/.exec(era.text); if (m) T.push(m[1] === 'Bronstijd' ? 'Het geheim van het brons' : m[1] === 'IJzertijd' ? 'IJzer en vuur' : m[1] === 'Middeleeuwen' ? 'Torens en poorten' : 'De gouden eeuw'); } if (p1 > p0 * 1.35) T.push('De jaren van groei', 'Volle dorpen', 'Kinderen in alle straten'); if (!war) T.push('De lange vrede', 'Stille jaren', 'Een tijd van rust'); T.push('Kronen en karavanen', 'Het rad draait door', 'Tussen oorlog en handel', 'Zonen en dochters', 'Wegen door het woud', 'Wat de ouden vertelden'); return T;
   }
   /* the last page: how things stand now, with the oldest living soul as witness */
   function slot(add, now) {
     if (!S.people.length) { add(`Het is het jaar ${now}. Er leeft niemand meer die dit kan navertellen.`); return; }
     const old = S.people.filter(p => p.town).sort((a, b) => ageOf(b) / RACES[b.race].life - ageOf(a) / RACES[a.race].life)[0]; if (old && ageOf(old) > RACES[old.race].life * 0.62) { const t = S.tById.get(old.town), er = t && old.born < t.founded, hij = old.male ? 'Hij' : 'Zij'; add(`De oudste van nu is ${fullName(old)} uit ${t ? t.name : 'de wildernis'}, ${Math.floor(ageOf(old))} jaar oud. ${er ? `${hij} was er al toen het dorp nog niet bestond.` : old.kids.length > 2 ? `${hij} heeft ${tel(old.kids.length)} kinderen en vertelt graag over vroeger.` : `Wie iets over vroeger wil weten, gaat bij ${old.male ? 'hem' : 'haar'} langs.`}`, { x: old.x | 0, yy: old.y | 0, t: 0 }); }
-    const r = S.realms.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0))[0], k = r && S.pById.get(r.ruler), v = S.towns.length; add(`En nu is het ${SEASON_NAMES[seasonNow()].toLowerCase()} in het jaar ${now}. Er leven ${fmt(S.people.length)} zielen${v ? ` in ${tel(v)} ${v === 1 ? 'dorp' : 'dorpen'}` : ', en nog geen enkel dorp'}.${r && S.realms.length > 1 ? ` Het machtigst is ${r.name}${k ? `, waar ${jobName(k)} ${k.name} regeert` : ''}.` : r && k ? ` ${cap1(jobName(k))} ${k.name} regeert over ${r.name}.` : ''}${S.wars.length ? ' Er woedt oorlog.' : ' Er is vrede, voor nu.'}`);
+    const r = S.realms.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0))[0], k = r && S.pById.get(r.ruler), v = S.towns.length; add(`En nu is het ${SEASON_NAMES[seasonNow()].toLowerCase()} in het jaar ${now}. Er leven ${fmt(S.people.length)} zielen${v ? ` in ${tel(v)} ${v === 1 ? 'dorp' : 'dorpen'}` : ', en nog geen enkel dorp'}.${r && S.realms.length > 1 ? ` Het machtigst is ${rN(r)}${k ? `, waar ${jobName(k)} ${k.name} regeert` : ''}.` : r && k ? ` ${cap1(jobName(k))} ${k.name} regeert over ${rN(r)}.` : ''}${S.wars.length ? ' Er woedt oorlog.' : ' Er is vrede, voor nu.'}`);
   }
+  vertel.kent = text => R.some(q => q[0].test(kaal(text)));      // does the storyteller understand this line of news?
+  return vertel;
 })();
 
 /* ---- then and now: every second year the map is remembered, so that the player can watch borders and towns come and go ----

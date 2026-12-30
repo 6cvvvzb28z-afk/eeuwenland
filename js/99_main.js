@@ -24,6 +24,23 @@ App.listSaves = async function () { let a = []; try { a = (await idbDo('readonly
 App.loadSlot = async function (slot) {
   let data = null, when = 0; try { const r = await idbDo('readonly', st => st.get(slot)); if (r) { data = r.parts || r.data; when = r.when; } } catch (e) { /* try online */ } if (window.Cloud && Cloud.ready) { try { const c = (await Cloud.list()).find(q => q.slot === slot); if (c && c.when > when + 1000) { const d = await Cloud.load(slot); if (d) data = d; } } catch (e) { /* use the local copy */ } } if (!data) return false;
   try { if (data.json) loadParts(data); else loadString(await unzip(data)); } catch (e) { console.warn('laden lukt niet', e); return false; } App.slot = slot; App.demo = false; App.sel = null; App.held = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; if (window.UI && UI.refresh) UI.refresh(true); return true; };
+/* ---- a world as a file: to keep outside the app, to move to another phone, or to survive removing the app from the home screen ---- */
+App.exportWorld = async function (slot) {
+  let str = null, name = ''; if (!slot || slot === App.slot) { if (!S || App.demo || !App.started) return null; str = saveString(); name = S.title; }
+  else { const r = await idbDo('readonly', st => st.get(slot)); if (!r) return null; name = r.name; const d = r.parts || r.data; if (d && d.json) { const o = JSON.parse(d.json), g = {}; for (const k in d.a) { const u = d.a[k]; g[k] = b64(u.BYTES_PER_ELEMENT > 1 ? new Uint8Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)) : u); } o.g = g; str = JSON.stringify(o); } else if (d) str = await unzip(d); else return null; }
+  const body = await zip(str), clean = (name || 'wereld').replace(/[^\p{L}\p{N} _-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'wereld';
+  return new File([body], clean + '.eeuwenland', { type: 'application/octet-stream' });
+};
+/* hand a file to the player: through the share sheet of the phone where that works, otherwise as a download. Returns 'gedeeld', 'gestopt' or 'bewaard' */
+App.shareFile = async function (file) {
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: file.name }); return 'gedeeld'; } } catch (e) { if (e && e.name === 'AbortError') return 'gestopt'; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 20000); return 'bewaard';
+};
+/* open a world from a file. It is stored as a new world next to the others (nothing is overwritten) and opened at once. Throws when the file is not a world. */
+App.importWorld = async function (file) {
+  const u = new Uint8Array(await file.arrayBuffer()); const str = u[0] === 0x1f && u[1] === 0x8b ? await unzip(u.buffer) : new TextDecoder().decode(u); let d = null; try { d = JSON.parse(str); } catch (e) { /* not ours */ } if (!d || d.v !== 1 || !d.s || !d.g || !d.W) throw new Error('Dit bestand is geen wereld van Eeuwenland.');
+  if (S && App.started && !App.demo) await App.save(true); loadString(str); App.slot = 'w' + Date.now().toString(36); App.demo = false; App.sel = null; App.held = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; await App.save(true); if (window.UI && UI.refresh) UI.refresh(true); return { slot: App.slot, name: S.title, year: yearNow(), pop: S.people.length };
+};
 App.deleteSlot = async function (slot) { if (window.Cloud) Cloud.del(slot); try { await idbDo('readwrite', st => st.delete(slot)); return true; } catch (e) { return false; } };
 
 /* the home screen app has fetched a new version: at the title screen it is used at once, during a game as soon as the player comes back to the app */
@@ -38,7 +55,28 @@ App.catchUp = async function (years, tell) {
 
 /* ------------------------------------------------------------------ loop */
 const Loop = { last: 0, acc: 0, ui: 0, snd: 0, sav: 0, ft: 16, bad: 0, cpu: 0, frames: 0 };
-function resize() { const v = View, c = document.getElementById('map'), w = innerWidth, h = innerHeight; if (!w || !h) return; const s0 = v.w; v.w = w; v.h = h; c.width = Math.round(w * v.dpr); c.height = Math.round(h * v.dpr); if (G) { v.min = Math.min(w / G.W, h / G.H) * 0.96; if (s0 !== w) v.s = Math.max(v.s, v.min); v.clampPos(); } }
+/* The part of the screen the page can really draw on. As an app on the home screen, iOS 26 and 27 sometimes hand the page less than the whole screen:
+   upright, an app that was added with a see-through status bar loses a strip at the bottom that nothing can be drawn in (WebKit bug 313800), and
+   an app started while the phone lies on its side is 59 points short until the phone has been turned upright and back once (bug 336512). No page can
+   repair that, so we measure honestly, keep everything inside what is really there, and tell the player the one thing that helps.
+   App.band: {k: '' | 'onder' (lost strip below, upright) | 'draai' (short while lying down), px}. */
+App.band = { k: '', px: 0 };
+App.screen = function () {
+  const w = innerWidth, h = innerHeight, b = App.band; b.k = ''; b.px = 0;
+  if (navigator.standalone === true && window.screen && w && h) {
+    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+    if (h >= w) { const d = long - h; if (d > 30 && d < 90 && App.safeTop() > 20) { b.k = 'onder'; b.px = d; } } else { const d = short - h; if (d > 30 && d < 90) { b.k = 'draai'; b.px = d; } }
+  }
+  document.documentElement.classList.toggle('strook', b.k === 'onder');
+  /* an app that iOS keeps below its own status bar (added without the see-through bar) gets an invisible strip along the top: iOS then gives the status bar that
+     colour and leaves out the haze it would otherwise lay over the top of the game */
+  const need = navigator.standalone === true && h >= w && !b.k && App.safeTop() < 1; let r = document.getElementById('rand'); if (need && !r) { r = document.createElement('i'); r.id = 'rand'; r.setAttribute('aria-hidden', 'true'); document.body.appendChild(r); } else if (!need && r) r.remove();
+  return [w, h];
+};
+App.safeTop = function () { let p = App._sp; if (!p) { p = App._sp = document.createElement('i'); p.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px)'; document.body.appendChild(p); } return parseFloat(getComputedStyle(p).paddingTop) || 0; };
+/* iOS does not always say so when the size of the page changes (after turning, after coming back from another app): look for ourselves a few times a second */
+App.sizeWatch = function () { const k = innerWidth + 'x' + innerHeight + (window.visualViewport ? 'x' + Math.round(visualViewport.height) : ''); if (k === App._size) return; const first = !App._size; App._size = k; if (first) return; resize(); try { dispatchEvent(new Event('resize')); } catch (e) { /* fine */ } if (App.band.k === 'draai' && !App._turnTold && window.UI && UI.toast && App.started) { App._turnTold = 1; UI.toast('Draai je telefoon even rechtop en weer terug: dan vult het spel het hele scherm.'); } };
+function resize() { const v = View, c = document.getElementById('map'), [w, h] = App.screen(); if (!w || !h) return; const s0 = v.w; v.w = w; v.h = h; c.width = Math.round(w * v.dpr); c.height = Math.round(h * v.dpr); if (G) { v.min = Math.min(w / G.W, h / G.H) * 0.96; if (s0 !== w) v.s = Math.max(v.s, v.min); v.clampPos(); } }
 function simAdvance(dt) {
   const v = App.speed, st = v <= 1 ? 0.05 : v <= 3 ? 0.1 : v <= 10 ? 0.2 : v <= 30 ? 0.35 : 0.5; let left = Math.min(dt * v, st * 9 + 0.2), done = 0; const t0 = performance.now(), budget = v <= 3 ? 14 : 10;
   while (left > 1e-4) { const q = Math.min(st, left); simStep(q); left -= q; done += q; if (performance.now() - t0 > budget) break; } App.eff = lerp(App.eff, done / Math.max(1e-3, dt), 0.05);
@@ -57,7 +95,7 @@ function soundInfo() {
 function frame(ms) {
   requestAnimationFrame(frame); const now = ms / 1000, raw = (ms - Loop.last) / 1000; Loop.last = ms; if (!S || !GL.ok || document.hidden) return; const dt = clamp(raw, 0.001, 0.05); Loop.frames++; const c0 = performance.now();
   try {
-    if (App.started && !App.paused) simAdvance(dt); camera(dt); drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); }
+    if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); camera(dt); drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); }
     if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
     if (now - Loop.sav > (S && S.people.length > 1200 ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
   } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }
@@ -73,7 +111,7 @@ async function drawAll() {
 async function boot() {
   const c = document.getElementById('map'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;display:block'; App.loadSettings(); View.dpr = Math.min(devicePixelRatio || 1, App.set.hq ? 2 : 1.5); resize(); let ok = false; try { await drawAll(); ok = glInit(c); } catch (e) { console.error(e); } if (!ok) { document.body.classList.add('nogl'); const d = document.createElement('p'); d.className = 'nogl'; d.textContent = 'Dit spel heeft WebGL nodig. Zet op je iPhone de isolatiemodus uit voor deze app, of open het in Safari.'; document.body.appendChild(d); return; }
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.ok = false; }); c.addEventListener('webglcontextrestored', () => { try { glInit(c); if (S) upAll(); } catch (e) { console.error(e); } });
-  FXON = true; inputInit(c); addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) App.save(); else Loop.last = performance.now(); }); addEventListener('pagehide', () => App.save()); if (window.Cloud) Cloud.init();
+  FXON = true; inputInit(c); addEventListener('resize', resize); addEventListener('scroll', () => { if (scrollY || scrollX) scrollTo(0, 0); }, { passive: true }); addEventListener('orientationchange', () => { setTimeout(resize, 60); setTimeout(resize, 400); setTimeout(resize, 1100); }); addEventListener('pageshow', () => setTimeout(resize, 60)); if (window.visualViewport) visualViewport.addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) App.save(); else Loop.last = performance.now(); }); addEventListener('pagehide', () => App.save()); if (window.Cloud) Cloud.init();
   const q = location.hash.slice(1); if (window.UI && UI.init) UI.init(); App.newWorld({ seed: 2, demo: true }); requestAnimationFrame(frame); const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => { App.save(); return App.demo ? {} : { slot: App.slot, x: View.x, y: View.y, s: View.s, speed: App.speed, paused: App.paused }; });
   const start = async d => { document.body.classList.add('klaar'); if (d && d.slot && await App.loadSlot(d.slot)) { View.x = d.x; View.y = d.y; View.s = d.s; App.speed = d.speed || 1; App.paused = !!d.paused; return; } if (window.UI && UI.startScreen && q !== 'test') UI.startScreen(); }; if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || resumeAfter());
 }

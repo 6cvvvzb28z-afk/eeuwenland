@@ -63,6 +63,8 @@ function yardOf(b, t) {
 /* ------------------------------------------------------------------ along the streets: lanterns and benches */
 function streetItems(t) {
   const o = [], P = t.pl, W = G.W; if (!P || !P.str) return o; const era = t.era || 0, lamp = t.race === RACE_ORC || !era ? '' : t.race === RACE_ELF || t.race === RACE_GNOME || era === 1 ? 'lamp_1' : 'lamp_0', q = lamp && Spr[lamp], bench = Spr.bench_0, taken = [], far = (x, y, d) => taken.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) >= d), rb = P.rb || 6;
+  // the graveyard has a fence with an opening towards the village
+  const y1 = P.gy, fh = Spr.fence_h, fv = Spr.fence_v; if (y1 && fh && fv && t.race !== RACE_ORC && t.race !== RACE_ELF) { let n = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) if (G.feat[(y1.y + y) * W + y1.x + x] === F.GRAVE) n++; if (n > 2) { const ok = (x, y) => { const j = y * W + x; return !G.bld[j] && !G.road[j] && !isWater(G.terr[j]); }; for (let x = 0; x < 7; x++) { if (ok(y1.x + x, y1.y - 1)) o.push([fh, y1.x + x + 0.5, y1.y - 0.05, 1, 0, 0]); if (x !== 3 && ok(y1.x + x, y1.y + 4)) o.push([fh, y1.x + x + 0.5, y1.y + 4.06, 1, 0, 0]); } for (let y = 0; y < 4; y++) { if (ok(y1.x - 1, y1.y + y)) o.push([fv, y1.x - 0.02, y1.y + y + 1, 1, 0, 0]); if (ok(y1.x + 7, y1.y + y)) o.push([fv, y1.x + 7.02, y1.y + y + 1, 1, 0, 0]); } } }
   for (const i of P.str) {
     const k = G.str[i]; if (k < 2 || k > 4 || !G.road[i] && k !== 4) continue; const x = i % W, y = (i / W) | 0, dd = heartD(t, x, y); if (dd > rb + 1.5) continue; const hh = hash2(x * 3 + 1, y * 7 + 5);
     // lanterns stand beside the street, on the grass, not in front of a door

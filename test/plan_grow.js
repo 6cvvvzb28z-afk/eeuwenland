@@ -2,6 +2,7 @@
 // People are added by hand and buildings are finished at once; everything else (where, when, which streets) is the real game.
 // node test/plan_grow.js <race 0-4> <land> <seed> <sizes 10,25,60,150,400> <tag> [WxH]     land: best kust rivier berg bos vlakte woestijn
 const load = require('./load'), fs = require('fs'), path = require('path');
+const KEUR = fs.readFileSync(path.join(__dirname, 'plan_check.js'), 'utf8');
 const race = +(process.argv[2] || 0), land = process.argv[3] || 'best', seed = +(process.argv[4] || 5), sizes = (process.argv[5] || '10,25,60,150,400').split(',').map(Number), tag = process.argv[6] || `r${race}_${land}`, wh = (process.argv[7] || '224x320').split('x').map(Number);
 const E = load('49'), dir = process.env.PLANDIR || '/tmp/plan'; fs.mkdirSync(dir, { recursive: true });
 E(`newGame({W:${wh[0]},H:${wh[1]},seed:${seed}})`);
@@ -31,7 +32,7 @@ for (const n of sizes) {
   }
   E(`S.time = (Math.floor(S.time / DAY / 4) * 4 + 1) * DAY + HOUR * 9.2; tickClock(); for (const p of S.people) { p.day = DN; p.satT = S.time; p.sat = 82; p.land = S.time; } for (const q of S.towns) { q.day = DN; q.plan = S.time + DAY; } for (const q of S.realms) q.day = DN; S.dday = DN; S.lastSeason = DN; for (let k = 0; k < HOUR * 1.8 / 0.25; k++) simStep(0.25); S.weather.k = 'helder'; S.weather.rain = S.weather.snow = S.weather.fog = 0; S.weather.until = S.time + DAY;`);
   fs.writeFileSync(path.join(dir, `${tag}_${n}.json`), JSON.stringify({ x: E('t.x'), y: E('t.y'), rad: E('t.rad'), n, race, land, str: E('saveString()') }));
+  if (process.env.CHECK) console.log(String(n).padStart(4), E('t.name').padEnd(16), E(KEUR));
   const c = E(`(()=>{const o={};for(const b of t.blds)o[b.type]=(o[b.type]||0)+1;return JSON.stringify(o)})()`); rep.push(`${n}: ${E('t.name')} (${E('t.x')},${E('t.y')}) ${c} ${((Date.now() - t0) / 1000).toFixed(1)}s, zwaarste kwart dag ${worst.toFixed(1)} ms`);
 }
-console.log(rep.join('\n'));
-if (typeof process.env.CHECK !== 'undefined') console.log(E(fs.readFileSync(path.join(__dirname, 'plan_check.js'), 'utf8')));
+if (!process.env.CHECK) console.log(rep.join('\n'));

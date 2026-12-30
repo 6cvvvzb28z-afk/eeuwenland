@@ -445,7 +445,7 @@ const Sound = (() => {
   function take(ctx, name, v, now) {
     const sr = baseRate(ctx), key = sr + '/' + name + '/' + v, b = store.made.get(key); if (b) return b;
     if (now) { const t = clock(), q = recipe(sr, name, v); let y = q.y; if (y.next) { let z = y.next(); while (!z.done) z = y.next(); y = z.value; } store.ms += clock() - t; return shelve(ctx, key, q.rate, y); }
-    if (!store.want.some(w => w[0] === key) && !(store.busy && store.busy.key === key)) store.want.unshift([key, sr, name, v]); return null;
+    if (store.busy && store.busy.key === key) return null; const i = store.want.findIndex(w => w[0] === key); if (i >= 0) store.want.splice(i, 1); store.want.unshift([key, sr, name, v]); return null;   // what is asked for now goes first
   }
   /* a few milliseconds of work at a time, so the picture never stutters */
   function work(ctx, ms) {
@@ -457,6 +457,8 @@ const Sound = (() => {
   const FIRST = [['tik', 0], ['dof', 0], ['papier', 0], ['wind', 0], ['harp', 57], ['harp', 61], ['harp', 65], ['harp', 69], ['harp', 53], ['harp', 49], ['harp', 45], ['harp', 73], ['warm', 54], ['warm', 61], ['zee', 0], ['adem', 0], ['cel', 77], ['cel', 82], ['golf', 0], ['blad', 0], ['merel', 0], ['vink', 0], ['tit', 0], ['warm', 68], ['beek', 0], ['golf', 1], ['harp', 77], ['harp', 81], ['cel', 72], ['cel', 87], ['merel', 1], ['merel', 2], ['chiff', 0], ['leeuwerik', 0], ['fluit', 0], ['krekel', 0], ['koor', 57], ['koor', 64], ['koor', 50], ['harp', 41], ['harp', 85], ['trom', 0], ['trom', 1], ['crack', 0], ['donder', 0], ['dreun', 0]];
 
   /* ================================================================== 2c. the engine */
+  /* tool -> sounds that go with it, prepared as soon as the tool is picked up */
+  const READY = [[/atoom|nuke|bom/, ['debris', 'zuig', 'beving', 'donder:2', 'donder:0', 'atoom', 'knal', 'valt']], [/laser|straal/, ['knal', 'laser']], [/zink/, ['zinkgat']], [/zwart|black/, ['zwartgat']], [/sprink|locust|plaag/, ['zwerm']], [/zand|sand/, ['zandwind']], [/vries|ijs|freeze/, ['vries']], [/berg|instort|lawine|krater|crumble|meteoor|gat|atoom/, ['helling', 'kolk']], [/vulkaan|beving|meteoor/, ['donder:1', 'donder:2', 'debris', 'beving', 'dreun', 'gier']], [/draak/, ['draak', 'wiek', 'vlam']], [/vloed/, ['splash:2', 'splash:1', 'golf:2', 'beving', 'golf']]];
   const LEVEL = { harp: -12, luit: -13, cel: -19, fluit: -17, warm: -25, koor: -25, laag: -26, trom: -6, tak: -17, rinkel: -24, hoorn: -13, hee: -17 };
   const CAP = 24;
   function engine(ctx, opt = {}) {
@@ -618,6 +620,7 @@ const Sound = (() => {
     const at0 = () => ctx.currentTime;
     /* an event at distance d (0..1): k = decibels lost over the full distance */
     function ev(name, v, d, db, s, o = {}) { const k = o.k === undefined ? 20 : o.k; return play(name, v, { at: at0() + (o.after || 0), db: db - k * d + 20 * Math.log10(clip(s, 0.05, 4)), pan: o.pan === undefined ? evPan : o.pan, rate: o.rate, lp: d > 0.15 && !o.open ? 15000 * Math.pow(0.1, d) : 0, bus: d > 0.45 || o.far ? 'off' : 'hit', pri: o.pri === undefined ? 7 : o.pri, cut: o.cut, now: 1 }); }
+    const prepare = L => { for (const w of L) { const [n, v] = w.split(':'); take(ctx, n, +v || 0, sync); } };
     let evPan = 0; const pickv = n => (R() * n) | 0, chime = (d, after, db, o) => pluck('cel', tone(d), Object.assign({ at: at0() + after, db, bus: 'hit', pri: 7, now: 1 }, o)), string = (d, after, db, o) => pluck('harp', tone(d), Object.assign({ at: at0() + after, db, bus: 'hit', pri: 7, now: 1 }, o));
     function swell(name, m, after, db, att, hold, rel, o = {}) { const b = nearest(name, m); return wash(name, b, Object.assign({ at: at0() + after, rate: Math.pow(2, (m - b) / 12), db, att, hold, rel, bus: 'off', pri: 7, now: 1 }, o)); }
     const horn = (m, after, db, short, o) => play('hoorn', short ? 1 : 0, Object.assign({ at: at0() + after, rate: Math.pow(2, (m - 50) / 12), db: db - 8, bus: 'off', pri: 8, now: 1 }, o)), up = m => { while (m < 48) m += 12; while (m > 59) m -= 12; return m; };
@@ -642,7 +645,7 @@ const Sound = (() => {
       meteor: [0.4, 'god', (d, s) => { const v = ev('gier', 0, d * 0.5, -1, s, { k: 10, rate: clip(1.07 * W.sp, 0.55, 3), pri: 9 }); if (v) v.tag = 'gier'; duck(-6, 1.4); }],
       volcano: [4, 'big', (d, s) => { const g = 20 * Math.log10(s) - 9 * d; wash('beving', 0, { db: 1 + g, att: 1.1, hold: 6, rel: 1.1, rate: 0.9, bus: 'hit', pri: 9, now: 1 }); let t = 1.1; [6, -1, 1, -4, -2, -7].forEach((q, i) => { ev('dreun', 0, d, q, s, { after: t, k: 12, rate: i ? between(0.85, 1.35) : 0.85, pan: i ? between(-0.5, 0.5) : 0, pri: i ? 7 : 9 }); if (i % 2 === 0) ev('debris', 0, d, q - 11, s, { after: t + 0.35, pan: between(-0.6, 0.6), rate: between(0.8, 1.1) }); t += between(0.7, 1.4); }); play('donder', 1, { at: at0() + 1.3, db: -2 + g, rate: 0.7, bus: 'off', pri: 8, now: 1 }); play('donder', 2, { at: at0() + 4.2, db: -5 + g, rate: 0.75, bus: 'off', pri: 7, now: 1 }); ev('sis', 0, d, -9, s, { after: 2, rate: 0.7 }); ev('sis', 1, d, -11, s, { after: 4.4, rate: 0.62, pan: -0.4 }); quiet = at0() + 14; duck(-11, 6.5); }],
       lava: [0.4, 'big', (d, s) => ev('sis', pickv(2), d, -11, s, { rate: between(0.85, 1.1), k: 22, pri: 5 })],
-      nukefall: [0.8, 'god', (d, s) => { const v = ev('valt', 0, d * 0.4, -7, s, { k: 8, pri: 9 }); if (v) v.tag = 'gier'; duck(-9, 2.6); for (const n of ['zuig', 'knal', 'atoom']) take(ctx, n, 0, sync); }],
+      nukefall: [0.8, 'god', (d, s) => { const v = ev('valt', 0, d * 0.4, -7, s, { k: 8, pri: 9 }); if (v) v.tag = 'gier'; duck(-9, 2.6); prepare(READY[0][1]); }],
       /* 0 s flash and silence, 0.45 s the crack, 0.5 s the blow, then eight seconds of rolling; at 2.3 s the wind comes back */
       nuke: [1, 'god', (d, s) => {
         stun(20.5, 2.2); s = Math.max(s, 0.62); const g = 20 * Math.log10(s) - 5 * d, F = 0.45, W1 = d * 0.35; ev('knal', 0, d, 7, s, { after: F, k: 26, pri: 9, pan: 0 }); const at = at0() + F + 0.04 + W1;
@@ -771,6 +774,7 @@ const Sound = (() => {
       }
       T.hour = h; T.pray = +A1.pray || 0;
 
+      if (typeof App !== 'undefined' && App && App.tool && App.tool.k !== T.tool) { T.tool = App.tool.k; for (const [re, L] of READY) if (re.test(String(T.tool))) prepare(L); }
       if (t - T.raceAt > 2) { T.raceAt = t; T.race = I.race === undefined ? T.race : I.race | 0; try { if (I.race === undefined && typeof S !== 'undefined' && S && S.towns) { let b = 900; for (const w of S.towns) { const d = (w.x - I.x) * (w.x - I.x) + (w.y - I.y) * (w.y - I.y); if (d < b) { b = d; T.race = w.race | 0; } } } } catch (e) { /* not that important */ } }
       musicTick(t, { season: s, night, desert: c.heat * (n > 0.2 ? 1 : 0.5), snow: c.ice, near: n, war: live && (I.war || fight > 1) && n > 0.3, feast: live && (A1.dance > 1 || (I.feast && I.acts === undefined)) && n > 0.42, race: T.race });
       M.quiet = clip(1 - 0.35 * small * clip(c.village * 2, 0, 1), 0.6, 1); if (M.want === 'kalm' && Math.abs((T.calm || 1) - M.quiet) > 0.04) { T.calm = M.quiet; to(B.calm.gain, M.quiet, 1.5); }

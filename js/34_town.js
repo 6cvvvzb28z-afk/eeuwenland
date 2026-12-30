@@ -5,14 +5,15 @@
 const SOILW = [0.5, 0.3, 0.18, 0.28, 0.45], WETW = [0.8, 0.7, 0.45, 0.6, 0.8];
 function siteScore(race, x, y) {
   const g = G; if (x < 5 || y < 5 || x > g.W - 6 || y > g.H - 6) return -1; const i0 = y * g.W + x; if (!TERR[g.terr[i0]].build || g.bld[i0]) return -1;
-  let ok = 0, fert = 0, wood = 0, water = 0, rock = 0, forest = 0, bush = 0; const m = RING.upto(9);
+  let ok = 0, fert = 0, wood = 0, water = 0, rock = 0, forest = 0, bush = 0, wet = 0; const m = RING.upto(9);
   for (let k = 0; k < m; k++) {
     const X = x + RING.dx[k], Y = y + RING.dy[k]; if (X < 0 || Y < 0 || X >= g.W || Y >= g.H) continue; const i = Y * g.W + X, t = g.terr[i], D = TERR[t];
-    if (k < 60 && D.build) ok++; if (D.build && !isTree(g.feat[i])) fert += D.fert; const f = g.feat[i]; if (isTree(f)) wood++; if (t === T.FOREST || t === T.JUNGLE) forest++; if (isWater(t)) water++; if (t === T.HILL || t === T.MOUNTAIN || f === F.ROCK) rock++; if (f === F.BUSH || f === F.MUSH) bush++;
+    if (k < 60 && D.build) ok++; if (k < 90 && t === T.RIVER) wet++; if (D.build && !isTree(g.feat[i])) fert += D.fert; const f = g.feat[i]; if (isTree(f)) wood++; if (t === T.FOREST || t === T.JUNGLE) forest++; if (isWater(t)) water++; if (t === T.HILL || t === T.MOUNTAIN || f === F.ROCK) rock++; if (f === F.BUSH || f === F.MUSH) bush++;
   }
   if (ok < 50) return -1; let s = Math.min(fert, 110) * SOILW[race] + Math.min(wood, 45) * 0.7 + Math.min(water, 28) * WETW[race] + Math.min(bush, 8) * 2 + Math.min(rock, 14) * 0.5; if (race !== RACE_ELF && wood > 170) s -= 14; if (fert < 14 && race !== RACE_DWARF && race !== RACE_ORC) s -= 24;
   if (race === RACE_ELF) s += Math.min(forest, 120) * 0.45; if (race === RACE_DWARF) s += Math.min(rock, 60) * 0.95; if (race === RACE_GNOME) s += Math.min(forest, 90) * 0.32 + bush * 2; if (race === RACE_ORC && (g.terr[i0] === T.SAVANNA || g.terr[i0] === T.DESERT || g.terr[i0] === T.TUNDRA)) s += 26;
-  if (g.temp[i0] < 38) s -= 22; if (g.own[i0]) s -= 60; return s;
+  s -= Math.min(24, wet * 2.4); if (g.temp[i0] < 38) s -= 22;      // beside a stream, not on top of it
+  if (g.own[i0]) s -= 60; return s;
 }
 function findTownSite(race, x, y, r, realm, minGap = 20) {
   const reg = G.region[(y | 0) * G.W + (x | 0)]; let best = -1, bs = 6;
@@ -196,7 +197,7 @@ function assignHomes(t) {
   for (const p of t.people) { if (!p.spouse || p.male) continue; const q = S.pById.get(p.spouse); if (!q || q.town !== t.id) continue; if (p.home && p.home === q.home) { const h = S.bById.get(p.home); if (free(h) >= 0 || !empty()) continue; } const e = empty(); let b = e; if (!b) for (const z of [p.home, q.home]) { const h = z && S.bById.get(z); if (h && free(h) >= 1) { b = h; break; } } if (!b) b = hs.find(z => free(z) >= 2); if (b) { move(p, b); move(q, b); } }
   for (const p of t.people) { if (isAdult(p)) continue; const m = S.pById.get(p.ma) || S.pById.get(p.pa); if (m && m.home && m.home !== p.home && m.town === t.id) { const b = S.bById.get(m.home); if (b && b.res.length < HOUSE[b.tier].cap + 2) move(p, b); } }
   // the homeless go where there is a bed; after a disaster neighbours take them in
-  for (const p of t.people) { if (p.home) continue; let b = null, bf = -4; for (const z of hs) { const f = free(z); if (f > bf) { bf = f; b = z; } } if (b) { const host = bf <= 0 && t.hurt && S.pById.get(b.res[0]); move(p, b); if (host && isAdult(p) && chance(0.4)) life(p, `vond onderdak bij ${host.name}`); } }
+  for (const p of t.people) { if (p.home) continue; let b = null, bf = t.hurt || !isAdult(p) ? -3 : 0; for (const z of hs) { const f = free(z); if (f > bf) { bf = f; b = z; } } if (b) { const host = bf <= 0 && t.hurt && S.pById.get(b.res[0]); move(p, b); if (host && isAdult(p) && chance(0.4)) life(p, `vond onderdak bij ${host.name}`); } }
   for (const b of hs) { if (free(b) >= 0) continue; const e = hs.find(z => free(z) > 1); if (!e) break; const p = b.res.map(id => S.pById.get(id)).find(q => q && isAdult(q) && !q.spouse); if (p) move(p, e); }
 }
 
@@ -218,7 +219,7 @@ function planJobs(t) {
   if (R && !R.mini && pop >= 12) take('soldaat', Math.min(n * 0.34, n * (0.03 + R.aggro * 0.06 + (R.war ? 0.12 : 0) + (pol(R, 'leger') ? 0.13 : 0) + (pol(R, 'dicht') ? 0.05 : 0)) * C.sold * gov(R, 'army')));
   if (pop >= 11 && t.partners.length && !pol(R, 'dicht')) take('handel', (1 + pop / 48) * C.tr * gov(R, 'trade') * (pol(R, 'handel') ? 2 : 1) * 0.8);
   if (doneB(t, 'smith')) take('smid', doneAll(t, 'smith').length + (pop > 70 || R && R.war ? 1 : 0)); if (doneB(t, 'inn')) take('waard', doneAll(t, 'inn').length); if (doneB(t, 'school')) take('leraar', doneAll(t, 'school').length + (pop > 90 || pol(R, 'school') ? 1 : 0)); if (pop >= 20 || t.sickN > 1 && pop > 7) take('genees', 1 + pop / 90 + (t.sickN > pop * 0.12 ? 1 : 0)); if (pop >= 26) take('bard', 1 + pop / 120); if (pop >= 40) take('ambacht', n * clamp((pop - 30) / 420, 0.03, 0.34));
-  while (left > 0) { const b = left; take('hout', t.wood < t.cap * 0.7 ? left * 0.3 + 0.5 : 0); take('bouw', left * 0.3 + 0.3); take('mijn', t.rock && t.stone < t.cap * 0.6 ? left * 0.3 * Math.min(1, C.mine) : 0); take('zoek', left * 0.5 + 0.5); if (b === left) break; }
+  while (left > 0) { const b = left; take('hout', t.wood < t.cap * 0.7 ? left * 0.3 + 0.5 : 0); take('bouw', open ? left * 0.25 + 0.3 : 0); if (pop >= 24) take('ambacht', left * 0.6); take('mijn', t.rock && t.stone < t.cap * 0.6 ? left * 0.3 * Math.min(1, C.mine) : 0); take('zoek', left * 0.5 + 0.5); if (b === left) break; }
   // keep people in the job they have, then fill the gaps with whoever suits it best
   const have = {}, pool = []; ad.sort((a, b) => b.skill - a.skill);
   for (const p of ad) { if (p.prophet) { setJob(p, 'priest'); have.priest = (have.priest || 0) + 1; continue; } if (q[p.job] && (have[p.job] || 0) < q[p.job]) have[p.job] = (have[p.job] || 0) + 1; else pool.push(p); }
@@ -303,7 +304,7 @@ function townDay(t) {
   // good and bad years for this village alone
   if (t.crop && t.crop.until < S.time) t.crop = null; t.fun = (doneB(t, 'inn') ? 2 : 0) + (doneB(t, 'market') ? 1 : 0) + (doneB(t, 'temple') ? 1.5 : 0) + (doneB(t, 'well') ? 1 : 0) + Math.min(3, doneAll(t, 'statue').length * 1.5) - (pol(R, 'belasting') ? 9 : 0) - (pol(R, 'graan') ? 3 : 0) + (pol(R, 'feest') ? 3 : 0) + (t.crop ? t.crop.v * 6 : 0) + (t.cloth > S.time ? 2 : 0); t.minor = pol(R, 'dwang') ? -14 : pol(R, 'vrij') ? 5 : 0; t.sober = pol(R, 'graan') ? S.time + DAY * 1.2 : 0;
   const days = t.food / Math.max(1, t.eat); t.ease = R && R.war ? 0 : clamp((days - 3.5) / 14, 0, 0.22) + (t.wood > t.cap * 0.55 ? 0.05 : 0) + (t.stone > t.cap * 0.5 ? 0.04 : 0);
-  assignHomes(t); townFaith(t); findPartners(t); matchSingles(t); planJobs(t); planBuild(t); planRoads(t); shrink(t); loyalty(t, R); townProphet(t, R); townFever(t, pop); townMoves(t, R); feasts(t, R, days, pop); planCarts(t, R, days); cityGrown(t, pop);
+  assignHomes(t); townFaith(t); findPartners(t); matchSingles(t); planJobs(t); planBuild(t); planRoads(t); footbridge(t); shrink(t); loyalty(t, R); townProphet(t, R); townFever(t, pop); townMoves(t, R); feasts(t, R, days, pop); planCarts(t, R, days); cityGrown(t, pop);
   if (days < 0.4 && t.eat > 4) { t.hunger = (t.hunger || 0) + 1; if (t.hunger === 3 && fresh('honger' + t.id, 6)) addLog('honger', `Hongersnood in ${t.name}`, t.x, t.y, 2); } else t.hunger = 0;
 }
 function pasture(t) { const n = RING.upto(14), W = G.W, reg = G.region[t.y * W + t.x]; for (let k = RING.upto(7); k < n; k++) { const x = t.x + RING.dx[k], y = t.y + RING.dy[k]; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const i = y * W + x; if (G.region[i] !== reg || G.bld[i] || (G.terr[i] !== T.GRASS && G.terr[i] !== T.MEADOW && G.terr[i] !== T.SAVANNA) || hash2(i, t.id) > 0.5) continue; let c = 0; for (let z = 0; z < 8; z++) { const j = i + DIR8[z][0] * 2 + DIR8[z][1] * 2 * W; if (!G.bld[j] && G.cost[j] && G.cost[j] < 6) c++; } if (c > 5) return i; } return 0; }
@@ -337,6 +338,13 @@ function crossing(i) {
 }
 /* is there already a bridge (built or planned) close by? */
 function bridgeNear(i, plan) { const x = i % G.W, y = (i / G.W) | 0; if (plan.some(j => G.terr[j] === T.RIVER && dist2(j % G.W, (j / G.W) | 0, x, y) < 36)) return true; return nearestTile(x, y, 5.5, j => G.road[j] === 3) >= 0; }
+/* where people keep wading through the water the village lays a bridge */
+function footbridge(t) {
+  if (t.wood < 9 || t.siege || !WADE.size) return; const W = G.W, r = (t.rad + 8) * (t.rad + 8); let best = null, bw = 7;
+  for (const [i, n] of WADE) { if (n <= bw || dist2(i % W, (i / W) | 0, t.x, t.y) > r || (G.own[i] && G.own[i] !== t.id) || G.terr[i] !== T.RIVER || G.road[i] === 3) continue; const z = crossing(i); if (!z || bridgeNear(i, t.pave)) continue; bw = n; best = z; }
+  if (best) { t.pave = best.concat(t.pave); for (const i of best) WADE.delete(i); }
+}
+function dryUp() { for (const [i, n] of WADE) if (n < 2 || G.road[i] === 3) WADE.delete(i); else WADE.set(i, n * 0.6); }
 /* tracks that are used a lot become cobbled roads (dwarves pave early, elves late), fords get a bridge, and rich villages pave the road to their neighbours */
 function planRoads(t) {
   t.pave = t.pave.filter(i => G.road[i] < 2 && !G.bld[i] && (G.terr[i] === T.RIVER ? crossing(i) : G.cost[i] > 0)); if (t.pave.length > 14) return; const W = G.W, R = realmOf2(t), big = pol(R, 'bouw'), stoneOk = t.era >= CULT[t.race].pave - (big ? 1 : 0) && t.stone > (big ? 10 : 20);

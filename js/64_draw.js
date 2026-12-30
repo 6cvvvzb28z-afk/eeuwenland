@@ -132,6 +132,7 @@ const rr = (a, b) => a + Math.random() * (b - a);
 function fxTake() {
   const v = View, near1 = v.s > 6, hw = v.w / 2 / v.s + 3, hh = v.h / 2 / v.s + 3;
   for (const [k, x, y, a, b] of FXQ) {
+    if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);
     if (k === 'quake') { shake = 1; continue; } if (k === 'bolt') { flash = seen ? 0.5 : 0.15; part({ n: 'fx_bolt_' + ((Math.random() * 3) | 0), x, y, m: 2, d: 0.28, fade: 1, s: 0.9, light: [1.6, 9] }); for (let i = 0; i < 10; i++) part({ x, y, vx: rr(-3, 3), vy: rr(-1.5, 1.5), vz: rr(2, 5), g: 9, d: rr(0.3, 0.8), s: rr(0.5, 1), c: 0xff9ee8ff }); continue; }
     if (k === 'meteor') { part({ n: 'fx_meteor', x, y, vx: -7, vz: -11, x0: 1, m: 2, d: 1.3 / Math.max(1, App.speed), s: 1.1, z: 14, fade: 0, fall: 1, light: [1.4, 7] }); continue; }
@@ -166,7 +167,7 @@ function fxTake() {
   }
   FXQ.length = 0;
 }
-function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s), 0, 1); if (View.s < 7 && !['bolt', 'boom', 'quake', 'meteor', 'bless', 'hero', 'plague', 'volcano', 'wave', 'eclipse', 'gold'].includes(k)) return; Sound.fx(k, d, clamp(View.s / 30, 0.15, 1)); }
+function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s), 0, 1); if (View.s < 7 && !['bolt', 'boom', 'quake', 'meteor', 'bless', 'hero', 'plague', 'volcano', 'wave', 'eclipse', 'gold', 'nuke', 'nukefall', 'blackhole', 'sinkhole', 'crumble', 'sandstorm', 'locusts', 'laser', 'crater', 'freeze'].includes(k)) return; Sound.fx(k, d, clamp(View.s / 30, 0.15, 1)); }
 function fxDraw(B, L, dt) {
   for (let i = Fx.length - 1; i >= 0; i--) {
     const p = Fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.d) { Fx[i] = Fx[Fx.length - 1]; Fx.pop(); continue; } const k = p.t / p.d; let x, y, z; if (p.fall) { z = 13 * (1 - k); x = p.x + 8 * (1 - k); y = p.y; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } p.r += p.vr * dt; x = p.x; y = p.y; z = p.z; }

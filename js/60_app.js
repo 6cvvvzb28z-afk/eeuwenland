@@ -31,5 +31,5 @@ const App = {
 /* favourites (49_favs.js) */
 App.fav = id => { const on = favToggle(id); if (window.UI) UI.refresh(true); return on; };
 App.isFav = id => !!favOf(id);
-App.onFav = (f, text) => { if (window.UI && UI.favNews && App.started && !App.demo && !App.busy) UI.favNews(f, text); };
+App.onFav = (f, text) => { if (!App.started || App.demo || App.busy) return; if (window.Sound && Sound.fx) Sound.fx(f.died ? 'favdead' : 'fav', 0, 1); if (window.UI && UI.favNews) UI.favNews(f, text); };
 window.App = App;

@@ -88,10 +88,12 @@ function pitWater(p) {
 /* rain, melting snow and a god's cloud fill the pits; sun and drought empty them slowly */
 function pitsTick(dt) {
   const L = S.pits; if (!L || !L.length) return; const w = S.weather, rain = w.rain * 0.36 + (w.snow || 0) * 0.05, dry = S.drought > S.time ? 0.05 : w.k === 'helder' ? 0.006 : 0.002;
-  for (const p of L) { const top = p.l - 1; if (p.src) { if (p.w < top) p.w = Math.min(top, p.w + dt * 2.5); } else { let add = rain; if (p.rain > S.time) add += 1.4; p.w = clamp(p.w + (add - (add > 0.02 ? 0 : dry)) * dt, p.f, top); } if (Math.round(p.w) !== p.shown) pitWater(p); }
+  for (const p of L) { const top = p.l - 1; if (p.src) { if (p.w < top) p.w = Math.min(top, p.w + dt * 2.5); } else { let add = rain; if (p.rain > S.time) add += 1.4; p.w = clamp(p.w + (add - (add > 0.02 ? 0 : dry)) * dt, p.f, top); } if (Math.round(p.w) !== p.shown) { pitWater(p); if (!p.told && p.r >= 3 && pitFull(p) > 0.45) { p.told = 1; fx('crater', p.x, p.y); } } }
 }
 /* a power pours water on a place: every pit within reach gets `amount` height units of water */
 function landWet(x, y, r, amount) { let n = 0; if (S.pits) for (const p of S.pits) if (Math.hypot(p.x - x, p.y - y) <= r + p.r) { p.w = clamp(p.w + amount, p.f, p.l - 1); if (Math.round(p.w) !== p.shown) pitWater(p); n++; } return n; }
 /* how full a pit is, 0..1 */
 const pitFull = p => clamp((p.w - p.f) / Math.max(1, p.l - 1 - p.f), 0, 1);
-{ const f = tickClock; let last = -1; tickClock = function () { f(); const dt = S.time - last; last = S.time; if (dt > 0 && dt <= 2) pitsTick(dt); }; }
+{ const f = tickClock; let last = -1; tickClock = function () { f(); landSaved(); const dt = S.time - last; last = S.time; if (dt > 0 && dt <= 2) pitsTick(dt); }; }
+/* the list of saved map layers is made in 46_step.js, after this file: add ours as soon as the game starts */
+function landSaved() { if (typeof ARRS !== 'undefined' && !ARRS.includes('pit')) ARRS.push('pit'); }

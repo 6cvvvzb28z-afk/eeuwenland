@@ -12,9 +12,11 @@ const T = [
   ['gesprekken', 'audience.js', []],
   ['regeringen', 'gov.js', ['3', snel ? '15' : '60']],
   ['verhaal', 'story.js', ['5', snel ? '20' : '60']],
+  ['verhaal kent al het nieuws', 'story_lines.js', ['7', '10']],
   ['bruggen', 'sim_bridges.js', ['1', snel ? '15' : '40']],
+  ['land met hoogte', 'land.js', []],
 ];
-if (beeld) T.push(['opslaan', 'save.js', []], ['tekensnelheid', 'perf.js', []], ['zoomen', 'zoom.js', ['14', '5']]);
+if (beeld) T.push(['wereld als bestand', 'export.js', []], ['opslaan', 'save.js', []], ['tekensnelheid', 'perf.js', []], ['zoomen', 'zoom.js', ['14', '5']]);
 let bad = 0;
 for (const [name, file, args] of T) {
   if (!fs.existsSync(path.join(__dirname, file))) continue; const t = Date.now(), r = spawnSync(process.execPath, [path.join(__dirname, file), ...args], { encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 26 }), out = (r.stdout || '') + (r.stderr || '');

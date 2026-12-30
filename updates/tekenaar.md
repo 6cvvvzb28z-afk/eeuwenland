@@ -34,3 +34,7 @@ Plaatjes: shots/art_stadshuizen.png en shots/art_stadsmuren.png
 Dit moet nog aan het spel gekoppeld worden.
 Nu bezig: het opstarten korter maken, want er zijn nu 1198 plaatjes.
 Plaatjes: shots/art_pleinen.png en shots/art_hoofdstad.png
+
+**30 dec, 22:55** – Alles van deze ronde is getekend: 1200 plaatjes in totaal. Nieuw sinds de vorige keer: het muurtje om de begraafplaats heeft nu echte hoeken. Ook heb ik het tekenen bij het opstarten ongeveer een vijfde sneller gemaakt. Dat was nodig, want er zijn bijna tweehonderd plaatjes bijgekomen: het duurt daardoor nog ongeveer even lang als aan het begin van de avond. Een bewaarde kopie op je telefoon kan het vanaf de tweede keer bijna in één klap maken, dat moet nog aan het spel gekoppeld worden.
+Op het plaatje zie je hoe rijke steden eruit kunnen zien. Daarvoor heb ik in een testwereld alle huizen groot gemaakt. In een gewoon spel groeit een stad daar langzaam naartoe.
+Plaatje: shots/art_city.png

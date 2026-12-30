@@ -101,6 +101,15 @@ const CRAFT = [
   [['leerlooier', 'leerlooister', 'looit een huid', 'FARM'], ['bottensnijder', 'bottensnijdster', 'snijdt een amulet uit bot', 'SIT'], ['trommelmaker', 'trommelmaakster', 'spant een trommel', 'BUILD'], ['speermaker', 'speermaakster', 'slijpt speerpunten', 'SMITH'], ['worstmaker', 'worstmaakster', 'draait worst', 'LOAD'], ['tentmaker', 'tentmaakster', 'naait huiden aan elkaar', 'SIT']],
   [['kaasmaker', 'kaasmaakster', 'keert de kazen', 'LOAD'], ['klompenmaker', 'klompenmaakster', 'holt een klompje uit', 'BUILD'], ['jamkoker', 'jamkookster', 'roert in de jampan', 'FARM'], ['mutsenmaker', 'mutsenmaakster', 'naait een puntmuts', 'SIT'], ['speelgoedmaker', 'speelgoedmaakster', 'snijdt een houten eendje', 'SIT'], ['bellenmaker', 'bellenmaakster', 'stemt een belletje', 'SMITH']],
 ];
+/* small jobs around the house: [what it says in the card, pose, what it yields] */
+const CHORE = [
+  [['hakt brandhout voor thuis', 'CHOP', 'wood'], ['repareert het dak', 'BUILD', ''], ['veegt de stoep', 'FARM', ''], ['voert de kippen', 'GATHER', 'food'], ['zet een hek recht', 'BUILD', ''], ['hangt de was op', 'LOAD', '']],
+  [['bindt takken op langs het pad', 'PLANT', ''], ['hangt lampjes in de bomen', 'LOAD', ''], ['geeft de klimrozen water', 'FARM', ''], ['droogt kruiden voor de winter', 'GATHER', 'food'], ['verzorgt een gewond vogeltje', 'SIT', '']],
+  [['veegt gruis van de drempel', 'FARM', ''], ['slijpt een houweel', 'SMITH', ''], ['metselt een muurtje', 'BUILD', ''], ['kamt de baard en poetst de helm', 'SIT', ''], ['stapelt kolen bij de deur', 'LOAD', 'wood']],
+  [['spant een huid te drogen', 'BUILD', ''], ['hakt botten fijn voor de soep', 'CHOP', 'food'], ['slijpt een bijl', 'SMITH', ''], ['stampt de modder glad', 'DANCE', ''], ['sleept brandhout naar huis', 'LOAD', 'wood']],
+  [['boent de voordeur', 'GATHER', ''], ['verft een paddenstoelstip bij', 'BUILD', ''], ['wiedt het stoepje', 'FARM', ''], ['hangt sokken aan de lijn', 'LOAD', ''], ['kookt een pan bessenmoes', 'FARM', 'food']],
+];
+const choreOf = p => { const a = CHORE[p.race]; return a[(hash2(p.id, DN * 3 + (HN > 12 ? 1 : 0)) * a.length) | 0]; };
 const craftOf = p => { const a = CRAFT[p.race]; return a[(hash2(p.id, 71) * a.length) | 0]; };
 const RULER = [['koning', 'koningin'], ['woudheer', 'woudvrouwe'], ['bergkoning', 'bergkoningin'], ['krijgsheer', 'krijgsvrouwe'], ['kabouterkoning', 'kabouterkoningin']];
 /* titles grow with the realm: tribe, kingdom, empire */
@@ -136,7 +145,7 @@ const DOING = {
   serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
   mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
   explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
-  supply: ['rijdt een kar vol {c} naar {o}', 'laadt de kar uit in {o}'], aid: ['brengt een kar vol {c} naar {o}, waar het nodig is', 'deelt {c} uit in {o}'], craft: ['loopt naar de werkplaats', 'werkt aan een bestelling'],
+  supply: ['rijdt een kar vol {c} naar {o}', 'laadt de kar uit in {o}'], aid: ['brengt een kar vol {c} naar {o}, waar het nodig is', 'deelt {c} uit in {o}'], craft: ['loopt naar de werkplaats', 'werkt aan een bestelling'], chores: ['gaat thuis een klusje doen', 'doet een klusje bij huis'],
   besiege: ['omsingelt het dorp', 'belegert het dorp'], plunder: ['gaat op plundertocht', 'plundert de voorraden'], camp: ['loopt naar het kamp', 'rust uit bij het kampvuur'], swim: ['loopt naar het water', 'spettert in het water'], envoy: ['brengt een boodschap naar {o}', 'spreekt met de leiders van {o}'], homeward: ['keert terug van de strijd', 'komt thuis van de strijd'],
 };
 
@@ -221,12 +230,14 @@ function nearest(x, y, r, animals, test) {
 }
 
 /* ---- buildings ---- */
+/* whoever stands where a house will come steps aside */
+function stepAside(b) { const dx = b.x + (b.w >> 1) + 0.5, dy = b.y + b.h + 0.5, f = q => { if (!q.inside && q.x > b.x - 0.1 && q.x < b.x + b.w + 0.1 && q.y > b.y - 0.1 && q.y < b.y + b.h + 0.1) { q.x = dx; q.y = dy; if (q.path) { if (q.tx !== undefined && q.g) { q.path = q.path.slice(q.pi).length ? findPath(dx, dy, q.tx, q.ty, 1400, q.tn) : null; q.pi = 0; } } } }; near(b.x + b.w / 2, b.y + b.h / 2, b.w + 1, false, f); near(b.x + b.w / 2, b.y + b.h / 2, b.w + 1, true, a => { if (a.x > b.x - 0.1 && a.x < b.x + b.w + 0.1 && a.y > b.y - 0.1 && a.y < b.y + b.h + 0.1) { a.x = dx; a.y = dy; a.tx = -1; } }); }
 const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0 });
 function addBuilding(type, x, y, town, o = {}) {
   const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
   const b = Object.assign(blankB(), { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 });
   if (kind) b.kind = kind; setCost(b, costOf(type, b.tier, race)); if (o.done) { b.need = {}; b.got = b.tot; }
-  S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; }
+  S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; } if (d.solid) stepAside(b);
   for (let yy = 0; yy < b.h; yy++) for (let xx = 0; xx < b.w; xx++) { const i = (y + yy) * G.W + x + xx; G.bld[i] = b.id; if (G.feat[i]) { G.feat[i] = 0; G.grow[i] = 0; markChunk(i); } G.wear[i] = 0; if (G.road[i] !== 3) G.road[i] = 0; calcCost(i); }
   G.dirtyB = true; return b;
 }

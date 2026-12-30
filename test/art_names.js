@@ -45,7 +45,7 @@ function artNames() {
   /* street furniture */
   n('signpost_0', 26, 32, '#a67851'); n('milestone_0', 12, 14, '#8a8480'); for (let v = 0; v < 3; v++) n('tub_' + v, 14, 14, '#5c9a3f');
   for (let r = 0; r < 5; r++) { for (let v = 0; v < 2; v++) bl(`stall_${r}_${v}`, 36, 36, rc[r]); bl('square_' + r, 60, 60, rc[r]); bl('citylamp_' + r, 20, 40, '#9aa6b2'); }
-  n('yard_h', 34, 26, '#8a8480'); n('yard_v', 12, 50, '#8a8480'); n('yard_c', 14, 32, '#8a8480'); bl('yard_gate', 46, 44, '#8a8480');
+  n('yard_h', 34, 26, '#8a8480'); n('yard_v', 12, 50, '#8a8480'); for (const q of ['', '_l', '_r']) n('yard_c' + q, 14, 32, '#8a8480'); bl('yard_gate', 46, 44, '#8a8480');
   return o;
 }
 module.exports = artNames;

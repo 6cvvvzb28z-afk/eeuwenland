@@ -69,7 +69,7 @@ void main(){
     ivec2 tc=ivec2(floor(p)); vec4 bc=B(tc);
     if(bc.b>.5){
       float kk[9]; float hh[9]; vec2 cc[9]; vec2 q2=p+(vec2(n1,n2)-.5)*.16;
-      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
+      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS)+uThin*1.2*step(.5,wc); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
       float best=9.,bk=0.,bl=0.,bw3=.1;
       for(int j=0;j<9;j++){ if(kk[j]<.5) continue; float d=length(q2-cc[j]); if(d-hh[j]<best){ best=d-hh[j]; bk=kk[j]; bl=d; bw3=hh[j]; } int cx=j%3, cy=j/3;
         for(int z=0;z<4;z++){ int n=-1; if(z==0&&cx<2) n=j+1; else if(z==1&&cy<2) n=j+3; else if(z==2&&cx<2&&cy<2){ if(kk[j+1]<.5&&kk[j+3]<.5) n=j+4; } else if(z==3&&cx>0&&cy<2){ if(kk[j-1]<.5&&kk[j+3]<.5) n=j+2; } if(n<0||kk[n]<.5) continue;

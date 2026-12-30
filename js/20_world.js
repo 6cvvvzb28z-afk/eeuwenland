@@ -6,7 +6,7 @@ const T = { DEEP: 0, SEA: 1, SHALLOW: 2, RIVER: 3, LAKE: 4, BEACH: 5, GRASS: 6, 
 /* cost: 0 = cannot walk, 4 = normal. fert: how well crops grow. build: houses allowed. */
 const TERR = [
   { name: 'diepe zee', cost: 0, fert: 0, build: 0, map: '#1d4f86' }, { name: 'zee', cost: 0, fert: 0, build: 0, map: '#2a6ba6' }, { name: 'ondiep water', cost: 0, fert: 0, build: 0, map: '#4a9cc0' },
-  { name: 'rivier', cost: 14, fert: 0, build: 0, map: '#4aa0cc' }, { name: 'meer', cost: 0, fert: 0, build: 0, map: '#3f8fc0' }, { name: 'strand', cost: 5, fert: 0.1, build: 1, map: '#e6d295' },
+  { name: 'rivier', cost: 30, fert: 0, build: 0, map: '#4aa0cc' }, { name: 'meer', cost: 0, fert: 0, build: 0, map: '#3f8fc0' }, { name: 'strand', cost: 5, fert: 0.1, build: 1, map: '#e6d295' },
   { name: 'grasland', cost: 4, fert: 0.8, build: 1, map: '#76ad4a' }, { name: 'bloemenweide', cost: 4, fert: 1, build: 1, map: '#8cbf52' }, { name: 'bosgrond', cost: 5, fert: 0.7, build: 1, map: '#55873c' },
   { name: 'oerwoud', cost: 7, fert: 0.6, build: 1, map: '#3f7a35' }, { name: 'savanne', cost: 4, fert: 0.45, build: 1, map: '#bfb055' }, { name: 'woestijn', cost: 5, fert: 0.05, build: 1, map: '#e2c077' },
   { name: 'moeras', cost: 9, fert: 0.35, build: 0, map: '#5f7347' }, { name: 'toendra', cost: 5, fert: 0.25, build: 1, map: '#a3ab8a' }, { name: 'sneeuw', cost: 6, fert: 0.05, build: 1, map: '#e8eff3' },
