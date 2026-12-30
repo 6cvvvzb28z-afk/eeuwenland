@@ -7,7 +7,7 @@ const BRUSH = [0, 0.9, 2, 3.4, 5.2, 8];
 function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
 function paintAt(px, py) {
   const t = App.tool, x = View.wx(px), y = View.wy(py), r = BRUSH[App.brush] || 2; if (Touch.lp) { const d = dist(x, y, Touch.lp[0], Touch.lp[1]); if (d < Math.max(0.6, r * 0.45)) return; const n = Math.min(24, Math.ceil(d / Math.max(0.7, r * 0.6))); for (let i = 1; i <= n; i++) godLand(t.k, lerp(Touch.lp[0], x, i / n), lerp(Touch.lp[1], y, i / n), r); } else godLand(t.k, x, y, r);
-  Touch.lp = [x, y]; if (window.Sound && Sound.fx && Math.random() < 0.3) Sound.fx('paint', 0, 0.5);
+  Touch.lp = [x, y]; if (window.Sound && Sound.fx && Math.random() < 0.3) Sound.fx(t.k === 'gum' ? 'erase' : 'paint', 0, 0.5);
 }
 /* what is under the finger */
 function pickAt(px, py) {

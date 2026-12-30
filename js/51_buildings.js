@@ -109,7 +109,10 @@ function artFence(cv, x, yb, w, R = ARB.plank) { for (let i = 0; i < w; i++) { c
 
 /* ------------------------------------------------------------------ finishing */
 /* the light layer: every glass, lamp or opening pixel that is still visible */
-function artLight(cv, gaps = true) { const l = new PxCanvas(cv.w, cv.h), is = c => c === ART_GLASS[0] || c === ART_GLASS[1] || c === ART_GLASS[2] || c === ART_GLASS[3] || c === ART_LAMP || (gaps && (c === ART_GAP || c === ART_GAP2)); for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) if (is(cv.get(x, y))) { const e = !is(cv.get(x - 1, y)) + !is(cv.get(x + 1, y)) + !is(cv.get(x, y - 1)) + !is(cv.get(x, y + 1)); l.set(x, y, ART_GLOWC[e >= 2 ? 1 : 0]); } return l; }
+function artLight(cv, gaps = true) {
+  const l = new PxCanvas(cv.w, cv.h), { w, h, d } = cv, G0 = ART_GLASS[0], G1 = ART_GLASS[1], G2 = ART_GLASS[2], G3 = ART_GLASS[3], is = c => c === G0 || c === G1 || c === G2 || c === G3 || c === ART_LAMP || (gaps && (c === ART_GAP || c === ART_GAP2));
+  for (let y = 1; y < h - 1; y++) for (let i = y * w + 1, e = i + w - 2; i < e; i++) { const c = d[i]; if (c && is(c)) l.d[i] = ART_GLOWC[!is(d[i - 1]) + !is(d[i + 1]) + !is(d[i - w]) + !is(d[i + w]) >= 2 ? 1 : 0]; } return l;
+}
 /* new building sheet: ground line y = gy, footprint centre x = cx */
 const artSheet = (w = 100, h = 128, cx = 50, gy = 116) => { const c = new PxCanvas(w, h); c.cx = cx; c.gy = gy; c.meta = {}; return c; };
 function artMirror(cv) { const o = artSheet(cv.w, cv.h, cv.w - cv.cx, cv.gy); for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) o.d[y * cv.w + x] = cv.d[y * cv.w + cv.w - 1 - x]; for (const k in cv.meta) o.meta[k] = [cv.w - 1 - cv.meta[k][0], cv.meta[k][1]]; return o; }

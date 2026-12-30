@@ -13,3 +13,8 @@ Plaatje: shots/art_ingame.png
 **30 dec, 18:08** – Klaar en in het spel: echte grondtextuur voor alle soorten land (gras met klavertjes, bloemenweide, bosgrond met takjes, zandribbels, sneeuw, moerasplassen, rots, as, lava), bijna tachtig kleine vondsten op de grond (schelpen, botten, varens, paddenstoelen), verbrande bomen en puinhopen, en acht diersoorten die lopen, grazen en slapen. Elk volk boert nu anders: de mensen met graan, de elfen met een boomgaard vol bloesem, de dwergen met paddenstoelen en hop, de orks met een modderige zwijnenkooi en de kabouters met een moestuintje.
 Nu bezig: draak, vulkaan, bliksem, vuur en de andere effecten.
 Plaatje: shots/art_fields.png
+
+**30 dec, 18:10** – Alles van de lijst is nu getekend en zit in het spel, 872 plaatjes in totaal, er zijn geen blokken of bolletjes meer. Nieuw: een draak met vier vleugelstanden, een slapende en een uitbarstende vulkaan, bliksem, wervelwind, vloedgolf, meteoor, zonsverduistering, wolken, zeilboten en pakezels.
+Nu bezig: het tekenen sneller maken zodat het spel vlot opstart op je iPhone.
+Daarna: een ronde met een kritische blik langs alles, en verbeteren wat het zwakst is.
+Plaatjes: shots/art_volcano.png en shots/art_dragon.png

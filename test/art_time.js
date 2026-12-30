@@ -1,4 +1,4 @@
-// node test/art_time.js : build time per part (median of a few runs)
-const L = require('./art_lib'); const E = L.load(); const med = f => { const a = []; for (let i = 0; i < 5; i++) { const t = performance.now(); f(); a.push(performance.now() - t); } return a[0].toFixed(0) + ' first, ' + a.sort((x, y) => x - y)[2].toFixed(0) + ' median'; };
-E(`globalThis.__sink=()=>{const h=[];const a=(...q)=>h.push(q);a.alias=()=>{};return a}`);
-for (const f of ['artNature', 'artBuildings', 'artBeings']) console.log(f, med(() => E(`${f}(__sink())`)), 'ms'); console.log('buildGround', med(() => E('buildGround()')), 'ms'); console.log('buildAtlas', med(() => E('buildAtlas()')), 'ms');
+// node test/art_time.js : cold build in processor time (not disturbed by other programs), and a checksum to prove that a speed-up changes no pixel
+const L = require('./art_lib'); const E = L.load(); const crypto = require('crypto'); const t = f => { const a = process.cpuUsage(), w = performance.now(), r = f(), b = process.cpuUsage(a); return [r, Math.round((b.user + b.system) / 1000), Math.round(performance.now() - w)]; };
+const [at, c1, w1] = t(() => E('buildAtlas()')), [gr, c2, w2] = t(() => E('buildGround()')); const h = crypto.createHash('md5'); for (const n of Object.keys(at.R).sort()) { const [x, y, w, hh, ax, ay] = at.R[n]; h.update(n + [w, hh, ax, ay].join()); for (let j = 0; j < hh; j++) h.update(at.px.subarray(((y + j) * at.W + x) * 4, ((y + j) * at.W + x + w) * 4)); }
+console.log(`atlas ${c1} ms cpu (${w1} wall), ground ${c2} ms cpu (${w2} wall), art ${h.digest('hex').slice(0, 8)}, ground ${crypto.createHash('md5').update(gr.px).digest('hex').slice(0, 8)}`);

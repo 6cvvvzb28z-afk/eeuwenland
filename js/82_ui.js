@@ -57,7 +57,7 @@ const Sheet = {
 
   open(v, o = {}) {
     if (this.view && this.view.key === v.key && !o.force) { this.V.live.run(true); if (o.size) this.snap(o.size); return; }
-    const was = this.state; if (was === 'dicht') this.stack.length = 0; if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
+    const was = this.state; if (was === 'dicht') Kit.snd('open'); if (was === 'dicht') this.stack.length = 0; if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
     this.view = v; App.sel = v.sel || null; this.root.hidden = false; this.build(); this.bd.scrollTop = o.back ? v.top || 0 : 0;
     const want = o.size || (o.back && v.state) || v.size || 'half'; this.snap(was === 'full' && !o.back && !o.size && want !== 'auto' ? 'full' : want);
   },
@@ -73,7 +73,7 @@ const Sheet = {
   redo() { if (!this.view) return; const y = this.bd.scrollTop; this.build(); this.bd.scrollTop = y; if (this.state === 'auto') this.snap('auto'); },
   goBack() { const v = this.stack.pop(); if (v) this.open(v, { back: true }); else this.dismiss(); },
   /* closed by the player */
-  dismiss() { if (App.sel) App.select(null); else { this.close(); UI.refresh(true); } },
+  dismiss() { Kit.snd('close'); if (App.sel) App.select(null); else { this.close(); UI.refresh(true); } },
   close() { if (this.state === 'dicht') return; this.view = null; this.V = null; this.stack.length = 0; App.sel = null; this.snap('dicht'); const a = document.activeElement; if (a && this.root.contains(a)) a.blur(); },
 
   target(st) { return st === 'full' ? this.full : st === 'half' ? this.half : st === 'auto' ? Math.min(this.top60, Math.ceil(this.hd.offsetHeight + this.ft.offsetHeight + this.inn.offsetHeight)) : 0; },
@@ -87,8 +87,8 @@ const Sheet = {
   dragStart(y, body) { clearTimeout(this._t); const r = this.root; r.classList.remove('glij'); this.h = this.full; r.style.height = this.full + 'px'; r.style.transform = `translate3d(0,${this.full - this.vis}px,0)`; this.drag = { y, v0: this.vis, ly: y, lt: performance.now(), v: 0, hd: !body, moved: 0 }; },
   dragMove(y) { const d = this.drag; if (!d) return; const t = performance.now(), q = Math.max(1, t - d.lt); d.v = d.v * 0.6 + (y - d.ly) / q * 0.4; d.ly = y; d.lt = t; d.moved = Math.max(d.moved, Math.abs(y - d.y)); this.vis = clamp(d.v0 - (y - d.y), 0, this.full); this.root.style.transform = `translate3d(0,${this.full - this.vis}px,0)`; UI.place(true); },
   dragEnd() {
-    const d = this.drag; this.drag = null; if (!d) return; const small = this.view && this.view.size === 'auto', rest = small ? Math.min(d.v0, this.half) : this.half, still = performance.now() - d.lt > 120; let st;
-    if (d.moved < 5) st = this.state; else if (!still && d.v > 0.45) st = this.vis > rest + 30 && !small ? 'half' : 'dicht'; else if (!still && d.v < -0.45) st = 'full'; else st = [[0, 'dicht'], [rest, 'half'], [this.full, 'full']].sort((a, b) => Math.abs(a[0] - this.vis) - Math.abs(b[0] - this.vis))[0][1];
+    const d = this.drag; this.drag = null; if (!d) return; const small = this.view && this.view.size === 'auto', rest = small ? Math.min(d.v0, this.top60) : this.half, F0 = this.full, v = this.vis, fast = performance.now() - d.lt < 120 ? d.v : 0, down = v < d.v0; let st;
+    if (d.moved < 5) st = this.state; else if (fast > 0.45) st = v > rest + 30 && !small ? 'half' : 'dicht'; else if (fast < -0.45) st = 'full'; else if (down) st = v < rest * 0.7 ? 'dicht' : v < F0 - (F0 - rest) * 0.3 ? 'half' : 'full'; else st = v > rest + (F0 - rest) * 0.3 ? 'full' : 'half';
     if (small && st !== 'dicht') st = 'auto'; if (st === 'dicht') { this.dismiss(); if (this.state !== 'dicht') this.snap('dicht'); } else this.snap(st);
   },
   run(force) { if (this.V && this.state !== 'dicht' && !this.drag) this.V.live.run(force); },
@@ -138,7 +138,7 @@ window.UI = (() => {
     probe = el('i', 'probe'); ui.append(probe);
     // top
     sky = el('canvas', 'sky'); sky.width = 138; sky.height = 108; clockB = lab(btn('tile clock', () => UI.overview('kroniek'), sky, el('span', 'ct', el('b'), el('small'))), 'Tijd en weer, open de kroniek');
-    popB = lab(btn('tile count', () => UI.census(), icon('mensen', 20), el('span', 'ct', el('b'), el('small', '', 'levende wezens'))), 'Levende wezens'); const menuB = lab(btn('tile sq', () => UI.menu(), icon('menu', 20)), 'Menu'); top = el('div', 'top', clockB, el('span', 'grow'), popB, menuB);
+    popB = lab(btn('tile count', () => UI.census(), icon('mensen', 20), el('span', 'ct', el('b'), el('small', '', 'wezens'))), 'Levende wezens'); const menuB = lab(btn('tile sq', () => UI.menu(), icon('menu', 20)), 'Menu'); top = el('div', 'top', clockB, el('span', 'grow'), popB, menuB);
     news = el('div', 'news'); news.setAttribute('aria-live', 'polite');
     // time and layers
     strip = el('div', 'tile strip'); stripB.p = lab(btn('sp', () => App.toggle(), icon('pauze', 20)), 'Tijd stilzetten'); strip.append(stripB.p); for (const v of App.SPEEDS) { const b = lab(btn('sp', () => App.setSpeed(v), v === 0.5 ? '½' : '' + v), `Snelheid ${v === 0.5 ? 'half' : v + ' keer'}`); stripB[v] = b; strip.append(b); }
@@ -176,7 +176,7 @@ window.UI = (() => {
   }
   function pickTool(t) {
     if (App.tool && App.tool.k === t.k && App.tool.cat === t.cat) { leaveTool(); return; } const need = t.cat === 'volken' && t.k !== 'profeet'; if (!need) layerBack(); else if (before === null) { before = App.mode || ''; if (App.mode !== 'rijk') App.setMode('rijk'); }
-    App.pick = 0; App.setTool({ cat: t.cat, k: t.k, n: t.n.replace('-', ''), race: t.race, count: t.k === 'draak' ? 1 : count, brush: !!t.brush }); ctl();
+    toastE.hidden = true; App.pick = 0; App.setTool({ cat: t.cat, k: t.k, n: t.n.replace('-', ''), race: t.race, count: t.k === 'draak' ? 1 : count, brush: !!t.brush }); ctl();
   }
   /* group size for the living, brush size for the land, and always a way back */
   function ctl() {
@@ -190,9 +190,10 @@ window.UI = (() => {
   }
 
   /* ------------------------------------------------ what the colours on the map mean */
+  function legendTap(sel) { const t = App.tool; if (t && t.cat === 'volken' && t.k !== 'profeet' && sel.k === 'realm') { const r = S.rById.get(sel.id), c = r && S.tById.get(r.cap); if (c) App.use(View.sx(c.x + 0.5), View.sy(c.y + 0.5)); refresh(true); } else App.select(sel); }
   let legKey = ''; function drawLegend() {
     const m = App.mode || ''; let list = [], key = m; if (m === 'rijk') { list = S.realms.slice().sort((a, b) => realmPop(b) - realmPop(a)).map(r => [realmShield(r, 16), short(r.name), { k: 'realm', id: r.id }]); key += S.realms.map(r => r.id + r.name).join(); } else if (m === 'geloof') { list = S.faiths.slice().sort((a, b) => b.n - a.n).map(f => [faithBadge(f, 20), f.name, { k: 'faith', id: f.id }]); key += S.faiths.map(f => f.id + f.name).join(); } else if (m === 'volk') { const c = [0, 0, 0, 0, 0]; for (const t of S.towns) c[t.race] += t.people.length; list = c.map((n, i) => [n, i]).filter(q => q[0]).sort((a, b) => b[0] - a[0]).map(([, i]) => { const d = el('i', 'stip'); d.style.background = race(i); return [d, RACES[i].many, null]; }); key += list.map(q => q[1]).join(); }
-    if (key === legKey) return; legKey = key; legend.replaceChildren(); legend.hidden = !m; layB.classList.toggle('aan', !!m || !layP.hidden); if (!m) return; if (!list.length) legend.append(el('span', 'lg', m === 'geloof' ? 'Nog niemand gelooft in iets.' : 'Er zijn nog geen dorpen.')); for (const [i, n, sel] of list) legend.append(sel ? btn('lg', () => App.select(sel), i, n) : el('span', 'lg', i, n));
+    if (key === legKey) return; legKey = key; legend.replaceChildren(); legend.hidden = !m; layB.classList.toggle('aan', !!m || !layP.hidden); if (!m) return; if (!list.length) legend.append(el('span', 'lg', m === 'geloof' ? 'Nog niemand gelooft in iets.' : 'Er zijn nog geen dorpen.')); for (const [i, n, sel] of list) legend.append(sel ? btn('lg', () => legendTap(sel), i, n) : el('span', 'lg', i, n));
   }
 
   /* ------------------------------------------------ keeping up with the world, about four times a second */
@@ -207,14 +208,14 @@ window.UI = (() => {
   }
 
   /* ------------------------------------------------ news */
-  const shown = [], queue = [], recent = new Map(); function log(e) {
-    if (!ready || begin || App.busy || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || ui.classList.contains('open'))) || ui.classList.contains('vol')) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
-    const max = ui.classList.contains('open') || ui.classList.contains('laag') ? 1 : 2; if (shown.length >= max) { const v = shown.slice().sort((a, b) => a.e.imp - b.e.imp || a.t - b.t)[0]; if (e.imp < 3 && v.e.imp >= e.imp) return; if (now - v.t < 1400 && v.e.imp === 3) { if (queue.length > 1) queue.shift(); queue.push(e); return; } drop(v); } showNews(e);
+  const shown = [], queue = [], recent = new Map(); let nieuwsT = 0; function log(e) {
+    const work = !!App.tool || (tray && !tray.hidden), open = ready && ui.classList.contains('open'); if (!ready || begin || App.busy || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || open || work)) || ui.classList.contains('vol')) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
+    const big = e.imp >= 3 && !work, rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; queue.push(e); return; } drop(rival, true); } showNews(e, big);
   }
-  function showNews(e) {
-    const big = e.imp >= 3, n = { e, t: performance.now() }; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(e.k, big ? 40 : 20), el('span', '', e.text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), (big ? 6200 : 4200) * (App.speed >= 30 ? 0.55 : App.speed >= 10 ? 0.75 : 1)); if (big) snd('nieuws');
+  function showNews(e, big) {
+    const n = { e, big, t: performance.now() }; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(hasIcon(e.k) ? e.k : 'boekrol', big ? 40 : 20), el('span', '', e.text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), (big ? 4300 : 3600) * (App.speed >= 30 ? 0.65 : 1)); if (big && n.t - nieuwsT > 3000) { nieuwsT = n.t; snd('news'); }
   }
-  function drop(n) { const i = shown.indexOf(n); if (i < 0) return; shown.splice(i, 1); clearTimeout(n.to); n.el.classList.add('uit'); setTimeout(() => { n.el.remove(); if (queue.length && shown.length < 2) showNews(queue.shift()); }, 180); }
+  function drop(n, quiet) { const i = shown.indexOf(n); if (i < 0) return; shown.splice(i, 1); clearTimeout(n.to); n.el.classList.add('uit'); if (quiet) { n.el.remove(); return; } setTimeout(() => { n.el.remove(); if (queue.length) { const e = queue.shift(); recent.delete(e.text); log(e); } }, 180); }
   const clearNews = () => { queue.length = 0; for (const n of shown.slice()) { clearTimeout(n.to); n.el.remove(); } shown.length = 0; };
   function toast(t, ms = 2600, ic) { if (!ready || !t) return; toastE.replaceChildren(...(ic ? [icon(ic, 30)] : []), el('span', '', t)); toastE.hidden = false; toastE.classList.remove('uit'); clearTimeout(toastT); toastT = setTimeout(() => { toastE.classList.add('uit'); toastT = setTimeout(() => { toastE.hidden = true; }, 200); }, ms); }
 
