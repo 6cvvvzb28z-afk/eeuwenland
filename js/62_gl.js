@@ -60,25 +60,41 @@ void main(){
     // the bank just above water is dark, sand just beside it is wet
     if(W>.33) col*=mix(1.,.86,smoothstep(.33,.5,W)); if(rm>.30&&dot(rv,vec4(1.))>.5) col=mix(col,col*vec3(.74,.72,.70),smoothstep(.34,.48,rm));
     vec4 b0=B(b),b1=B(b+ivec2(1,0)),b2=B(b+ivec2(0,1)),b3=B(b+ivec2(1,1));
-    // trodden paths and paved roads; diagonal neighbours are joined
-    vec2 r2=clamp(fract(p-.5)+(vec2(n2,n1)-.5)*.34,0.,1.); vec4 w2=vec4((1.-r2.x)*(1.-r2.y),r2.x*(1.-r2.y),(1.-r2.x)*r2.y,r2.x*r2.y);
-    vec4 we=vec4(b0.r,b1.r,b2.r,b3.r)/255., ro=vec4(b0.g,b1.g,b2.g,b3.g); vec4 pv=max(we*.62,step(.5,ro)); float pa=dot(w2,pv)+min(w2.x*pv.x,w2.w*pv.w)*1.1+min(w2.y*pv.y,w2.z*pv.z)*1.1;
-    vec4 cv=step(1.5,ro); float co=dot(w2,cv)+min(w2.x*cv.x,w2.w*cv.w)*1.1+min(w2.y*cv.y,w2.z*cv.z)*1.1;
-    float wide=uThin*.9; vec3 dirt=mix(vec3(.60,.47,.33),vec3(.74,.61,.42),n3)*(bt==11.||bt==5.?1.12:1.); if(bt==14.) dirt=vec3(.70,.70,.68);
-    float gr=h21(floor(p*32.)+11.); if(pa>.60-wide+(gr-.5)*.10) col=dirt*(.94+gr*.1); else if(pa>.26+gr*.34) col=mix(col,dirt,.62);
-    if(co>.56-wide){ vec2 cp=p*6.; cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float ch=h21(floor(cp)); vec3 st=mix(vec3(.52,.51,.52),vec3(.69,.67,.64),ch); if(uS>22.) st*=(cf.x<.14||cf.y<.16)?.70:1.; col=st; }
+    // trodden grass where many feet pass
+    vec2 r2=clamp(fract(p-.5)+(vec2(n2,n1)-.5)*.34,0.,1.); vec4 w2=vec4((1.-r2.x)*(1.-r2.y),r2.x*(1.-r2.y),(1.-r2.x)*r2.y,r2.x*r2.y); float gr=h21(floor(p*32.)+11.);
+    vec4 we=vec4(b0.r,b1.r,b2.r,b3.r)/255.; float pa=(dot(w2,we)+min(w2.x*we.x,w2.w*we.w)+min(w2.y*we.y,w2.z*we.z))*.62, inr=0.;
+    vec3 dirt=mix(vec3(.60,.47,.33),vec3(.74,.61,.42),n3)*(bt==11.||bt==5.?1.12:1.); if(bt==14.) dirt=vec3(.70,.70,.68);
+    if(pa>.24+gr*.36) col=mix(col,dirt,.5);
+    // roads: soft lines through the middle of the tiles, joined to a network; every road has its own surface and width
+    ivec2 tc=ivec2(floor(p)); vec4 bc=B(tc);
+    if(bc.b>.5){
+      float kk[9]; float hh[9]; vec2 cc[9]; vec2 q2=p+(vec2(n1,n2)-.5)*.16;
+      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
+      float best=9.,bk=0.,bl=0.,bw3=.1;
+      for(int j=0;j<9;j++){ if(kk[j]<.5) continue; float d=length(q2-cc[j]); if(d-hh[j]<best){ best=d-hh[j]; bk=kk[j]; bl=d; bw3=hh[j]; } int cx=j%3, cy=j/3;
+        for(int z=0;z<4;z++){ int n=-1; if(z==0&&cx<2) n=j+1; else if(z==1&&cy<2) n=j+3; else if(z==2&&cx<2&&cy<2){ if(kk[j+1]<.5&&kk[j+3]<.5) n=j+4; } else if(z==3&&cx>0&&cy<2){ if(kk[j-1]<.5&&kk[j+3]<.5) n=j+2; } if(n<0||kk[n]<.5) continue;
+          vec2 e=cc[n]-cc[j]; float u=clamp(dot(q2-cc[j],e)/dot(e,e),0.,1.), d2=length(q2-cc[j]-e*u), h=mix(hh[j],hh[n],u); if(d2-h<best){ best=d2-h; bk=u+(n3-.5)*.5<.5?kk[j]:kk[n]; bl=d2; bw3=h; } } }
+      vec4 sq=vec4(step(5.5,b0.b),step(5.5,b1.b),step(5.5,b2.b),step(5.5,b3.b)); float sf=(dot(w2,sq)+min(w2.x*sq.x,w2.w*sq.w)*.6+min(w2.y*sq.y,w2.z*sq.z)*.6); if(sf>.5&&.5-sf<best){ best=.5-sf; bl=9.; float m=max(max(w2.x*sq.x,w2.y*sq.y),max(w2.z*sq.z,w2.w*sq.w)); bk=m==w2.x*sq.x?b0.g:m==w2.y*sq.y?b1.g:m==w2.z*sq.z?b2.g:b3.g; bw3=.5; }
+      best+=(n3-.5)*.10+(gr-.5)*.05; if(bk>2.5&&bk<3.5||bk>5.5) bk=1.;
+      if(best<0.){ inr=1.; float near2=smoothstep(8.,20.,uS);
+        if(bk<1.5){ vec3 md=mix(vec3(.575,.445,.305),vec3(.70,.565,.395),n3*.6+n1*.4)*(.94+gr*.12)*mix(1.,.80,uRain); if(bw3>.2&&bl<3.) md*=1.-.19*near2*smoothstep(.055,.02,abs(bl-bw3*.52)); md*=1.-.10*near2*smoothstep(-.08,0.,best); if(uRain>.05&&vn(p*1.9+3.)>.70-.12*uRain) md=mix(md,vec3(.40,.47,.55),.55); col=md; if(bl<.07&&n2>.56&&bw3<.32&&uS>10.) col=mix(col,det(p,bt),.55); }
+        else if(bk>4.5&&bk<5.5){ if(gr<.88-smoothstep(-.10,0.,best)*.55) col=mix(col,dirt*(.93+gr*.1),.80); }
+        else if(bk>3.5){ float gs=h21(floor(p*16.)+3.); vec3 g3=mix(vec3(.61,.565,.49),vec3(.74,.70,.62),n3)*(.88+.16*gr); if(uS>12.){ if(gs>.90) g3*=1.16; else if(gs<.10) g3*=.80; } g3*=1.-.12*near2*smoothstep(-.09,0.,best); col=g3; }
+        else { vec2 cp=p*6.; cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float ch=h21(floor(cp)); vec3 st=mix(vec3(.52,.51,.52),vec3(.69,.67,.64),ch); if(uS>16.) st*=(cf.x<.15||cf.y<.17)?.72:1.; if(best>-.075&&uS>10.) st=mix(vec3(.60,.585,.56),vec3(.74,.72,.68),h21(floor(p*5.)))*(gr<.12?.8:1.); col=st; }
+      } else if(best<.055&&bk!=5.&&uS>10.) col*=.80;
+    }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
-    float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(pa>.6) cover*=.35; col=mix(col,sc2,cover*.95); }
+    float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); }
     // grass seen from high up: calmer, less bright green
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
     col*=shade;
   }
-  // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 4 = north to south)
+  // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
     for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;
       if(g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
-      if(g2>3.5&&g2<4.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
+      if(g2>5.5&&g2<6.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
     if(kd>.5){ float a=floor(al*32.); if(abs(bd)<bw2){ vec3 wd=mix(vec3(.52,.36,.22),vec3(.66,.48,.30),h21(vec2(floor(a/4.),kd*7.)))*(.95+.1*h21(vec2(a,floor(bd*32.)))); if(mod(a,4.)<1.) wd*=.70; if(abs(bd)>bw2-.075){ wd=vec3(.43,.29,.18)*(bd<0.?1.3:1.05); if(mod(a,11.)<3.) wd*=1.3; } col=wd; }
       else if(kd<1.5&&bd>0.&&bd<bw2+.085) col=vec3(.27,.18,.12); else if(wet&&(kd<1.5?bd>0.&&bd<bw2+.24:bd>0.&&bd<bw2+.14)) col*=.66; } }
   // who owns the land
@@ -168,4 +184,4 @@ function glInit(canvas) {
   GL.tA = mk(gl.NEAREST); GL.tB = mk(gl.NEAREST); GL.tC = mk(gl.NEAREST); GL.tE = mk(gl.LINEAR); GL.tRv = mk(gl.LINEAR); GL.tPal = mk(gl.NEAREST); GL.tL = mk(gl.LINEAR); GL.fbo = gl.createFramebuffer(); GL.lw = 0; GL.chunks = null; GL.ok = true; return true;
 }
 function glBatchVAO(gl) { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, GL.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); spriteAttribs(gl); gl.bindVertexArray(null); return { v, b, n: 0, cap: 0 }; }
-function glUploadBatch(o, batch, usage) { const gl = GL.gl; o.n = batch.n; if (!batch.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const sz = batch.n * SW * 4; if (sz > o.cap) { o.cap = usage === gl.STATIC_DRAW ? sz : Math.ceil(sz * 1.5); gl.bufferData(gl.ARRAY_BUFFER, o.cap, usage); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.f, 0, batch.n * SW); }
+function glUploadBatch(o, batch, usage) { const gl = GL.gl; o.n = batch.n; o.nf = batch.nf || 0; if (!batch.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const sz = batch.n * SW * 4; if (sz > o.cap) { o.cap = usage === gl.STATIC_DRAW ? sz : Math.ceil(sz * 1.5); gl.bufferData(gl.ARRAY_BUFFER, o.cap, usage); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.f, 0, batch.n * SW); }

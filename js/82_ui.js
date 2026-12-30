@@ -36,7 +36,7 @@ var Kit = (() => {
   /* 'Koninkrijk Eikenland' -> 'Eikenland' */
   const PRE = typeof PREFIX !== 'undefined' ? PREFIX : /^(Koninkrijk|Hertogdom|Graafschap|Rijk van|Hof van|Kring van|Klan|Bergrijk|De Hallen van|Horde|Stam van|Gemeenschap|Het|De)\s+/;
   const short = n => (n.replace(PRE, '') || n).replace(/^./, c => c.toUpperCase());
-  const plural = (n, one, many) => fmt(n) + ' ' + (n === 1 ? one : many);
+  const plural = (n, one, many) => fmt(n) + '\u00a0' + (n === 1 ? one : many);
   return { add, el, btn, lab, sure, snd, Live, watch, busy, store, short, plural };
 })();
 
@@ -212,7 +212,7 @@ window.UI = (() => {
   /* ------------------------------------------------ news */
   const shown = [], queue = [], recent = new Map(); let nieuwsT = 0; function log(e) {
     const work = !!App.tool || (tray && !tray.hidden), open = ready && ui.classList.contains('open'); if (!ready || begin || App.busy || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || open || work)) || ui.classList.contains('vol')) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
-    const big = e.imp >= 3 && !work, rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; queue.push(e); return; } drop(rival, true); } showNews(e, big);
+    const big = e.imp >= 3 && !work, rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; queue.push(e); return; } queue.length = 0; drop(rival, true); } showNews(e, big);
   }
   function showNews(e, big) {
     const n = { e, big, t: performance.now() }, dot = e.text.indexOf('. '), text = !big && dot > 0 ? e.text.slice(0, dot + 1) : e.text; n.el = btn('tile nw' + (big ? ' groot hoek' : ''), () => { drop(n); UI.goLog(e); }, icon(hasIcon(e.k) ? e.k : 'boekrol', big ? 40 : 20), el('span', '', text)); n.el.classList.add('in1'); if (big) news.prepend(n.el); else news.append(n.el); shown.push(n); void n.el.offsetWidth; n.el.classList.remove('in1'); n.to = setTimeout(() => drop(n), big ? 4200 : 3600); if (big && n.t - nieuwsT > 3000) { nieuwsT = n.t; snd('news'); }

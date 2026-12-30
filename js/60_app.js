@@ -3,6 +3,7 @@
 
 const App = {
   version: '0.2.0',
+  SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }],
   SPEEDS: [0.5, 1, 3, 10, 30, 60], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null, brush: 2,                                                       // tool: {cat,k,n,...} or null = look around
   sel: null, followId: 0, followKind: 'person', mode: '',                    // mode: '' | 'rijk' | 'geloof' | 'volk'

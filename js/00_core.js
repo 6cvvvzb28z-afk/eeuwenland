@@ -39,6 +39,7 @@ function hash2(x, y) {
 }
 
 /* ---- gradient noise ---- */
+const GRX = new Float64Array([1, 1, -1, -1, 1.414, -1.414, 0, 0]), GRY = new Float64Array([1, -1, 1, -1, 0, 0, 1.414, -1.414]);
 class Noise {
   constructor(seed) {
     const p = new Uint8Array(256); for (let i = 0; i < 256; i++) p[i] = i;
@@ -48,11 +49,10 @@ class Noise {
     this.p = new Uint8Array(512); for (let i = 0; i < 512; i++) this.p[i] = p[i & 255];
   }
   at(x, y) {
-    const p = this.p, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, X = xi & 255, Y = yi & 255;
-    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
-    const g = (h, a, b) => { switch (h & 7) { case 0: return a + b; case 1: return a - b; case 2: return -a + b; case 3: return -a - b; case 4: return a * 1.414; case 5: return -a * 1.414; case 6: return b * 1.414; default: return -b * 1.414; } };
-    const aa = p[p[X] + Y], ab = p[p[X] + Y + 1], ba = p[p[X + 1] + Y], bb = p[p[X + 1] + Y + 1];
-    return lerp(lerp(g(aa, xf, yf), g(ba, xf - 1, yf), u), lerp(g(ab, xf, yf - 1), g(bb, xf - 1, yf - 1), u), v);
+    const p = this.p, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, X = xi & 255, Y = yi & 255, x1 = xf - 1, y1 = yf - 1;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10), v = yf * yf * yf * (yf * (yf * 6 - 15) + 10), A = p[X] + Y, B = p[X + 1] + Y;
+    const a = p[A] & 7, b = p[B] & 7, c = p[A + 1] & 7, d = p[B + 1] & 7, l = GRX[a] * xf + GRY[a] * yf, m = GRX[c] * xf + GRY[c] * y1, n = l + (GRX[b] * x1 + GRY[b] * yf - l) * u;
+    return n + (m + (GRX[d] * x1 + GRY[d] * y1 - m) * u - n) * v;
   }
   fbm(x, y, o = 4, gain = 0.5, lac = 2) { let a = 1, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * this.at(x, y); n += a; a *= gain; x = x * lac + 17.3; y = y * lac + 9.1; } return s / n; }
   ridged(x, y, o = 4) { let a = 1, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(this.at(x, y)) * 1.6); n += a; a *= 0.5; x = x * 2 + 31.7; y = y * 2 + 11.9; } return s / n; }

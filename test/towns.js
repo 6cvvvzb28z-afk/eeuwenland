@@ -1,0 +1,12 @@
+// the largest village of every people next to each other: node test/towns.js [years] [seed] [tag] [zoom] [group size]
+const run = require('./shot'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'); const yrs = +(process.argv[2] || 40), seed = +(process.argv[3] || 5), tag = process.argv[4] || 'dorpen', zoom = +(process.argv[5] || 20), n0 = +(process.argv[6] || 10), rich = process.argv[7] === 'rijk';
+run(async (p, shot) => {
+  const T0 = Date.now();
+  await p.evaluate(`App.newWorld({seed:${seed},demo:true}); App.paused=true; S.people.length=0; S.towns.length=0; S.realms.length=0; newGame({W:224,H:320,seed:${seed}}); upAll(); GL.chunks&&GL.chunks.forEach((_,i)=>G.chunkDirty[i]=1);
+    seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<1500;k++){const i=(Math.random()*G.N)|0,x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<2200))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4])seedP(r,${n0});`); if (rich) await p.evaluate(`globalThis.RICH=1`);
+  for (let y = 0; y < yrs; y += 5) await p.evaluate(`for(let k=0;k<${Math.min(5, yrs - y)}*YEAR/0.4;k++) { if (globalThis.RICH && k%180===0) for (const t of S.towns) { t.food=Math.max(t.food,t.people.length*12); t.wood=Math.max(t.wood,300); t.stone=Math.max(t.stone,260); t.iron=Math.max(t.iron||0,40); } simStep(0.4); }`);
+  await p.evaluate(`{const h=(S.time%DAY)/HOUR; for(let k=0;k<((11-h+24)%24)*HOUR/0.25;k++) simStep(0.25); S.weather.k='zon'; S.weather.rain=0; FXQ.length=0; Fx.length=0; document.getElementById('ui').style.display='none'; upAll();}`);
+  console.log(await p.evaluate(`S.towns.map(t=>t.name+' '+RACES[t.race].many+' '+t.people.length+' tijdperk '+t.era).join(', ')+' | totaal '+S.people.length`), ((Date.now() - T0) / 1000).toFixed(0) + ' s');
+  const files = []; for (let r = 0; r < 5; r++) { const t = await p.evaluate(`(()=>{const t=S.towns.filter(t=>t.race===${r}).sort((a,b)=>b.people.length-a.people.length)[0]; if(!t) return null; View.x=t.x+.5; View.y=t.y+.5; View.s=${zoom}; return t.name+' ('+t.people.length+')'})()`); if (!t) continue; await p.waitForTimeout(1600); const f = await shot(`${tag}_${r}`); files.push(f || path.join(__dirname, '..', 'shots', `${tag}_${r}.png`)); }
+  spawnSync('convert', [...files, '-resize', '50%', '+append', path.join(__dirname, '..', 'shots', `${tag}.png`)]);
+});

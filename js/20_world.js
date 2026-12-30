@@ -28,8 +28,8 @@ function newGround(W, H, seed) {
   return {
     W, H, N, seed,
     terr: new Uint8Array(N), elev: new Uint8Array(N), temp: new Uint8Array(N), moist: new Uint8Array(N),
-    feat: new Uint8Array(N), grow: new Uint8Array(N), wear: new Uint8Array(N), road: new Uint8Array(N),   // road: 0 none 1 path 2 cobble 3 bridge
-    bld: new Int32Array(N), own: new Uint16Array(N), cost: new Uint8Array(N), region: new Int32Array(N),
+    feat: new Uint8Array(N), grow: new Uint8Array(N), wear: new Uint8Array(N), road: new Uint8Array(N), str: new Uint8Array(N),   // road: 0 none 1 mud 2 stone 3 bridge 4 gravel 5 footpath; str: what the village keeps free for streets (35_plan.js)
+    bld: new Int32Array(N), own: new Int32Array(N), cost: new Uint8Array(N), region: new Int32Array(N),
     burn: new Uint8Array(N), scorch: new Uint8Array(N), resv: new Int32Array(N),
     cw: Math.ceil(W / CH), ch: Math.ceil(H / CH), chunkDirty: new Uint8Array(Math.ceil(W / CH) * Math.ceil(H / CH)).fill(1),
     dirtyA: true, dirtyB: true, dirtyC: true, dirtyE: true, regionDirty: true
@@ -45,9 +45,9 @@ function calcCost(i) {
   else if (c > 0) {
     const f = g.feat[i];
     if (isTree(f) && g.grow[i] > 90) c += 3; else if (f >= F.ROCK && f <= F.GOLD) c += 4;
-    if (r === 2) c = 2; else if (r === 1) c = 3;
+    if (r === 2 || r === 4) c = 2; else if (r === 1) c = g.str[i] >= 2 ? 2 : 3; else if (r === 5 || g.str[i]) c = 3;
   }
-  const b = g.bld[i]; if (b && c > 0) { const B = S && S.bById.get(b); if (B && BT[B.type].solid) c = 0; }
+  const b = g.bld[i]; if (b && c > 0) { const B = S && S.bById.get(b); if (B && BT[B.type].solid) c = 0; else if (B && B.type === 'field') c += 3; }
   g.cost[i] = c;
 }
 function setTerr(i, t) {
@@ -73,10 +73,12 @@ function wildTree(t, temp) {
 function genWorld(o) {
   const W = o.W, H = o.H, seed = o.seed, N = W * H, g = newGround(W, H, seed); G = g; seedRnd(seed ^ 0x51ab3);
   const n1 = new Noise(seed * 7 + 1), n2 = new Noise(seed * 13 + 5), n3 = new Noise(seed * 29 + 11), n4 = new Noise(seed * 31 + 17), SZ = Math.min(W, H);
+  // a larger world gets more mountain ranges, woods and seas, and only slightly larger ones
+  const K1 = Math.pow(SZ / 224, 0.62) / SZ, K2 = Math.pow(SZ / 224, 0.86) / SZ;
   const kind = o.kind || 'continent', freq = kind === 'eilanden' ? 3.3 : kind === 'pangea' ? 1.25 : 1.9, land = kind === 'eilanden' ? 0.4 : kind === 'pangea' ? 0.56 : 0.5;
   const e = new Float32Array(N), mt = new Float32Array(N);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-    const u = x / SZ, v = y / SZ;
+    const u = x * K1, v = y * K1;
     const wx = n2.fbm(u * 1.7 + 3, v * 1.7 + 7, 3) * 0.38, wy = n2.fbm(u * 1.7 + 40, v * 1.7 + 11, 3) * 0.38;
     let b = n1.fbm((u + wx) * freq, (v + wy) * freq, 5, 0.52);
     const dx = Math.abs(x / (W - 1) * 2 - 1), dy = Math.abs(y / (H - 1) * 2 - 1);
@@ -106,7 +108,7 @@ function genWorld(o) {
   // Water takes the route of least effort through a rough landscape. Because the roughness varies at every
   // scale and flowing uphill is very expensive, valleys gather the water and rivers wind like real ones.
   const rough = new Float32Array(N);
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const u = x / SZ, v = y / SZ; rough[i] = 0.18 + 2.6 * Math.pow(clamp(0.5 + n1.fbm(u * 15 + 5, v * 15 + 3, 3, 0.6) * 1.05, 0, 1), 2.2) + hash2(i, seed) * 0.35; }
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const u = x * K2, v = y * K2; rough[i] = 0.18 + 2.6 * Math.pow(clamp(0.5 + n1.fbm(u * 15 + 5, v * 15 + 3, 3, 0.6) * 1.05, 0, 1), 2.2) + hash2(i, seed) * 0.35; }
   const down = new Int32Array(N).fill(-1), dk = new Float32Array(N).fill(1e9), fin = new Uint8Array(N), order = [], hp = new Heap(N * 8);
   for (let i = 0; i < N; i++) if (ocean[i]) { fin[i] = 1; const x = i % W, y = (i / W) | 0; for (const [a, b] of DIR8) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < W && Y < H && !ocean[Y * W + X]) { fin[i] = 0; dk[i] = 0; hp.push(0, i); break; } } }
   while (hp.n) {
@@ -123,13 +125,13 @@ function genWorld(o) {
   spread(dw, i => !isL[i] || river[i]); spread(dl, i => isL[i]);
 
   // Rain comes in from the sea on a westerly wind and falls when the land rises: behind mountains it is dry.
-  const hum = new Float32Array(N), tmp = new Float32Array(N);
-  for (let y = 0; y < H; y++) { let q = 1; for (let x = 0; x < W; x++) { const i = y * W + x; if (!isL[i]) { q = Math.min(1, q + (ocean[i] ? 0.09 : 0.03)); } else { const rise = x > 1 ? Math.max(0, Math.max(0, h[i]) - Math.max(0, h[i - 2])) : 0; q -= q * (0.0075 + rise * 1.5); q = Math.max(0.12, q + 0.0016); } hum[i] = q; } }
+  const hum = new Float32Array(N), tmp = new Float32Array(N), DRY = Math.pow(224 / W, 0.75);
+  for (let y = 0; y < H; y++) { let q = 1; for (let x = 0; x < W; x++) { const i = y * W + x; if (!isL[i]) { q = Math.min(1, q + (ocean[i] ? 0.09 : 0.03)); } else { const rise = x > 1 ? Math.max(0, Math.max(0, h[i]) - Math.max(0, h[i - 2])) : 0; q -= q * (0.0075 * DRY + rise * 1.5); q = Math.max(0.12, q + 0.0016 * DRY); } hum[i] = q; } }
   for (let pass = 0; pass < 3; pass++) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0, c = 0; for (let k = -4; k <= 4; k += 2) { const Y = y + k; if (Y < 0 || Y >= H) continue; a += hum[Y * W + x]; c++; } tmp[y * W + x] = a / c; } hum.set(tmp); }
   const warm = o.climate === 'koud' ? -0.24 : o.climate === 'warm' ? 0.2 : 0;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-    const u = x / SZ, v = y / SZ, hi = h[i];
-    let tp = 0.06 + 0.92 * (y / (H - 1)) + n4.fbm(u * 2.4, v * 2.4, 3) * 0.3 + warm; if (isL[i]) tp -= Math.max(0, hi - qH) * 0.75; tp = clamp(tp, 0, 1);
+    const u = x * K2, v = y * K2, hi = h[i];
+    let tp = 0.06 + 0.92 * (y / (H - 1)) + n4.fbm(x * K1 * 2.4, y * K1 * 2.4, 3) * 0.3 + warm; if (isL[i]) tp -= Math.max(0, hi - qH) * 0.75; tp = clamp(tp, 0, 1);
     let ms = 0.2 + hum[i] * 0.46 + n4.fbm(u * 2.8 + 70, v * 2.8 + 30, 4) * 0.8 + (isL[i] ? smooth(6, 0, dw[i]) * 0.14 : 0); ms = clamp(ms, 0, 1);
     g.temp[i] = tp * 255; g.moist[i] = ms * 255;
     let t;
@@ -158,7 +160,7 @@ function genWorld(o) {
   const dens = []; dens[T.FOREST] = 0.78; dens[T.JUNGLE] = 0.86; dens[T.GRASS] = 0.035; dens[T.MEADOW] = 0.02; dens[T.SAVANNA] = 0.06; dens[T.DESERT] = 0.02; dens[T.SWAMP] = 0.28; dens[T.TUNDRA] = 0.05; dens[T.SNOW] = 0.03; dens[T.HILL] = 0.1; dens[T.BEACH] = 0.03;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const t = g.terr[i], tp = g.temp[i], r = rnd(); if (isWater(t) || t === T.PEAK) continue;
-    const gl = n3.fbm(x / SZ * 16, y / SZ * 16, 2);
+    const gl = n3.fbm(x * K2 * 16, y * K2 * 16, 2);
     if (t === T.MOUNTAIN) { if (r < 0.05) { g.feat[i] = F.IRON; g.grow[i] = 255; } else if (r < 0.064) { g.feat[i] = F.GOLD; g.grow[i] = 255; } continue; }
     let d = dens[t] || 0; if (t === T.FOREST || t === T.JUNGLE) d *= gl < -0.24 ? 0.12 : 1; if (t === T.BEACH && tp < 150) d = 0; if (t === T.SNOW && gl > 0.02) d = 0.5;
     if (r < d) { g.feat[i] = wildTree(t, tp); g.grow[i] = 150 + rint(106); }
@@ -176,7 +178,7 @@ function genWorld(o) {
 /* Turns the drainage tree into rivers: first the main stream from mouth to source, then its side streams.
    Every stream gets rounded bends and meanders (wider in flat land), and grows wider towards the sea. */
 function drawRivers(o) {
-  const { W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n } = o, TH = 300 * (SZ / 224), up = new Map();
+  const { W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n } = o, TH = 300 * Math.pow(SZ / 224, 0.7), up = new Map();
   for (const i of order) { const d = down[i]; if (d >= 0 && acc[i] > TH * 0.16) { let a = up.get(d); if (!a) up.set(d, a = []); a.push(i); } }
   for (const a of up.values()) a.sort((p, q) => acc[q] - acc[p]);
   const pos = new Map(), stack = []; const mouths = []; for (const i of order) if (!ocean[i] && isL[i] && acc[i] > TH && down[i] >= 0 && ocean[down[i]]) mouths.push(i); mouths.sort((p, q) => acc[q] - acc[p]); for (const m of mouths) stack.push([m, down[m]]);
@@ -231,8 +233,8 @@ function buildRegions() {
 }
 
 /* ------------------------------------------------------------------ path finding (A*) */
-const PF = { g: null, from: null, stamp: null, done: null, id: 0, heap: null, n: 0, calls: 0, nodes: 0 };
-function pfInit() { const N = G.N; if (PF.n !== N) { PF.n = N; PF.g = new Float32Array(N); PF.from = new Int32Array(N); PF.stamp = new Int32Array(N); PF.done = new Int32Array(N); PF.heap = new Heap(N + 64); PF.id = 0; } }
+const PF = { g: null, from: null, stamp: null, done: null, id: 0, heap: null, n: 0, calls: 0, nodes: 0, nb: null }, NBA = [0, 0, 0, 0, 0, 0, 1, 1], NBB = [0, 0, 0, 0, 2, 3, 2, 3];   // the two straight steps beside every slanted one
+function pfInit() { const N = G.N; if (PF.n !== N) { PF.n = N; PF.g = new Float32Array(N); PF.from = new Int32Array(N); PF.stamp = new Int32Array(N); PF.done = new Int32Array(N); PF.heap = new Heap(N + 64); PF.id = 0; } if (!PF.nb || PF.nb[2] !== G.W) PF.nb = Int32Array.from(DIR8, d => d[0] + d[1] * G.W); }
 
 /* walks a straight line; returns true when nothing is in the way and the ground is even */
 function clearLine(x0, y0, x1, y1) {
@@ -247,36 +249,41 @@ function linePath(x0, y0, x1, y1) {
 }
 /* returns a list of tile indexes to walk, [] when already there, null when there is no way */
 function findPath(sx, sy, tx, ty, limit = 1400, near = 0) {
-  const g = G, W = g.W, H = g.H, cost = g.cost;
-  sx = clamp(sx | 0, 0, W - 1); sy = clamp(sy | 0, 0, H - 1); tx = clamp(tx | 0, 0, W - 1); ty = clamp(ty | 0, 0, H - 1);
+  const g = G, W = g.W, cost = g.cost;
+  sx = clamp(sx | 0, 1, W - 2); sy = clamp(sy | 0, 1, g.H - 2); tx = clamp(tx | 0, 1, W - 2); ty = clamp(ty | 0, 1, g.H - 2);   // the outer edge is always deep sea
   const s = sy * W + sx, goal = ty * W + tx; if (s === goal) return [];
-  if (!near && (cost[goal] === 0)) near = 1.5;
+  if (!near && cost[goal] === 0) near = 1.5;
   const rs = g.region[s], rg = g.region[goal]; if (!near && rs > 0 && rg > 0 && rs !== rg) return null;
-  const D = Math.max(Math.abs(sx - tx), Math.abs(sy - ty));
-  if (!near && D < 5 && clearLine(sx, sy, tx, ty)) return linePath(sx, sy, tx, ty);
+  const ax0 = sx > tx ? sx - tx : tx - sx, ay0 = sy > ty ? sy - ty : ty - sy, D = ax0 > ay0 ? ax0 : ay0;
+  if (D < 6 && (!near || cost[goal]) && clearLine(sx, sy, tx, ty)) { const p = linePath(sx, sy, tx, ty); if (near >= 1) p.pop(); return p; }
   pfInit(); PF.calls++;
-  const id = ++PF.id, gg = PF.g, from = PF.from, stamp = PF.stamp, done = PF.done, hp = PF.heap; hp.clear();
+  const id = ++PF.id, gg = PF.g, from = PF.from, stamp = PF.stamp, done = PF.done, K = PF.heap.k, V = PF.heap.v, cap = PF.heap.cap, nb = PF.nb, near2 = near ? near * near + 0.01 : -1;
   const hs = D > 40 ? 3.4 : 3.6; // a little greedy: much faster, still sensible
-  const hf = (x, y) => { const a = Math.abs(x - tx), b = Math.abs(y - ty); return hs * (a > b ? a + 0.414 * b : b + 0.414 * a); };
-  gg[s] = 0; stamp[s] = id; from[s] = -1; hp.push(hf(sx, sy), s);
-  let n = 0, best = -1, bestH = 1e9, end = -1; const near2 = near * near + 0.01;
-  while (hp.n) {
-    const i = hp.pop(); if (done[i] === id) continue; done[i] = id; const x = i % W, y = (i / W) | 0;
-    if (i === goal || (near && dist2(x, y, tx, ty) <= near2)) { end = i; break; }
-    const hh = hf(x, y); if (hh < bestH) { bestH = hh; best = i; }
+  let hn = 1, n = 0, best = -1, bestH = 1e9, end = -1; gg[s] = 0; stamp[s] = id; from[s] = -1; K[0] = 0; V[0] = s;
+  while (hn > 0) {
+    const i = V[0]; hn--;
+    if (hn > 0) { const key = K[hn], val = V[hn]; let q = 0; for (;;) { let c = q * 2 + 1; if (c >= hn) break; if (c + 1 < hn && K[c + 1] < K[c]) c++; if (K[c] >= key) break; K[q] = K[c]; V[q] = V[c]; q = c; } K[q] = key; V[q] = val; }
+    if (done[i] === id) continue; done[i] = id;
+    const y = (i / W) | 0, x = i - y * W, dx = x > tx ? x - tx : tx - x, dy = y > ty ? y - ty : ty - y;
+    if (i === goal || dx * dx + dy * dy <= near2) { end = i; break; }
+    const hh = dx > dy ? dx + 0.414 * dy : dy + 0.414 * dx; if (hh < bestH) { bestH = hh; best = i; }
     if (++n > limit) break;
     const gi = gg[i];
     for (let k = 0; k < 8; k++) {
-      const ax = DIR8[k][0], ay = DIR8[k][1], X = x + ax, Y = y + ay; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-      const j = Y * W + X, c = cost[j]; if (c === 0 || done[j] === id) continue;
-      if (k > 3 && (cost[y * W + X] === 0 || cost[Y * W + x] === 0)) continue;   // no cutting corners of houses
+      const j = i + nb[k], c = cost[j]; if (c === 0 || done[j] === id) continue;
+      if (k > 3) { if (cost[i + nb[NBA[k]]] === 0 || cost[i + nb[NBB[k]]] === 0) continue; }   // no cutting corners of houses
       const ng = gi + (k > 3 ? c * 1.414 : c);
-      if (stamp[j] !== id || ng < gg[j]) { stamp[j] = id; gg[j] = ng; from[j] = i; hp.push(ng + hf(X, Y), j); }
+      if (stamp[j] !== id || ng < gg[j]) {
+        stamp[j] = id; gg[j] = ng; from[j] = i; if (hn >= cap) continue;
+        const Y = (j / W) | 0, X = j - Y * W, a = X > tx ? X - tx : tx - X, b = Y > ty ? Y - ty : ty - Y, key = ng + hs * (a > b ? a + 0.414 * b : b + 0.414 * a);
+        let q = hn++; while (q > 0) { const u = (q - 1) >> 1; if (K[u] <= key) break; K[q] = K[u]; V[q] = V[u]; q = u; } K[q] = key; V[q] = j;
+      }
     }
   }
   PF.nodes += n;
   if (end < 0) { if (n > limit && best >= 0 && best !== s) end = best; else return null; }   // very far: walk the first part, then look again
-  const out = []; for (let i = end; i !== s && i >= 0; i = from[i]) out.push(i); out.reverse(); return out;
+  let m = 0; for (let i = end; i !== s && i >= 0; i = from[i]) m++;
+  const out = new Array(m); for (let i = end; m > 0; i = from[i]) out[--m] = i; return out;
 }
 /* boats: plain search over water tiles */
 function findWaterPath(s, goal, limit = 9000) {
