@@ -1,0 +1,5 @@
+// what do the first people do? node test/begin.js [race] [n] [days] [seed]
+const E = require('./load')('49'); const [race, n, days, seed] = [+(process.argv[2] || 0), +(process.argv[3] || 5), +(process.argv[4] || 3), +(process.argv[5] || 3)];
+E(`newGame({W:224,H:320,seed:${seed}}); {let b=-1,bs=-1e9; for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0; if(G.regionSize[Math.max(0,G.region[i])]<3000)continue; const s=siteScore(${race},x,y); if(s>bs){bs=s;b=i}} godPeople(${race},b%G.W+.5,((b/G.W)|0)+.5,${n});}`);
+let last = 0; for (let h = 0; h < days * 24; h++) { E(`for(let k=0;k<HOUR/0.05;k++) simStep(0.05)`); const l = E(`S.log.filter(e=>e.t>${last}).map(e=>e.text)`); last = E('S.time'); if (h % 2 === 0 || l.length) console.log(String(E('Math.floor(hourNow())')).padStart(2) + 'u', E(`S.people.slice(0,6).map(p=>p.name+': '+doingText(p)).join(' | ')`).slice(0, 330), l.length ? '\n     >> ' + l.join(' / ') : ''); }
+console.log(E(`JSON.stringify(S.towns.map(t=>({n:t.name,p:t.people.length,food:Math.round(t.food),wood:Math.round(t.wood),stone:Math.round(t.stone),b:t.blds.map(b=>b.type+(b.prog<1?'('+Math.round(b.prog*100)+'%)':'')).join(',')})))`));

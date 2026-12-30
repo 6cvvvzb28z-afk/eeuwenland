@@ -221,3 +221,12 @@ const story = (() => {
     const r = S.realms.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0))[0], k = r && S.pById.get(r.ruler), v = S.towns.length; add(`En nu is het ${SEASON_NAMES[seasonNow()].toLowerCase()} in het jaar ${now}. Er leven ${fmt(S.people.length)} zielen${v ? ` in ${tel(v)} ${v === 1 ? 'dorp' : 'dorpen'}` : ', en nog geen enkel dorp'}.${r && S.realms.length > 1 ? ` Het machtigst is ${r.name}${k ? `, waar ${jobName(k)} ${k.name} regeert` : ''}.` : r && k ? ` ${cap1(jobName(k))} ${k.name} regeert over ${r.name}.` : ''}${S.wars.length ? ' Er woedt oorlog.' : ' Er is vrede, voor nu.'}`);
   }
 })();
+
+/* ---- then and now: every second year the map is remembered, so that the player can watch borders and towns come and go ----
+   one row per village: [id, x, y, people, realm colour, race, 1 = capital, name, realm name (capitals only)] */
+function snapMap() {
+  const y = yearNow(); if (!S.maps) S.maps = []; const M = S.maps, L = M.length ? M[M.length - 1].y : -9; if (y < L + (y < 20 ? 1 : 2)) return;
+  M.push({ y, n: S.people.length, w: S.wars.map(w => [w.a, w.b]), t: S.towns.map(t => { const r = S.rById.get(t.realm), c = r && r.cap === t.id ? 1 : 0; return [t.id, Math.round(t.x), Math.round(t.y), t.people.length, r ? r.color : -1, t.race, c, t.name, c ? r.name : '']; }) });
+  if (M.length > 160) S.maps = M.filter((m, i) => i % 2 === 0 || i > M.length - 40);
+}
+{ const f = histPoint; histPoint = function () { f(); snapMap(); }; }

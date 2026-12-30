@@ -40,6 +40,12 @@ function artNames() {
   for (let r = 0; r < 5; r++) for (const t of [4, 5]) { bl(`b_house_${r}_${t}`, 60, 100, rc[r]); bl(`b_house_${r}_${t}_b`, 60, 100, rc[r]); }
   /* city walls */
   for (let r = 0; r < 5; r++) { n(`wall_${r}_h`, 34, 50, rc[r]); n(`wall_${r}_v`, 22, 66, rc[r]); bl(`wall_${r}_c`, 36, 80, rc[r]); bl(`gate_${r}_h`, 88, 84, rc[r]); for (const p of ['', '_n', '_s']) bl(`gate_${r}_v${p}`, 40, 60, rc[r]); }
+  /* the capital: cathedral and castle, 4 x 3 tiles */
+  for (let r = 0; r < 5; r++) { bl(`b_temple_${r}_2`, 140, 180, rc[r], { flag: [70, 2] }); bl(`b_hall_${r}_2`, 140, 180, rc[r], { flag: [70, 2] }); bl(`temple_big_${r}`, 140, 180, rc[r]); bl(`castle_${r}`, 140, 180, rc[r]); }
+  /* street furniture */
+  n('signpost_0', 26, 32, '#a67851'); n('milestone_0', 12, 14, '#8a8480'); for (let v = 0; v < 3; v++) n('tub_' + v, 14, 14, '#5c9a3f');
+  for (let r = 0; r < 5; r++) { for (let v = 0; v < 2; v++) bl(`stall_${r}_${v}`, 36, 36, rc[r]); bl('square_' + r, 60, 60, rc[r]); bl('citylamp_' + r, 20, 40, '#9aa6b2'); }
+  n('yard_h', 34, 26, '#8a8480'); n('yard_v', 12, 50, '#8a8480'); n('yard_c', 14, 32, '#8a8480'); bl('yard_gate', 46, 44, '#8a8480');
   return o;
 }
 module.exports = artNames;

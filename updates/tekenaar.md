@@ -29,3 +29,8 @@ Dit moet nog aan het spel gekoppeld worden, daarna verschijnt het in grote stede
 Nu bezig: een kathedraal en een kasteel voor de hoofdstad van een groot rijk.
 Daarna: wegwijzers, marktkramen, fonteinen, bloembakken en straatlantaarns.
 Plaatjes: shots/art_stadshuizen.png en shots/art_stadsmuren.png
+
+**30 dec, 22:23** – Klaar: voor elk volk een kathedraal en een kasteel voor de hoofdstad van een groot rijk. De elfen krijgen een glazen koepel onder een bloeiende boom en een paleis met watervallen, de orks een trappiramide met een gehoornde schedel, de kabouters een reusachtige gouden paddenstoel. Ook klaar: marktkramen, fonteinen en standbeelden voor het grote plein, straatlantaarns, bloembakken, wegwijzers, een mijlpaal en een muurtje met hek voor de begraafplaats. Elk volk heeft zijn eigen soort.
+Dit moet nog aan het spel gekoppeld worden.
+Nu bezig: het opstarten korter maken, want er zijn nu 1198 plaatjes.
+Plaatjes: shots/art_pleinen.png en shots/art_hoofdstad.png
