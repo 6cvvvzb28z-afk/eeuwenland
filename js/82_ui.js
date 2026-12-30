@@ -52,7 +52,7 @@ const Sheet = {
     const hd = this.hd; hd.addEventListener('pointerdown', e => { if (this.side || e.target.closest('button,input') || (e.pointerType === 'mouse' && e.button)) return; try { hd.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } this.dragStart(e.clientY); });
     hd.addEventListener('pointermove', e => { if (this.drag && this.drag.hd) this.dragMove(e.clientY); }); for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, () => { if (this.drag && this.drag.hd) this.dragEnd(); });
     // pull the content down when it is at the top
-    let t = null; const bd = this.bd; bd.addEventListener('touchstart', e => { const f = e.touches[0]; t = e.touches.length > 1 || this.side || (e.target.closest && e.target.closest('.slid,.scx,input')) ? null : { x: f.clientX, y: f.clientY, on: 0 }; }, { passive: true });
+    let t = null; const bd = this.bd; bd.addEventListener('touchstart', e => { const f = e.touches[0]; t = e.touches.length > 1 || this.side || (e.target.closest && e.target.closest('.slid,.slid2,input')) ? null : { x: f.clientX, y: f.clientY, on: 0 }; }, { passive: true });
     bd.addEventListener('touchmove', e => { if (!t) return; const f = e.touches[0], dy = f.clientY - t.y, dx = f.clientX - t.x; if (!t.on) { if (!dy && !dx) return; if (bd.scrollTop <= 0 && dy > 0 && dy >= Math.abs(dx) && e.cancelable) { t.on = 1; this.dragStart(t.y, true); } else { t = null; return; } } if (e.cancelable) e.preventDefault(); this.dragMove(f.clientY); }, { passive: false });
     for (const n of ['touchend', 'touchcancel']) bd.addEventListener(n, () => { if (t && t.on) this.dragEnd(); t = null; });
   },

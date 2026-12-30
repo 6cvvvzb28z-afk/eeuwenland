@@ -36,6 +36,10 @@ function artNames() {
   for (let i = 0; i < 2; i++) { n('bird_' + i, 11, 7, '#f4f1ea', 5, 3); n('bfly_' + i, 7, 6, '#f2a516', 3, 3); }
   for (const k of 'talk food sleep pray love fight build wood coin music sad idea sick crown'.split(' ')) n('bub_' + k, 18, 18, '#fbf3dc');
   for (let p = 0; p < 6; p++) { for (let f = 0; f < 2; f++) n(`flag_${p}_${f}`, 20, 30, 'mat', 1, 29); n('banner_' + p, 24, 44, 'mat'); }
+  /* later wishes: houses for a city */
+  for (let r = 0; r < 5; r++) for (const t of [4, 5]) { bl(`b_house_${r}_${t}`, 60, 100, rc[r]); bl(`b_house_${r}_${t}_b`, 60, 100, rc[r]); }
+  /* city walls */
+  for (let r = 0; r < 5; r++) { n(`wall_${r}_h`, 34, 50, rc[r]); n(`wall_${r}_v`, 22, 66, rc[r]); bl(`wall_${r}_c`, 36, 80, rc[r]); bl(`gate_${r}_h`, 88, 84, rc[r]); for (const p of ['', '_n', '_s']) bl(`gate_${r}_v${p}`, 40, 60, rc[r]); }
   return o;
 }
 module.exports = artNames;

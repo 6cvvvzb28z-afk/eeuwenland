@@ -4,7 +4,7 @@ const [, , scene = 'forest', out = 'art_scene.png', zoom = 2, season = 1] = proc
 const E = L.load(), at = E('buildAtlas()'), gr = E('buildGround()'); const cache = new Map();
 const S = (n, k = 0) => { const q = n + '#' + k; if (!cache.has(q)) cache.set(q, L.cut(at, n, k)); const s = cache.get(q); if (!s) throw new Error('no sprite ' + n); return s; };
 let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-function ground(im, f) { for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const l = f(x, y), p = (l * 128 * 128 + (y & 127) * 128 + (x & 127)) * 4, t = (y * im.w + x) * 4; im.d[t] = gr.px[p]; im.d[t + 1] = gr.px[p + 1]; im.d[t + 2] = gr.px[p + 2]; } }
+function ground(im, f) { for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const l = f(x, y), Z = gr.size, p = (l * Z * Z + (y % Z) * Z + x % Z) * 4, t = (y * im.w + x) * 4; im.d[t] = gr.px[p]; im.d[t + 1] = gr.px[p + 1]; im.d[t + 2] = gr.px[p + 2]; } }
 const items = []; const add = (n, x, y, o = {}) => items.push({ n, x, y, ...o });
 function flush(im) { items.sort((a, b) => a.y - b.y); for (const i of items) { let s = S(i.n, i.k || 0); if (i.flip) s = L.flip(s); L.put(im, s, i.x - s.ax, i.y - s.ay - (i.up || 0), 1, i.alpha || 1); } items.length = 0; }
 const n2 = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };

@@ -95,8 +95,8 @@ function artPack(list, W, H) {
 function* buildAtlasSteps() {
   const list = [], have = new Set();
   const add = (name, cv, ax, ay, meta, lit) => {   // lit = optional canvas with only the window light
-    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); const [x0, y0, w, h] = artBounds(lit ? [cv, lit] : [cv]); let m = null; if (meta) { m = {}; for (const k in meta) m[k] = [meta[k][0] - x0, meta[k][1] - y0]; }
-    list.push({ name, d: artCrop(cv, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0, meta: m }); if (lit) { have.add(name + '_w'); list.push({ name: name + '_w', d: artCrop(lit, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0 }); lit.free(); } cv.free();
+    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); const [x0, y0, w, h] = artBounds([cv]); let m = null; if (meta) { m = {}; for (const k in meta) m[k] = [meta[k][0] - x0, meta[k][1] - y0]; }
+    list.push({ name, d: artCrop(cv, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0, meta: m }); if (lit) { const [X, Y, u, v] = artBounds([lit]); have.add(name + '_w'); list.push({ name: name + '_w', d: artCrop(lit, X, Y, u, v), w: u, h: v, ax: ax - X, ay: ay - Y }); lit.free(); } cv.free();   // the light has its own, smaller box
   };
   add.alias = (name, of) => { have.add(name); list.push({ name, alias: of }); };
   const jobs = [...artNature(add), ...artBuildings(add), ...artBeings(add)]; for (let i = 0; i < jobs.length; i++) { jobs[i](); yield (i + 1) / (jobs.length + 1); }
@@ -108,10 +108,10 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
    A field cuts the plane in small leaf-like cells. Tone is decided per cell, not per pixel,
    so light and shade break along little leaf shapes, the way one places clusters by hand. */
 const ART_FIELD = new Map();
-function artField(sx, sy, jit = 0.42, seed = 1, skew = 0) {
-  const key = [sx, sy, jit, seed, skew].join(); let f = ART_FIELD.get(key); if (f) return f;
-  const nx = Math.max(4, Math.round(96 / sx)), ny = Math.max(4, Math.round(96 / sy) & ~1), W = 96, gx = W / nx, gy = W / ny, r = artRng(seed * 7919 + 13), px = new Float32Array(nx * ny), py = new Float32Array(nx * ny), pr = new Float32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; px[k] = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 2 * jit) * gx; py[k] = (j + 0.5 + (r() - 0.5) * 2 * jit) * gy; pr[k] = r(); }
+function artField(sx, sy, jit = 0.42, seed = 1, skew = 0, rep = 1) {   // rep 3: the pattern repeats every 32 px, for seamless tiles
+  const key = [sx, sy, jit, seed, skew, rep].join(); let f = ART_FIELD.get(key); if (f) return f;
+  const nx = Math.max(4, Math.round(96 / sx / rep)) * rep, ny = Math.max(4, Math.round(96 / sy / rep) & ~1) * rep, W = 96, gx = W / nx, gy = W / ny, r = artRng(seed * 7919 + 13), px = new Float32Array(nx * ny), py = new Float32Array(nx * ny), pr = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, bi = i % (nx / rep), bj = j % (ny / rep); if (bi < i || bj < j) { const q = bj * nx + bi; px[k] = px[q] + (i - bi) * gx; py[k] = py[q] + (j - bj) * gy; pr[k] = pr[q]; continue; } px[k] = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 2 * jit) * gx; py[k] = (j + 0.5 + (r() - 0.5) * 2 * jit) * gy; pr[k] = r(); }
   const dx = new Float32Array(W * W), dy = new Float32Array(W * W), rr = new Float32Array(W * W), id = new Uint16Array(W * W);
   /* points once more with a wrapped border around them, so the inner loop needs no modulo */
   const Nx = nx + 4, Ny = ny + 2, qx = new Float32Array(Nx * Ny), qy = new Float32Array(Nx * Ny), qk = new Uint16Array(Nx * Ny), ix = 1 / gx, iy = 1 / gy;

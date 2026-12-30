@@ -2,7 +2,20 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
-## 0.2.0 (in de maak, 30 december 2026)
+## 0.3.0 (30 december 2026)
+
+Dorpen die kloppen, een gezonde bevolking en veel grotere werelden.
+
+- Straten eerst, huizen daarna: elk volk legt zijn dorp op een eigen manier aan
+- Voetpaden, modderwegen met karrensporen, grindwegen, stenen straten en houten bruggen
+- Wegen die van dorp naar dorp groeien
+- Bewoners opnieuw gebouwd: ze zoeken eten, een huis, werk en een geliefde, en reageren op wat er om hen heen gebeurt
+- Werelden in vier maten, tot acht keer zo groot als eerst
+- Politiek met schandalen, vergeten dorpen en een volk dat wil meebeslissen
+- Het verhaal leest als een boek
+- De app ververst zichzelf
+
+## 0.2.0 (30 december 2026)
 
 De eerste versie om zelf te spelen.
 

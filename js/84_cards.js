@@ -73,7 +73,7 @@ var Cards = (() => {
   const plaatsen = a => { const c = a.filter(t => soort(t) === 'stad').length, d = a.length - c; return [c ? plural(c, 'stad', 'steden') : '', d || !c ? plural(d, 'dorp', 'dorpen') : ''].filter(Boolean).join(' en '); };
   const WEG = { 1: 'Modderweg', 2: 'Stenen weg', 3: 'Brug', 4: 'Grindweg', 5: 'Voetpad' }, STOF = { 1: 'modder', 2: 'steen', 4: 'grind', 5: 'aangestampte aarde' };
   const straten = t => { const c = { 1: 0, 2: 0, 4: 0, 5: 0 }; let n = 0; for (const i of (t.pl && t.pl.str) || []) { const r = G.road[i]; if (c[r] !== undefined) { c[r]++; n++; } } if (n < 6) return 'Er zijn nog geen echte straten.'; const a = Object.keys(c).filter(k => c[k] / n > 0.2).sort((x, y) => c[y] - c[x]).slice(0, 2); return `De straten zijn van ${a.map(k => STOF[k]).join(' en ')}.`; };
-  const townRow = (t, s) => row({ pic: icon({ gehucht: 'huis', dorp: 'dorp', stad: 'stad' }[soort(t)], 30), t: t.name, s: s === undefined ? plural(t.people.length, 'inwoner', 'inwoners') : s }, () => jump({ k: 'town', id: t.id }));
+  const townRow = (t, s) => row({ pic: icon({ gehucht: 'hut', dorp: 'dorp', stad: 'stad' }[soort(t)], 30), t: t.name, s: s === undefined ? plural(t.people.length, 'inwoner', 'inwoners') : s }, () => jump({ k: 'town', id: t.id }));
   /* the notice when something ends while you are looking at it */
   const watchGone = (V, sel, text) => { let gone = false; V.live.on(() => { if (gone || App.get(sel)) return; gone = true; V.bd.prepend(el('p', 'weg', typeof text === 'function' ? text() : text)); }); };
   /* change a name right in the title */
