@@ -151,7 +151,7 @@ function planJobs(t) {
   const wantW = 24 + mat + pop * 0.7; take('hout', t.wood < wantW ? 1 + n / (t.wood < 8 ? 6 : 10) : n > 12 ? 1 : 0);
   if ((t.era >= 1 || pop >= 12 || t.race === RACE_DWARF) && t.rock) take('mijn', t.stone < 26 + st || t.iron < 6 ? 1 + n / 11 : t.race === RACE_DWARF ? n / 9 : 0);
   if (t.faith && t.fshare > 0.25 && pop > 9) take('priest', Math.max(0, 1 + pop / 55 - prophets));
-  if (R && pop >= 14) take('soldaat', n * (0.05 + R.aggro * 0.08 + (R.war ? 0.14 : 0)));
+  if (R && pop >= 14) take('soldaat', n * (0.05 + R.aggro * 0.08 + (R.war ? 0.14 : 0)) * gov(R, 'army'));
   if (pop >= 11 && t.partners.length) take('handel', 1 + pop / 48);
   if (doneB(t, 'smith')) take('smid', 1 + (pop > 70 ? 1 : 0)); if (doneB(t, 'inn')) take('waard', 1); if (doneB(t, 'school')) take('leraar', 1 + (pop > 90 ? 1 : 0)); if (pop >= 22) take('genees', 1 + pop / 90); if (pop >= 28) take('bard', 1 + pop / 120);
   while (left > 0) { const b = left; take('hout', left * 0.3 + 0.5); take('bouw', left * 0.3 + 0.3); take('boer', fields ? left * 0.4 : 0); take('zoek', left * 0.5 + 0.5); if (b === left) break; }

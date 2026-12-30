@@ -67,23 +67,41 @@ function buildChunk(ci, B) {
         if (sz >= 0) { const q = Spr['mount_' + sz + '_' + ((hash2(x + 7, y) * 3) | 0) + '_' + c]; if (q) B.add(q, x + 0.5 + (hash2(x, y + 9) - 0.5) * 0.9, y + 0.9 + (hash2(x + 3, y) - 0.5) * 0.7, 0, (sz === 0 ? 0.85 : 0.86) + hash2(x + 1, y + 5) * 0.32, 0, 0, h > 0.5 && false, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
       }
     }
-    if (!f) continue; const jx = (hash2(x * 5 + 1, y) - 0.5), jy = (hash2(x, y * 5 + 2) - 0.5), v = hash2(x + 11, y + 23), gr = g.grow[i]; let n = '', sc = 1, sw = 0, dx = 0.55, dy = 0.4;
+    if (!f) continue; const v = hash2(x + 11, y + 23), gr = g.grow[i]; let n = '', sc = 1, sw = 0, dx = 0.55, dy = 0.4;
     if (f <= F.CACTUS) {
-      const kd = TREEK[f], cold = coldAt(i, w), leaf = f === F.OAK || f === F.BIRCH || f === F.WILLOW, z = v < pr ? s : (s + 3) % 4, tp = g.temp[i]; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3 && tp > 172) ss = 2;
-      if (gr < 60) { n = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + ss; sc = 0.8 + gr / 130; } else { n = 'tree_' + kd + '_' + ((v * 3) | 0) + '_' + ss; sc = 0.52 + gr / 255 * 0.42 + v * 0.14; } sw = f === F.CACTUS ? 0 : f === F.PALM ? 34 : 18;
-    } else if (f === F.STUMP) { n = gr > 120 ? 'sapling_loof_' + s : 'stump_' + (v < 0.5 ? 0 : 1); } else if (f === F.BUSH) { n = 'bush_' + (gr > 150 ? 1 : 0) + '_' + (coldAt(i, w) > 0.02 ? 1 : 0); sc = 0.8 + v * 0.3; sw = 8; }
-    else if (f === F.ROCK) n = 'rock_' + ((v * 3) | 0); else if (f === F.IRON) n = 'iron_' + (v < 0.5 ? 0 : 1); else if (f === F.GOLD) n = 'gold_' + (v < 0.5 ? 0 : 1); else if (f === F.REED) { n = 'reed_' + (v < 0.5 ? 0 : 1); sw = 40; } else if (f === F.MUSH) { n = 'mush_' + (v < 0.5 ? 0 : 1); sc = 0.55 + gr / 600; } else if (f === F.GRAVE) { n = 'grave_' + ((v * 3) | 0); dx = 0.1; dy = 0.1; } else if (f === F.RUIN) n = 'ruin_' + ((v * 3) | 0); else if (f === F.FLOWER) { if (coldAt(i, w) > 0) continue; n = 'flower_' + ((v * 4) | 0); }
-    const q = Spr[n]; if (q) B.add(q, x + 0.5 + jx * dx, y + 0.72 + jy * dy, 0, sc, 0, 0, hash2(x + 2, y + 8) < 0.5 && f !== F.GRAVE && f !== F.RUIN && false, sw, 255, WHITE, 0, 0, 0, 0, BIAS0);
+      // one forest tile carries two or three trees: many small trees read as a real wood next to houses and people
+      const kd = TREEK[f], cold = coldAt(i, w), leaf = f === F.OAK || f === F.BIRCH || f === F.WILLOW, tp = g.temp[i], solo = f === F.CACTUS || f === F.ACACIA, wood = t === T.FOREST || t === T.JUNGLE, num = gr < 60 ? 1 : solo ? 1 : gr > 165 && wood ? 3 : gr > 95 ? 2 : 1;
+      for (let k = 0; k < num; k++) {
+        const h1 = hash2(x * 7 + k * 31, y * 3 + k), h2 = hash2(x * 3 + k, y * 7 + k * 17), h3 = hash2(x + k * 101, y + 23), z = h3 < pr ? s : (s + 3) % 4; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3 && tp > 172) ss = 2;
+        let kk = kd; if (wood && num > 1 && h1 < 0.13) kk = f === F.OAK ? 'berk' : f === F.BIRCH ? 'eik' : kd; let m; if (gr < 60) { m = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + ss; sc = 0.6 + gr / 180; } else { m = 'tree_' + kk + '_' + ((h3 * 2.999) | 0) + '_' + ss; sc = (solo ? 0.62 : 0.5) + gr / 255 * 0.13 + h2 * 0.13; }
+        const q = Spr[m]; if (q) B.add(q, x + (num === 1 ? 0.5 + (h1 - 0.5) * 0.6 : (k + 0.5) / num + (h1 - 0.5) * 0.34), y + (num === 1 ? 0.72 + (h2 - 0.5) * 0.4 : [0.42, 0.95, 0.68][k] + (h2 - 0.5) * 0.3), 0, sc, 0, 0, 0, f === F.CACTUS ? 0 : f === F.PALM ? 34 : 18, 255, WHITE, 0, 0, 0, 0, BIAS0);
+      }
+      continue;
+    }
+    if (f === F.STUMP) { if (gr > 120) { n = 'sapling_loof_' + (coldAt(i, w) > 0.02 ? 3 : s); sc = 0.6; } else { for (let k = 0; k < 2; k++) { const q = Spr['stump_' + (hash2(x + k, y) < 0.5 ? 0 : 1)]; if (q) B.add(q, x + 0.28 + k * 0.42 + (hash2(x * 7 + k * 31, y * 3 + k) - 0.5) * 0.3, y + 0.5 + k * 0.32 + (hash2(x * 3 + k, y * 7) - 0.5) * 0.25, 0, 0.5, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; } }
+    else if (f === F.BUSH) { n = 'bush_' + (gr > 150 ? 1 : 0) + '_' + (coldAt(i, w) > 0.02 ? 1 : 0); sc = 0.62 + v * 0.18; sw = 8; }
+    else if (f === F.ROCK) { n = 'rock_' + ((v * 3) | 0); sc = 0.66 + v * 0.3; } else if (f === F.IRON) { n = 'iron_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.GOLD) { n = 'gold_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.REED) { n = 'reed_' + (v < 0.5 ? 0 : 1); sw = 40; sc = 0.72; } else if (f === F.MUSH) { n = 'mush_' + (v < 0.5 ? 0 : 1); sc = 0.4 + gr / 900; } else if (f === F.GRAVE) { n = 'grave_' + ((v * 3) | 0); dx = 0.1; dy = 0.1; sc = 0.85; } else if (f === F.RUIN) { n = 'ruin_' + ((v * 3) | 0); sc = 0.9; } else if (f === F.FLOWER) { if (coldAt(i, w) > 0) continue; n = 'flower_' + ((v * 4) | 0); sc = 0.75; } else if (f === F.BURNT) { for (let k = 0; k < 2; k++) { const q = Spr['burnt_' + ((hash2(x + k * 9, y) * 3) | 0)]; if (q) B.add(q, x + 0.28 + k * 0.42 + (hash2(x * 7 + k * 31, y * 3 + k) - 0.5) * 0.3, y + 0.5 + k * 0.34, 0, 0.7 + hash2(x, y + k) * 0.25, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; }
+    const q = Spr[n]; if (q) B.add(q, x + 0.5 + (hash2(x * 5 + 1, y) - 0.5) * dx, y + 0.72 + (hash2(x, y * 5 + 2) - 0.5) * dy, 0, sc, 0, 0, 0, sw, 255, WHITE, 0, 0, 0, 0, BIAS0);
+  }
+}
+/* tufts, pebbles, shells and flowers on open ground: a second, finer layer that is only drawn when you are close */
+const DECO = { [T.GRASS]: ['gras', 0.62], [T.MEADOW]: ['weide', 0.85], [T.FOREST]: ['bos', 0.7], [T.JUNGLE]: ['oerwoud', 0.9], [T.SAVANNA]: ['savanne', 0.6], [T.DESERT]: ['woestijn', 0.24], [T.SWAMP]: ['moeras', 0.6], [T.TUNDRA]: ['toendra', 0.5], [T.SNOW]: ['sneeuw', 0.2], [T.HILL]: ['heuvel', 0.55], [T.BEACH]: ['strand', 0.3], [T.MOUNTAIN]: ['rots', 0.4], [T.ASH]: ['as', 0.5] };
+function buildDeco(ci, B) {
+  const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(); B.n = 0; if (!Spr.deco_gras_0) return;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * g.W + x, D = DECO[g.terr[i]]; if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
+    for (let k = 0; k < 3; k++) { const h = hash2(x * 13 + k * 57, y * 11 + k * 29); if (h > dn * patch * (k ? 0.62 : 1)) continue; const v = (hash2(x * 5 + k, y * 17 + k * 3) * 5.999) | 0, q = Spr['deco_' + nm + '_' + v]; if (q) B.add(q, x + hash2(x * 3 + k * 7, y * 5 + 1), y + 0.15 + hash2(x * 9 + 2, y * 3 + k * 5) * 0.85, 0, 0.72 + h * 0.3, 0, 0, hash2(x + k, y * 2) < 0.5, 10, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   }
 }
 const _cb = { B: null };
 function chunksUpdate(max) {
-  const gl = GL.gl, g = G, n = g.cw * g.ch; if (!GL.chunks || GL.chunks.length !== n) { if (GL.chunks) for (const c of GL.chunks) { gl.deleteBuffer(c.b); gl.deleteVertexArray(c.v); } GL.chunks = []; for (let i = 0; i < n; i++) GL.chunks.push(glBatchVAO(gl)); g.chunkDirty.fill(1); _cb.B = new Batch(2600); }
+  const gl = GL.gl, g = G, n = g.cw * g.ch; if (!GL.chunks || GL.chunks.length !== n) { if (GL.chunks) for (const c of GL.chunks.concat(GL.deco || [])) { gl.deleteBuffer(c.b); gl.deleteVertexArray(c.v); } GL.chunks = []; GL.deco = []; for (let i = 0; i < n; i++) { GL.chunks.push(glBatchVAO(gl)); GL.deco.push(glBatchVAO(gl)); } g.chunkDirty.fill(1); _cb.B = new Batch(4200); }
   // season steps: a sixth of the trees changes colour at a time
   const key = dayNow() * 7 + ((S.time % DAY) / DAY * 7 | 0); if (key !== GL.seasonKey) { GL.seasonKey = key; GL.stale = n; GL.staleI = 0; }
-  let k = 0; const vis = visChunks(); for (const i of vis) { if (k >= max) break; if (g.chunkDirty[i]) { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; k++; } }
-  for (const i of vis) { if (k >= max) break; if (GL.chunks[i].key !== key) { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; k++; } }
+  const make = i => { buildChunk(i, _cb.B); glUploadBatch(GL.chunks[i], _cb.B, gl.STATIC_DRAW); g.chunkDirty[i] = 0; GL.chunks[i].key = key; GL.deco[i].key = -1; }; let k = 0; const vis = visChunks(); for (const i of vis) { if (k >= max) break; if (g.chunkDirty[i]) { make(i); k++; } } for (const i of vis) { if (k >= max) break; if (GL.chunks[i].key !== key) { make(i); k++; } }
+  if (View.s > DECO_S) for (const i of vis) { if (k >= max + 4) break; if (GL.deco[i].key !== key) { buildDeco(i, _cb.B); glUploadBatch(GL.deco[i], _cb.B, gl.STATIC_DRAW); GL.deco[i].key = key; k++; } }
 }
+const DECO_S = 11;
 function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
 
 /* ------------------------------------------------------------------ light of the hour */
@@ -92,7 +110,8 @@ const Lit = { r: 1, g: 1, b: 1, sun: 1, night: 0, sx: 0, sy: 0.4 };
 function lightNow() {
   const h = hourNow(); let k = 0; while (k < DAYL.length - 2 && DAYL[k + 1][0] <= h) k++; const a = DAYL[k], b = DAYL[k + 1], t = (h - a[0]) / (b[0] - a[0]); let r = lerp(a[1], b[1], t), g = lerp(a[2], b[2], t), bl = lerp(a[3], b[3], t); const w = S.weather, dim = 1 - 0.16 * (w.cloud || 0) * 0.6 - 0.16 * w.rain; r *= dim; g *= dim; bl *= dim * 1.02;
   // at high speed the days would flicker: keep it light
-  const calm = App.paused ? 0 : App.speed >= 60 ? 1 : App.speed >= 30 ? 0.8 : App.speed >= 10 ? 0.25 : 0; Lit.calm = Lit.calm === undefined ? calm : lerp(Lit.calm, calm, 0.06); const c = Lit.calm; Lit.r = lerp(r, 1, c); Lit.g = lerp(g, 0.99, c); Lit.b = lerp(bl, 0.95, c);
+  const calm = App.paused ? 0 : App.speed >= 60 ? 1 : App.speed >= 30 ? 0.8 : App.speed >= 10 ? 0.25 : 0; Lit.calm = Lit.calm === undefined ? calm : lerp(Lit.calm, calm, 0.06); const c = Math.max(Lit.calm, clamp((7 - View.s) / 5, 0, 1) * 0.42); Lit.r = lerp(r, 1, c); Lit.g = lerp(g, 0.99, c); Lit.b = lerp(bl, 0.95, c);
+  if (S.eclipse > S.time) { const q = Math.sin(clamp((S.time - S.eclipse0) / (S.eclipse - S.eclipse0), 0, 1) * Math.PI), e = clamp(q * 1.7, 0, 1); Lit.r = lerp(Lit.r, 0.30, e); Lit.g = lerp(Lit.g, 0.26, e); Lit.b = lerp(Lit.b, 0.42, e); }
   Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); const sun = clamp(Math.sin((h - 5.6) / 14 * Math.PI) * 2.2, 0, 1); Lit.sun = lerp(sun * (1 - 0.7 * (w.cloud || 0) * 0.5 - 0.3 * w.rain), 0.8, c); Lit.sx = lerp(clamp((h - 12.6) / 6.4, -1, 1) * 1.25, 0.55, c); Lit.sy = lerp(0.30 + 0.12 * Math.abs(h - 12.6) / 6, 0.36, c);
 }
 
@@ -109,6 +128,12 @@ function fxTake() {
     if (k === 'boom') { shake = 1.2; flash = seen ? 0.7 : 0.2; for (let i = 0; i < 46; i++) { const q = rr(0, 6.28), w = rr(1, 7); part({ x, y, vx: Math.cos(q) * w, vy: Math.sin(q) * w * 0.6, vz: rr(2, 9), g: 9, d: rr(0.6, 1.8), s: rr(0.8, 2.4), c: Math.random() < 0.5 ? 0xff3a8cff : 0xff2a2f3a }); } for (let i = 0; i < 16; i++) part({ n: 'fx_smoke_' + (i % 3), m: 0, x: x + rr(-2, 2), y: y + rr(-1, 1), vz: rr(0.6, 2), vx: rr(-0.6, 0.6), d: rr(1.5, 3.4), s: rr(1, 2), s1: rr(2.5, 4), a: 0.7 }); continue; }
     if (k === 'bless') { const R = a || 4; for (let i = 0; i < 26; i++) { const q = rr(0, 6.28), w = Math.sqrt(Math.random()) * R; part({ n: i % 4 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.75, z: rr(0, 0.6), vz: rr(0.5, 1.5), d: rr(0.9, 2), s: rr(0.6, 1.1), t: -rr(0, 0.5) }); } part({ n: 'fx_glow', m: 2, x, y, z: 0.4, d: 1.5, s: R * 0.5, s1: R * 0.72, a: 0.5, c: 0xff9fe9ff, light: [1.1, R + 3] }); continue; }
     if (k === 'plague') { for (let i = 0; i < 22; i++) { const q = rr(0, 6.28), w = Math.sqrt(Math.random()) * (a || 4); part({ n: 'fx_smoke_' + (i % 3), m: 0, c: 0xff66b27a, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.75, vz: rr(0.1, 0.5), d: rr(1, 2.4), s: rr(0.5, 1), s1: rr(1, 1.7), a: 0.6 }); } continue; }
+    if (k === 'volcano') { shake = 1.6; flash = seen ? 0.35 : 0.1; continue; }
+    if (k === 'lavaball') { part({ n: Spr.fx_lavaball_0 ? 'fx_lavaball_' + ((Math.random() * 2) | 0) : 'fx_flame_0', m: 2, x, y, z: 4, vx: (a - x) / 1.1, vy: (b - y) / 1.1, vz: 5.4, g: 16.5, d: 1.1, fade: 0, s: 1.1, vr: 4, light: [0.7, 3] }); continue; }
+    if (k === 'boomje') { for (let i = 0; i < 12; i++) part({ x, y, vx: rr(-2.5, 2.5), vy: rr(-1, 1), vz: rr(1.5, 5), g: 9, d: rr(0.4, 1), s: rr(0.6, 1.5), c: Math.random() < 0.5 ? 0xff2f86ff : 0xff333a48 }); part({ n: 'fx_smoke_1', m: 0, c: 0xff777777, x, y, vz: 0.8, d: 1.6, s: 0.8, s1: 2.2, a: 0.6, light: [0.8, 3.5] }); continue; }
+    if (k === 'gold') { for (let i = 0; i < 40; i++) part({ n: 'fx_coin', m: 0, x: x + rr(-3.5, 3.5), y: y + rr(-2.4, 2.4), z: rr(5, 10), vz: -rr(3, 5), g: 2, d: rr(1.2, 2.4), s: 0.9, vr: rr(-5, 5), t: -rr(0, 1.2), fade: 0 }); continue; }
+    if (k === 'steam') { part({ n: 'fx_smoke_' + ((Math.random() * 3) | 0), m: 0, x, y, vz: 1.4, vx: rr(-0.3, 0.3), d: 1.8, s: 0.9, s1: 2.4, a: 0.7 }); continue; }
+    if (k === 'eclipse' || k === 'wave') continue;
     if (!seen || !near1) continue; const fast = App.speed > 10 && !App.paused; if (fast && Math.random() < 0.7) continue;
     switch (k) {
       case 'fall': for (let i = 0; i < 9; i++) part({ n: 'fx_leaf', m: 0, x: x + rr(-0.7, 0.7), y: y + rr(-0.2, 0.2), z: rr(0.4, 1.7), vx: rr(-0.5, 0.5), vz: rr(-0.4, 0.3), g: 0.8, d: rr(0.7, 1.4), vr: rr(-3, 3), s: 0.9 }); break;
@@ -123,13 +148,15 @@ function fxTake() {
       case 'soul': part({ n: 'fx_star', m: 2, x, y, z: 0.5, vz: 0.7, d: 1.6, s: 0.8, a: 0.8 }); break;
       case 'spawn': for (let i = 0; i < 6; i++) part({ n: 'fx_spark', m: 2, x: x + rr(-0.3, 0.3), y: y + rr(-0.1, 0.1), z: rr(0, 0.9), vz: rr(0.2, 0.8), d: rr(0.4, 0.9), s: 0.8 }); break;
       case 'done': for (let i = 0; i < 14; i++) part({ n: 'fx_star', m: 2, x: x + rr(-1, 1), y: y + rr(-0.4, 0.4), z: rr(0.3, 1.6), vz: rr(0.4, 1.2), d: rr(0.7, 1.5), s: 0.8 }); break;
+      case 'clear': for (let i = 0; i < 6; i++) part({ x: x + rr(-(a || 1), a || 1), y: y + rr(-(a || 1), a || 1) * 0.7, z: 0.2, vx: rr(-0.6, 0.6), vz: rr(0.5, 1.6), g: 4, d: rr(0.4, 0.8), s: rr(0.4, 0.9), c: 0xff8f9fb0 }); break;
+      case 'pick': case 'drop': for (let i = 0; i < 6; i++) part({ n: 'fx_spark', m: 2, x: x + rr(-0.4, 0.4), y, z: rr(0, 0.6), vz: k === 'pick' ? 1 : -0.4, d: 0.5, s: 0.8 }); break;
       case 'leaf': for (let i = 0; i < 3; i++) part({ n: 'fx_leaf', m: 0, x, y, z: 0.6, vx: rr(-3, 3), vz: rr(1, 4), vr: 5, d: 0.9, s: 0.9 }); break;
       case 'flame': for (let i = 0; i < 5; i++) part({ n: 'fx_flame_' + ((Math.random() * 4) | 0), m: 2, x, y, z: 0.6, vx: (a - x) * 1.6 + rr(-0.6, 0.6), vy: (b - y) * 1.2, vz: -0.6, d: 0.55, t: -i * 0.04, s: 0.8, s1: 1.5 }); break;
     }
   }
   FXQ.length = 0;
 }
-function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s), 0, 1); if (View.s < 7 && !['bolt', 'boom', 'quake', 'meteor', 'bless', 'plague'].includes(k)) return; Sound.fx(k, d, clamp(View.s / 30, 0.15, 1)); }
+function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s), 0, 1); if (View.s < 7 && !['bolt', 'boom', 'quake', 'meteor', 'bless', 'plague', 'volcano', 'wave', 'eclipse', 'gold'].includes(k)) return; Sound.fx(k, d, clamp(View.s / 30, 0.15, 1)); }
 function fxDraw(B, L, dt) {
   for (let i = Fx.length - 1; i >= 0; i--) {
     const p = Fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.d) { Fx[i] = Fx[Fx.length - 1]; Fx.pop(); continue; } const k = p.t / p.d; let x, y, z; if (p.fall) { z = 13 * (1 - k); x = p.x + 8 * (1 - k); y = p.y; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } p.r += p.vr * dt; x = p.x; y = p.y; z = p.z; }

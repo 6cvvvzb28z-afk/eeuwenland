@@ -20,7 +20,7 @@ function mkPerson(race, male, x, y, age, o = {}) {
   S.people.push(p); S.pById.set(p.id, p); return p;
 }
 const fullName = p => p.name + ' ' + p.fam;
-function jobName(p) { const m = p.male ? 0 : 1; if (p.job === 'vorst') return RULER[p.race][m]; if (p.prophet && p.job !== 'priest') return JOBS.profeet[m]; return (JOBS[p.job] || JOBS[''])[m]; }
+function jobName(p) { const m = p.male ? 0 : 1; if (p.job === 'vorst') { if (typeof govTitle === 'function') { const g = govTitle(p); if (g) return g; } return RULER[p.race][m]; } if (p.prophet && p.job !== 'priest') return JOBS.profeet[m]; return (JOBS[p.job] || JOBS[''])[m]; }
 
 /* ------------------------------------------------------------------ the day: [hour, what] */
 const BLOCKS = {

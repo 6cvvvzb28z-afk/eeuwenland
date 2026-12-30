@@ -6,10 +6,12 @@
 /* ------------------------------------------------------------------ small tools */
 function artRng(seed) { let s = (seed | 0) || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const pxRGB = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
-const pxHex = s => pxRGB(parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16));
+const PX_HEXES = new Map();
+const pxHex = s => { let c = PX_HEXES.get(s); if (c === undefined) { const v = parseInt(s.slice(1), 16); c = pxRGB(v >> 16, v >> 8 & 255, v & 255); PX_HEXES.set(s, c); } return c; };
 const pxMix = (a, b, t) => pxRGB((a & 255) + ((b & 255) - (a & 255)) * t + 0.5 | 0, (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t + 0.5 | 0, (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t + 0.5 | 0);
 const pxAlpha = (c, a) => ((c & 0xffffff) | (a << 24)) >>> 0;
-const artRamp = (...s) => Uint32Array.from((s.length === 1 ? s[0].split(' ') : s).map(pxHex));
+const ART_RAMPS = new Map();
+const artRamp = s => { let r = ART_RAMPS.get(s); if (!r) ART_RAMPS.set(s, r = Uint32Array.from(s.split(' ').map(pxHex))); return r; };
 const PX_INK = pxHex('#2a1c30'), PX_SHADE = pxHex('#2b2145');
 
 /* ------------------------------------------------------------------ canvas */
@@ -77,7 +79,7 @@ function artPack(list, W, H) {
     for (let i = 0; i < cw; i++) sky[bx + i] = best + ch;
     const X = bx * 4, Y = best * 4, c = it.s.cv; for (let y = 0; y < it.h; y++) for (let x = 0; x < it.w; x++) d[(Y + y) * W + X + x] = c.d[(y + it.y0) * c.w + x + it.x0];
     /* give the empty border the colour of its neighbour (alpha stays 0), so filtering never pulls in black */
-    for (let pass = 0; pass < 2; pass++) for (let y = -1 - pass; y <= it.h + pass; y++) for (let x = -1 - pass; x <= it.w + pass; x++) { const i = (Y + y) * W + X + x; if (d[i]) continue; const q = [d[i - 1], d[i + 1], d[i - W], d[i + W]]; for (const e of q) if (pass ? e : e >>> 24) { d[i] = e & 0xffffff; break; } }
+    for (let pass = 0; pass < 2; pass++) for (let y = -1 - pass; y <= it.h + pass; y++) for (let i = (Y + y) * W + X - 1 - pass, x = -1 - pass; x <= it.w + pass; x++, i++) { if (d[i]) continue; const m = pass ? 0 : 0xff000000, a = d[i - 1], b = d[i + 1], u = d[i - W], v = d[i + W], e = a && (!m || a >>> 24) ? a : b && (!m || b >>> 24) ? b : u && (!m || u >>> 24) ? u : v && (!m || v >>> 24) ? v : 0; if (e) d[i] = pass ? e & 0xffffff : (e & 0xffffff) || 0; }
     R[it.s.name] = [X, Y, it.w, it.h, it.s.ax - it.x0, it.s.ay - it.y0];
     if (it.s.meta) { const m = {}; for (const k in it.s.meta) { const v = it.s.meta[k]; m[k] = Array.isArray(v) ? [v[0] - it.x0, v[1] - it.y0] : v; } M[it.s.name] = m; }
   }
@@ -155,11 +157,14 @@ function artField(sx, sy, jit = 0.42, seed = 1, skew = 0) {
   const nx = Math.max(4, Math.round(96 / sx)), ny = Math.max(4, Math.round(96 / sy) & ~1), W = 96, gx = W / nx, gy = W / ny, r = artRng(seed * 7919 + 13), px = new Float32Array(nx * ny), py = new Float32Array(nx * ny), pr = new Float32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; px[k] = (i + 0.5 + (j & 1) * 0.5 + (r() - 0.5) * 2 * jit) * gx; py[k] = (j + 0.5 + (r() - 0.5) * 2 * jit) * gy; pr[k] = r(); }
   const dx = new Float32Array(W * W), dy = new Float32Array(W * W), rr = new Float32Array(W * W), id = new Uint16Array(W * W);
-  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const cj = Math.floor((y + 0.5) / gy), ci = Math.floor((x + 0.5) / gx); let b = 1e9, bk = 0, bx = 0, by = 0;
-    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 1; i++) { const jj = (j + ny) % ny, ii = (i + nx) % nx, k = jj * nx + ii; const ox = px[k] + Math.floor(i / nx) * W - x - 0.5, oy = py[k] + Math.floor(j / ny) * W - y - 0.5, u = (ox + oy * skew) / gx, v = oy / gy, d = u * u + v * v; if (d < b) { b = d; bk = k; bx = ox; by = oy; } }
-    const q = y * W + x; dx[q] = bx; dy[q] = by; rr[q] = pr[bk]; id[q] = bk;
-  }
+  /* points once more with a wrapped border around them, so the inner loop needs no modulo */
+  const Nx = nx + 4, Ny = ny + 2, qx = new Float32Array(Nx * Ny), qy = new Float32Array(Nx * Ny), qk = new Uint16Array(Nx * Ny), ix = 1 / gx, iy = 1 / gy;
+  for (let j = 0; j < Ny; j++) for (let i = 0; i < Nx; i++) { const J = j - 1, I = i - 2, k = ((J + ny) % ny) * nx + (I + nx) % nx, q = j * Nx + i; qk[q] = k; qx[q] = px[k] + Math.floor(I / nx) * W; qy[q] = py[k] + Math.floor(J / ny) * W; }
+  for (let y = 0; y < W; y++) { const Y = y + 0.5, cj = (Y * iy) | 0; for (let x = 0; x < W; x++) {
+    const X = x + 0.5, ci = (X * ix) | 0; let b = 1e9, bk = 0;
+    for (let j = cj; j < cj + 3; j++) for (let q = j * Nx + ci, e = q + 4; q < e; q++) { const oy = qy[q] - Y, u = (qx[q] - X + oy * skew) * ix, v = oy * iy, d = u * u + v * v; if (d < b) { b = d; bk = q; } }
+    const q = y * W + x; dx[q] = qx[bk] - X; dy[q] = qy[bk] - Y; rr[q] = pr[qk[bk]]; id[q] = qk[bk];
+  } }
   f = { W, dx, dy, rr, id }; ART_FIELD.set(key, f); return f;
 }
 
@@ -329,8 +334,8 @@ function artMountGeo(z, v) {
   for (const [sx, sz, sh] of z ? PK.s : PK.s.slice(0, 1)) { const n = z === 2 ? 5 : 4, a0 = 0.5 + r() * 0.5; for (let i = 0; i < n; i++) ridge(sx * RX, sz * RZ, sh * H, a0 + i / n * Math.PI * 2 + (r() - 0.5) * 0.4, RX * (0.3 + sh * 0.3), 0.03, (r() - 0.5) * 0.5, z === 2 && sh > 0.55 ? 1 : 0, 3); }
   const kk = H / RX * 1.5, k0 = kk * 0.6; for (const g of seg) { g[6] = Math.max(g[2], g[5]); g[7] = (g[0] + g[3]) / 2; g[8] = (g[1] + g[4]) / 2; g[9] = Math.hypot(g[3] - g[0], g[4] - g[1]) / 2; } seg.sort((a, b) => b[6] - a[6]);
   const NZ = Math.ceil(RZ * 2 / (z === 0 ? 1 : 1.7)), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ), nseg = seg.length;
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < W; i++) {
-    const X0 = i + 0.5 - cx, Z0 = -RZ + j * dz, rho = Math.sqrt(X0 * X0 / (RX * RX) + Z0 * Z0 / (RZ * RZ)); if (rho > 1.02) { hm[j * W + i] = -9; continue; }
+  const sx2 = z === 0 ? 1 : 2; for (let j = 0; j < NZ; j++) for (let i = 0; i < W + sx2 - 1; i += sx2) {
+    if (i >= W) i = W - 1; const X0 = i + 0.5 - cx, Z0 = -RZ + j * dz, rho = Math.sqrt(X0 * X0 / (RX * RX) + Z0 * Z0 / (RZ * RZ)); if (rho > 1.02) { hm[j * W + i] = -9; continue; }
     const X = X0 + ns.fbm(X0 * 0.05, Z0 * 0.05, 2) * S.rough * 2, Z = Z0 + ns.fbm(X0 * 0.05 + 40, Z0 * 0.05 + 9, 2) * S.rough * 2; let m = -9;
     for (let k = 0; k < nseg; k++) {
       const g = seg[k]; if (g[6] <= m) break; const bx = X - g[7], bz = Z - g[8], lim = (g[6] - m) / k0 + g[9]; if (bx * bx + bz * bz > lim * lim) continue;
@@ -340,6 +345,7 @@ function artMountGeo(z, v) {
     /* taper to an uneven foot */
     const e = 1 - rho * (1 + ns.at(X0 * 0.07 + 11, Z0 * 0.07 + 3) * 0.16); hm[j * W + i] = Math.min(m, e <= 0 ? -9 : H * 1.35 * Math.pow(e, 1.12));
   }
+  if (sx2 > 1) for (let j = 0; j < NZ; j++) for (let i = 1; i < W - 1; i += 2) hm[j * W + i] = (hm[j * W + i - 1] + hm[j * W + i + 1]) / 2;
   return { S, W, h: S.h, NZ, dz, hm, H, RZ, RX, ns };
 }
 /* sandstone: the same mountain cut in steps, cliffs and ledges */

@@ -19,7 +19,7 @@ vec4 A(ivec2 c){ return texelFetch(uA,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.;
 vec4 B(ivec2 c){ return texelFetch(uB,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
 vec4 C(ivec2 c){ return texelFetch(uC,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
 bool wat(float t){ return t<4.5&&!(t>2.5&&t<3.5); }
-vec3 det(vec2 p,float t){ return texture(uDet,vec3(p*.25,t)).rgb; }
+uniform float uDetS; vec3 det(vec2 p,float t){ return texture(uDet,vec3(p*uDetS,t)).rgb; }
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), wp=uCam+(px-uRes*.5)/uS, p=(floor(wp/uQ)+.5)*uQ;
   vec2 f=p-.5; ivec2 b=ivec2(floor(f)); vec2 r=fract(f);
@@ -37,12 +37,12 @@ void main(){
   vec2 uv=p/uWorld; float e=texture(uE,uv).r*255.;
   // rivers come from their own fine mask
   float rm=texture(uRv,uv).r + (n3-.5)*.10 + (n1-.5)*.07; bool river=!water&&rm>.5-uThin&&dot(rv,vec4(1.))>.5;
-  vec3 col; float bank=0.; bool wet=water||river; float shade=1.;
+  vec3 col; float glow=0.; bool wet=water||river; float shade=1.;
   if(wet){
     float deep; vec3 sh=vec3(.33,.68,.78), md=vec3(.175,.45,.68), dp=vec3(.115,.31,.555);
     if(river){ deep=clamp((rm-.5)*1.3,0.,1.)*.55; sh=vec3(.36,.66,.80); md=vec3(.24,.54,.76); }
-    else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.64+(vn(p*.05)-.5)*.14); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
-    float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10; float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
+    else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
+    float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
     // moving glints
     vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); if(uS>9.) col+=step(.50,wv)*vec3(.09,.12,.12)*(river?.8:1.); else col+=(wv-.25)*.05;
     // surf along the coast
@@ -51,7 +51,7 @@ void main(){
     // ice in hard winters
     float ice=smoothstep(.10,.0,temp-uWinter*.24+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
   } else {
-    col=det(p,bt);
+    col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
     if(bt>5.5&&bt<9.5) col*=mix(vec3(1.),uGrass,.85); else if(bt>9.5&&bt<10.5) col*=mix(vec3(1.),uGrass,.4);
     col*=mix(vec3(1.05,1.02,.92),vec3(.96,1.,.98),clamp(moist,0.,1.));
@@ -83,8 +83,8 @@ void main(){
     if(g>.5){ vec3 pc=texelFetch(uPal,ivec2(int(g+.5),uMode==2?1:uMode==3?2:0),0).rgb; float ed=1.-m; float th=clamp(2.2/uS,.07,.34); if(uMode>0){ float hatch=.44; col=mix(col,pc,hatch); if(ed>.5-th*1.4) col=mix(col,pc*.55,.85); } else if(ed>.5-th&&!wet) col=mix(col,pc,uLines); }
   }
   // clouds drift over, rain darkens
-  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.62-uCloud*.22,.70-uCloud*.18,cl)*uSun*.20; col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
-  vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; col*=max(li,vec3(.05));
+  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
+  vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
   
   col=mix(col,vec3(.80,.84,.86)*uAmb,uFog*(.42+.25*vn(p*.12+uTime*.05)));
   o=vec4(col,1.);
@@ -116,7 +116,7 @@ void main(){
   else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb; }
   if(vX.x>0.&&vH>vX.x) discard;
   if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
-  if(vF.x<1.5||vF.x>2.5){ vec3 li=texture(uL,gl_FragCoord.xy/uRes).rgb*2.; li=mix(li,uAmb,.25); c.rgb*=max(li,vec3(.06))*mix(vec3(1.),vec3(.84,.88,.94),uRain*.7); }
+  if(vF.x<1.5||vF.x>2.5){ vec3 li=texture(uL,gl_FragCoord.xy/uRes).rgb*2.; li=mix(li,uAmb,.25); { float mx=max(li.r,max(li.g,li.b)); if(mx>1.15) li*=mix(1.,1.15/mx,.88); } c.rgb*=max(li,vec3(.06))*mix(vec3(1.),vec3(.84,.88,.94),uRain*.7); }
   o=c*al;
 }`;
 /* soft round lights, added together in a small picture */

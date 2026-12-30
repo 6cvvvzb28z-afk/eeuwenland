@@ -21,11 +21,22 @@ function pickAt(px, py) {
 }
 App.use = function (px, py) {
   const t = App.tool, x = View.wx(px), y = View.wy(py); if (!inb(x | 0, y | 0)) return; let n = 1; const say = m => { if (window.UI && UI.toast) UI.toast(m); };
-  if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) say('Daar kan dit dier niet leven. Kies een plek op het land.'); } else if (t.cat === 'land') { godLand(t.k, x, y, BRUSH[App.brush] || 2); } else { n = godAct(t.k, x, y); if (!n) say(t.k === 'wijsheid' ? 'Tik op het gebied van een dorp.' : t.k === 'plaag' ? 'Hier is niemand om ziek te maken.' : t.k === 'genees' ? 'Niemand is hier ziek of gewond.' : 'Hier gebeurt niets.'); }
+  if (t.cat === 'volken') { useRealms(t, px, py, say); return; }
+  if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) say('Daar kan dit dier niet leven. Kies een plek op het land.'); } else if (t.cat === 'land') { godLand(t.k, x, y, BRUSH[App.brush] || 2); } else { n = godAct(t.k, x, y); if (n < 0) say(n === -1 ? 'Dit kan alleen bij een volwassene.' : 'Er is hier niemand die past. Zoek iemand in een dorp.'); if (!n) say(t.k === 'wijsheid' ? 'Tik op het gebied van een dorp.' : t.k === 'plaag' ? 'Hier is niemand om ziek te maken.' : t.k === 'genees' ? 'Niemand is hier ziek of gewond.' 
+      : t.k === 'pijl' || t.k === 'held' ? 'Tik op iemand. Zoom iets verder in als je niemand raakt.' : t.k === 'oogst' || t.k === 'misoogst' || t.k === 'goudregen' ? 'Tik op het gebied van een dorp.' : t.k === 'vloed' ? 'Kies een plek in de buurt van zee.' : 'Hier gebeurt niets.'); }
   if (n && window.Sound && Sound.fx && (t.cat === 'leven' || t.cat === 'dier')) Sound.fx('spawn', 0, 1); App.touched = 1;
 };
+/* powers over whole peoples: choose one realm, or first one and then the other */
+App.pick = 0;
+function useRealms(t, px, py, say) {
+  const x = View.wx(px), y = View.wy(py), i = (clamp(y, 0, G.H - 1) | 0) * G.W + (clamp(x, 0, G.W - 1) | 0); if (t.k === 'profeet') { const p = nearestPerson(x, y, Math.max(1.6, 22 / View.s)); if (!p || !isAdult(p)) return say('Tik op een volwassene om hem profeet te maken.'); if (UI.prophet) UI.prophet(p); return; }
+  let tn = S.tById.get(G.own[i]); if (!tn) { let bd = 40; for (const q of S.towns) { const d = Math.hypot((q.x - x) * View.s, (q.y - y) * View.s); if (d < bd) { bd = d; tn = q; } } } const r = tn && S.rById.get(tn.realm); if (!r) return say('Tik op het land van een volk.');
+  if (t.k === 'praat') { if (UI.audience) UI.audience(r.id); return; } if (t.k === 'opstand') { godStir(r, 1); return; } if (t.k === 'kalm') { godStir(r, 0); return; }
+  if (!App.pick || !S.rById.has(App.pick)) { App.pick = r.id; UI.refresh(true); return; } if (App.pick === r.id) { App.pick = 0; UI.refresh(true); return say('Kies twee verschillende volken.'); }
+  const a = S.rById.get(App.pick); App.pick = 0; const L = relIf(a.id, r.id); if (t.k === 'oorlog') { if (L && L.war) say('Deze twee zijn al in oorlog.'); else godWar(a, r); } else if (t.k === 'vrede') { if (L && L.war) godPeace(a, r); else { godRelation(a, r, 30); say(`${a.name} en ${r.name} denken milder over elkaar.`); } } else if (t.k === 'verbond') godAlly(a, r); else if (t.k === 'twist') { godRelation(a, r, -35); say(`${a.name} en ${r.name} vertrouwen elkaar niet meer.`); } UI.refresh(true);
+}
 function tapAt(px, py) {
-  const now = performance.now(), v = View; if (App.tool) { App.use(px, py); return; }
+  const now = performance.now(), v = View; if (App.tool) { if (App.tool.cat === 'hand') { UI.toast('Leg je vinger op iemand en sleep.'); return; } App.use(px, py); return; }
   if (now - Touch.tap < 300 && Math.hypot(px - Touch.tx, py - Touch.ty) < 36) { Touch.tap = 0; const wx = v.wx(px), wy = v.wy(py); v.fly(wx - 0.5, wy - 0.5, Math.min(v.max, v.s * 2.2)); return; } Touch.tap = now; Touch.tx = px; Touch.ty = py;
   const s = pickAt(px, py); if (window.Sound && Sound.fx) Sound.fx('tap', 0, 1); App.follow(0); App.select(s);
 }
@@ -34,18 +45,19 @@ function inputInit(cv) {
   document.addEventListener('pointerdown', first, true); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, { passive: false }); cv.addEventListener('touchstart', stop, { passive: false }); cv.addEventListener('touchmove', stop, { passive: false }); cv.addEventListener('contextmenu', stop);
   const pinch = () => { const [a, b] = [...P.values()]; Touch.pd = Math.max(12, Math.hypot(a[0] - b[0], a[1] - b[1])); Touch.px = (a[0] + b[0]) / 2; Touch.py = (a[1] + b[1]) / 2; };
   cv.addEventListener('pointerdown', e => {
-    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } P.set(e.pointerId, pos(e)); View.f = null; View.vx = View.vy = 0; if (P.size === 1) { [Touch.sx, Touch.sy] = pos(e); Touch.t0 = performance.now(); Touch.moved = 0; Touch.lp = null; Touch.mode = App.tool && App.tool.brush ? 'wait' : 'pan'; Touch.lt = Touch.t0; } else if (P.size === 2) { Touch.mode = 'pinch'; Touch.moved = 99; pinch(); }
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } P.set(e.pointerId, pos(e)); View.f = null; View.vx = View.vy = 0; if (P.size === 1) { [Touch.sx, Touch.sy] = pos(e); Touch.t0 = performance.now(); Touch.moved = 0; Touch.lp = null; Touch.mode = App.tool && App.tool.brush ? 'wait' : 'pan'; Touch.lt = Touch.t0; if (App.tool && App.tool.cat === 'hand') { const h = handPick(View.wx(Touch.sx), View.wy(Touch.sy) + 0.35); if (h) { Touch.mode = 'hand'; App.held = h; } } } else if (P.size === 2) { if (App.held) { handDrop(App.held); App.held = null; } Touch.mode = 'pinch'; Touch.moved = 99; pinch(); }
   });
   cv.addEventListener('pointermove', e => {
     const o = P.get(e.pointerId); if (!o) return; const n = pos(e), dx = n[0] - o[0], dy = n[1] - o[1]; P.set(e.pointerId, n); const v = View;
     if (Touch.mode === 'pinch' && P.size >= 2) { const pd = Touch.pd, x0 = Touch.px, y0 = Touch.py; pinch(); v.x -= (Touch.px - x0) / v.s; v.y -= (Touch.py - y0) / v.s; zoomAt(Touch.px, Touch.py, Touch.pd / pd); if (App.followId) App.follow(0); return; }
     if (P.size !== 1) return; Touch.moved = Math.max(Touch.moved, Math.hypot(n[0] - Touch.sx, n[1] - Touch.sy));
     if (Touch.mode === 'wait' && (Touch.moved > 7 || performance.now() - Touch.t0 > 160) && performance.now() - Touch.t0 > 55) { Touch.mode = 'paint'; paintAt(Touch.sx, Touch.sy); }
+    if (Touch.mode === 'hand' && App.held) { handMove(App.held, View.wx(n[0]), View.wy(n[1]) + 0.6); return; }
     if (Touch.mode === 'paint') { paintAt(n[0], n[1]); return; }
     if (Touch.mode === 'pan' && Touch.moved > 7) { if (App.followId) App.follow(0); const t = performance.now(), q = Math.max(4, t - Touch.lt); Touch.lt = t; v.x -= dx / v.s; v.y -= dy / v.s; v.vx = lerp(v.vx, -dx / q * 1000, 0.4); v.vy = lerp(v.vy, -dy / q * 1000, 0.4); v.clampPos(); }
   });
   const up = e => {
-    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 450;
+    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 450; if (Touch.mode === 'hand') { if (App.held) handDrop(App.held); App.held = null; Touch.mode = ''; return; }
     if (e.type === 'pointerup' && Touch.mode !== 'pinch' && Touch.mode !== 'after' && Touch.moved <= 7 && (quick || Touch.mode === 'wait')) tapAt(n[0], n[1]); else if (Touch.mode === 'pan') { if (performance.now() - Touch.lt > 90) View.vx = View.vy = 0; } else View.vx = View.vy = 0; Touch.mode = ''; Touch.lp = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);

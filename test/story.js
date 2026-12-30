@@ -1,0 +1,3 @@
+const load = require('./load'); const E = load('49'); const seed = +(process.argv[2] || 5), years = +(process.argv[3] || 90);
+E(`newGame({W:224,H:320,seed:${seed}}); S.title='Valmar'; seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4])seedP(r,16); for(let k=0,n=${years}*YEAR/0.25;k<n;k++)simStep(0.25)`);
+console.log(E(`storyTitle()+'\\n'+story().map(c=>'\\n# '+c.title+' ('+c.from+' - '+c.to+')\\n'+c.text.map(p=>p.s).join('\\n\\n')).join('\\n')`)); console.log(E('JSON.stringify(census())'));

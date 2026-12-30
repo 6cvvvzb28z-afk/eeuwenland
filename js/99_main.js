@@ -26,6 +26,12 @@ App.loadSlot = async function (slot) {
   try { loadString(await unzip(data)); } catch (e) { console.warn('laden lukt niet', e); return false; } App.slot = slot; App.demo = false; App.sel = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; if (window.UI && UI.refresh) UI.refresh(true); return true; };
 App.deleteSlot = async function (slot) { if (window.Cloud) Cloud.del(slot); try { await idbDo('readwrite', st => st.delete(slot)); return true; } catch (e) { return false; } };
 
+/* let the world live on for a number of years in one go; tell() gets 0..1. Resolves with what happened. */
+App.catchUp = async function (years, tell) {
+  const n0 = S.people.length, t0 = S.time, goal = S.time + years * YEAR, l0 = S.log.length ? S.log[S.log.length - 1] : null, was = App.paused; App.paused = true; App.busy = 1; const fxo = FXON; FXON = false; try { while (S.time < goal) { const a = performance.now(); while (performance.now() - a < 28 && S.time < goal) simStep(0.5); if (tell) tell((S.time - t0) / (goal - t0)); await new Promise(r => setTimeout(r, 0)); } } finally { FXON = fxo; App.paused = was; App.busy = 0; FXQ.length = 0; G.chunkDirty.fill(1); G.dirtyA = G.dirtyB = G.dirtyC = true; }
+  const i = l0 ? S.log.indexOf(l0) : -1; return { from: yearOf(t0), to: yearNow(), before: n0, after: S.people.length, news: S.log.slice(i + 1).filter(l => l.imp >= 3) };
+};
+
 /* ------------------------------------------------------------------ loop */
 const Loop = { last: 0, acc: 0, ui: 0, snd: 0, sav: 0, ft: 16, bad: 0, cpu: 0, frames: 0 };
 function resize() { const v = View, c = document.getElementById('map'), w = innerWidth, h = innerHeight; if (!w || !h) return; const s0 = v.w; v.w = w; v.h = h; c.width = Math.round(w * v.dpr); c.height = Math.round(h * v.dpr); if (G) { v.min = Math.min(w / G.W, h / G.H) * 0.96; if (s0 !== w) v.s = Math.max(v.s, v.min); v.clampPos(); } }
@@ -54,7 +60,7 @@ function frame(ms) {
   // picture quality follows what the phone can handle
   Loop.cpu = lerp(Loop.cpu, performance.now() - c0, 0.05); Loop.ft = lerp(Loop.ft, raw * 1000, 0.04); if (Loop.frames % 90 === 0) { const v = View, mx = Math.min(devicePixelRatio || 1, App.set.hq ? 2.5 : 1.5); if (Loop.ft > 27 && Loop.cpu < 14 && v.dpr > 1.25) { v.dpr = Math.max(1.25, v.dpr - 0.25); Loop.bad++; resize(); } else if (Loop.ft < 17.6 && v.dpr < mx - 0.01 && Loop.bad < 2) { v.dpr = Math.min(mx, v.dpr + 0.25); resize(); } }
 }
-function onLog(e) { if (window.UI && UI.log && App.started && !App.demo) UI.log(e); }
+function onLog(e) { if (window.UI && UI.log && App.started && !App.demo && !App.busy) UI.log(e); }
 function boot() {
   const c = document.getElementById('map'); c.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;display:block'; App.loadSettings(); View.dpr = Math.min(devicePixelRatio || 1, App.set.hq ? 2 : 1.5); resize(); let ok = false; try { ok = glInit(c); } catch (e) { console.error(e); } if (!ok) { document.body.classList.add('nogl'); const d = document.createElement('p'); d.className = 'nogl'; d.textContent = 'Dit spel heeft WebGL nodig. Zet op je iPhone de isolatiemodus uit voor deze app, of open het in Safari.'; document.body.appendChild(d); return; }
   c.addEventListener('webglcontextlost', e => { e.preventDefault(); GL.ok = false; }); c.addEventListener('webglcontextrestored', () => { try { glInit(c); if (S) upAll(); } catch (e) { console.error(e); } });

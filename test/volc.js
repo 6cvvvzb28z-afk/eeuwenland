@@ -1,0 +1,5 @@
+const run = require('./shot');
+run(async (p, shot) => {
+  await p.evaluate(() => { App.newWorld({ seed: 5 }); App.paused = true; for (let k = 0; k < 9 * 4 * DAY / 0.25; k++) simStep(0.25); for (let k = 0; k < 30 * HOUR && hourNow() > 12 || hourNow() < 9; k++) simStep(0.25); const m = nearestTile(G.W / 2, G.H / 2, 30, i => G.terr[i] === T.MOUNTAIN); let best = -1; for (const t of S.towns) { const q = nearestTile(t.x, t.y, 20, i => G.terr[i] === T.MOUNTAIN); if (q >= 0) { best = q; break; } } const q = best >= 0 ? best : m; godAct('vulkaan', q % G.W, (q / G.W) | 0); View.x = q % G.W; View.y = ((q / G.W) | 0) + 2; View.s = 13; App.speed = 1; App.paused = false; document.getElementById('ui').style.display='none'; });
+  await p.waitForTimeout(5000); await p.evaluate(() => { for (let k = 0; k < 60; k++) simStep(0.15); }); await p.waitForTimeout(3500); await shot('volc_1'); await p.evaluate(() => { for (let k = 0; k < 160; k++) simStep(0.15); View.s = 20; }); await p.waitForTimeout(1500); await shot('volc_2');
+});

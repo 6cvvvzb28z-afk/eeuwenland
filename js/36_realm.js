@@ -12,12 +12,13 @@ const affinity = (a, b) => AFF[a][b];
 
 function nextColor() { const used = new Set(S.realms.map(r => r.color)); for (let k = 0; k < REALM_COLORS.length; k++) { const c = (S.colorN * 7 + k * 5) % REALM_COLORS.length; if (!used.has(c)) { S.colorN++; return c; } } return rint(REALM_COLORS.length); }
 function newRealm(race, t, p, name) {
-  const r = { id: S.nid++, name: name || realmName(race, t.name, p ? p.fam : ''), race, color: nextColor(), cap: t.id, ruler: 0, dyn: p ? p.fam : '', founded: S.time, era: t.era || 0, know: ERAS[t.era || 0].k, faith: 0, aggro: clamp(RACES[race].aggro * 0.65 + rnd() * 0.42, 0.03, 1), war: 0, alive: 1, flag: rint(6), day: dayNow(), pop: 0, peak: 0, settle: S.time + DAY * 5, lastWar: -1e9, rulers: 0 };
+  const r = { id: S.nid++, name: name || realmName(race, t.name, p ? p.fam : ''), race, color: nextColor(), cap: t.id, ruler: 0, dyn: p ? p.fam : '', founded: S.time, era: t.era || 0, know: ERAS[t.era || 0].k, faith: 0, aggro: clamp(RACES[race].aggro * 0.65 + rnd() * 0.42, 0.03, 1), war: 0, alive: 1, flag: rint(6), day: dayNow(), pop: 0, peak: 0, settle: S.time + DAY * 5, lastWar: -1e9, rulers: 0, policy: {} };
   while (S.realms.some(q => q.name === r.name)) r.name = realmName(race, t.name + '', p ? p.fam : 'X') + (chance(0.3) ? ' II' : '');
-  S.realms.push(r); S.rById.set(r.id, r); t.realm = r.id; t.orig = t.orig || r.id; if (p) crown(r, p); addLog('kroon', `${r.name} is ontstaan`, t.x, t.y, 3); G.dirtyC = true; return r;
+  S.realms.push(r); S.rById.set(r.id, r); t.realm = r.id; t.orig = t.orig || r.id; if (p) crown(r, p); if (typeof govInit === 'function') govInit(r); addLog('kroon', `${r.name} is ontstaan`, t.x, t.y, 3); G.dirtyC = true; return r;
 }
 function crown(r, p) { r.ruler = p.id; r.rulers++; p.job = 'vorst'; p.sched = null; p.army = 0; p.trip = null; const t = S.tById.get(p.town); if (t) t.leader = p.id; life(p, `werd ${jobName(p)} van ${r.name}`); r.aggro = clamp(r.aggro * 0.5 + 0.5 * (RACES[r.race].aggro * 0.6 + (has(p, 'drift') ? 0.3 : 0) + (has(p, 'wreed') ? 0.35 : 0) + (has(p, 'ambitie') ? 0.2 : 0) - (has(p, 'vrede') ? 0.35 : 0) - (has(p, 'wijs') ? 0.1 : 0) + rnd() * 0.3), 0.02, 1); }
 function succession(r, old) {
+  if (typeof govSuccession === 'function' && govSuccession(r, old)) return;
   if (!r.alive) return; const inR = p => { const t = p && p.town && S.tById.get(p.town); return t && t.realm === r.id && !p.prophet; }; let c = null, how = '';
   if (old) { const ks = old.kids.map(k => S.pById.get(k.id)).filter(q => q && inR(q) && isAdult(q)).sort((a, b) => a.born - b.born); if (ks.length) { c = ks[0]; how = c.male ? 'zoon' : 'dochter'; } else { const s = S.people.find(q => q.fam === old.fam && inR(q) && isAdult(q) && !isOld(q)); if (s) { c = s; how = 'verwant'; } } }
   if (!c) { for (const t of townsOf(r)) for (const p of t.people) if (isAdult(p) && !p.prophet && !p.trip && !p.army) { const v = p.cha + (t.id === r.cap ? 0.3 : 0) + (has(p, 'ambitie') ? 0.3 : 0); if (!c || v > c.v0) { c = p; c.v0 = v; } } how = 'gekozen'; }
@@ -50,14 +51,15 @@ function realmDay(r) {
   r.pop = 0; r.adults = 0; r.sold = 0; for (const t of ts) for (const p of t.people) { r.pop++; if (isAdult(p) && !isOld(p)) { r.adults++; if (p.job === 'soldaat') r.sold++; } } r.peak = Math.max(r.peak, r.pop); r.arms = 0; for (const t of ts) r.arms += t.arms;
   if (!r.ruler || !S.pById.has(r.ruler)) { r.ruler = 0; succession(r, null); } if (!S.tById.has(r.cap) || S.tById.get(r.cap).realm !== r.id) { const b = ts.slice().sort((a, c) => c.people.length - a.people.length)[0]; r.cap = b.id; addLog('kroon', `${b.name} is de nieuwe hoofdstad van ${r.name}`, b.x, b.y, 2); }
   // knowledge and eras
-  let sch = 0; for (const t of ts) { if (doneB(t, 'school')) sch++; } r.know += Math.sqrt(r.adults) * 0.09 * (1 + sch * 0.12) + (ts.length > 1 ? 0.1 : 0);
+  let sch = 0; for (const t of ts) { if (doneB(t, 'school')) sch++; } r.know += (Math.sqrt(r.adults) * 0.09 * (1 + sch * 0.12) + (ts.length > 1 ? 0.1 : 0)) * gov(r, 'know');
   if (r.era < ERAS.length - 1 && r.know >= ERAS[r.era + 1].k) { r.era++; for (const t of ts) t.era = r.era; const c = S.tById.get(r.cap); addLog('boek', `${r.name} betreedt de ${ERAS[r.era].n}`, c.x, c.y, 3); }
   const k = S.pById.get(r.ruler); if (k && k.faith && k.dev > 25 && k.faith !== r.faith) { const f = S.fById.get(k.faith); if (f) { r.faith = k.faith; addLog('geloof', `${cap1(jobName(k))} ${k.name} maakt ${f.name} het geloof van ${r.name}`, k.x, k.y, 2, k.id); } }
   if (r.faith && !S.fById.has(r.faith)) r.faith = 0;
   for (const o of S.realms) { if (o === r || !o.alive || o.id < r.id) continue; pairDay(r, o, ts); }
   r.war = 0; for (const w of S.wars) if (w.a === r.id || w.b === r.id) r.war++;
   // spread out when the villages get crowded
-  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.92) { const c = ts.filter(t => t.people.length > 22 + ts.length * 2.5 && t.food > t.eat * 2 && t.day - Math.floor(t.founded / DAY) > 14).sort((a, b) => b.people.length - a.people.length)[0]; if (c && chance(0.3 * RACES[r.race].grow)) { r.settle = S.time + DAY * (sendSettlers(r, c) ? 7 + ts.length * 1.5 : 4); } }
+  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.92) { const c = ts.filter(t => t.people.length > 22 + ts.length * 2.5 && t.food > t.eat * 2 && t.day - Math.floor(t.founded / DAY) > 14).sort((a, b) => b.people.length - a.people.length)[0]; if (c && chance(0.3 * RACES[r.race].grow)) { r.settle = S.time + DAY * (sendSettlers(r, c) ? 7 + ts.length * 1.5 : 4) / gov(r, 'expand'); } }
+  if (typeof govDay === 'function') govDay(r);
 }
 function pairDay(r, o, ts) {
   const L = rel(r.id, o.id), os = townsOf(o); if (!os.length) return; let md = 1e9, A1 = null, B1 = null; for (const a of ts) for (const b of os) { const d = dist2(a.x, a.y, b.x, b.y); if (d < md) { md = d; A1 = a; B1 = b; } } md = Math.sqrt(md); L.dist = md; L.reach = G.region[A1.y * G.W + A1.x] === G.region[B1.y * G.W + B1.x];
@@ -74,7 +76,7 @@ function pairDay(r, o, ts) {
   // war?
   if (L.v < -34 && !L.ally && S.time > L.truce && L.reach && md < 95) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
     if (x.adults < 9 || x.war > 1 || S.time - x.lastWar < DAY * 6) continue; const f = S.fById.get(x.faith), str = power(x) / Math.max(4, power(y)); if (str < 0.75 - x.aggro * 0.25) continue;
-    const pr = 0.055 * x.aggro * (-L.v / 45) * clamp(str, 0.4, 2) * (1 + (f ? f.ten.strijd * 0.7 : 0)); if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
+    const pr = 0.055 * x.aggro * (-L.v / 45) * clamp(str, 0.4, 2) * (1 + (f ? f.ten.strijd * 0.7 : 0)) * gov(x, 'war'); if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
   }
 }
 const power = r => (r.sold || 0) * (1 + r.era * 0.2) * 1.5 + (r.adults || 0) * 0.4 * RACES[r.race].str / 10 + (r.arms || 0) * 0.3;
@@ -94,8 +96,8 @@ function declareWar(a, b, why) {
 function declareWar2(a, b, why) { const L = rel(a.id, b.id); if (L.war) return null; const w = { id: S.nid++, a: a.id, b: b.id, start: S.time, why, la: 0, lb: 0, ta: 0, tb: 0, next: S.time + DAY * 0.5 }; L.known = 1; L.war = w.id; L.ally = 0; S.wars.push(w); a.war++; b.war++; a.lastWar = b.lastWar = S.time; addMod(a.id, b.id, 'oorlog', -18, 0.985); return w; }
 function warDay(w) {
   const a = S.rById.get(w.a), b = S.rById.get(w.b); if (!a || !b) return endWar(w, 0); const days = (S.time - w.start) / DAY;
-  for (const [x, y] of [[a, b], [b, a]]) { if (S.armies.some(q => q.realm === x.id && q.foe === y.id)) continue; const eager = x === a ? 0.6 : 0.35 + x.aggro * 0.3; if (days < 0.3 || !chance(eager)) continue; if (power(x) > power(y) * 0.5) raiseArmy(x, y, w); }
-  const tired = days * 0.035 + (w.la + w.lb) / Math.max(12, a.adults + b.adults) * 1.6 + (w.ta + w.tb) * 0.22 - (a.aggro + b.aggro) * 0.12; if (days > 2.5 && chance(clamp(tired - 0.18, 0, 0.55))) endWar(w, 1);
+  for (const [x, y] of [[a, b], [b, a]]) { if (S.armies.some(q => q.realm === x.id && q.foe === y.id) || S.time - (w.lastCap || -1e9) < DAY * 5) continue; const eager = x === a ? 0.6 : 0.35 + x.aggro * 0.3; if (days < 0.3 || !chance(eager)) continue; if (power(x) > power(y) * 0.5) raiseArmy(x, y, w); }
+  const tired = days * 0.035 + (w.la + w.lb) / Math.max(12, a.adults + b.adults) * 1.6 + (w.ta + w.tb) * 0.4 - (a.aggro + b.aggro) * 0.12; if (days > 2.5 && chance(clamp(tired - 0.18, 0, 0.55))) endWar(w, 1);
 }
 function endWar(w, tell) {
   const i = S.wars.indexOf(w); if (i >= 0) S.wars.splice(i, 1); const L = relIf(w.a, w.b); if (L) { L.war = 0; L.truce = S.time + YEAR * (4 + rnd() * 7); addMod(w.a, w.b, 'oude oorlogswonden', -22, 0.975); L.mods = L.mods.filter(m => m.n !== 'oorlog'); }
@@ -136,19 +138,19 @@ function armyTick(a, dt) {
   a.scan = (a.scan || 0) - dt; if (a.scan <= 0) { a.scan = 0.7; for (const id of a.ppl) { const p = S.pById.get(id); if (!p.foe && p.path && a.state !== 'muster') { const e = nearest(p.x, p.y, 6, false, q => hostile(p, q)); if (e) { p.foe = e.id; p.path = null; p.g = ''; } } } }
   let at = 0; for (const id of a.ppl) { const p = S.pById.get(id); if (dist2(p.x, p.y, t.x, t.y) < 170) at++; }
   if (a.state === 'march' && at >= Math.max(2, n * 0.4)) { a.state = 'attack'; addLog('zwaard', `${R.name} valt ${t.name} aan`, t.x, t.y, 3); for (const id of a.ppl) { const p = S.pById.get(id); if (!p.foe) { p.path = null; p.g = ''; p.t = rnd() * 0.5; } } }
-  if (at > 0) { t.alarm = S.time + DAY * 0.12; if (a.state === 'attack') { let def = 0; near(t.x, t.y, 11, false, q => { if (q.town === t.id && !q.inside && (q.job === 'soldaat' || q.foe || q.army) && isAdult(q)) def++; }); near(t.x, t.y, 11, false, q => { if (q.army && q.army !== a.id && sideOf(q) === t.realm) def++; }); if (!def && at >= 2) { a.cap += dt; if (a.cap > 7) capture(t, R, a, w); } else a.cap = Math.max(0, a.cap - dt * 0.5); if (R.race === RACE_ORC || R.aggro > 0.75) { if (chance(0.03 * dt)) { const b = pick(t.blds); if (b && b.type !== 'fire' && b.prog >= 1) ignite((b.y + (b.h >> 1)) * G.W + b.x + (b.w >> 1)); } } } }
+  if (at > 0) { t.alarm = S.time + DAY * 0.12; if (a.state === 'attack') { let def = 0; near(t.x, t.y, 11, false, q => { if (q.town === t.id && !q.inside && (q.job === 'soldaat' || q.foe || q.army) && isAdult(q)) def++; }); near(t.x, t.y, 11, false, q => { if (q.army && q.army !== a.id && sideOf(q) === t.realm) def++; }); if (!def && at >= 2) { a.cap += dt; if (a.cap > 24) capture(t, R, a, w); } else a.cap = Math.max(0, a.cap - dt * 0.5); if (R.race === RACE_ORC || R.aggro > 0.75) { if (chance(0.03 * dt)) { const b = pick(t.blds); if (b && b.type !== 'fire' && b.prog >= 1) ignite((b.y + (b.h >> 1)) * G.W + b.x + (b.w >> 1)); } } } }
 }
 function capture(t, R, a, w) {
   const old = S.rById.get(t.realm); t.realm = R.id; t.captured = S.time + DAY * 8; t.loyal = 24 + (R.race === t.race ? 12 : 0) + (R.faith && R.faith === t.faith ? 10 : 0); t.alarm = 0; if (w) { if (w.a === R.id) w.ta++; else w.tb++; }
   addLog('vlag', `${R.name} verovert ${t.name}${old ? ' op ' + old.name : ''}`, t.x, t.y, 3); fx('done', t.x, t.y); const src = a && S.tById.get(a.src); if (src) { for (const k of ['food', 'gold', 'iron']) { const g = Math.floor(t[k] * 0.35); t[k] -= g; give(src, k, g); } }
   for (const p of t.people.slice()) { if (p.army) { continue; } if (p.job === 'vorst') { life(p, `werd van de troon gestoten door ${R.name}`); if (old && old.ruler === p.id) old.ruler = 0; p.job = ''; p.sched = null; } else life(p, `leefde voortaan onder ${R.name}`); if (isAdult(p) && !isOld(p) && old && S.towns.some(q => q.realm === old.id) && chance(R.race === t.race ? 0.12 : 0.3)) { const s = S.towns.filter(q => q.realm === old.id && G.region[q.y * G.W + q.x] === G.region[t.y * G.W + t.x])[0]; if (s) { leaveTown(p); p.wait = 0; life(p, `vluchtte uit ${t.name}`); } } }
-  t.leader = 0; G.dirtyC = true; if (old) { if (old.cap === t.id) { const b = townsOf(old).sort((x, y) => y.people.length - x.people.length)[0]; if (b) { old.cap = b.id; if (!old.ruler) succession(old, null); } } checkRealm(old); } if (a) { a.state = 'march'; a.cap = 0; }
+  t.leader = 0; G.dirtyC = true; if (old) { if (old.cap === t.id) { const b = townsOf(old).sort((x, y) => y.people.length - x.people.length)[0]; if (b) { old.cap = b.id; if (!old.ruler) succession(old, null); } } checkRealm(old); } if (a) { a.state = 'march'; a.cap = 0; a.second = 1; } if (w) w.lastCap = S.time;
 }
 
 /* ------------------------------------------------------------------ unrest and independence */
 function loyalty(t, R) {
   if (!R) return; const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, t.x, t.y) : 30; let m = 0; for (const p of t.people) m += p.mood; m /= Math.max(1, t.people.length); const k = S.pById.get(R.ruler);
-  const goal = t.id === R.cap ? 88 : 46 + (m - 50) * 0.5 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 10 : -9) : 0) - far * 0.34 - townsOf(R).length * 1.1 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + Math.min(10, (S.time - t.founded) / YEAR * -0.08) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 12 : 0);
+  const goal = t.id === R.cap ? 88 : (46 + (m - 50) * 0.5 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 10 : -9) : 0) - far * 0.34 - townsOf(R).length * 1.1 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + Math.min(10, (S.time - t.founded) / YEAR * -0.08) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 12 : 0)) * gov(R, 'loyal');
   t.loyal = clamp(t.loyal + (goal - t.loyal) * 0.1, 0, 100); if (t.id === R.cap || t.loyal > 23 || t.people.length < 12 || R.war > 1 || !chance(0.12)) return; revolt(t, R);
 }
 function revolt(t, R) {
@@ -174,7 +176,7 @@ function tripThink(p) {
 }
 function tradeArrive(p) {
   const k = p.trip; if (!k) return; const a = S.tById.get(k.from), b = S.tById.get(k.to); if (!a || !b) { k.back = 1; return; } if (k.back) return; k.back = 1; give(b, k.good, k.n); const val = k.n * PRICE[k.good]; let bk = '', bs = -9; for (const g in PRICE) { if (g === k.good) continue; const s = b[g] / b.cap - a[g] / a.cap + (g === 'gold' ? 0.05 : 0); if (b[g] >= 2 && s > bs) { bs = s; bk = g; } } k.good2 = bk; k.n2 = bk ? Math.max(1, Math.floor(Math.min(b[bk] * 0.3, val / PRICE[bk]))) : 0; if (bk) b[bk] -= k.n2;
-  a.trades++; b.trades++; S.trades = (S.trades || 0) + 1; p.skill = Math.min(1, p.skill + 0.05); fx('coin', p.x, p.y); if (a.realm !== b.realm) { const L = rel(a.realm, b.realm); L.trade = Math.min(14, L.trade + 1.1); L.trades++; if (L.trades === 1) { const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) addLog('munt', `Eerste handel tussen ${A1.name} en ${B1.name}: ${RES[k.good]} voor ${bk ? RES[bk] : 'beloften'}`, b.x, b.y, 2, p.id); } const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) { const m = Math.max(A1.know, B1.know); A1.know += (m - A1.know) * 0.012; B1.know += (m - B1.know) * 0.012; } }
+  a.trades++; b.trades++; S.trades = (S.trades || 0) + 1; p.skill = Math.min(1, p.skill + 0.05); fx('coin', p.x, p.y); if (a.realm !== b.realm) { const L = rel(a.realm, b.realm); L.trade = Math.min(14, L.trade + 1.1 * (gov(S.rById.get(a.realm), 'trade') + gov(S.rById.get(b.realm), 'trade')) / 2); L.trades++; if (L.trades === 1) { const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) addLog('munt', `Eerste handel tussen ${A1.name} en ${B1.name}: ${RES[k.good]} voor ${bk ? RES[bk] : 'beloften'}`, b.x, b.y, 2, p.id); } const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) { const m = Math.max(A1.know, B1.know); A1.know += (m - A1.know) * 0.012; B1.know += (m - B1.know) * 0.012; } }
   if (p.faith) near(p.x, p.y, 4, false, q => { if (q.town === b.id) sway(q, p.faith, 0.04); }); else if (b.faith && chance(0.12)) sway(p, b.faith, 0.5); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
   if (!go(p, a.x, a.y, 'tradeBack', a.id, 2, 9000)) act(p, A.IDLE, 1);
 }

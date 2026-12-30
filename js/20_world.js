@@ -16,8 +16,8 @@ const TERR = [
 const isWater = t => t <= T.LAKE;
 const isSea = t => t <= T.SHALLOW;
 
-const F = { NONE: 0, OAK: 1, BIRCH: 2, PINE: 3, PALM: 4, JUNGLE: 5, ACACIA: 6, WILLOW: 7, CACTUS: 8, STUMP: 9, BUSH: 10, ROCK: 11, IRON: 12, GOLD: 13, REED: 14, MUSH: 15, GRAVE: 16, RUIN: 17, FLOWER: 18 };
-const FEAT = ['', 'eik', 'berk', 'den', 'palm', 'woudreus', 'acacia', 'wilg', 'cactus', 'boomstronk', 'bessenstruik', 'rotsblok', 'ijzererts', 'goudader', 'riet', 'reuzenpaddenstoel', 'graf', 'ruïne', 'bloemen'];
+const F = { NONE: 0, OAK: 1, BIRCH: 2, PINE: 3, PALM: 4, JUNGLE: 5, ACACIA: 6, WILLOW: 7, CACTUS: 8, STUMP: 9, BUSH: 10, ROCK: 11, IRON: 12, GOLD: 13, REED: 14, MUSH: 15, GRAVE: 16, RUIN: 17, FLOWER: 18, BURNT: 19 };
+const FEAT = ['', 'eik', 'berk', 'den', 'palm', 'woudreus', 'acacia', 'wilg', 'cactus', 'boomstronk', 'bessenstruik', 'rotsblok', 'ijzererts', 'goudader', 'riet', 'reuzenpaddenstoel', 'graf', 'ruïne', 'bloemen', 'verkoolde boom'];
 const isTree = f => f >= F.OAK && f <= F.WILLOW;
 
 const CH = 32;     // chunk size for drawing trees, rocks and mountains
@@ -134,7 +134,7 @@ function genWorld(o) {
     g.temp[i] = tp * 255; g.moist[i] = ms * 255;
     let t;
     if (!isL[i]) {
-      g.elev[i] = clamp(94 + hi * 150, 0, 94);
+      g.elev[i] = clamp(95 - Math.min(dl[i], 16) * 3.3 - (n2.fbm(u * 6 + 20, v * 6 + 60, 3) + 0.2) * 16, 30, 94);
       if (!ocean[i]) t = T.LAKE; else t = dl[i] <= 1.5 + n2.at(u * 14, v * 14) * 1.5 ? T.SHALLOW : dl[i] > 6 + n2.at(u * 9, v * 9) * 5 ? T.DEEP : T.SEA;
     } else {
       g.elev[i] = clamp(98 + Math.pow(clamp(hi, 0, 1), 0.85) * 185 - g.cut[i], 98, 255);

@@ -1,0 +1,8 @@
+const load = require('./load'); const E = load('49');
+E(`newGame({W:224,H:320,seed:5}); seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4])seedP(r,24); for(let k=0;k<4000;k++)simStep(0.25)`);
+const st = () => E(`S.people.length+' mensen, '+S.towns.length+' dorpen, lava '+(S.lava||[]).length+' vuur '+S.fires.length`);
+console.log('start', st());
+const kinds = ['vulkaan', 'vloed', 'oogst', 'misoogst', 'pijl', 'held', 'goudregen', 'eclips', 'zegen', 'meteoor', 'wind', 'beving', 'plaag', 'wijsheid', 'vrucht', 'genees', 'droogte'];
+for (const k of kinds) { const r = E(`{const t=S.towns[rint(S.towns.length)]; const p=t.people.find(q=>!q.inside&&isAdult(q))||t.people[0]; const at='${k}'==='pijl'||'${k}'==='held'?[p.x,p.y]:[t.x+rint(9)-4,t.y+rint(9)-4]; const r=godAct('${k}',at[0],at[1]); for(let z=0;z<160;z++)simStep(0.25); r}`); console.log(k, r, st()); }
+E(`godErase(S.towns[0].x,S.towns[0].y,8)`); const h = E(`{const p=S.people.find(q=>!q.inside&&q.town); const h=handPick(p.x,p.y); let o='niets'; if(h){handMove(h,S.towns[1].x,S.towns[1].y);handDrop(h);o=h.person+' '+h.o.town} o}`); console.log('hand', h);
+E(`for(let k=0;k<4000;k++)simStep(0.25)`); console.log('na jaren', st(), E(`JSON.stringify(S.why)`)); console.log(E(`S.log.slice(-26).map(l=>l.text).join('\\n')`)); const s = E('saveString()'); E(`loadString(${JSON.stringify(s)})`); E(`for(let k=0;k<400;k++)simStep(0.25)`); console.log('na laden', st());
