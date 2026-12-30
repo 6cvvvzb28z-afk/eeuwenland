@@ -35,7 +35,7 @@ function landDig(cx, cy, r, depth, o = {}) {
     const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1) continue; const d = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy); if (d > R) continue;
     const i = Y * W + X, q = d / Math.max(0.5, r) + (r > 1.5 ? (hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * 0.18 * smooth(0.55, 1, d / r) : 0), e0 = g.elev[i], t = g.terr[i]; let dh;
     if (q < 1) dh = -depth * (1 - q * q) - 0.5; else if (rim && q < 1.45) dh = depth * rim * Math.sin((q - 1) / 0.45 * Math.PI); else { if (!isWater(t)) { lip += e0; ln++; } continue; }
-    if (isWater(t)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
+    if (isWater(t) && !(t === T.RIVER && q < 1 && depth > 12)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
     const e = clamp(Math.round(e0 + dh), 24, 255); if (q < 1) {
       if (!o.keep && g.bld[i]) landClear(i, dh < -9); if (g.feat[i] && g.feat[i] !== F.GRAVE) setFeat(i, 0, 0); if (g.road[i]) setRoad(i, 0); g.wear[i] = 0; if (o.burn !== 0) g.scorch[i] = 255;
       g.elev[i] = e; g.pit[i] = 1; if (!g.bld[i]) setTerr(i, e >= bands[2] ? T.PEAK : e >= bands[1] ? T.MOUNTAIN : e >= bands[0] ? T.HILL : floor0); if (e < lo) lo = e; low.push(i); markChunk(i);
@@ -72,7 +72,7 @@ function landCrack(xa, ya, xb, yb, w, depth, o = {}) {
 /* ---- pits and their water ---- */
 function pitAdd(p) {
   if (!S.pits) S.pits = []; const L = S.pits;
-  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)); p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: Math.max(q.w, p.w), t: p.t, src: q.src || p.src }; L.splice(k, 1); } }
+  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)); p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: Math.max(q.w > q.f + 0.5 ? q.w : 0, p.w > p.f + 0.5 ? p.w : 0, Math.min(q.f, p.f)), t: p.t, src: q.src || p.src }; L.splice(k, 1); } }          // digging deeper in a dry pit leaves it dry
   L.push(p); if (L.length > 260) { let b = 0; for (let k = 1; k < L.length; k++) if (L[k].r < L[b].r) b = k; L.splice(b, 1); } pitWater(p);
 }
 /* lay the water of one pit on the map: tiles below the surface become water, tiles above it fall dry again */

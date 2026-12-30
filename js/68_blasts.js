@@ -31,7 +31,7 @@ const BLASTSND = { nuke: ['nuke', 'boom'], nukefall: ['nukefall', 'meteor'], las
 /* from high up everything is softer, but the great powers are always heard */
 function blastSnd(k, x, y, loud = 1) { const L = BLASTSND[k]; if (!L || !window.Sound || !Sound.fx) return; const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s) * 0.8, 0, 1), s = clamp(View.s / 24, 0.35, 1) * loud; if (!Sound.fx(L[0], d, s) && L[1]) Sound.fx(L[1], d, s); }
 /* the beam that is on right now (Eye.on = seconds left) and the furrow that still glows behind it */
-const Eye = { x: 0, y: 0, w: 1, on: 0, x0: 0, snd: -9 }, Embers = [], now3 = () => performance.now() / 1000;
+const Eye = { x: 0, y: 0, w: 1, on: 0, x0: 0, snd: -9, bug: -9, sand: -9 }, Embers = [], now3 = () => performance.now() / 1000;
 /* a point somewhere in a circle, seen a little from the side */
 const inDisc = (r, q = 1) => { const a = rr(0, 6.283), w = Math.sqrt(Math.random()) * r; return [Math.cos(a) * w, Math.sin(a) * w * q]; };
 const many = (n, f) => { n = Math.round(n * (View.s < 5 ? 0.65 : 1)); for (let i = 0; i < n; i++) f(i, n); };
@@ -45,6 +45,7 @@ function blastFx(k, x, y, a, b) {
       if (seen && !calmEyes && !App.paused && !Touch.pts.size && !App.followId) { const s1 = clamp(v.h * 0.86 / (43 * R / 13), v.min, v.s), up = 11 * R / 13; if (s1 < v.s - 0.2 || Math.abs(y - up - v.y) * v.s > v.h * 0.2) { v.fly(x - 0.5, y - up - 0.5, s1); v.f.d = 2.6; } } return true;
     }
     case 'nukefall': case 'gier': blastSnd(k, x, y); return true;
+    case 'locusts': case 'sandstorm': return true;          // their sound goes on as long as they are in sight, see blastDraw
     case 'mark': blastSnd(k, x, y); many(8, i => P({ n: 'fx_spark', m: 2, x: x + Math.cos(i * 0.785) * 0.8, y: y + Math.sin(i * 0.785) * 0.6, z: 0.1, d: 0.6, s: 0.8 * Z })); return true;
     case 'boom': {
       if (seen) blastSnd(R > 2.4 ? 'boom' : 'boomklein', x, y); shake = Math.max(shake, seen ? 0.25 + R * 0.2 : 0.1); flash = Math.max(flash, seen ? 0.12 + R * 0.1 : 0.04); Blasts.push({ k, x, y, r: R, t: 0, wet: b, seed: (Math.random() * 1e6) | 0 });
@@ -124,11 +125,23 @@ function beamDraw(FL, F, L, s, now, live, Y0) {
 /* the black hole: a dark disc with a whirl of light around it, everything turning inward */
 function voidDraw(FL, F, L, w, s, now) {
   const u = clamp((S.time - w.t0) / Math.max(0.01, w.until - w.t0), 0, 1), sc = smooth(0, 0.22, u + 0.05) * (1 + 0.05 * Math.sin(now * 9)), r = w.r, g = Spr.fx_glow, d = Spr.fx_dot, age = u * 3.4, H = i => hash2(i * 13 + 5, i * 7 + 3), z = 0.7 + r * 0.10; if (!g || !d) return; FL.add(g, w.x, w.y, 0, r * 0.62 * sc, 0, 0, 0, 0, 235, rgbA(14, 6, 26), 0, 0, 0, 0, BIAS0);
-  const n = clamp(Math.round(60 + r * 16), 80, 260), zz = clamp(7 / s, 0.8, 5), ring = front => { for (let i = 0; i < n; i++) { const q0 = H(i) - age * (0.42 + H(i + 900) * 0.3), q = q0 - Math.floor(q0), R1 = r * sc * (0.30 + 1.15 * q * q), a = H(i + 300) * 6.283 + age * 3.4 * (1.7 - q) + (1 - q) * 3.2, y = Math.sin(a); if ((y > 0) !== front) continue; const c = q < 0.22 ? 0xffd8f6ff : q < 0.45 ? 0xff62b4ff : q < 0.7 ? 0xffd66aa8 : 0xffb04a6a; F.add(d, w.x + Math.cos(a) * R1, w.y + y * R1 * 0.62, z * (1 - q * 0.6), zz * (1.7 - q) * (0.7 + H(i + 600) * 0.8), 0, 2, 0, 0, 255 * clamp((1 - q) * 3.2, 0, 1) | 0, c, 0, 0, 0, 0, BIAS0); } };
+  const n = clamp(Math.round(44 + r * 7), 56, 150), zz = clamp(20 / s, 0.8, 7), ring = front => { for (let i = 0; i < n; i++) { const q0 = H(i) - age * (0.42 + H(i + 900) * 0.3), q = q0 - Math.floor(q0), a0 = H(i + 300) * 6.283 + age * 4.2; if ((Math.sin(a0 + (1 - q) * 5.2) > 0) !== front) continue; const c = q < 0.2 ? 0xffd8f6ff : q < 0.42 ? 0xff62b4ff : q < 0.7 ? 0xffd66aa8 : 0xffb04a6a; for (let t = 0; t < 5; t++) { const p = q + t * 0.022, R1 = r * sc * (0.30 + 1.15 * p * p), a = a0 + (1 - p) * 5.2; F.add(d, w.x + Math.cos(a) * R1, w.y + Math.sin(a) * R1 * 0.62, z * (1 - p * 0.6), zz * (1.7 - p) * (0.75 + H(i + 600) * 0.7) * (1 - t * 0.15), 0, 2, 0, 0, 255 * clamp((1 - p) * 3.2, 0, 1) * (1 - t * 0.17) | 0, c, 0, 0, 0, 0, BIAS0); } } };
   ring(false); F.add(g, w.x, w.y, z, r * 0.30 * sc, 0, 2, 0, 0, 200, 0xffb06a9a, 0, 0, 0, 0, BIAS0); if (Spr.bl_void) F.add(Spr.bl_void, w.x, w.y, z, Math.max(r * 0.30, 9 / s) * sc, 0, 2, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); ring(true); L.push(w.x, w.y, r * 2.4, 0, 0.62, 0.42, 1, 0.55 * sc);
 }
 /* it closes: a white flash that runs outward as a thin ring */
 function snapDraw(F, L, b) { const T = b.t, q = b.r * (0.4 + 3.4 * (1 - Math.exp(-3.2 * T))), al = 255 * clamp(1.1 - T / 1.1, 0, 1), g = Spr.fx_glow, n = clamp(Math.round(q * 5), 30, 130); if (al < 2) return; if (g) F.add(g, b.x, b.y, 0.5, b.r * (0.9 + T * 0.8), 0, 2, 0, 0, al * 0.85 * clamp(1.2 - T * 1.6, 0, 1) | 0, 0xfffff0ff, 0, 0, 0, 0, BIAS0); for (let i = 0; i < n; i++) { const a = i / n * 6.283; putPuff(F, i, b.x + Math.cos(a) * q, b.y + Math.sin(a) * q * 0.72, 0.4, 0.35 + b.r * 0.05, i % 3 ? 0xffffe4f4 : 0xffffb8d8, al, 1); } L.push(b.x, b.y, b.r * 5, 0, 0.8, 0.7, 1, 1.4 * Math.exp(-T * 3)); }
+/* locusts: hundreds of specks that swirl through each other, with their shadow on the land; close by you see wings */
+function swarmDraw(FL, F, w, s, now) {
+  const on = clamp(Math.min((S.time - w.t0) / 2 + 0.35, (w.until - S.time) / 3), 0, 1), n = clamp(Math.round(w.r * w.r * 3.4 + 50), 70, 380) * on, g = Spr.fx_glow, d = Spr.fx_dot, near1 = s > 13, zz = clamp(13 / s, 0.7, 5), H = i => hash2(i * 13 + 7, i * 5 + 11); if (g) FL.add(g, w.x, w.y, 0, w.r * 0.62, 0, 0, 0, 0, 150 * on | 0, rgbA(38, 36, 12), 0, 0, 0, 0, BIAS0);
+  for (let i = 0; i < n; i++) { const a = H(i) * 6.283 + now * (0.5 + H(i + 400) * 0.9) * (i & 1 ? 1 : -0.7), q = w.r * Math.sqrt(H(i + 800)) * (0.75 + 0.35 * Math.sin(now * 1.3 + i)), x = w.x + Math.cos(a) * q + Math.sin(now * 5 + i * 1.7) * 0.22, y = w.y + Math.sin(a) * q * 0.9, z = 0.3 + H(i + 70) * 2.4 + Math.sin(now * 3 + i) * 0.3; if (near1) { const b = Spr['bl_bug_' + ((now * 14 + i) & 1)]; if (b) F.add(b, x, y, z, clamp(17 / s, 0.62, 1.2), 0, 0, i & 1, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } else F.add(d, x, y, z, zz * (0.7 + H(i + 50) * 0.7), 0, 3, 0, 0, 240, i % 3 ? 0xff20403c : 0xff3a7a78, 0, 0, 0, 0, BIAS0); }
+}
+/* the wall of sand: rolling clouds as high as a tower, a haze and flying grains behind it */
+function sandDraw(FL, F, w, s, now) {
+  const on = clamp(Math.min((w.L - w.go) / 4 + 0.25, w.go / 5), 0, 1), px = -w.dy, py = w.dx, H = i => hash2(i * 17 + 3, i * 29 + 1), g = Spr.fx_glow, d = Spr.fx_dot, m = Math.ceil(w.w * 1.25), side = q => Math.sqrt(Math.max(0, 1 - q * q)); if (g) for (let k = 0; k < 3; k++) F.add(g, w.x - w.dx * (3 + k * 4.5), w.y - w.dy * (3 + k * 4.5), 0.5, w.w * (0.60 - k * 0.07), 0, 0, 0, 0, (150 - k * 38) * on | 0, rgbA(222, 176, 104), 0, 0, 0, 0, BIAS0);
+  for (let i = 0; i < 90; i++) { const q = H(i) * 2 - 1, u = (H(i + 200) + now * (0.5 + H(i + 300) * 0.5)) % 1, b = 11 * (1 - u) - 1; F.add(d, w.x + px * q * w.w - w.dx * b, w.y + py * q * w.w - w.dy * b, 0.2 + H(i + 100) * 2.6, clamp(11 / s, 0.6, 4), 0, 3, 0, 0, 220 * on | 0, i % 3 ? 0xff7ec4ec : 0xff5a94c0, 0, 0, 0, 0, BIAS0); }
+  // rows from behind to the front; every row is a line of puffs that turn over
+  for (const [back, z, sc, al, hue] of [[6.5, 0.8, 1.15, 120, 0], [4.4, 1.5, 1.3, 170, 1], [2.4, 2.6, 1.35, 215, 2], [1.0, 1.4, 1.3, 240, 1], [0, 0.35, 1.05, 250, 0]]) for (let i = -m; i <= m; i++) { const q = i / m, arc = side(q), roll = Math.sin(now * 2.6 + i * 1.7 + back), x = w.x + px * q * w.w - w.dx * (back + (1 - arc) * 4 + roll * 0.3), y = w.y + py * q * w.w - w.dy * (back + (1 - arc) * 4); putPuff(F, i + 99, x, y, z * (0.5 + arc * 0.7) + roll * 0.25, sc * (0.62 + arc * 0.5) * (0.85 + H(i + 40 + hue * 9) * 0.3), [0xff78b0d4, 0xff8cc6ea, 0xffa4d8f6][(hue + (i & 1)) % 3], al * on, 0); }
+}
 /* rain, snow and thunder that stay within their circle, with the cloud they fall from */
 function showerDraw(FL, F, w, s, now, X0, X1, Y0, Y1) {
   const age = S.time - w.t0, on = clamp(Math.min(age * 1.4 + 0.3, (w.until - S.time) / 2.5), 0, 1); if (on <= 0) return; const sn = w.k === 'sneeuw', dark = w.k === 'storm', near1 = clamp((s - 13) / 17, 0, 1), dr = sn ? Spr.fx_flake : Spr.fx_drop, g = Spr.fx_glow, z0 = clamp(150 / s, 5, 13), k = clamp((sn ? 26 : 30) / s, 0.8, 5), H = (i, j) => hash2(i * 31 + (w.x | 0), j * 17 + (w.y | 0));
@@ -153,6 +166,8 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   if (App.paused) for (const q of S.pending) if (q.k === 'straks' && box(q.x, q.y, 20)) ghostDraw(FL, F, q, s);
   for (const w of S.holes || []) if (w.k === 'zwart' && box(w.x, w.y, w.r * 1.6)) voidDraw(FL, F, L, w, s, now);
   if (Embers.length || Eye.on > 0) beamDraw(FL, F, L, s, now, live, Y0);
+  for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
+  for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
   for (const w of S.showers || []) if (box(w.x, w.y, w.r + 4)) showerDraw(FL, F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.dries || []) if (box(w.x, w.y, w.r) && Spr.fx_glow) FL.add(Spr.fx_glow, w.x, w.y, 0, w.r * 0.6, 0, 0, 0, 0, 70 * clamp(Math.min((S.time - w.t0) / 8 + 0.2, (w.until - S.time) / 20), 0, 1) | 0, rgbA(244, 196, 84), 0, 0, 0, 0, BIAS0);
   for (const q of S.pending) if (q.k === 'meteoor' && box(q.x, q.y, 14)) starDraw(FL, F, L, q, s, live);

@@ -552,6 +552,29 @@ function artDragon(f) {
 /* put a pixel map over a picture with a dark seam round it */
 function artPartN(cv, rows, pal, X, Y) { const h = new PxCanvas(40, 40); h.map(rows, pal, 1, 1); const o = []; for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) if (!h.get(x, y)) { const c = cv.get(X + x - 1, Y + y - 1); if (c && (h.get(x + 1, y) || h.get(x - 1, y) || h.get(x, y - 1) || h.get(x, y + 1))) o.push(X + x - 1, Y + y - 1, pxMix(c, PX_INK, 0.5)); } for (let i = 0; i < o.length; i += 3) cv.set(o[i], o[i + 1], o[i + 2]); cv.blit(h, X - 1, Y - 1); }
 function artTravel(add) { for (let i = 0; i < 4; i++) { add('donkey_' + i, ...artDonkey(i)); add('draak_' + i, ...artDragon(i)); } for (let i = 0; i < 2; i++) { add('boat_fish_' + i, ...artBoat(0, i)); add('boat_trade_' + i, ...artBoat(1, i)); } }
+/* ------------------------------------------------------------------ for the long winter and the long night */
+const ART_ICE = artRamp('#5f8fb8 #8fb8d6 #bfdcee #e3f2fa #f7fcff #ffffff');
+/* a floe: a flat plate of ice with a thick edge towards you, to lay on water */
+function artFloe(v) {
+  const r = artRng(v * 31 + 5), rx = [13, 9, 16][v], ry = [6, 4.6, 7][v], cv = new PxCanvas(rx * 2 + 10, Math.ceil(ry * 2) + 12), cx = cv.w >> 1, cy = Math.round(ry) + 4, n = 7 + v, P = []; for (let i = 0; i < n; i++) { const a = (i + r() * 0.7) / n * Math.PI * 2; P.push([cx + Math.cos(a) * rx * (0.78 + r() * 0.22), cy + Math.sin(a) * ry * (0.78 + r() * 0.22)]); }
+  cv.poly(P.map(p => [p[0], p[1] + 3]), (x, y) => ART_ICE[(x + y) % 5 === 0 ? 1 : 0]); cv.poly(P, (x, y) => ART_ICE[clamp(Math.round(4.2 - (x - cx) / rx * 0.7 - (y - cy) / ry * 0.6 + (hash2(x >> 1, y >> 1) - 0.5) * 0.9), 2, 5)]);
+  for (let i = 0; i < 2 + v; i++) { let x = cx + (r() - 0.5) * rx, y = cy + (r() - 0.5) * ry; for (let k = 0; k < 4 + r() * 4; k++) { if (cv.get(Math.round(x), Math.round(y)) === 0) break; cv.set(Math.round(x), Math.round(y), ART_ICE[1]); x += 0.6 + r() * 0.8; y += (r() - 0.5) * 1.4; } }
+  for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) if (!cv.get(x, y) && (cv.get(x, y - 1) >>> 24) === 255 && ART_ICE.indexOf(cv.get(x, y - 1)) < 2) cv.set(x, y, pxAlpha(pxHex('#16304e'), 90)); return [cv, cx, cy + Math.round(ry) + 2];
+}
+/* a crack in the ice: a dark line with a light edge, flat on the ground */
+function artCrack(v) { const cv = new PxCanvas(40, 24), r = artRng(v * 17 + 9), D = pxAlpha(pxHex('#3f6f9a'), 215), Lt = pxAlpha(pxHex('#f7fcff'), 170), walk = (x, y, a, n, br) => { for (let i = 0; i < n; i++) { const X = Math.round(x), Y = Math.round(y); cv.set(X, Y, D); if (!cv.get(X, Y + 1)) cv.set(X, Y + 1, Lt); a += (r() - 0.5) * 1.1; x += Math.cos(a) * 1.1; y += Math.sin(a) * 0.6; if (br && i > 4 && r() < 0.16) walk(x, y, a + (r() < 0.5 ? 1 : -1) * (0.7 + r() * 0.5), 4 + r() * 6 | 0, 0); } }; walk(4, 10 + v * 3, v ? -0.2 : 0.25, 30, 1); return [cv, 20, 12]; }
+/* a hole cut for fishing: dark water, the thickness of the ice, chips around it */
+function artIceHole() { const cv = new PxCanvas(28, 20), cx = 14, cy = 10; cv.ell(cx, cy, 9.4, 5.2, (x, y, u, v) => ART_ICE[hash2(x, y) < 0.3 ? 5 : 4]); cv.ell(cx, cy, 7, 3.6, (x, y, u, v) => v < -0.35 ? ART_ICE[u < 0 ? 1 : 0] : pxHex(u * u + v * v > 0.6 ? '#1d4268' : '#122c48')); cv.set(cx - 2, cy + 1, pxAlpha(pxHex('#8fc0e0'), 200)); cv.set(cx + 1, cy, pxAlpha(pxHex('#8fc0e0'), 160)); for (const [a, b] of [[-11, 2], [10, -1], [8, 4], [-9, -3], [3, 6]]) { cv.set(cx + a, cy + b, ART_ICE[5]); cv.set(cx + a + 1, cy + b, ART_ICE[2]); } return [cv, cx, cy + 5]; }
+/* northern lights: a curtain of rays that fades upwards and at both ends, to draw as light in the sky */
+function artAurora(f) {
+  const W = 104, H = 56, cv = new PxCanvas(W, H), G1 = [0x7d, 0xff, 0xb0], G2 = [0x4a, 0xd8, 0xc8], V = [0xc8, 0x8a, 0xf0];
+  for (let x = 0; x < W; x++) { const u = x / (W - 1), end = Math.min(1, u * 5, (1 - u) * 5), base = 40 + Math.sin(u * 7 + f * 2.1) * 6 + Math.sin(u * 17 + f * 1.3) * 2.4, ray = 0.55 + 0.45 * Math.sin(x * 0.9 + Math.sin(x * 0.23 + f) * 3) * Math.sin(x * 0.31 + f * 2), len = 26 + Math.sin(u * 5 + f) * 8 + ray * 8;
+    for (let y = 0; y < H; y++) { const t = (base - y) / len; if (t < -0.08 || t > 1) continue; const k = t < 0 ? 0.5 : Math.pow(1 - t, 1.5), a = Math.round(clamp(k * (0.45 + ray * 0.55) * end * 150 + (t < 0.1 && t >= 0 ? 40 * end : 0), 0, 190)); if (a < 8) continue; const C = t > 0.62 ? V : t > 0.3 ? G2 : G1, q = (a >> 4) << 4; cv.set(x, y, pxRGB(C[0], C[1], C[2], Math.max(16, q))); } }
+  return [cv, W >> 1, 44];
+}
+/* thick white smoke that climbs from a chimney in the cold */
+function artPlume(v) { const cv = new PxCanvas(28, 36), R = artRamp('#b9c2d0 #d6dde6 #ebf0f4 #f9fbfc #ffffff'); for (const [x, y, r] of [[[11, 29, 4], [13, 22, 5], [16, 14, 6], [19, 7, 4.6]], [[12, 29, 4.4], [12, 21, 5.4], [15, 13, 6.4], [17, 6, 4]], [[11, 30, 3.6], [14, 23, 5], [15, 15, 6], [18, 8, 5.4]]][v]) artPuff(cv, x, y, r, R, 215); return [cv, 11, 33]; }
+function artWinter(add) { for (let v = 0; v < 3; v++) { add('ice_floe_' + v, ...artFloe(v)); add('fx_aurora_' + v, ...artAurora(v)); add('fx_plume_' + v, ...artPlume(v)); } for (let v = 0; v < 2; v++) add('ice_crack_' + v, ...artCrack(v)); add('ice_hole_0', ...artIceHole()); }
 /* ------------------------------------------------------------------ effects. These may be see-through */
 const ART_FIRE = artRamp('#8a1f2a #cf3a26 #f2702a #ffae3b #ffe27a #fffbe0');
 function artFlame(f) {
@@ -595,4 +618,4 @@ function artEffects(add) {
   for (let i = 0; i < 2; i++) { c = new PxCanvas(20, 20); artStone(c, 10, 14, 5.4, 5.6, artRamp('#5a1c22 #a53224 #e8602a #ffa23c #ffdf74 #fffbd8'), 91 + i * 3, { sides: 6, tops: 3 }); c.outline(0.35, 0.2, pxHex('#7a1f22')); const r = artRng(i + 3); for (let k = 0; k < 5; k++) c.set(5 + r() * 11 | 0, 3 + r() * 5 | 0, ART_FIRE[3]); add('fx_lavaball_' + i, c, 10, 10); }
   for (const k in ART_FX) { const m = ART_FX[k], w = Math.max(...m.map(r => r.length)), solid = /spark|star|flake|halo/.test(k), a = artThing(m, w >> 1, m.length >> 1, { pal: ART_FXPAL, k: solid ? 0.35 : 0.72, lit: solid ? 0.2 : 0.6, rim: /bfly|flake/.test(k) ? 0 : 1 }); add(k, a[0], a[1], a[2]); }
 }
-function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => artBirds(add), () => artTravel(add), () => artEffects(add)]; }
+function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => artBirds(add), () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }

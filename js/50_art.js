@@ -27,7 +27,7 @@ const PX_INK = pxHex('#2a1c30'), PX_SHADE = pxHex('#2b2145');
 /* ------------------------------------------------------------------ canvas */
 const PX_POOL = new Map();
 class PxCanvas {
-  constructor(w, h) { this.w = w; this.h = h; const p = PX_POOL.get(w * h); this.d = p && p.length ? p.pop() : new Uint32Array(w * h); }
+  constructor(w, h) { w = Math.ceil(w); h = Math.ceil(h); this.w = w; this.h = h; const p = PX_POOL.get(w * h);   /* whole pixels only: a broken size would never be cropped */ this.d = p && p.length ? p.pop() : new Uint32Array(w * h); }
   /* hand the pixels back for the next picture (all zero again) */
   free() { const n = this.d.length; if (n < 4000) return; this.d.fill(0); let p = PX_POOL.get(n); if (!p) PX_POOL.set(n, p = []); p.push(this.d); this.d = null; }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.d[y * this.w + x]; }
@@ -114,7 +114,7 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
 /* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
    start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
    changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
-const ART_VERSION = 'bac474fd94';
+const ART_VERSION = '88d748b002';
 const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
 function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 

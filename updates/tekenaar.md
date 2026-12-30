@@ -43,3 +43,9 @@ Plaatje: shots/art_city.png
 Nu bezig: de rest van de dieren per streek (rendier, ijsbeer, zebra, krokodil, walvis, uil, arend en nog zo'n dertig).
 Daarna: varkens, honden, lammetjes, karren, hokken en hekken, stallen voor de andere volken, en regen en sneeuw die je echt ziet.
 Plaatje: shots/art_dieren.png
+
+**30 dec, 23:26** – Alle dieren van de lijst zijn getekend en staan in het spel: ruim vijftig soorten, elk met loop-, eet- en slaapstand. Per streek: vos, eekhoorn en uil in het bos; wild paard en haas op het gras; mammoet, rendier, poolvos, ijsbeer en sneeuwuil in de kou; steenbok en arend in de bergen; olifant, leeuw, zebra, antilope en gier op de savanne; kameel en slang in de woestijn; tijger, aap en papegaai in het oerwoud; krokodil, reiger, eend, zwaan en bever bij het water; zeehond, meeuw, een school vissen, een haaienvin en een walvis die spuit en zijn staart laat zien.
+Voor de boeren: koe en kalf, schaap, kaal geschoren schaap en lam, varken, geit, kip, haan en kuiken, werkpaard met veulen en kar, en een hond. De orks houden wolven met een zadel, de elfen witte herten met een gouden gewei. Elk volk heeft een eigen stal. Ook nieuw: hooiberg, kippenhok, konijnenhok, bijenkorven, drinkbak, melkbussen, ploeg, een hek met poort, en regen en sneeuw die je echt ziet vallen.
+De code die de dieren laat leven wordt door de boswachter gemaakt; zodra die een soort gebruikt, verschijnt mijn tekening vanzelf.
+Nu bezig: ijs, noorderlicht en rook voor de lange winter en de lange nacht.
+Plaatje: shots/art_dieren.png

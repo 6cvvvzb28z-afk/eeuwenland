@@ -185,7 +185,7 @@
   /* the picture is cut around the middle of the free map; the names on it come from what is really there */
   function postcard(pic, town) {
     const c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'), F = { x: 58, y: 58, w: 964, h: 990 }, q = pic.width / View.w, cw = min(View.w, View.h * F.w / F.h, 620), ch = cw * F.h / F.w, mid = View.w / 2 + (View.cx || 0), sx = clamp(mid - cw / 2, 0, View.w - cw), sy = clamp(View.h / 2 + View.cy - ch / 2, 0, View.h - ch);
-    let t = town || null; if (!t && View.s >= 4) { let bd = 1e9; for (const o of S.towns) { const X = View.sx(o.x), Y = View.sy(o.y); if (X < sx || X > sx + cw || Y < sy || Y > sy + ch) continue; const d = Math.hypot(X - sx - cw / 2, Y - sy - ch / 2); if (d < bd) { bd = d; t = o; } } }
+    let t = town || null; if (!t && View.s >= 4) { let bd = 1e9; for (const o of S.towns) { const X = View.sx(o.x), Y = View.ly ? View.ly(o.x, o.y) : View.sy(o.y); if (X < sx || X > sx + cw || Y < sy || Y > sy + ch) continue; const d = Math.hypot(X - sx - cw / 2, Y - sy - ch / 2); if (d < bd) { bd = d; t = o; } } }
     const r = t && S.rById.get(t.realm), name = t ? t.name : S.title || 'Eeuwenland', n = t ? t.people.length : S.people.length, line = `${SEASON_NAMES[seasonNow()]} van jaar ${fmt(yearNow())}, ${plural(n, t ? 'inwoner' : 'bewoner', t ? 'inwoners' : 'bewoners')}`.replace(/\u00a0/g, ' ');
     const box = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h); }, frame = (X, Y, w, h, d, col) => { box(X, Y, w, d, col); box(X, Y + h - d, w, d, col); box(X, Y + d, d, h - 2 * d, col); box(X + w - d, Y + d, d, h - 2 * d, col); };
     /* white glaze with the joints of the tiles */
@@ -202,7 +202,7 @@
   }
   let oldUrl = ''; async function ansicht(t) {
     if (!App.picture) return; /* a village that is out of sight: first go there */
-    if (t && (View.s < 6 || abs(View.sx(t.x) - View.w / 2) > View.w * 0.3 || abs(View.sy(t.y) - View.h / 2 - View.cy) > View.h * 0.22)) { App.follow(0); App.flyTo(t.x, t.y, 15); const e = performance.now() + 2600; do await new Promise(r => setTimeout(r, 60)); while (View.f && performance.now() < e); await raf2(); }
+    if (t && (View.s < 6 || abs(View.sx(t.x) - View.w / 2) > View.w * 0.3 || abs((View.ly ? View.ly(t.x, t.y) : View.sy(t.y)) - View.h / 2 - View.cy) > View.h * 0.22)) { App.follow(0); App.flyTo(t.x, t.y, 15); const e = performance.now() + 2600; do await new Promise(r => setTimeout(r, 60)); while (View.f && performance.now() < e); await raf2(); }
     let k = null; try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('700 48px Eeuwen'), new Promise(r => setTimeout(r, 700))]); k = postcard(App.picture(), t); } catch (e) { console.warn(e); } if (!k) { UI.toast('De foto is mislukt. Probeer het nog eens.'); return; }
     const blob = await new Promise(r => { try { k.c.toBlob(r, 'image/png'); } catch (e) { r(null); } }), file = blob && typeof File === 'function' ? new File([blob], `Groeten uit ${k.name}.png`, { type: 'image/png' }) : null; let can = false; try { can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { /* then by hand */ }
     if (oldUrl) URL.revokeObjectURL(oldUrl); oldUrl = blob ? URL.createObjectURL(blob) : ''; Kit.snd('open'); Sheet.open({ key: 'ansicht' + Date.now(), size: 'full', cls: 'ansicht', make(V) {

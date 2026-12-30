@@ -43,7 +43,7 @@ function dayLight(h, sky) {
   if (sky >= 0) { const d = h < 4.6 || h >= 22.5 ? 0 : h < 7.4 ? (h - 4.6) / 2.8 : h < 18.2 ? 1 : (22.5 - h) / 4.3; return d + (1 - d) * sky; }
   const sh = -sky * 8; return Math.min(clamp((h - 4.6 - sh) / 2.8, 0, 1), clamp((22.5 - sh - h) / 4.3, 0, 1));
 }
-function iceAt(i) { const f = S.frost || 0; return G.temp[i] / 255 - f * 0.24 - Math.max(0, f - 1) * 1.1 < 0.03; }
+function iceAt(i) { const f = S.frost || 0; return G.temp[i] / 255 - f * 0.24 - Math.max(0, f - 1) * 2.6 < 0.03; }
 function ageInit() {
   if (S.age) return; const t = S.time;
   if (!agesOn()) S.age = { k: 'gewoon', t0: t, until: 1e12, god: 0, n: 0, from: '' };

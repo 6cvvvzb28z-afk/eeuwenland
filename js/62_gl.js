@@ -38,7 +38,7 @@ float lift(vec2 q){ return max(0.,hgt(q)-uRel.x)*uRel.y; }`;
 const FS_GROUND = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
 uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines;
-uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx;
+uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx,uAur;
 out vec4 o;${HGT}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -79,7 +79,7 @@ void main(){
     if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
-    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*1.1+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
+    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
@@ -94,9 +94,10 @@ void main(){
       vec3 rk=det(p,16.); float lu=dot(rk,vec3(.30,.59,.11)); float dry=smoothstep(.66,.76,temp)*smoothstep(.56,.44,moist); rk=mix(vec3(lu)*vec3(1.04,1.,.95),vec3(lu)*vec3(1.52,.98,.66),dry); rk=mix(rk,vec3(.60,.585,.57)*mix(vec3(1.),vec3(1.36,.92,.66),dry),.45);
       float pk=textureLod(uPk,p/64.,0.).r; rk*=mix(.80,1.12,smoothstep(.02,.62,pk)); if(uS>7.){ float ly=fract(hh0*.062+vn(p*.9)*.8), lw=smoothstep(.42,.75,vn(p*vec2(.55,1.1)+5.))*smoothstep(.35,.8,steep); rk*=1.-.15*lw*step(ly,.42)+.05*lw*step(.86,ly); if(uS>14.) rk*=.96+.08*step(.5,h21(floor(p*16.)+2.)); } col=rk*(1.+tone);
       float gl=smoothstep(26.,4.,hh0-uRel.x-9.)*smoothstep(.62,.30,steep)*(1.-dry); if(gl>.45+(n3-.5)*.5) col=det(p,15.)*mix(vec3(1.),uGrass,.6); }
+    if(rg>.4&&bt<15.6&&steep>.75){ float lu=dot(det(p,16.),vec3(.30,.59,.11)); col=mix(col,vec3(lu)*vec3(1.04,1.,.93),smoothstep(.75,1.15,steep+(n3-.5)*.5)); }
     float ndl=dot(normalize(vec3(-sg,1.)),vec3(-.60,.26,.756))/.756-1.;
     // long shadows of the mountains, on the side away from the sun
-    float shd=0.; { float tl=.55+abs(uSx)*.35; for(int i=1;i<=5;i++){ float d=float(i)*float(i)*.34; float hb=textureLod(uE,(p-vec2(sign(uSx+.001)*d,0.))/uWorld,0.).r*255.; if(hb>uRel.x) hb=hgt(p-vec2(sign(uSx+.001)*d,-d*.22)); shd=max(shd,smoothstep(1.,9.,hb-hh0-d*tl/uRel.y)); } shd*=uSun; }
+    float shd=0.; { float tl=.55+abs(uSx)*.35; for(int i=1;i<=5;i++){ float d=float(i)*float(i)*(.24+.22*n1); float hb=textureLod(uE,(p-vec2(sign(uSx+.001)*d,0.))/uWorld,0.).r*255.; if(hb>uRel.x) hb=hgt(p-vec2(sign(uSx+.001)*d,-d*.22)); shd=max(shd,smoothstep(1.,9.,hb-hh0-d*tl/uRel.y)); } shd*=uSun; }
     float sl=clamp(ndl,-.52,.36); sl=floor(sl*(rg>.5?7.:12.)+.5+(h21(floor(p*32.)+5.)-.5)*(rg>.5?.16:.6))/(rg>.5?7.:12.); shade+=sl; shade*=1.-.30*shd;
     // the bank just above water is dark, sand just beside it is wet
     if(W>.33) col*=mix(1.,.86,smoothstep(.33,.5,W)); if(rm>.30&&dot(rv,vec4(1.))>.5) col=mix(col,col*vec3(.74,.72,.70),smoothstep(.34,.48,rm));
@@ -150,6 +151,8 @@ void main(){
   float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
   vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
   
+  // the Long Night: northern lights move over the snow
+  if(uAur>.01){ float ax=wp.x*.045+vn(vec2(wp.x*.03,uTime*.03))*2.2+wp.y*.012, a1=vn(vec2(ax*2.2+uTime*.035,wp.y*.018-uTime*.02)), a2=vn(vec2(ax*5.+uTime*.05,wp.y*.03+9.)); float au=smoothstep(.52,.86,a1)*(.55+.45*a2); col+=mix(vec3(.05,.56,.20),vec3(.32,.12,.44),smoothstep(.35,.75,vn(vec2(ax*1.1-uTime*.02,wp.y*.05+3.))))*au*uAur*(wet?.55:.40); }
   col=mix(col,vec3(.80,.84,.86)*uAmb,uFog*(.42+.25*vn(p*.12+uTime*.05)));
   o=vec4(col,1.); gl_FragDepth=zd;
 }`;
