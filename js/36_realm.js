@@ -150,7 +150,7 @@ function capture(t, R, a, w) {
 /* ------------------------------------------------------------------ unrest and independence */
 function loyalty(t, R) {
   if (!R) return; const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, t.x, t.y) : 30; let m = 0; for (const p of t.people) m += p.mood; m /= Math.max(1, t.people.length); const k = S.pById.get(R.ruler);
-  const goal = t.id === R.cap ? 88 : (46 + (m - 50) * 0.5 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 10 : -9) : 0) - far * 0.34 - townsOf(R).length * 1.1 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + Math.min(10, (S.time - t.founded) / YEAR * -0.08) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 12 : 0)) * gov(R, 'loyal');
+  const goal = t.id === R.cap ? 88 : (46 + (m - 50) * 0.5 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 10 : -9) : 0) - far * 0.34 - townsOf(R).length * 1.1 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + Math.min(10, (S.time - t.founded) / YEAR * -0.08) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 12 : 0)) + gov(R, 'loyal');     // points, not a factor
   t.loyal = clamp(t.loyal + (goal - t.loyal) * 0.1, 0, 100); if (t.id === R.cap || t.loyal > 23 || t.people.length < 12 || R.war > 1 || !chance(0.12)) return; revolt(t, R);
 }
 function revolt(t, R) {

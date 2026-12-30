@@ -3152,7 +3152,7 @@ const ICON_AS = {
 
 const ICON_PAL = {
   blauw: { '#': '#1c3b8a', '+': '#5b7fcb', '-': '#b9cbee', w: '#fbfcfa' },
-  wit: { '#': '#ffffff', '+': '#b7c8ee', '-': '#6f8fd6', w: '#1c3b8a' },
+  wit: { '#': '#ffffff', '+': '#ffffff', '-': '#ffd9c2', w: '#ffffff' },
   oranje: { '#': '#a63c08', '+': '#f0641e', '-': '#ffc9a6', w: '#fffaf5' },
   rood: { '#': '#7d1712', '+': '#cf3a2c', '-': '#f2b9b0', w: '#fff8f6' },
   grijs: { '#': '#6b7894', '+': '#a3aec4', '-': '#d5dbe6', w: '#f8f9fa' },

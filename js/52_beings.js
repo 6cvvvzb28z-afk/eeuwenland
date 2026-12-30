@@ -109,4 +109,129 @@ function artPeople(add) {
   for (const k in ART_FIG) for (const p of ART_POSES) { const c = artPerson(ART_FIG[k], p); add(`p_${k[0]}_${k[1]}_${p}`, c, c.ax, c.ay, c.meta); }
   for (const k in ART_KID) for (const p of ART_KPOSES) { const c = artPerson(ART_KID[k], p); add(`c_${k}_${p}`, c, c.ax, c.ay, c.meta); }
 }
-function artBeings(add) { artPeople(add); }
+/* ------------------------------------------------------------------ hats, tools, goods: ordinary colours, one letter per tone */
+const ART_TPAL = {
+  '#': pxHex('#2a1c30'), x: pxHex('#43303f'), w: pxHex('#fffaea'), W: pxHex('#d9d2c0'), v: pxHex('#a79f9a'),
+  O: ARB.oak[5], o: ARB.oak[4], p: ARB.oak[3], q: ARB.oak[2], Q: ARB.oak[1], I: ARB.iron[5], i: ARB.iron[4], u: ARB.iron[3], U: ARB.iron[2], y: ARB.iron[1],
+  G: ARB.gold[4], g: ARB.gold[3], f: ARB.gold[2], F: ARB.gold[1], R: ARB.red[4], r: ARB.red[3], t: ARB.red[2], T: ARB.red[1], B: ARB.blue[4], b: ARB.blue[3], n: ARB.blue[2], N: ARB.blue[1],
+  L: ARB.leaf[4], l: ARB.leaf[3], k: ARB.leaf[2], K: ARB.leaf[1], S: ARB.thatch[5], s: ARB.thatch[4], a: ARB.thatch[3], A: ARB.thatch[2], H: ARB.hide[5], h: ARB.hide[4], j: ARB.hide[3], J: ARB.hide[2], C: ARB.copper[4], c: ARB.copper[3], d: ARB.copper[2], D: ARB.copper[1],
+  P: pxHex('#f7b6c4'), e: pxHex('#e66f84'), E: pxHex('#a83a56'), M: ARB.stone[4], m: ARB.stone[3], z: ARB.stone[2], Z: ARB.stone[1], V: pxHex('#c9a5ec'), X: pxHex('#8a5fc0'), Y: ART_LAMP, 1: pxHex('#f3cba4'), 4: pxHex('#c98d63'),
+};
+/* [rows, anchor x, anchor y]; the anchor is a pixel of the map */
+const ART_THINGS = {
+  hat_crown: [['g...g...g', 'Gg.gGg.gf', 'GggGrGgff', 'GgrgggbgF', 'fffffffFF'], 4, 4],
+  hat_helm: [['...IiiU...', '..IIiiuU..', '.IIiiiuuU.', '.IiiiiuuU.', 'gGgggffffF', '.iu....uU.', '.iU.......'], 5, 5],
+  hat_hood: [['...XXX....', '..VXXXx...', '.VXXXXXx..', 'VXXXXXXXx.', 'VXXx##xXx.', 'VXX....XXx', 'VXx.....Xx', '.XX.....x.', '.XXx......', '..Xx......'], 5, 4],
+  hat_straw: [['....SSsa....', '...SSssaA...', '...ssssaA...', '...rrrttT...', 'SSSSsssssaaA', '.AaaaaaaAAA.'], 5, 4],
+  hat_miner: [['...CCcd...', '..CCcccd..', '.CCccccdD.', '.CccGYccD.', 'CCccgYcddD', '.DDDDDDDD.'], 5, 5],
+  hat_wreath: [['.lL.eL.lL.', 'lLPlkLwlkL', 'kl.K.k.K.k'], 5, 1],
+  t_axe: [['.iII..', 'iIIIo.', 'IIiuo.', 'IiuUp.', '.iUUo.', '....o.', '....o.', '....o.', '....p.', '....o.', '....o.', '....o.', '....o.', '....p.', '....q.'], 4, 11],
+  t_pick: [['...IIiu...', '.IIiuuUUu.', 'Ii..oq..UU', 'I....o...U', '.....o....', '.....o....', '.....p....', '.....o....', '.....o....', '.....o....', '.....o....', '.....p....', '.....o....', '.....q....'], 5, 10],
+  t_hammer: [['IIiiuU', 'IiiuuU', 'uuuUUy', '..oq..', '...o..', '...o..', '...o..', '...p..', '...o..', '...o..', '...o..', '...q..'], 3, 9],
+  t_hoe: [['..oIi.', '..ouuU', '..o..U', '..o...', '..o...', '..p...', '..o...', '..o...', '..o...', '..o...', '..o...', '..p...', '..o...', '..o...', '..o...', '..q...'], 2, 11],
+  t_sickle: [['..IIIi..', '.Ii..uU.', 'Ii....uU', 'I......U', '.......U', '......uU', '....uuU.', '....o...', '....p...', '....o...', '....q...'], 4, 9],
+  t_sword: [['..I..', '.wIi.', '.wIi.', '.wIi.', '.wIi.', '.wIi.', '.wIi.', '.wIi.', '.wIi.', '.wIi.', 'gGgfF', '..q..', '..Q..', '..q..', '..g..'], 2, 12],
+  t_spear: [['..I..', '.IIu.', '.IiU.', 'IIiuU', '.IiU.', '..g..', '..o..', '..o..', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..o..', '..p..', '..o..', '..q..'], 2, 15],
+  t_bow: [['.ow...', '..ow..', '..owW.', '...oW.', '...oqW', '...oqW', '...oqW', '...oqW', '...ohW', '...hJW', '...ohW', '...oqW', '...oqW', '...oqW', '...oqW', '...oW.', '..owW.', '..ow..', '.ow...'], 3, 9],
+  t_rod: [['........o', '........oW', '.......o..W', '.......o..W', '......o...W', '......p...W', '.....o....W', '.....o....W', '....o.....W', '....p.....W', '...o......W', '...o......r', '..o.......w', '..p........', '.o.........', '.h.........', '.J.........', 'q..........'], 1, 15],
+  t_staff: [['..GGg..', '.G...g.', '.G.Y.f.', '.g...f.', '..gff..', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...q...'], 3, 14],
+  t_lute: [['..QQ...', '..oq...', '..oq...', '..oq...', '..oq...', '..oq...', '.OOop..', 'OOoopq.', 'Oo##opq', 'Oo##opq', 'OooopqQ', '.oopqQ.', '..pqQ..'], 3, 6],
+  t_book: [['TrrrrrTT', 'rwwwwrtW', 'rrGrrrtW', 'rGgGrrtW', 'rrGrrrtW', 'rrrrrrtW', 'rwwwwrtW', 'TTTTTTTT', '.WWWWWWv'], 3, 5],
+  t_cane: [['.ooo..', 'oq.oq.', 'o..oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...pQ.'], 3, 2],
+  t_mug: [['.wwww..', 'wWwwWW.', 'opopqII', 'opopq.I', 'uuuuU.I', 'opopqII', 'opopqU.', '.qqqQ..'], 2, 4],
+  i_wood: [['....OoppQ...', '...OGoqppQ..', '...oogpqpQ..', '....qqppQQ..', '.OoppQOoppQ.', 'OGoqpOGoqppQ', 'oogpqoogpqpQ', '.qqpp.qqppQ.'], 6, 7],
+  i_stone: [['...MMm....', '..MMmmz...', '.MMmmmzZ..', '.mmmmzzZMm', 'MMmzzzZMmz', 'MmmzZZMmzZ', 'zzzZZZzzZZ'], 5, 6],
+  i_food: [['..o....q..', '.r.Lee.gg.', 'rRrlePegGg', 'rrtkeeegff', 'oOoOoOoOoq', 'qopqopqopQ', 'opqopqopqQ', '.QQQQQQQQ.'], 5, 7],
+  i_fish: [['....BBb.....', '.BwwBBbbn.b.', 'B#wwBBbbbnbn', '.BWwwBBbn.n.', '...nBBn..bb.', '.Bw#BBBbbbn.', '..BWwwBbn.n.', '....nnn.....'], 5, 7],
+  i_meat: [['......WW', '.....wWv', '..rRr.w.', '.rRRRrT.', 'rRPRrrtT', 'rRRrrttT', '.trrttT.', '..TTTT..'], 4, 7],
+  i_iron: [['...cC.....', '..cCdz....', '.zmcddzZ..', 'mMmzzcCdZ.', 'mcCzzdDDZz', 'zdDZZZZzzZ', '.ZZZZZZZZ.'], 5, 6],
+  i_gold: [['....G.....', '..GgGGg...', '.GwgfgGgF.', '.gGgFgwgF.', 'jgGgGgfgFJ', 'hjjjjjjjJJ', 'jjjjjjjJJ.', '.JJJJJJJ..'], 5, 7],
+  i_tools: [['Ii..II...', 'IiU.IIo..', '.oq.uUp..', '..oqoq...', '...oqU...', 'oOoOoOoOq', 'qpqpqpqpQ', '.QQQQQQQ.'], 4, 7],
+};
+function artThing(rows, ax, ay, o = {}) { const w = Math.max(...rows.map(r => r.length)), cv = new PxCanvas(w + 4, rows.length + 4); cv.map(rows, o.pal || ART_TPAL, 2, 2); if (o.rim !== 0) cv.outline(o.k || 0.7, o.lit || 0.55); return [cv, ax + 2, ay + 2]; }
+
+/* ------------------------------------------------------------------ speech balloons: icon of 12 x 10 inside a cream balloon */
+const ART_BUB = {
+  talk: ['............', '............', '............', '.##..##..##.', '.##..##..##.', '............', '............'],
+  food: ['....QQQ.....', '..rRPRRrt...', '.rRPRRrrrt..', '.rRRRrrttt..', '..trrrttTv..', '...TttT.wWv.', '........vwWv', '.........vv.'],
+  sleep: ['.....NNNNN..', '........N...', '.......N....', '......N.....', '.NNN.NNNNN..', '...N........', '..N.........', '.NNN........'],
+  pray: ['.....gg.....', '.g...gg...g.', '..g......g..', '.....14.....', '....1144....', '....1144....', '...111444...', '..B111444n..', '..BB1144nn..', '..BBB..nnn..'],
+  love: ['..ee...ee...', '.ePPe.eeeE..', '.ePeeeeeeE..', '.eeeeeeeeE..', '..eeeeeeE...', '...eeeeE....', '....eeE.....', '.....E......'],
+  fight: ['.iu.....ui..', '.Iiu...uiI..', '..Iiu.uiI...', '...IiuiI....', '....IiI.....', '..gg.i.gg...', '...gq.qg....', '..qq...qq...', '.Q.......Q..'],
+  build: ['..UuuuuuU...', '..uiiIIiu...', '..UuuuuuU...', '.....oq.....', '.....oq.....', '.....oq.....', '.....oq.....', '.....pQ.....'],
+  wood: ['.....lL.....', '....lLLl....', '...klLLlk...', '..klllLLlk..', '..kklllllK..', '...KkkkkK...', '.....qQ.....', '.....qQ.....', '....qqQQ....'],
+  coin: ['...FfffF....', '..fGGgggF...', '..fGgFggF...', '..fGgFggF...', '..fGgFggF...', '..fGgFggF...', '..fgggggF...', '...FFFFF....'],
+  music: ['....XXXXX...', '....XXXXX...', '....X...X...', '....X...X...', '....X...X...', '..XXX.XXX...', '.XXXX.XXX...', '..XX..XX....'],
+  sad: ['...gggggg...', '..GGgggggf..', '.GGggggggff.', '.Gg##gg##gf.', '.gggggggggf.', '.gggb##gggf.', '.ggb#gg#gff.', '..fbgggfff..', '...ffffff...'],
+  idea: ['....GGGg....', '...GwGggf...', '...GGGggf...', '...GGgggf...', '....GggF....', '....uIiU....', '....uiuU....', '.....UU.....'],
+  sick: ['...llllll...', '..LLlllllk..', '.LLllllllkk.', '.LlKllllKlk.', '.lKlKllKlKk.', '.llllllllkk.', '.lllKKKKlkk.', '..kKwwwwKk..', '...kkkkkk...'],
+  crown: ['............', '.g...G...g..', '.Gg.GGg.gf..', '.GggGGgggf..', '.GrGgbggrf..', '.Ggggggggf..', '.FFFFFFFFF..'],
+};
+function artBubble(k) {
+  const cv = new PxCanvas(20, 22), c = ARB.cream, f = [3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3];   // corner insets of the balloon
+  for (let y = 0; y < 14; y++) for (let x = f[y]; x < 16 - f[y]; x++) cv.set(x + 2, y + 2, c[y > 11 ? 3 : x > 13 - f[y] ? 3 : 4]);
+  cv.map(['4444', '444.', '43..', '3...'], { 3: c[3], 4: c[4] }, 6, 16); const I = ART_BUB[k]; cv.map(I, ART_TPAL, 4, 2 + Math.floor((14 - I.length) / 2)); cv.outline(1, 0.94, pxHex('#3a2a44')); return [cv, 6, 20];
+}
+
+/* ------------------------------------------------------------------ flags: pattern p, two frames of waving; codes 3 = main, 4 = second, 8 = pole */
+function artFlagPix(p, u, v) {   // u,v in 0..1 -> second colour?
+  if (p === 0) return v > 0.82; if (p === 1) return Math.abs(u - 0.4) < 0.11 || Math.abs(v - 0.5) < 0.15; if (p === 2) return ((v * 4.99) | 0) % 2 === 1; if (p === 3) return u + v > 0.72 && u + v < 1.22;
+  if (p === 4) return Math.pow((u - 0.47) * 1.25, 2) + Math.pow(v - 0.5, 2) < 0.085; const q = u - Math.abs(v - 0.5) * 0.9; return (q > -0.02 && q < 0.2) || (q > 0.42 && q < 0.64);
+}
+function artFlag(p, f) {
+  const cv = new PxCanvas(24, 34), X = 3, W = 16, H = 11; for (let y = 3; y <= 31; y++) { cv.set(X, y, ART_MPAL.O); cv.set(X + 1, y, ART_MPAL.p); } cv.set(X, 2, ART_MPAL.I); cv.set(X + 1, 2, ART_MPAL.i); cv.set(X, 1, ART_MPAL.i);
+  for (let i = 0; i < W; i++) { const a = i / W * Math.PI * 2.1 + f * Math.PI, dy = Math.sin(a) * 1.5 * Math.min(1, i / 5) + i * 0.09, sl = Math.cos(a) * Math.min(1, i / 4); for (let j = 0; j < H; j++) { if (p === 5 && i > W - 4 && Math.abs(j - 5) < (i - W + 4) * 1.2) continue; const s2 = artFlagPix(p, i / (W - 1), j / (H - 1)), sh = 128 + sl * 34 - (j > H - 3 ? 18 : 0) + (j === 0 ? 14 : 0); cv.set(X + 2 + i, Math.round(4 + j + dy), pxRGB(clamp(sh, 60, 190) | 0, (s2 ? 4 : 3) * 16, 0)); } }
+  artMOutline(cv); return [cv, X, 31];
+}
+function artBanner(p) {
+  const cv = new PxCanvas(28, 48), X = 13; for (let y = 3; y <= 45; y++) { cv.set(X, y, ART_MPAL.O); cv.set(X + 1, y, ART_MPAL.p); } for (let x = 3; x < 25; x++) { cv.set(x, 6, ART_MPAL.O); cv.set(x, 7, ART_MPAL.p); } for (const [x, y] of [[2, 6], [25, 6], [13, 2], [14, 2]]) cv.set(x, y, ART_MPAL.I); cv.set(13, 1, ART_MPAL.i);
+  for (let i = 0; i < 18; i++) { const n = 25 - Math.abs(((i + 3) % 6) - 3) * 1.6 | 0; for (let j = 0; j < n; j++) { const s2 = artFlagPix(p, i / 17, j / 25), e = i === 0 || i === 17 || j === 0, w = Math.sin(i * 0.75) * 16; cv.set(5 + i, 8 + j, pxRGB(clamp(136 - i * 2 + w - (j > n - 3 ? 26 : 0), 60, 190) | 0, (e ? !s2 : s2) ? 64 : 48, 0)); } }
+  artMOutline(cv); return [cv, X, 45];
+}
+function artThings(add) {
+  for (const k in ART_THINGS) { const [r, x, y] = ART_THINGS[k], a = artThing(r, x, y); add(k, a[0], a[1], a[2]); }
+  const sh = artThing(['.IIIIiiu.', 'IMMCCcnnu', 'IMMCCcnnu', 'ICCCCcbbu', 'ICCCIibbu', 'ICCcIibbu', 'IMMCCcnnu', 'iMMCCcnnu', '.iMCCcnu.', '..iCCcu..', '...iiu...'], 4, 5, { pal: ART_MPAL, rim: 0 }); artMOutline(sh[0]); add('t_shield', sh[0], sh[1], sh[2]);
+  for (const k in ART_BUB) add('bub_' + k, ...artBubble(k)); for (let p = 0; p < 6; p++) { for (let f = 0; f < 2; f++) add(`flag_${p}_${f}`, ...artFlag(p, f)); add('banner_' + p, ...artBanner(p)); }
+}
+/* ------------------------------------------------------------------ animals: drawn body and head, legs in a four-beat walk
+   letters a..f = coat from dark to light; the rest has fixed colours */
+const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };
+const ART_BEAST = {
+  schaap: { ramp: '#6d6070 #a3958f #cfc1ad #e9dfca #f8f3e4 #ffffff', bx: -11, by: -16, body: ['....deefeedd......', '..deefeefeeeddc...', '.deeefeeefeeeedc..', 'deefeeefeeefeeddc.', 'deeeefeeedeeeeedc.', 'ceedeeeeeeeedeedcb', 'cdeeeedeeeeeeeddcb', 'cddeeeeeedeeeddcb.', '.cdddeedddeeddccb.', '..ccdddccdddcccb..', '...bccccccccccb...'],
+    head: ['..eef...', '.eeeeHH.', 'HHeHHHHH', '.HHHH#HH', '..HHHHHh', '..hHHHh.', '...hhh..'], hx: 4, hy: -16, graze: [1, 7], sleep: [1, 4], legs: [-7, -4, 2, 5], top: -6, lw: 2, leg: ['H', 'h'], hoof: 'n' },
+  zwijn: { ramp: '#33262e #4e3a3b #6d5147 #8a6a55 #a98769 #c9a985', bx: -13, by: -17, body: ['.......cdeedcb..........', '.....bcdddeeedcb........', '...abcddddddeeddc.......', '..abcccddddddddddcb.....', '.abcccccddddddddccccb...', 'a.bccccccdddddccccccb...', 'a.bccccccccccccccccc....', 'a.abcccccccccccccccc....', '..abbcccccccccccbcb.....', '...abbbccccccccbbb......', '....abbbbbbbbbbb........'],
+    head: ['.b.cb.....', 'bccdcb....', 'bcdddcc...', 'bcdd#dccb.', 'bccdddddcp', 'abcccddccP', '.abcwcccb.', '..abwbb...'], hx: 4, hy: -14, graze: [1, 5], sleep: [1, 4], legs: [-8, -5, 2, 5], top: -7, lw: 3, leg: ['b', 'a'], hoof: 'n' },
+  hinde: { ramp: '#4a2c2e #754636 #a2683f #c48a52 #dfb074 #f2d6a4', bx: -13, by: -18, body: ['.cddeeedddddccb......', 'cddeefeefeedddccb....', 'wdeeeedeeeeeddddcc...', 'wcddefdeefdedddddcc..', 'wcdddddddddddddddcc..', '.bccdddddddddddccc...', '..bbccddddddddccb....', '...aabccccccccba.....', '.....abfffffba.......'],
+    head: ['.e..e.....', 'ddd.dd....', '.bcddddd..', '..cdd#dddk', '..cddddffk', '..cddff...', '.bcdf.....', '.bcdf.....', 'bccdf.....', 'bccdd.....', 'bccdd.....'], hx: 3, hy: -26, headG: ['bccd......', 'bccdd.....', '.bccdd....', '..bccde...', '...bcddee.', '..edccdddd', '.dd.cdd#dd', '....ccdddk', '.....cdffk', '......cff.'], gx: 5, gy: -16, sleep: [0, 5], legs: [-10, -7, 2, 5], top: -11, lw: 2, leg: ['c', 'b'], hoof: 'n' },
+  hert: { ramp: '#43262b #6b3f33 #95593a #b87845 #d59d62 #ecc890', bx: -14, by: -20, body: ['.cddeeeeddddddcb......', 'cddeeeedeeeeddddcb....', 'wdeeeeeeeeeedddddcc...', 'wcddeeeeeeeddddddccb..', 'wcddddddddddddddddcb..', '.bccdddddddddddddccb..', '.abbcccddddddddccbb...', '..aabbccccccccccb.....', '....aabfffffbba.......'],
+    head: ['..O.......O..O.', '..o.O....Oo.O..', 'O.o.o..O.o.oo..', 'o.oo...o.ooo...', '.oqo...oqo.....', '..qoq.qoq......', '...qoqoq.......', '.e..bddb.......', '.dd.cdddd......', '..ddcdd#ddd....', '....cdddddfk...', '....bcdddffk...', '...bbcddff.....', '...bccddf......', '..bbccddf......', '..bbccddd......', '.bbbccddd......', '.bbcccddd......'], hx: 0, hy: -34, headG: ['bbccd..........', '.bbccdd........', '..bbccdd..O....', '...bbccddO..O..', '....bbcddqoo...', '.....bccddqo.O.', '....e.bcdddqoo.', '....dddcdddd...', '.......cdd#dd..', '.......bcdddfk.', '........bcdffk.', '..........cff..'], gx: 5, gy: -18, sleep: [-1, 6], legs: [-11, -8, 3, 6], top: -12, lw: 2, leg: ['c', 'b'], hoof: 'n' },
+  koe: { ramp: '#3a2028 #5f3430 #874e36 #aa6e42 #c99257 #e6bf84', bx: -18, by: -22, body: ['.....cddeeedddddccb.......', '...cddeeeeedeeeddddcb.....', '..cddeeeddeeeeedddddccb...', '.bcddeddddddeddddddddccb..', '.bcdddddddddddddddcddccc..', 'bbcddddcddddddcddddcdcccb.', 'bbccdddcdddddccddddccccbb.', 'b.bccdcccddddccddcccccbbb.', 'b.bccccbccddcbccccbcccbb..', 'b..bcbcbbcccbbcbccbbcbbb..', 'b..bbabbabcbbabbcbabbbab..', 'a...ab.ab.ba.ab.ba.ab.ba..', 'aa...a..a..a..a..a..a..a..'],
+    head: ['O............O', 'oO..........Oo', '.oOo..cd..oOo.', '..ooqdeeedqo..', '...cdeeeeed...', '.bbdeeeeedecb.', '..cddededede..', '..bcdd.dd.dc..', '..bcd#dd#ddd..', '..bcdcddcddd..', '...bcfffffc...', '...bffnffnf...', '....bfffff....'], hx: 4, hy: -24, graze: [2, 8], sleep: [0, 7], legs: [-14, -10, 1, 5], top: -9, lw: 4, leg: ['b', 'a'], hoof: 'n' },
+  wolf: { ramp: '#33323f #50505f #737683 #979ba4 #bcc0c4 #dfe0dd', bx: -11, by: -16, body: ['..bccdddddccb.....', '.bcccdddddddccc...', 'bccccddddddddcccd.', 'bbccccdddddddddddd', '.bbcccccddddddddde', '..bbccccccccceeee.', '...abbccccceeee...', '.....abbbb........'],
+    head: ['...b..b....', '..bcb.cb...', '..bccccc...', '.bccddcddc.', 'bccdd#ddddc', 'bccdddeeeen', 'bcddeeeeee.', '.cdeeee....', '..eeee.....'], hx: 4, hy: -20, graze: [1, 8], sleep: [0, 6], tail: ['bb......', 'bccb....', '.bccccb.', '..bcdddc', '...bcdde', '....bccd'], tx: -17, ty: -15, legs: [-8, -5, 3, 6], top: -9, lw: 2, leg: ['c', 'b'], hoof: 'b' },
+  beer: { ramp: '#2f1e26 #4c3030 #6b4538 #8a5e45 #a97b57 #cda37a', bx: -18, by: -23, body: ['......bccddddccb..........', '....bccdddeeddddcb........', '..bccdddeeeeedddddcb......', '.bccddddeeeeeeddddddcb....', 'bbccdddddeeeeddddddddcc...', 'bbcccdddddddddddddddddcc..', 'bbccccdddddddddddddddccc..', 'abbccccdddddddddddddcccc..', 'abbcccccddddddddddcccccb..', 'aabbccccccddddddccccccbb..', '.aabbcccccccccccccccbbb...', '..aabbbcccccccccccbbbb....', '...aabbbbbbbbbbbbbbbb.....', '....aaabbbbbbbbbaaa.......'],
+    head: ['.bb....bb....', 'bcdb..bcdb...', 'bcddccddcb...', '.cddddddddc..', 'bcddd#dddddc.', 'bcdddddeeeenn', 'bccddddeefeen', '.bccddeeefee.', '..bccdddeee..', '...bbcccc....'], hx: 5, hy: -22, graze: [2, 8], sleep: [1, 7], legs: [-13, -8, 3, 8], top: -9, lw: 5, leg: ['b', 'a'], hoof: 'a' },
+};
+const ART_RABBIT = {
+  g0: ['......b.b...', '......dbdb..', '......rbrd..', '......dbdd..', '..bccccddd..', '.bcccccdddd.', 'bccccccd#dd.', 'wdccccccdddp', 'wbccccccddd.', '.bbccccbbd..', '..dddd..dd..'],
+  w0: ['.....b.b....', '.....dbdb...', '.....rbrd...', '......dbdd..', '..bcccccddd.', '.bccccccd#dd', 'bcccccccdddp', 'wdcccccccdd.', 'wbccbccccd..', '.bbcc.bcd...', '..ddd..dd...'],
+  w1: ['....bbbb....', '...bcccbbb..', '....bbddddd.', '.bccccccd#dd', 'bccccccccddp', 'wdccccccddd.', 'wbccccccccd.', 'bbccb...bccd', 'bdd.......dd'],
+  w2: ['...bbbb.....', '..bcccbbb...', '...bbddddd..', 'bccccccd#dd.', 'wccccccccddp', 'wbcccccccdd.', '.bbcccccccc.', 'bccb....bccd', 'dd........dd'],
+  w3: ['.....bbb....', '....bcccbb..', '.....bbdddd.', '..bccccd#dd.', '.bcccccccddp', 'bccccccccdd.', 'wdccccccccd.', 'wbbccccbccb.', '..bccb..bcd.', '..ddd....dd.'],
+  z0: ['......bbbb..', '.....bcccb..', '..bcccccddd.', '.bccccccddde', 'bccccccdnndp', 'wdcccccccdd.', 'wbbcccccdd..', '.dddddddd...'],
+};
+function artBeast(k, pose) {
+  const cv = new PxCanvas(64, 60), X = 31, G = 52;
+  if (k === 'konijn') { const R = artRamp('#5a4238 #86664e #ac8a68 #cdb08a #e8d5b4 #fbf1dc'), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); p.r = pxHex('#e0a596'); const m = ART_RABBIT[pose]; cv.map(m, p, X - 6, G - m.length + 1 - (pose === 'w2' ? 3 : pose === 'w1' ? 1 : 0)); cv.outline(0.72, 0.6); return [cv, X, G]; }
+  const B = ART_BEAST[k], R = artRamp(B.ramp), p = { ...ART_FUR }; 'abcdef'.split('').forEach((c, i) => { p[c] = R[i]; }); const f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', low = z ? -B.top - 2 : 0, bob = f === 1 || f === 3 ? -1 : 0, col = c => p[c];
+  const leg = (x, far, ph) => { const dx = f < 0 ? 0 : [2.4, 0, -2.4, 0][(f + ph) & 3], up = f >= 0 && ((f + ph) & 3) === 3 ? 2 : 0, c = col(B.leg[far ? 1 : 0]), h = -B.top, w = B.lw; const n = h * 2; for (let i = 0; i <= n; i++) { const t = i / n, xx = Math.round(X + x + dx * t * t + (up ? 1.4 * Math.sin(t * 3) : 0)), y = Math.round(G - h + bob + (h - bob - up) * t); for (let j = 0; j < w; j++) cv.set(xx + j, y, i >= n - 1 ? col(B.hoof) : j === w - 1 && w > 2 ? pxMix(c, PX_INK, 0.35) : c); } };
+  if (!z) { leg(B.legs[1], 1, 2); leg(B.legs[3], 1, 0); } if (B.tail) cv.map(B.tail, p, X + B.tx, G + B.ty + low + bob + (z ? 1 : 0)); if (!z) { leg(B.legs[0], 0, 0); leg(B.legs[2], 0, 2); }
+  cv.map(B.body, p, X + B.bx, G + B.by + low + bob); if (z) { for (const x of [B.legs[0], B.legs[2]]) { cv.rect(X + x, G - 1, B.lw + 4, 2, col(B.leg[0])); cv.rect(X + x + B.lw + 3, G - 1, 1, 2, col(B.hoof)); } }
+  const H = g && B.headG ? B.headG : z ? B.head.map(r => r.replace(/#/g, 'b')) : B.head, hx = g && B.headG ? B.gx : B.hx + (g ? B.graze[0] : z ? B.sleep[0] : f === 0 || f === 2 ? 0 : 0), hy = g ? (B.headG ? B.gy : B.hy + B.graze[1]) : z ? B.hy + low - 0 + (B.sleep[1] >> 1) : B.hy + bob + (f === 2 ? 1 : 0);
+  /* seam so the head stands clear of the body */
+  const h = new PxCanvas(24, 24); h.map(H, p, 1, 1); const o = []; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (!h.get(x, y)) { const c = cv.get(X + hx + x - 1, G + hy + y - 1); if (c && (h.get(x + 1, y) || h.get(x, y - 1))) o.push(X + hx + x - 1, G + hy + y - 1, pxMix(c, PX_INK, 0.42)); } for (let i = 0; i < o.length; i += 3) cv.set(o[i], o[i + 1], o[i + 2]); cv.blit(h, X + hx - 1, G + hy - 1);
+  cv.outline(0.72, 0.58); return [cv, X, G];
+}
+const ART_BPOSE = ['w0', 'w1', 'w2', 'w3', 'g0', 'z0'];
+function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 'zwijn', 'koe', 'wolf', 'beer']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
+function artBeings(add) { artPeople(add); artThings(add); artBeasts(add); }

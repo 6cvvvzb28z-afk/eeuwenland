@@ -72,8 +72,13 @@ void main(){
     float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(pa>.6) cover*=.35; col=mix(col,sc2,cover*.95); }
     col*=shade;
   }
-  // bridges
-  { vec4 b0=B(b),b1=B(b+ivec2(1,0)),b2=B(b+ivec2(0,1)),b3=B(b+ivec2(1,1)); vec4 br=step(2.5,vec4(b0.g,b1.g,b2.g,b3.g)); vec2 r2=fract(p-.5); vec4 w2=vec4((1.-r2.x)*(1.-r2.y),r2.x*(1.-r2.y),(1.-r2.x)*r2.y,r2.x*r2.y); float bv=dot(w2,br)+min(w2.x*br.x,w2.w*br.w)*1.1+min(w2.y*br.y,w2.z*br.z)*1.1; if(bv>.52-uThin*.8){ vec2 c=p*32.; float pl=mod(floor(c.x/5.),2.); col=mix(vec3(.53,.37,.23),vec3(.62,.45,.28),pl)*(.93+.14*h21(floor(c/vec2(5.,9.)))); if(mod(floor(c.x),5.)<1.) col*=.72; if(bv<.60) col*=.68; } }
+  // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 4 = north to south)
+  { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
+    for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;
+      if(g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
+      if(g2>3.5&&g2<4.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
+    if(kd>.5){ float a=floor(al*32.); if(abs(bd)<bw2){ vec3 wd=mix(vec3(.52,.36,.22),vec3(.66,.48,.30),h21(vec2(floor(a/4.),kd*7.)))*(.95+.1*h21(vec2(a,floor(bd*32.)))); if(mod(a,4.)<1.) wd*=.70; if(abs(bd)>bw2-.075){ wd=vec3(.43,.29,.18)*(bd<0.?1.3:1.05); if(mod(a,11.)<3.) wd*=1.3; } col=wd; }
+      else if(kd<1.5&&bd>0.&&bd<bw2+.085) col=vec3(.27,.18,.12); else if(wet&&(kd<1.5?bd>0.&&bd<bw2+.24:bd>0.&&bd<bw2+.14)) col*=.66; } }
   // who owns the land
   if(uLines>0.||uMode>0){
     vec4 c0=C(b),c1=C(b+ivec2(1,0)),c2=C(b+ivec2(0,1)),c3=C(b+ivec2(1,1)); vec2 r3=clamp(fract(p-.5)+(vec2(n1,n2)-.5)*.3,0.,1.); vec4 w3=vec4((1.-r3.x)*(1.-r3.y),r3.x*(1.-r3.y),(1.-r3.x)*r3.y,r3.x*r3.y);

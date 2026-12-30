@@ -41,7 +41,7 @@ var Kit = (() => {
 /* ================================================================== the sheet: one panel, a stack of views */
 /* a view = { key, size: 'half'|'full'|'auto', sel, make(V) }; make fills V.head(...) and V.bd and may use V.live and V.ft */
 const Sheet = {
-  root: null, hd: null, bd: null, ft: null, inn: null, stack: [], view: null, V: null, state: 'dicht', vis: 0, h: 0, full: 700, half: 400, side: false, drag: null, _t: 0,
+  root: null, hd: null, bd: null, ft: null, inn: null, stack: [], view: null, V: null, state: 'dicht', vis: 0, h: 0, full: 700, half: 400, top60: 480, side: false, drag: null, _t: 0,
 
   init(ui) {
     const { el, btn, lab } = Kit; this.root = el('section', 'sheet', this.hd = el('header', 'hd'), this.bd = el('div', 'bd scr', this.inn = el('div', 'in')), this.ft = el('div', 'ft')); this.root.hidden = true; this.root.setAttribute('role', 'dialog'); ui.append(this.root); Kit.watch(this.root);
@@ -57,14 +57,14 @@ const Sheet = {
 
   open(v, o = {}) {
     if (this.view && this.view.key === v.key && !o.force) { this.V.live.run(true); if (o.size) this.snap(o.size); return; }
-    const was = this.state; if (was === 'dicht') this.stack.length = 0; if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } }
-    this.view = v; App.sel = v.sel || null; this.build(); this.bd.scrollTop = o.back ? v.top || 0 : 0;
+    const was = this.state; if (was === 'dicht') this.stack.length = 0; if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
+    this.view = v; App.sel = v.sel || null; this.root.hidden = false; this.build(); this.bd.scrollTop = o.back ? v.top || 0 : 0;
     const want = o.size || (o.back && v.state) || v.size || 'half'; this.snap(was === 'full' && !o.back && !o.size && want !== 'auto' ? 'full' : want);
   },
   build() {
     const { el, Live } = Kit, v = this.view, me = this, r = this.root, keep = ['in2', 'vol', 'glij'].filter(c => r.classList.contains(c)); this.hd.replaceChildren(); this.inn.replaceChildren(); this.ft.replaceChildren(); r.className = ['sheet', v.cls || '', this.side ? 'side' : '', ...keep].filter(Boolean).join(' ');
     this.V = { live: new Live(), bd: this.inn, ft: this.ft, view: v, head(o) {
-      const L = this.live, h2 = el('h2'), p = el('p', 'sub'); if (typeof o.title === 'function') L.text(h2, o.title); else h2.textContent = o.title; if (typeof o.sub === 'function') L.text(p, o.sub); else p.textContent = o.sub || ''; this.h2 = h2; this.tt = el('div', 'tt', h2, o.sub ? p : null);
+      const L = this.live, h2 = el('h2'), p = el('p', 'sub'); if (typeof o.title === 'function') L.text(h2, o.title); else h2.textContent = o.title; if (typeof o.sub === 'function') L.text(p, o.sub); else p.textContent = o.sub || ''; this.h2 = h2; if (h2.textContent.length > 17) h2.className = 'lang'; this.tt = el('div', 'tt', h2, o.sub ? p : null);
       me.hd.replaceChildren(el('i', 'grab')); me.hd.append(...[me.stack.length ? me.back : null, o.pic ? el('div', 'pic', o.pic) : null, this.tt, me.x].filter(Boolean)); r.setAttribute('aria-label', h2.textContent); return this.tt;
     } };
     this.hd.append(el('i', 'grab'), this.x); try { v.make(this.V); } catch (e) { console.error(e); this.inn.append(el('p', 'leeg', 'Hier ging iets mis. Sluit dit venster en probeer het nog eens.')); }
@@ -76,7 +76,7 @@ const Sheet = {
   dismiss() { if (App.sel) App.select(null); else { this.close(); UI.refresh(true); } },
   close() { if (this.state === 'dicht') return; this.view = null; this.V = null; this.stack.length = 0; App.sel = null; this.snap('dicht'); const a = document.activeElement; if (a && this.root.contains(a)) a.blur(); },
 
-  target(st) { return st === 'full' ? this.full : st === 'half' ? this.half : st === 'auto' ? Math.min(this.full - 60, Math.ceil(this.hd.offsetHeight + this.ft.offsetHeight + this.inn.offsetHeight)) : 0; },
+  target(st) { return st === 'full' ? this.full : st === 'half' ? this.half : st === 'auto' ? Math.min(this.top60, Math.ceil(this.hd.offsetHeight + this.ft.offsetHeight + this.inn.offsetHeight)) : 0; },
   /* move to a resting place: only the transform animates, the real height is set before or after */
   snap(st) {
     const r = this.root, from = this.vis; clearTimeout(this._t); r.hidden = false; this.state = st; r.classList.toggle('vol', st === 'full');
@@ -134,7 +134,7 @@ window.UI = (() => {
 
   /* ------------------------------------------------ building the page */
   function init() {
-    if (ready) return; ready = true; ui = document.getElementById('ui'); const root = document.documentElement.style, u = s => `url(${s})`; root.setProperty('--glaze', u(glazeURL())); for (let i = 0; i < 4; i++) { root.setProperty('--h' + i, u(ornament(0, i))); root.setProperty('--b' + i, u(ornament(1, i))); root.setProperty('--w' + i, u(ornament(0, i, 'wit'))); }
+    if (ready) return; ready = true; ui = document.getElementById('ui'); const root = document.documentElement.style, u = s => `url(${s})`; root.setProperty('--glaze', u(glazeURL())); for (let i = 0; i < 4; i++) { root.setProperty('--h' + i, u(ornament(0, i, 'licht'))); root.setProperty('--b' + i, u(ornament(1, i))); }
     probe = el('i', 'probe'); ui.append(probe);
     // top
     sky = el('canvas', 'sky'); sky.width = 138; sky.height = 108; clockB = lab(btn('tile clock', () => UI.overview('kroniek'), sky, el('span', 'ct', el('b'), el('small'))), 'Tijd en weer, open de kroniek');
@@ -156,11 +156,11 @@ window.UI = (() => {
   /* ------------------------------------------------ where everything sits */
   function layout() {
     if (!ready) return; const c = getComputedStyle(probe), n = k => parseFloat(c[k]) || 0; safe = { t: n('paddingTop'), r: n('paddingRight'), b: n('paddingBottom'), l: n('paddingLeft') }; const W = innerWidth, H = innerHeight; side = W >= 820 || (W > H && H < 540); ui.classList.toggle('breed', side); ui.classList.toggle('laag', H < 540); ui.classList.toggle('smal', W < 372);
-    Sheet.side = side; Sheet.full = Math.round(H - safe.t - 10); Sheet.half = Math.round(clamp(H * 0.52, 300, Math.max(300, Math.min(500, H - 190)))); barH = bar.offsetHeight; trayH = tray.hidden ? 0 : tray.offsetHeight; if (Sheet.state !== 'dicht') { const r = Sheet.root; r.classList.toggle('side', side); r.style.transform = ''; if (side) { r.style.height = ''; Sheet.vis = 0; r.classList.add('in2'); } else { r.classList.remove('in2'); if (Sheet.state === 'auto') r.style.height = 'auto'; Sheet.vis = Sheet.target(Sheet.state); r.style.height = Sheet.vis + 'px'; } } place();
+    Sheet.side = side; Sheet.full = Math.round(H - safe.t - 10); Sheet.half = Math.round(clamp(H * 0.52, 300, Math.max(300, Math.min(500, H - 190)))); Sheet.top60 = Math.round(Math.max(Sheet.half, Math.min(H * 0.62, H - safe.t - 150))); barH = bar.offsetHeight; trayH = tray.hidden ? 0 : tray.offsetHeight; if (Sheet.state !== 'dicht') { const r = Sheet.root; r.classList.toggle('side', side); r.style.transform = ''; if (side) { r.style.height = ''; Sheet.vis = 0; r.classList.add('in2'); } else { r.classList.remove('in2'); if (Sheet.state === 'auto') r.style.height = 'auto'; Sheet.vis = Sheet.target(Sheet.state); r.style.height = Sheet.vis + 'px'; } } place();
   }
   /* the time strip rides on top of whatever covers the bottom */
   function place(now) {
-    if (!ready) return; const open = Sheet.state !== 'dicht', dock = Math.max(barH + trayH, side ? 0 : Sheet.vis), full = !side && open && Sheet.vis > Sheet.half + 60; float.classList.toggle('glij', !now); float.style.transform = `translate3d(0,${-dock}px,0)`; toastE.style.bottom = dock + 64 + 'px'; float.classList.toggle('weg', full); ui.classList.toggle('open', open); ui.classList.toggle('vol', full);
+    if (!ready) return; const open = Sheet.state !== 'dicht', dock = Math.max(barH + trayH, side ? 0 : Sheet.vis), full = !side && open && Sheet.vis > Sheet.top60 + 20; float.classList.toggle('glij', !now); float.style.transform = `translate3d(0,${-dock}px,0)`; toastE.style.bottom = dock + 64 + 'px'; float.classList.toggle('weg', full); ui.classList.toggle('open', open); ui.classList.toggle('vol', full);
     cov.top = top.offsetTop + top.offsetHeight; cov.bottom = dock; cov.right = side && open ? 408 + safe.r : 0;
   }
 

@@ -183,12 +183,23 @@ function dropTown(t) {
   for (let k = 0; k < G.N; k++) if (G.own[k] === t.id) G.own[k] = 0; G.dirtyC = true; const R = S.rById.get(t.realm); if (R) checkRealm(R);
 }
 function emigrate(t, n) { const c = shuffle(t.people.filter(p => isAdult(p) && !p.army && !p.trip && p.job !== 'vorst')); for (const p of c.slice(0, n)) { const o = S.towns.filter(q => q !== t && q.food > q.eat * 3 && G.region[q.y * G.W + q.x] === G.region[t.y * G.W + t.x] && (q.realm === t.realm || affinity(q.race, p.race) >= 0)).sort((a, b) => dist2(a.x, a.y, t.x, t.y) - dist2(b.x, b.y, t.x, t.y))[0]; if (!o || dist2(o.x, o.y, t.x, t.y) > 6400) return; const fam = [p]; const s = p.spouse && S.pById.get(p.spouse); if (s && s.town === t.id && !s.army) fam.push(s); for (const k of p.kids) { const c2 = S.pById.get(k.id); if (c2 && !isAdult(c2) && c2.town === t.id) fam.push(c2); } for (const f of fam) { leaveTown(f); f.wait = 0; f.path = null; f.g = ''; f.t = 0.1; life(f, `verliet ${t.name} vanwege de honger`); } } }
+/* a bridge lies across the water: land on two opposite sides, at most three tiles apart. Returns all tiles of the crossing, or null */
+function crossing(i) {
+  const W = G.W, land = j => j > 0 && j < G.N && !isWater(G.terr[j]) && G.cost[j] > 0; let best = null;
+  for (const d of [W, 1]) {
+    let a = i, b = i, n = 1; while (n < 5 && G.terr[a - d] === T.RIVER) { a -= d; n++; } while (n < 5 && G.terr[b + d] === T.RIVER) { b += d; n++; }
+    if (n > 3 || !land(a - d) || !land(b + d) || (best && best.length <= n)) continue; best = []; for (let j = a; j <= b; j += d) best.push(j);
+  }
+  return best;
+}
+/* is there already a bridge (built or planned) close by? */
+function bridgeNear(i, plan) { const x = i % G.W, y = (i / G.W) | 0; if (plan.some(j => G.terr[j] === T.RIVER && dist2(j % G.W, (j / G.W) | 0, x, y) < 36)) return true; return nearestTile(x, y, 5.5, j => G.road[j] === 3) >= 0; }
 /* tracks that are used a lot become cobbled roads, fords get a bridge */
 function planRoads(t) {
-  t.pave = t.pave.filter(i => G.road[i] < 2 && (G.terr[i] === T.RIVER || G.road[i] === 1)); if (t.pave.length > 14) return;
+  t.pave = t.pave.filter(i => G.road[i] < 2 && (G.terr[i] === T.RIVER ? crossing(i) : G.road[i] === 1)); if (t.pave.length > 14) return;
   const n = RING.upto(Math.min(28, t.rad + 8)), c = [];
-  for (let k = 0; k < n; k++) { const X = t.x + RING.dx[k], Y = t.y + RING.dy[k]; if (!inb(X, Y)) continue; const i = Y * G.W + X; if (G.road[i] >= 2 || G.bld[i]) continue; if (G.terr[i] === T.RIVER) { if (G.wear[i] > 24 && !t.pave.includes(i)) c.push([i, 500 + G.wear[i]]); } else if (t.era >= 1 && t.stone > 22 && G.road[i] === 1 && G.wear[i] > 200 && !t.pave.includes(i)) c.push([i, G.wear[i] - RING.dx[k] * RING.dx[k] - RING.dy[k] * RING.dy[k]]); }
-  c.sort((a, b) => b[1] - a[1]); for (const q of c.slice(0, 10)) t.pave.push(q[0]);
+  for (let k = 0; k < n; k++) { const X = t.x + RING.dx[k], Y = t.y + RING.dy[k]; if (!inb(X, Y)) continue; const i = Y * G.W + X; if (G.road[i] >= 2 || G.bld[i]) continue; if (G.terr[i] === T.RIVER) { if (G.wear[i] > 24 && !t.pave.includes(i)) { const z = crossing(i); if (z) c.push([i, 500 + G.wear[i], z]); } } else if (t.era >= 1 && t.stone > 22 && G.road[i] === 1 && G.wear[i] > 200 && !t.pave.includes(i)) c.push([i, G.wear[i] - RING.dx[k] * RING.dx[k] - RING.dy[k] * RING.dy[k]]); }
+  c.sort((a, b) => b[1] - a[1]); for (const q of c.slice(0, 10)) if (!q[2]) t.pave.push(q[0]); else if (!bridgeNear(q[0], t.pave)) for (const j of q[2]) if (G.road[j] < 2) t.pave.push(j);
 }
 
 /* ---- families that leave to start a new village ---- */

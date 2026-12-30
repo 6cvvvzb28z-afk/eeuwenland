@@ -1,0 +1,13 @@
+{
+  "name": "eeuwenland",
+  "version": "0.2.0",
+  "description": "Een godspel voor de iPhone: een levende pixelwereld waarin volkeren vanzelf een beschaving opbouwen.",
+  "private": true,
+  "scripts": {
+    "start": "node test/server.js",
+    "test": "node test/all.js",
+    "test:beeld": "node test/all.js --beeld",
+    "build": "node pwa/build.js"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,10 @@
+# Geluid
+
+**30 dec, 18:05. Klaar.** Het geluid zit in het spel en werkt samen met wat je ziet: wolven, schapen en vogels die in beeld zijn hoor je ook, bij een zonsverduistering vallen de vogels stil, en een vulkaan blijft rommelen zolang hij spuwt. Alles wat het spel nu doet heeft een eigen geluid, ook vulkaan, vloedgolf, goudregen en de hand. De fanfare voor een held en het fluisteren naar een koning zijn klaar, maar moeten nog in het spel worden aangeroepen. Groot nieuws klinkt per soort anders: oorlog, vrede, een kroning, een overlijden.
+Wind en golven staan zachter. Het geluid begint bij je eerste aanraking, stopt als je de app verlaat en komt terug na een telefoontje. De schakelaar Geluid zet alles uit, ook de muziek, en dan kost het vrijwel geen batterij.
+Nog te doen: luisteren op een echte iPhone. Dat kan ik hier niet; ik heb alles gemeten, maar niet met oren gehoord. Vertel gerust wat je te hard, te zacht of lelijk vindt. Let op: staat je iPhone op stil, dan hoor je niets.
+Luisteren: `shots/geluid_ochtend.mp3` (van hoog boven de wereld naar een dorp bij zonsopgang, 48 s) en `shots/geluid_bosnacht.mp3` (nachtegaal en uil in het bos, daarna wolven, 40 s).
+
+**Eerder, 17:02.** De losse geluiden zijn klaar, maar nog niet aan het spel gekoppeld: ruim 90 soorten in meer dan 200 varianten, allemaal door de code zelf berekend, zonder opnames. Denk aan golven, beek, wind, regen en onweer, achttien soorten vogels (merel, koekoek, nachtegaal, leeuwerik, overtrekkende ganzen), wolven, schapen, hakken, smeden, een haan bij zonsopgang en een tempelklok. De muziek componeert zichzelf: elk stuk krijgt een eigen melodie, passend bij seizoen, dag of nacht en wat je ziet, met stiltes ertussen.
+Nu bezig: de balans (de wind en de golven waren te hard) en alle goddelijke krachten nalopen: vulkaan, vloedgolf, zegen, zonsverduistering. Daarna: testen of het op een iPhone blijft werken na een telefoontje of vergrendeling, en of het lang rustig blijft voor de batterij.
+Luisteren: `shots/geluid_ochtend.mp3` (van hoog boven de wereld naar een dorp bij zonsopgang, 48 s) en `shots/geluid_bosnacht.mp3` (nachtegaal en uil in het bos, daarna wolven, 40 s).

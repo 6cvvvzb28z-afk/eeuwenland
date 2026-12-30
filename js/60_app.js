@@ -2,6 +2,7 @@
 /* App: the bridge between simulation, drawing, touch and interface. The interface talks to the game only through this object. */
 
 const App = {
+  version: '0.2.0',
   SPEEDS: [0.5, 1, 3, 10, 30, 60], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null, brush: 2,                                                       // tool: {cat,k,n,...} or null = look around
   sel: null, followId: 0, followKind: 'person', mode: '',                    // mode: '' | 'rijk' | 'geloof' | 'volk'
