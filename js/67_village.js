@@ -35,12 +35,17 @@ function drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night) {
 /* does it freeze? */
 const frosty = () => (S.frost || 0) > 0.25 || CN === 3;
 /* a tile where something may stand: grass of the village, no path, no bush */
-function yardFree(i, id) { const f = G.feat[i]; return !G.bld[i] && !G.str[i] && !G.road[i] && G.wear[i] < 90 && G.own[i] === id && (!f || f === F.FLOWER) && G.cost[i] > 0 && !isWater(G.terr[i]); }
+function yardFree(i, id) { const f = G.feat[i]; return !G.bld[i] && !G.str[i] && !G.road[i] && G.wear[i] < 90 && G.own[i] === id && (!f || f === F.FLOWER) && G.cost[i] > 0 && !isWater(G.terr[i]) && !bankT(i); }
 const RACEYARD = [
-  { fence: 0.62, garden: 0.85, wash: 0.42, wood: 0.4 }, { fence: 0, garden: 0, wash: 0, wood: 0 }, { fence: 0, garden: 0.12, wash: 0, wood: 0.4 }, { fence: 0, garden: 0, wash: 0, wood: 0.55 }, { fence: 0.7, garden: 0, wash: 0.4, wood: 0.25 },
+  { fence: 0.62, garden: 0.85, wash: 0.42, wood: 0.4 }, { fence: 0, garden: 0, wash: 0, wood: 0 }, { fence: 0, garden: 0.12, wash: 0, wood: 0.4 }, { fence: 0, garden: 0, wash: 0, wood: 0.55 }, { fence: 0, garden: 0, wash: 0.4, wood: 0.25 },
 ];
+/* a jetty from water tile (x, y) in the direction (ax, ay): only on open water (two tiles behind each other, and water on both sides of the second), never in a river. Gives its length in tiles, 0 = there is none */
+function jetty(put, x, y, ax, ay, len) {
+  let n = 0; while (n < 8 && inb(x + ax * n, y + ay * n) && isWater(G.terr[(y + ay * n) * G.W + x + ax * n]) && G.road[(y + ay * n) * G.W + x + ax * n] !== 3) n++; const wet = (k, d) => { const X = x + ax * k + (ay ? d : 0), Y = y + ay * k + (ax ? d : 0); return inb(X, Y) && isWater(G.terr[Y * G.W + X]) && G.road[Y * G.W + X] !== 3; }; if (G.terr[y * G.W + x] === T.RIVER || n < 2 || !(wet(0, 1) || wet(0, -1)) || !wet(1, 1) || !wet(1, -1)) return 0; const m = Math.min(len, n < 8 ? n - 1 : 9), st = ay ? 0.6 : 0.98; for (let k = 0; k * st < m; k++) put('pier_0', x + ax * k * st + 0.5, y + ay * k * st + 0.62 - (ay > 0 ? 0.3 : 0), 1, 0, 3); return m;
+}
+const TIMBER = RACEYARD.map(r => Object.assign({}, r, { wood: 1 }));      // woodcutters have logs against every wall
 function yardOf(b, t) {
-  const o = [], W = G.W, h = k => hash2(b.id * 7 + k * 13, 91 + k), sp = n => Spr[n] || null, put = (n, x, y, sc, fl, kind) => { const q = sp(n); if (q) o.push([q, x, y, sc || 1, fl || 0, kind || 0]); }, id = b.town, at = (x, y) => y * W + x, free = (x, y) => yardFree(at(x, y), id), R = RACEYARD[b.race], era = t.era || 0;
+  const o = [], W = G.W, h = k => hash2(b.id * 7 + k * 13, 91 + k), sp = n => Spr[n] || null, put = (n, x, y, sc, fl, kind) => { const q = sp(n); if (q) o.push([q, x, y, sc || 1, fl || 0, kind || 0]); }, id = b.town, at = (x, y) => y * W + x, free = (x, y) => yardFree(at(x, y), id), R = t.spec === 'hout' ? TIMBER[b.race] : RACEYARD[b.race], era = t.era || 0;
   if (b.type === 'house') {
     if (b.tier > 3) { if (h(1) < 0.55) put(ofRace('tub', b.race, h(2) < 0.5 ? 0 : 1), b.x + (h(3) < 0.5 ? 0.1 : 1.9), b.y + 2.16, 1, 0, 4); return o; } const door = b.x + (b.w >> 1), L = free(b.x - 1, b.y + 1), Rr = free(b.x + b.w, b.y + 1), left = L && Rr ? h(1) < 0.5 : L, side = L || Rr, sx = left ? b.x - 1 : b.x + b.w, used = {};
     if (side) {
@@ -56,13 +61,13 @@ function yardOf(b, t) {
   }
   if (b.type === 'field') {
     // hay on the stubble after the harvest of the humans, at the edge of the field
-    if (b.race === RACE_HUMAN && b.st !== 1 && b.prog >= 1 && (dayNow() % 4 === 2 || dayNow() % 4 === 3) && h(1) < 0.55) { put('haystack_0', b.x + 0.5 + h(2), b.y + 1.0 + h(3) * 0.8, 0.95, h(4) < 0.5); if (h(5) < 0.4) put('haystack_0', b.x + 0.6 + h(6) * 0.8, b.y + 0.75, 0.85); } return o;
+    if ((b.race === RACE_HUMAN || t.spec === 'graan') && b.st !== 1 && b.prog >= 1 && (dayNow() % 4 === 2 || dayNow() % 4 === 3) && h(1) < 0.55) { put('haystack_0', b.x + 0.5 + h(2), b.y + 1.0 + h(3) * 0.8, 0.95, h(4) < 0.5); if (h(5) < 0.4) put('haystack_0', b.x + 0.6 + h(6) * 0.8, b.y + 0.75, 0.85); } return o;
   }
   const near2 = (list, n) => { const c = [[b.x - 1, b.y + b.h - 1], [b.x + b.w, b.y + b.h - 1], [b.x - 1, b.y + b.h], [b.x + b.w, b.y + b.h], [b.x + b.w, b.y + b.h - 2], [b.x - 1, b.y + b.h - 2]]; let k = 0; for (let z = 0; z < c.length && k < n; z++) { const [x, y] = c[(z + (h(40) * 6 | 0)) % 6]; if (!free(x, y)) continue; const e = list[(h(41 + z) * list.length) | 0]; put(e, x + (x < b.x ? 0.66 : 0.34), y + 0.86, 1, h(50 + z) < 0.5); if (h(60 + z) < 0.45) put(list[(h(70 + z) * list.length) | 0], x + (x < b.x ? 0.30 : 0.70), y + 0.62, 0.95, h(51 + z) < 0.5); k++; } };
   if (b.type === 'inn') { near2(['barrel_0', 'barrel_0', 'crate_0'], 2); if (free(b.x, b.y + b.h)) put(ofRace('bench', b.race), b.x + 0.4, b.y + b.h + 0.4, 1); }
   else if (b.type === 'store') near2(b.race === RACE_HUMAN ? ['barrel_0', 'crate_0', 'haystack_0'] : ['barrel_0', 'crate_0'], 2); else if (b.type === 'market') near2(['crate_0', 'barrel_0', 'crate_0'], 3); else if (b.type === 'mill') near2(['haystack_0', 'crate_0'], 2); else if (b.type === 'smith') near2(['woodpile_0', 'barrel_0'], 2);
   else if (b.type === 'port' || b.type === 'fish') {
-    near2(['barrel_0', 'crate_0'], b.type === 'port' ? 3 : 1); const i = nearestTile(b.x + 0.5, b.y + 0.5, 4, j => isWater(G.terr[j]) && G.road[j] !== 3); if (i >= 0) { const x = i % W, y = (i / W) | 0, dx = x - b.x - 0.5, dy = y - b.y - 0.5, ax = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, ay = ax ? 0 : Math.sign(dy) || 1; const len = G.terr[i] === T.RIVER ? 0.9 : b.type === 'port' ? 3.6 : 1.9, st = ay ? 0.6 : 0.98; for (let k = 0; k * st < len; k++) { const X = x + ax * k * st, Y = y + ay * k * st, j = at(Math.round(X), Math.round(Y)); if (!inb(Math.round(X), Math.round(Y)) || !isWater(G.terr[j])) break; put('pier_0', X + 0.5, Y + 0.62 - (ay > 0 ? 0.3 : 0), 1, 0, 3); } }
+    near2(['barrel_0', 'crate_0'], b.type === 'port' ? 3 : 1); const i = b.type === 'port' && t.portAt > 0 ? t.portAt : nearestTile(b.x + 0.5, b.y + 0.5, 4, j => isWater(G.terr[j]) && G.road[j] !== 3); if (i >= 0) { const x = i % W, y = (i / W) | 0, dx = x - b.x - 0.5, dy = y - b.y - 0.5, ax = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, ay = ax ? 0 : Math.sign(dy) || 1; if (!jetty(put, x, y, ax, ay, b.type === 'port' ? 3.6 : 1.9)) { const j = nearestTile(b.x + 0.5, b.y + 0.5, 4, q => free(q % W, (q / W) | 0) && (isWater(G.terr[q + 1]) || isWater(G.terr[q - 1]) || isWater(G.terr[q + W]) || isWater(G.terr[q - W]))); if (j >= 0) put(h(80) < 0.5 ? 'visnet_0' : 'planken_0', j % W + 0.5, ((j / W) | 0) + 0.8); } }
   } return o;
 }
 
@@ -105,6 +110,38 @@ function farmItems(t) {
     const L = YARDS[t.race], c = f.left ? f.x + 2.5 : f.x - 0.5; put(L[0], c, f.y + 1.86); put(L[1], c + 0.1, f.y + 0.9, 1, h(2) < 0.5); if (h(3) < 0.75) put(L[2], c - 0.05, f.y - 0.35, 1, h(4) < 0.5);
   } return o;
 }
+/* the gardens of the kabouters: a low fence with an opening */
+function gardenItems(t) {
+  const o = [], B = t.pl && t.pl.gb; if (!B || t.race !== RACE_GNOME) return o; const W = G.W, put = (n, x, y) => { const s = Spr[n]; if (s) o.push([s, x, y, 1, 0, 0, null]); }, solid = i => { const b = G.bld[i] && S.bById.get(G.bld[i]); return !!b && BT[b.type].solid; }, ok = i => !solid(i) && G.str[i] !== 5;
+  for (const [X, Y, w, h] of B) {
+    let n = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const b = G.bld[(Y + y) * W + X + x] && S.bById.get(G.bld[(Y + y) * W + X + x]); if (b && b.type === 'field') n++; } if (n < 2 || n < w * h * 0.6) continue; const gx = hash2(X, Y) * w | 0;
+    for (let x = 0; x < w; x++) { if (ok((Y - 1) * W + X + x)) put('fence_h', X + x + 0.5, Y + 0.05); if (x !== gx && ok((Y + h) * W + X + x)) put('fence_h', X + x + 0.5, Y + h + 0.1); } for (let y = 0; y < h; y++) { if (ok((Y + y) * W + X - 1)) put('fence_v', X - 0.02, Y + y + 1.05); if (ok((Y + y) * W + X + w)) put('fence_v', X + w + 0.02, Y + y + 1.05); }
+  } return o;
+}
+/* The working yard of a village with a trade (t.pl.work, made in 43_plan.js). It is laid out in four steps. When a drawing of the painter does not exist yet,
+   something is put together from things that are there. Positions are in tiles from the top left corner of the yard */
+function workItems(t) {
+  const o = [], w = t.pl && t.pl.work; if (!w || !w.n) return o; const X = w.X, Y = w.Y, W = G.W, h = k => hash2(X * 13 + k * 7, Y * 5 + k), has = n => !!Spr[n], put = (n, x, y, sc, fl, kind) => { const s = Spr[n]; if (s) o.push([s, X + x, Y + y, sc || 1, fl || 0, kind || 0, null]); }, step = (k, f) => { if (w.n >= k) f(); };
+  const pile = (x, y, v) => { if (has('stapel_' + v)) return put('stapel_' + v, x, y, 1, h(v + x) < 0.5); for (const [a, b] of [[0, -0.5], [-0.4, -0.25], [0.4, -0.25], [-0.8, 0], [0, 0], [0.8, 0]]) put('woodpile_0', x + a, y + b, 1.05); };
+  const rack = (x, y) => { if (has('droogrek_0')) return put('droogrek_0', x, y); put('fence_h', x - 0.35, y); put('fence_h', x + 0.35, y); for (let k = 0; k < 4; k++) put('i_fish', x - 0.6 + k * 0.4, y - 0.1, 1); };
+  const heap = (x, y, v) => { if (has('puinberg_' + v)) return put('puinberg_' + v, x, y, 1, h(v) < 0.5); const L = v ? [[-0.5, 0], [0.4, 0.05], [0, -0.35]] : [[-0.3, -0.95], [0.5, -0.9], [-0.9, -0.5], [0.05, -0.5], [0.95, -0.45], [-1.3, 0], [-0.4, 0.05], [0.5, 0], [1.35, 0.05]]; L.forEach(([a, b], k) => put(k % 5 === 3 ? 'iron_0' : 'rock_' + (h(k + v * 9) * 3 | 0), x + a, y + b, 0.95)); };
+  if (w.k === 'hout') {
+    step(1, () => { pile(1.3, 1.3, 0); for (const [x, y, v] of [[0.4, 2.5, 0], [7.6, 2.4, 1], [0.8, 4.7, 1], [7.4, 4.6, 0], [3.9, 4.75, 1]]) put('stump_' + v, x, y, 0.9); }); step(2, () => pile(3.7, 1.2, 1)); step(3, () => { if (has('zaagkuil_0')) put('zaagkuil_0', 2.4, 3.6); else { put('woodpile_0', 1.9, 3.4, 1.2); put('woodpile_0', 2.7, 3.5, 1.2, 1); } });
+    step(4, () => { pile(6.1, 1.35, 0); for (const [x, y] of [[5.2, 3.2], [6.5, 3.45], [5.8, 4.2]]) put(has('planken_0') ? 'planken_0' : 'crate_0', x, y); });
+  } else if (w.k === 'vis') {
+    const L = ['r', has('sloep_0') ? 'sloep_0' : 'barrel_0', 'r', has('visnet_0') ? 'visnet_0' : 'laundry_0', has('sloep_1') ? 'sloep_1' : 'crate_0', 'r'], wide = w.w >= w.h; for (let k = 0; k < 6 && k < w.n * 1.6; k++) { const x = wide ? 0.9 + k * 1.3 : k % 2 ? 2.2 : 0.95, y = wide ? (k % 2 ? 2.75 : 1.4) : 1.15 + k * 1.05; if (x > w.w - 0.4 || y > w.h || isWater(G.terr[(Y + Math.max(0, Math.ceil(y) - 1)) * W + X + (x | 0)])) continue; if (L[k] === 'r') rack(x, y); else put(L[k], x, y); }
+    // a long jetty with a boat beside it
+    const v = [[0, -1], [0, 1], [-1, 0], [1, 0]][w.sea || 0]; let x = X + (v[0] < 0 ? 0 : v[0] > 0 ? w.w - 1 : w.w >> 1), y = Y + (v[1] < 0 ? 0 : v[1] > 0 ? w.h - 1 : 1), c = 0; while (c++ < 5 && inb(x, y) && !isWater(G.terr[y * W + x])) { x += v[0]; y += v[1]; }
+    if (w.n > 1 && c < 6 && inb(x, y)) { const m = jetty((q, a, b, sc, fl, k) => put(q, a - X, b - Y, sc, fl, k), x, y, v[0], v[1], 5.6); if (m > 3 && w.n > 2) { const a = x + v[0] * m * 0.75 + (v[1] ? 1.1 : 0), b = y + v[1] * m * 0.75 + (v[0] ? 1.5 : 0.6), j = Math.round(b - 0.4) * W + Math.round(a); if (isWater(G.terr[j]) && !frosty()) put('boat_fish_0', a + 0.5 - X, b + 0.3 - Y); } }
+  } else if (w.k === 'mijn') {
+    step(1, () => heap(5.3, 1.7, 1)); step(2, () => heap(2.2, 2.6, 0)); step(3, () => { put(has('mijnkar_0') ? 'mijnkar_0' : 'crate_0', 1.2, 4.3); put('iron_0', 5.2, 3.8, 0.6); put('gold_0', 6, 4.1, 0.55); }); step(4, () => { put(has('mijnkar_0') ? 'mijnkar_0' : 'crate_0', 3.7, 4.5, 1, 1); if (has('puinberg_1')) put('puinberg_1', 6, 2.9, 0.8, 1); put('barrel_0', 0.5, 3.6); });
+  } else if (w.k === 'kruid') {
+    step(1, () => { for (let x = 0; x < w.w; x++) { put('fence_h', x + 0.5, 0.1); if (x !== 3) put('fence_h', x + 0.5, w.h); } put('fence_gate', 3.5, w.h); for (let y = 0; y < w.h; y++) { put('fence_v', 0.04, y + 1); put('fence_v', w.w - 0.04, y + 1); } });
+    const B = []; for (const y of [2.05, 3.05, 4.05]) for (const x of [1.1, 2.3, 4.7, 5.9]) B.push([x, y]); B.forEach(([x, y], k) => { if (k < w.n * 3) put('garden_' + (h(k) * 3 | 0), x, y, 1.05); }); step(3, () => { for (const x of [0.8, 1.8, 2.8, 3.8]) put('bijenkorf_0', x, 0.95); }); step(4, () => put(has('kruidrek_0') ? 'kruidrek_0' : 'bijenkorf_0', 5.6, 1));
+  } else if (w.k === 'graan') {
+    put('dorsvloer_0', 3, 2.6, 1, 0, 3); const H = [[0.6, 1.3], [1.6, 0.9], [4.5, 0.95], [5.4, 1.5], [0.5, 3.8], [5.6, 3.7], [1.4, 4.7], [4.7, 4.7]], m = [3, 5, 8, 6][CN]; H.forEach(([x, y], k) => { if (k < m && k < w.n * 2) put('haystack_0', x, y, 1.2, h(k) < 0.5); }); step(4, () => { put('cart_0', 3.1, 4.55); put('crate_0', 2.1, 1.5); });
+  } return o;
+}
 /* is this the tile in front of a door? */
 function doorAt(j) { const u = j - G.W, b = G.bld[u] && S.bById.get(G.bld[u]); return !!b && BT[b.type].solid && u % G.W === b.x + (b.w >> 1); }
 
@@ -127,5 +164,5 @@ function villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
     // in the cold every chimney smokes, also when nobody is up
     if (cold && b.type === 'house' && b.res && b.res.length) { const u = now * 0.05 + hash2(b.id, 17) * 40, on = Math.min(1, (0.5 - Math.abs(u % 1 - 0.5)) * 5), q = hash2(b.id, u | 0) < 0.85 && bSprite(b), c = q && q.m && q.m.chim, p = c && Spr['fx_plume_' + ((now * 2.2 + b.id) | 0) % 3]; if (p) B.add(p, b.x + b.w / 2 + (c[0] - q.s[4]) / 32, b.y + b.h, (q.s[5] - c[1]) / 32, 1 + 0.4 * on, 0, 0, 0, 14, (245 * on) | 0, 0xff94867a, 0, 0, 0, 0, BIAS0 + 3); } }      // a little grey, or it cannot be seen against the snow
   if (!Vil.road || Vil.roadT + 25 < tick || Vil.roadT > tick + 5 || Vil.roadS !== S) { Vil.road = roadItems(); Vil.roadT = tick; Vil.roadS = S; } for (const e of Vil.road) draw(e);
-  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t).concat(farmItems(t)); t._st = tick; } for (const e of t._sd) draw(e); }
+  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t).concat(farmItems(t), workItems(t), gardenItems(t)); t._st = tick; } for (const e of t._sd) draw(e); }
 }

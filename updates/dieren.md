@@ -1,5 +1,12 @@
 # Dieren
 
+**31 dec, 06:53.** De dieren leven nu mee met de lange tijden. In de Lange Winter trekken kuddes rendieren en mammoeten naar het zuiden, met wolven en ijsberen erachteraan, en in de lente gaan ze terug.
+Eenden vliegen in een V naar open water. Ooievaars en zwaluwen verdwijnen over de rand van de kaart en komen in de lente terug. Beren slapen de winter door.
+Hoe langer de winter duurt, hoe minder er te eten is: in een zware winter met een Lange Nacht erachteraan verdween bijna een vijfde van alle dieren. Daarna groeiden ze weer aan.
+Hongerige wolven komen dicht bij de dorpen huilen. Een roedel deelt nu ook zijn buit.
+Nu bezig: de vorstgeesten die in de Lange Nacht uit het noorden komen.
+Plaatje: shots/dieren_winter.png
+
 **31 dec, 06:30.** Het vee wordt nu echt gefokt. Elk dier heeft zijn eigen kwaliteit en kleur, en die gaan over op de jongen. Een goede herder kiest de beste vader en houdt de mooiste dieren, zodat een kudde in tientallen jaren steeds beter wordt. De beste kuddes worden prijsvee. Goed vee is groter en geeft meer melk, wol en vlees.
 's Ochtends lopen de dieren door het hek naar de weide, 's avonds terug naar de boerderij. Veedorpen rond een stad halen tot een kwart van hun eten uit de kudde.
 Tik een koe of schaap aan: ze hebben namen, en je leest van wie ze een dochter of zoon zijn.

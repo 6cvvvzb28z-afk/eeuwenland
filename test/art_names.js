@@ -60,6 +60,7 @@ function artNames() {
   for (let r = 0; r < 5; r++) { n(`b_house_${r}_1_c`, 62, 56, '#a67851'); n(`b_house_${r}_1_c_w`, 40, 20, '#ffd877'); }
   for (let r = 0; r < 5; r++) { n(`schip_${r}_a`, 60, 60, '#a67851'); for (const f of [0, 1]) { n(`schip_${r}_${f}`, 70, 34, '#a67851'); n(`schip_${r}_${f}_w`, 6, 6, '#ffd877'); n(`schip_${r}_z${f}`, 44, 40, '#803000'); n(`schip_${r}_golf_${f}`, 70, 10, '#f2fbff'); } }
   for (const k of ['leeg_0', 'sneeuw_0', '0_0', '0_1', '1_0', '1_1', '2_0', '2_1']) n('tuin_' + k, 30, 31, '#a67851'); for (let r = 0; r < 5; r++) { n(`boot_${r}_a`, 34, 26, '#a67851'); for (const f of [0, 1]) n(`boot_${r}_${f}`, 40, 16, '#a67851'); }
+  for (let k = 0; k < 3; k++) n('steiger_' + k, 64, 40, '#a67851'); for (let r = 0; r < 1; r++) { n(`w_${r}_0`, 200, 224, '#e8dfd1'); n(`w_${r}_0_w`, 180, 200, '#ffd877'); }
   n('voerbak_0', 20, 10, '#e3c17a'); n('t_staf', 7, 23, '#a67851', 3, 14); for (const k of ['geitje', 'hertkalf', 'witkalf', 'big', 'frisling']) for (const p of ['w0', 'w1', 'w2', 'w3', 'g0', 'z0']) n('a_' + k + '_' + p, 18, 16, '#dc9a9e');
   for (let r = 1; r < 5; r++) { n('bench_' + r, 18, 10, '#a67851'); n('signpost_' + r, 26, 34, '#a67851'); for (let v = 0; v < 3; v++) n('tub_' + r + '_' + v, 13, v > 1 ? 30 : 13, '#7ab14f'); }
   for (const p of ['w0', 'w1', 'w2', 'w3', 'g0', 'z0']) { n('a_vorstgeest_' + p, 40, 42, '#5c9bc9'); n('a_vorstgeest_' + p + '_w', 40, 42, '#7fe9ff'); }

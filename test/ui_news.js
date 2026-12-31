@@ -1,7 +1,7 @@
-// The rules for news tiles, measured: node test/ui_news.js
+// The rules for news tiles, measured with a clock of its own, so a busy machine makes no difference: node test/ui_news.js
 const { open } = require('./ui_shot.js');
 (async () => {
-  const T = await open(); await T.grown(); await T.ev('App.paused=true; App.speed=1; UI.clearNews()'); let bad = 0, n = 0;
+  const T = await open({ clock: true }); await T.p.clock.pauseAt(new Date(Date.now() + 5000)); T.rest = async ms => { await T.p.clock.runFor(ms); }; T.tap = async (sel, text) => { const r = await T.p.locator(sel, { hasText: text }).first().boundingBox(); await T.p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await T.p.clock.runFor(300); }; await T.grown(); await T.ev('drawFrame=()=>{}'); await T.rest(300); await T.ev('App.paused=true; App.speed=1; UI.clearNews()'); let bad = 0, n = 0;
   const log = (imp, k = 'oorlog') => T.ev(`UI.log({imp:${imp},k:'${k}',text:'Bericht ${++n} over Het Regenwoud en Jan Van Dam. Reden: een oude ruzie over de grens',t:S.time,x:0,y:0})`);
   const tel = () => T.ev(`(()=>{const a=[...document.querySelectorAll('.nw:not(.uit)')]; return {groot:a.filter(e=>e.classList.contains('groot')).length,klein:a.filter(e=>!e.classList.contains('groot')).length,tekst:a.map(e=>e.textContent)}})()`);
   const eis = (naam, ok, wat) => { if (!ok) bad++; console.log((ok ? 'goed  ' : 'FOUT  ') + naam, JSON.stringify(wat)); };

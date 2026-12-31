@@ -284,7 +284,7 @@
 
   Object.assign(UI, {
     /* called when the page comes back after a long time; true when the question is asked */
-    away(ms) { if (UI.beginning || App.demo || !App.started || !App.catchUp || !S || !S.people.length || ms < 60000 || (Sheet.view && Sheet.view.key === 'weg')) return false; const was = App.paused; App.paused = true; if (App.tool) UI.category('kijken'); Sheet.open(askAway(ms, was), { root: true }); UI.refresh(true); return true; },
+    away(ms) { if (UI.beginning || App.demo || !App.started || !App.catchUp || !S || !S.people.length || ms < 60000 || (Sheet.view && Sheet.view.key === 'weg')) return false; if (App.filming) App.film(false); const was = App.paused; App.paused = true; if (App.tool) UI.category('kijken'); Sheet.open(askAway(ms, was), { root: true }); UI.refresh(true); return true; },
     /* one prayer (also from a tap on the sign above the one who prays), and all of them */
     plea(id) { const v = pleaView(id); if (!v) return; UI.hush(); if (App.tool) UI.category('kijken'); Sheet.open(v, { root: !Sheet.view || Sheet.view.key !== 'gebeden' }); UI.refresh(true); }, pleas() { const a = App.pleas(); if (a.length === 1) { heen(a[0]); UI.plea(a[0].id); return; } Sheet.open(pleasView()); UI.refresh(true); },
     favs() { Sheet.open(favsView()); UI.refresh(true); }, times(k) { Sheet.open(timesView(k), { replace: !!(Sheet.view && Sheet.view.key.startsWith('tijden')) }); UI.refresh(true); }, postcard: ansicht,

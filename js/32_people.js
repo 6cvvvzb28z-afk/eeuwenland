@@ -549,7 +549,7 @@ function wMine(p, t) {
 }
 function wBuild(p, t) {
   let best = null, bs = 1e9;
-  for (const b of t.blds) { if (b.prog >= 1) { if (b.hp < 70 && b.hp > 0 && b.type !== 'field') { const s = dist(p.x, p.y, b.x, b.y) + 20; if (s < bs) { bs = s; best = b; } } continue; } if (b.crew > S.time && b.crewN >= 3 + (b.work > 60 ? 2 : 0)) continue; const s = dist(p.x, p.y, b.x, b.y) + (b.type === 'fire' ? -60 : b.type === 'field' ? 8 : 0) - b.prog * 10; if (s < bs) { bs = s; best = b; } }
+  for (const b of t.blds) { if (b.idle) continue; if (b.prog >= 1) { if (b.hp < 70 && b.hp > 0 && b.type !== 'field') { const s = dist(p.x, p.y, b.x, b.y) + 20; if (s < bs) { bs = s; best = b; } } continue; } if (b.crew > S.time && b.crewN >= 3 + (b.work > 60 ? 2 : 0)) continue; const s = dist(p.x, p.y, b.x, b.y) + (b.type === 'fire' ? -60 : b.type === 'field' ? 8 : 0) - b.prog * 10; if (s < bs) { bs = s; best = b; } }
   if (best) {
     const b = best; if (b.crew < S.time) b.crewN = 0; b.crew = S.time + 8; b.crewN = (b.crewN || 0) + 1;
     if (b.prog >= 1) return goB2(p, b, 'build');

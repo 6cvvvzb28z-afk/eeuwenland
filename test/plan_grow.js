@@ -26,7 +26,7 @@ for (const n of sizes) {
   const t0 = Date.now(); let pop = E('t.people.length'), day = 0, worst = 0; const step = Math.max(2, Math.round((n - pop) / 14));
   while (pop < n || day < 6) {
     pop = Math.min(n, pop + step); if (E('t.people.length') < pop) E(`addFolk(t, ${pop})`);
-    E(`{ const r = S.rById.get(t.realm); if (r) { r.era = t.era = ${era(pop)}; r.mini = 0; } if (${process.env.GELOOF === '0' ? 0 : 1} && !t.faith && ${pop} > 14) newFaith(t.people[1]); if (t.faith) for (const p of t.people) p.faith = t.faith; }`);
+    E(`{ const r = S.rById.get(t.realm); if (r) { r.era = t.era = ${era(pop)}; r.mini = 0; } if (${process.env.GELOOF === '0' ? 0 : 1} && !t.faith && ${pop} > 14) newFaith(t.people[1]); if (t.faith) for (const p of t.people) p.faith = t.faith; if ('${process.env.SPEC || ''}' && ${pop} > 15) { t.spec = '${process.env.SPEC || ''}'; t.vee = t.spec === 'vee' ? 1 : 0; t.herd = t.vee ? 30 : 8; } }`);
     for (let q = 0; q < 4; q++) { const a = process.hrtime.bigint(); E(`S.time += DAY / 4; tickClock(); for (const k of ['food', 'wood', 'stone', 'iron', 'gold']) t[k] = 900; S.year = S.year || { k: 'gewoon', n: 0 }; t.nosite = null; ${q === 1 ? 'townDay(t); faithDay();' : 'planBuild(t);'}`); worst = Math.max(worst, Number(process.hrtime.bigint() - a) / 1e6); E('finish(t); for (let z = 0; z < 4 + t.people.length / 9; z++) { planBuild(t); finish(t); } S.log.length = 0;'); }
     E('stroll(t, 30 + t.people.length * 0.5); if (t.wall) t.wall.t -= YEAR * 2;'); day++; if (day > 60) break;
   }

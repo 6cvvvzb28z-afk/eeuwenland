@@ -39,7 +39,7 @@ const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold:
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
 /* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
 const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'], HALLNAME2 = ['burcht', 'kroonpaleis', 'troonvesting', 'krijgsburcht', 'reuzenstronk'];
-const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+const bName = b => b.type === 'wonder' ? WONDER[b.race].n : b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
 const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */

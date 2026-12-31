@@ -227,3 +227,7 @@ p.nogl { position: fixed; inset: 0; z-index: 99; margin: auto; width: min(330px,
 .versie.meting { max-width: 300px; padding: 0 0 4px; text-wrap: balance; }
 /* lying down, with a panel open on the start screen: no half covered buttons */
 #ui.begin.breed.open .startk, #ui.begin.breed.open .midden .ond { visibility: hidden; }
+/* the film: the world fills the glass, one line of text in the lower part, white with a soft shadow and no box */
+#ui.film > :not(.filmt) { display: none !important; } #ui.film::before { display: none; }
+.filmt { position: absolute; left: 50%; bottom: calc(max(var(--sb), 12px) + 14px); transform: translateX(-50%); width: min(560px, calc(100% - 2 * max(var(--sl), 34px))); display: none; justify-items: center; gap: 4px; text-align: center; color: #fbfcfa; opacity: 0; transition: opacity .4s ease; text-shadow: 0 1px 0 rgba(6, 15, 40, .9), 0 0 3px rgba(6, 15, 40, .85), 0 1px 12px rgba(6, 15, 40, .8), 0 0 26px rgba(6, 15, 40, .55); } .film .filmt { display: grid; } .filmt.er { opacity: 1; }
+.filmt b { font: 700 22px/1.12 var(--pix); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding: 2px 6px 3px; } .filmt b.lang { font-size: 18px; line-height: 1.2; } .filmt span { font-size: 15.5px; line-height: 1.3; font-weight: 600; text-wrap: balance; } .filmt span:empty { display: none; }

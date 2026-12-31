@@ -31,7 +31,7 @@ function faunaKind(k, n, many, o) {
 /* ---- forest ---- */
 faunaKind('hert', 'hert', 'herten', { hp: 20, sp: 2.5, m0: 8, life: 12, adult: 1.5, rate: 0.5, grp: [3, 7], diet: 'b', hab: { FOREST: 1, GRASS: 0.45, MEADOW: 0.55, TUNDRA: 0.2, HILL: 0.25 }, t0: 55, t1: 205, dens: 5, size: 3, mig: 1, snow: 0.5, tame: 'wit hert', tmany: 'witte herten' });
 faunaKind('zwijn', 'wild zwijn', 'wilde zwijnen', { kort: 'zwijnen', hp: 26, sp: 2.0, m0: 8, dmg: 4, life: 11, lit: [2, 4], rate: 0.3, jm: 0.03, grp: [2, 6], wake: 1, diet: 'o', hab: { FOREST: 1, JUNGLE: 0.6, SWAMP: 0.7, SAVANNA: 0.3 }, t0: 80, dens: 3.2, size: 3, snow: 0.5, tame: 'zwijn', tmany: 'zwijnen' });
-faunaKind('wolf', 'wolf', 'wolven', { hp: 24, sp: 2.75, m0: 3, dmg: 4.5, pred: 1, life: 11, adult: 1.5, lit: [2, 4], rate: 0.3, jm: 0.03, grp: [3, 6], wake: 1, diet: 'p', prey: 'hert rendier zwijn geit schaap konijn haas bever antilope varken kip paard* koe* mammoet*', hab: { FOREST: 1, TUNDRA: 0.8, SNOW: 0.4, GRASS: 0.35, HILL: 0.5 }, t1: 165, dens: 0.9, size: 3, home: 16, sight: 13, shy: 5, fur: 0.5, dang: 1, burn: 11, tame: 'tamme wolf', tmany: 'tamme wolven' });
+faunaKind('wolf', 'wolf', 'wolven', { hp: 24, sp: 2.75, m0: 3, dmg: 4.5, pred: 1, life: 11, adult: 1.5, lit: [2, 4], rate: 0.3, jm: 0.03, grp: [3, 6], wake: 1, diet: 'p', prey: 'hert rendier zwijn geit schaap konijn haas bever antilope varken kip paard* koe* mammoet*', hab: { FOREST: 1, TUNDRA: 0.8, SNOW: 0.4, GRASS: 0.35, HILL: 0.5 }, t1: 165, dens: 0.9, size: 3, home: 16, sight: 13, shy: 5, fur: 0.5, dang: 1, burn: 9.5, tame: 'tamme wolf', tmany: 'tamme wolven' });
 faunaKind('beer', 'beer', 'beren', { hp: 60, sp: 2.1, m0: 12, dmg: 9, pred: 1, life: 24, adult: 3, lit: [1, 2], rate: 0.35, gap: 1.6, diet: 'o', prey: 'hert* schaap geit* zwijn* bever varken', hab: { FOREST: 1, HILL: 0.7, TUNDRA: 0.4 }, t0: 30, t1: 170, dens: 0.5, size: 4, home: 14, shy: 5, fur: 0.5, dang: 1, burn: 8 });
 faunaKind('vos', 'vos', 'vossen', { hp: 9, sp: 2.6, dmg: 2, pred: 1, life: 7, adult: 0.8, lit: [2, 4], rate: 0.4, jm: 0.035, grp: [1, 2], wake: 1, diet: 'p', prey: 'konijn haas kip eekhoorn eend schaap*', hab: { FOREST: 0.9, GRASS: 0.8, MEADOW: 0.8, HILL: 0.5 }, t0: 65, t1: 200, dens: 1.5, size: 2, home: 12, shy: 4, burn: 8 });
 faunaKind('eekhoorn', 'eekhoorn', 'eekhoorns', { hp: 2, sp: 2.2, life: 5, adult: 0.5, lit: [2, 3], rate: 0.5, jm: 0.03, grp: [1, 2], diet: 'i', hab: { FOREST: 1 }, t0: 50, t1: 190, dens: 4.5, size: 1, mood: 1, home: 5, shy: 2 });
@@ -150,10 +150,10 @@ function snowOf(tp) { const v = ((0.2 + (S.frost || 0) * 0.36) * 255 - tp) / 64;
 function availOf(c, s) { const k = FG.cap[c]; if (!k) return 0; let v = FG.now[c] / (k * 0.35 + 1); if (v > 1) v = 1; return v * (1 - snowOf(FG.temp[c]) * s.snow); }
 /* how good this cell is for this kind: 0 not .. 1 all of it */
 function suitCell(s, c) { const h = FG.hist, o = c * 20, ht = s.ht, hb = s.hab; let v = 0; for (let q = 0; q < ht.length; q++) v += h[o + ht[q]] * hb[ht[q]]; if (v <= 0) return 0; const tp = FG.temp[c]; if (tp < s.t0) v *= 1 - (s.t0 - tp) / 28; else if (tp > s.t1) v *= 1 - (tp - s.t1) / 28; return v > 0 ? v / 64 : 0; }
-/* grass grows back, fast in spring, not under the snow. Every cell gets its turn once a day, a few in every step, so no step is heavier than another; one in sixteen is looked at again, because the land changes */
+/* grass grows back, fast in spring. Under deep snow it withers, so the longer the winter lasts the less there is to eat. Every cell gets its turn once a day, a few in every step, so no step is heavier than another; one in sixteen is looked at again, because the land changes */
 function cellsGrow(dt) {
   const n = FG.n, cap = FG.cap, now = FG.now, tp = FG.temp, sea = [1.2, 1, 0.6, 0.25][CN] * (S.drought > S.time ? 0.4 : 1); FG.turn += n / DAY * dt; let m = FG.turn | 0; if (m <= 0) return; FG.turn -= m; if (m > n) m = n; let c = FG.k;
-  while (m-- > 0) { if (++c >= n) { c = 0; FG.round++; } if ((c + FG.round) % 16 === 0) cellStat(c); const k = cap[c]; if (!k) continue; const v = now[c]; if (v >= k) continue; const gr = (1 - snowOf(tp[c])) * sea * (0.02 * k + 0.3 * v * (1 - v / k)); now[c] = v + gr > k ? k : v + gr; }
+  while (m-- > 0) { if (++c >= n) { c = 0; FG.round++; } if ((c + FG.round) % 16 === 0) cellStat(c); const k = cap[c]; if (!k) continue; const v = now[c], sn = snowOf(tp[c]); if (sn > 0.7) { now[c] = v * 0.955; continue; } if (v >= k) continue; const gr = (1 - sn) * sea * (0.02 * k + 0.3 * v * (1 - v / k)); now[c] = v + gr > k ? k : v + gr; }
   FG.k = c;
 }
 /* the most animals this world may hold, and what is left for the wild ones */
@@ -235,7 +235,7 @@ function scare(a, x, y) {
 }
 /* ---------------------------------------------------------------- one step of one animal */
 function animalsStep(dt) {
-  if (dt !== _dt0) { _dt0 = dt; _rest = 1 + clamp((dt - 0.1) / 0.4, 0, 1) * 1.3; } if (FG.s !== S || FG.g !== G) faunaReady(); cellsGrow(dt); const N = S.animals, now = S.time;
+  if (dt !== _dt0) { _dt0 = dt; _rest = 1 + clamp((dt - 0.1) / 0.4, 0, 1) * 1.3; } if (FG.s !== S || FG.g !== G) faunaReady(); _dark = DARK > 0.8 && ageNow() === 'nacht'; cellsGrow(dt); const N = S.animals, now = S.time;
   for (let i = N.length - 1; i >= 0; i--) { if (AWAKE[i] > now) continue; const a = N[i]; if (!a) continue; stepAnimal(a, dt); if (N[i] === a) AWAKE[i] = a.tx >= 0 || a.held ? 0 : a.w; }
 }
 function stepAnimal(a, dt) {
@@ -259,10 +259,11 @@ const outsideP = p => !p.inside && !p.held, outsideAdult = p => !p.inside && !p.
 const easyPrey = q => !q.inside && !q.army && !q.held && q.job !== 'soldaat' && !settled(q.x, q.y);
 function alone(q) { let n = 0; near(q.x, q.y, 5, false, z => { if (z !== q && isAdult(z)) { n++; return false; } }); return !n; }
 /* the hour at which this kind sleeps, and how long until it wakes */
-const sleepy = s => s.wake === 0 ? HN < 5.2 || HN > 21.3 : s.wake === 1 && HN > 8.6 && HN < 17.6;
-const wakeIn = s => (s.wake === 0 ? (HN > 12 ? 29.4 - HN : 5.4 - HN) : 18 - HN) * HOUR;
+let _dark = false;       // is this the Long Night?
+const sleepy = s => s.wake === 0 ? HN < (_dark ? 7 : 5.2) || HN > (_dark ? 18.5 : 21.3) : s.wake === 1 && HN > 8.6 && HN < 17.6;
+const wakeIn = s => (s.wake === 0 ? (HN > 12 ? 29.4 - HN : 5.4 - HN) + (_dark ? 1.8 : 0) : 18 - HN) * HOUR;
 function beastThink(a, s) {
-  if (a.day !== DN) { a.day = DN; if (beastDay(a, s)) return; }
+  if (a.day !== DN) { a.day = DN; if (beastDay(a, s) || (a.tx >= 0 && a.w > S.time)) return; }
   a.run = 0; if (s.fly) return birdThink(a, s);
   const g = G, W = g.W; let x = a.x | 0, y = a.y | 0; if (x < 1 || y < 1 || x >= W - 1 || y >= g.H - 1) { a.x = clamp(a.x, 1.5, W - 2.5); a.y = clamp(a.y, 1.5, g.H - 2.5); x = a.x | 0; y = a.y | 0; }
   const i = y * W + x;
@@ -307,6 +308,7 @@ function homeward(a, s) {
 /* small animals that just live their life: a squirrel, a snake, a beaver */
 function moodThink(a, s) {
   const q = personNear(a.x, a.y, s.shy || 2, 0); if (q && s.shy) return scare(a, q.x, q.y);
+  if (CN === 3 && s.k === 'eekhoorn' && rnd() < 0.8 && snowOf(FG.temp[cellAt(a.x, a.y)]) > 0.5) { a.act = 2; a.w = S.time + DAY * (0.2 + rnd() * 0.4); return; }       // the squirrel sleeps through most of the winter
   if (rnd() < 0.45 && roam(a, s, a.hx, a.hy, s.home, 0.7)) return; a.act = rnd() < 0.5 ? 3 : 0; a.w = S.time + lull(6, 10);
 }
 /* the young stay with their mother */
@@ -337,7 +339,7 @@ function toCarc(a, s, c) {
 const guarded = p => !!nearest(p.x, p.y, 7, true, b => b.k === 'hond' && b.own > 0 && !b.dead && !b.mom) || !!nearest(p.x, p.y, 4.5, false, outsideAdult);
 /* the nearest animal this hunter can take: the right kind, young enough, and where it can get at it. Livestock only when it is starving, in deep winter or in the Long Night */
 function findPrey(a, s) {
-  const E = s.eats, now = S.time, W = G.W, bold = a.food < 24 || (S.frost || 0) > 0.85 || (DARK > 0.8 && ageNow() === 'nacht');
+  const E = s.eats, now = S.time, W = G.W, bold = a.food < 24 || (S.frost || 0) > 0.85 || _dark;
   const p = nearest(a.x, a.y, s.sight, true, b => {
     const o = b._s, e = o ? E[o.i] : 0; if (!e || b.dead || b.held || b.st === 3) return false; if (e === 2 && now - b.born > o.adult * YEAR * 0.6) return false; if (b.own && !bold) return false; if (o.fly && (b.act === 4 || b.z > 0.5)) return false;
     const wet = G.terr[(b.y | 0) * W + (b.x | 0)] <= T.LAKE; if (s.sea) return wet; return !wet || s.amph === 1 || s.fly === 1; });
@@ -350,7 +352,7 @@ function startHunt(a, s, p) { startChase(a, p, 0, s.fly ? 8 : s.sea || s.amph ? 
 function chaseEnd(a, s, pause) { if (a.foe || a.foeA) a.fail++; a.foe = a.foeA = 0; a.tx = -1; a.run = 0; a.z = 0; a.zl = 0; a.act = s.fly ? 5 : s.sea ? 6 : 0; a.w = S.time + pause * (0.6 + rnd() * 0.8); }
 /* a wolf may take a person only now and then: one who walks alone, far from a village, and only when the wolf is starving or the Long Night makes it bold */
 function mayMaul(a, s, q) {
-  if (S.time < (S.maulT || 0) || !easyPrey(q) || q.trek) return false; const night = DARK > 0.8 && ageNow() === 'nacht'; if (!(a.food < 10 || (night && a.food < 45))) return false; if (!chance(night ? 0.2 : 0.08) || !alone(q)) return false;
+  if (S.time < (S.maulT || 0) || !easyPrey(q) || q.trek) return false; const night = _dark; if (!(a.food < 10 || (night && a.food < 45))) return false; if (!chance(night ? 0.2 : 0.08) || !alone(q)) return false;
   S.maulT = S.time + YEAR * clamp(260 / Math.max(60, S.people.length), 0.25, 4) * (night ? 0.5 : 1); return true;
 }
 /* a hunt, followed step by step */
@@ -373,7 +375,10 @@ function chaseStep(a, dt) {
     return;
   }
   const o = q._s;
-  if (q.hp <= 0) { const m = o.mv * 10; killAnimal(q, false, 'roof'); a.food = Math.min(100, a.food + 30 + Math.min(40, m * 0.5)); if (m > 25 && !s.sea) carrion(q.x, q.y, m - 25, o.size >= 3); chaseEnd(a, s, 5); a.fail = 0; a.act = 3; if (s.fly) a.act = 5; return; }
+  if (q.hp <= 0) {
+    const m = o.mv * 10; killAnimal(q, false, 'roof'); let left = m > 25 ? m - 25 : 0; a.food = Math.min(100, a.food + 30 + Math.min(40, m * 0.5));
+    if (s.herd && left > 0) { const L = a.g || a.id, F = []; near(q.x, q.y, 18, true, b => { if (b !== a && b._s === s && !b.dead && (b.g === L || b.id === L)) F.push(b); }); if (F.length) { const per = Math.min(60, (left + 25) / F.length); left *= 0.4; for (const b of F) b.food = Math.min(100, b.food + per); } }       // the pack eats together
+    if (left > 8 && !s.sea) carrion(q.x, q.y, left, o.size >= 3); chaseEnd(a, s, 5); a.fail = 0; a.act = 3; if (s.fly) a.act = 5; return; }
   if (o.dmg > 0 && o.size >= s.size && chance(0.35)) { a.hp -= o.dmg * rrange(0.5, 1); if (a.hp < s.hp * 0.45) { chaseEnd(a, s, 5); return scare(a, q.x, q.y); } }       // big prey fights back
   if (!q.run) scare(q, a.x, a.y);
 }
@@ -384,7 +389,7 @@ function predThink(a, s, i) {
   if (a.g) {
     const L = S.nById.get(a.g); if (!L || L._s !== s || L.own || L === a) { regroup(a, s); a.w = now + 1; return; } if (L.g) a.g = L.g;
     if (L.foeA) { const p = S.nById.get(L.foeA); if (p && dist2(a.x, a.y, p.x, p.y) < 700) return startChase(a, p, 0, 13); }
-    if (hungry) { const c = carcNear(a.x, a.y, 12); if (c) return toCarc(a, s, c); }
+    if (hungry) { const c = carcNear(a.x, a.y, 12); if (c) return toCarc(a, s, c); if (a.food < 42 && rnd() < 0.4) { const p = findPrey(a, s); if (p) return startHunt(a, s, p); if (a.tx >= 0) return; } }
     const d2 = dist2(a.x, a.y, L.x, L.y), on = L.tx >= 0 && !L.foeA && !L.foe; if (d2 > 30) { if (walkTo(a, s, (on ? L.tx : L.x) + rrange(-2.5, 2.5), (on ? L.ty : L.y) + rrange(-2.5, 2.5), d2 > 220 ? 1.1 : 0.7)) return; if (d2 > 2500) { a.g = 0; a.hx = a.x; a.hy = a.y; } }
     a.act = L.act === 2 ? 2 : 0; a.w = now + (hungry ? 4 + rnd() * 5 : lull(4, 7)); return;
   }
@@ -414,6 +419,7 @@ function birdThink(a, s) {
   const now = S.time, g = G, W = g.W; if (a.act === 4) { a.z = a.zl; a.act = a.z >= s.alt ? 4 : 5; }       // arrived: landed, or still high up
   if (!(a.x >= 1 && a.y >= 1 && a.x < W - 1 && a.y < g.H - 1)) { a.x = clamp(a.x || 2, 1.5, W - 2.5); a.y = clamp(a.y || 2, 1.5, g.H - 2.5); }
   const i = (a.y | 0) * W + (a.x | 0), up = a.z >= s.alt; if (!up && g.terr[i] <= T.LAKE) { if (s.swim && !iceAt(i)) a.act = 6; else if (!(s.wade && g.terr[i] === T.RIVER)) { if (birdSpot(s, a.x, a.y, 6) && flyTo(a, s, _bsx, _bsy, 1)) return; } }
+  if (a.st === 6) { if (a.y > G.H - 5) { birdGone(a); return; } a.st = 0; }
   if (a.mom) return youngThink(a, s);
   if (a.g) {
     const L = S.nById.get(a.g); if (!L || L._s !== s || L === a) { regroup(a, s); a.w = now + 1; return; } if (L.g) a.g = L.g;
@@ -439,15 +445,17 @@ function birdThink(a, s) {
   else if (a.act === 6 && rnd() < 0.5) { const x = a.x + rrange(-2.5, 2.5), y = a.y + rrange(-2, 2), j = (y | 0) * W + (x | 0); if (x > 2 && y > 2 && x < W - 3 && y < g.H - 3 && g.terr[j] <= T.LAKE && !iceAt(j)) { const d = Math.hypot(x - a.x, y - a.y) || 1, T1 = d / 0.5; a.tx = x; a.ty = y; a.vx = (x - a.x) / T1; a.vy = (y - a.y) / T1; a.t0 = now; a.w = now + T1; a.dir = x >= a.x ? 1 : -1; a.zl = 0; return; } }       // paddling about
   if (a.act !== 6) a.act = rnd() < 0.35 ? 3 : 5; a.w = now + lull(s.wade ? 9 : 6, 9);
 }
-/* storks and swallows leave before the winter and come back in spring. Away from the map they are kept in S.away */
+/* storks and swallows leave before the winter: they fly over the southern edge of the map and are kept in S.away until spring */
 function birdLeaves(a, s) {
-  if (CN < 2 || !chance(CN === 3 ? 0.6 : 0.12)) return false;
-  S.away.push({ k: a.k, hx: Math.round(a.hx), hy: Math.round(a.hy), age: r2n((S.time - a.born) / YEAR), life: r2n(a.life), male: a.male, g: a.g, id: a.id, x: Math.round(a.x) }); killAnimal(a, true, 'trek'); return true;
+  if (CN < 2 || !chance(CN === 3 ? 0.6 : 0.12)) return false; if (a.g) { const L = S.nById.get(a.g); if (L && L._s === s && L.st !== 6) return false; }
+  a.st = 6; if (!flyTo(a, s, a.x + rrange(-14, 14), G.H - 2.3, 1, true)) return birdGone(a); near(a.x, a.y, 14, true, b => { if (b.g === a.id && !b.held && b.st !== 6) { b.st = 6; flyTo(b, s, a.tx + (b.x - a.x), G.H - 2.3, 1, true); rouse(b); } }); return true;
 }
+function birdGone(a) { S.away.push({ k: a.k, hx: Math.round(a.hx), hy: Math.round(a.hy), age: r2n((S.time - a.born) / YEAR), life: r2n(a.life), male: a.male, g: a.g, id: a.id, x: Math.round(a.x) }); killAnimal(a, true, 'trek'); return true; }
 function birdsReturn() {
   if (CN > 1 || !S.away || !S.away.length) return; const A = S.away, ids = new Map(); S.away = [];
   for (const o of A) { const s = SPEC[o.k]; if (!s) continue; if (o.age + 0.5 > o.life) continue; const a = mkAnimal(o.k, clamp(o.x + rrange(-3, 3), 2, G.W - 3), G.H - 2.5, o.age + 0.5); a.life = o.life; a.male = o.male; a.hx = a.sx = o.hx; a.hy = a.sy = o.hy; a.z = s.alt; a.act = 4; ids.set(o.id, a.id); a.g = o.g; flyTo(a, s, o.hx + rrange(-1, 1), o.hy + rrange(-1, 1), 1); }
   for (const a of S.animals) if (a._s.mig === 2 && a.g && ids.has(a.g)) a.g = ids.get(a.g);
+  if (S.age && S.age.k === 'dageraad' && S.backN !== S.age.n) { const o = A.find(q => q.k === 'ooievaar'), t = o && S.towns.find(q => dist2(q.x, q.y, o.hx, o.hy) < 900); if (t) { S.backN = S.age.n; addLog('poot', `De ooievaars zijn terug in ${t.name}. Nu gelooft iedereen dat de winter voorbij is`, t.x, t.y, 2); } }
 }
 
 /* ---------------------------------------------------------------- once a day for every animal: hunger, age, young */
@@ -468,15 +476,17 @@ function beastDay(a, s) {
   if (a.mom) { if (age > s.wean) { a.mom = 0; if (!s.herd) { a.g = 0; disperse(a, s, 14, 44); } } return false; }
   if (!a.male && age >= s.adult) {
     if (a.preg) { if (now >= a.preg) litter(a, s); }
-    else if (now > a.last && a.food > 32 && n < K && chance(s.rate * seasonF(tp, s.size < 2) * Math.min(1, (1 - n / K) * 1.7) * clamp((a.food - 25) / 40, 0.1, 1))) a.preg = now + s.gest * DAY * rrange(0.8, 1.2);
+    else if (now > a.last && a.food > 32 && n < K && chance(s.rate * seasonF(tp, s.size < 2) * Math.min(1, (1 - n / K) * 1.7) * clamp((a.food - 25) / 40, 0.1, 1)) && roomFor(a, s)) a.preg = now + s.gest * DAY * rrange(0.8, 1.2);
   }
   if (s.k === 'beer' && CN === 3 && a.st !== 4 && snowOf(tp) > 0.35) a.st = 4;       // the bear looks for a den and sleeps until the snow has gone
   if (!a.g && !s.mood) leadDay(a, s);
   return false;
 }
+/* is there room for more of this kind around here? */
+function roomFor(a, s) { if (s.town || s.feral) return true; const lim = s.grp[1] * 1.4 + s.dens * 1.1 + 1; let n = 0; near(a.x, a.y, 20, true, b => { if (b._s === s && !b.own) n++; }); return n < lim || chance(lim / n * 0.4); }
 function litter(a, s) {
   let m = s.lit[0] + rint(s.lit[1] - s.lit[0] + 1); if (a.food < 60 && m > 1) m--; const L = a.g || a.id;
-  for (let k = 0; k < m; k++) { const c = mkAnimal(a.k, a.x, a.y, 0); c.mom = a.id; c.g = s.herd ? L : 0; c.hx = c.sx = a.hx; c.hy = c.sy = a.hy; c.food = 75; c.z = a.act === 4 ? a.zl : a.z; c.act = s.fly ? 5 : 0; c.own = a.own; c.w = S.time + 1 + rnd(); }
+  for (let k = 0; k < m; k++) { const c = mkAnimal(a.k, a.x, a.y, 0); c.mom = a.id; c.g = s.herd ? L : 0; c.hx = a.hx; c.hy = a.hy; c.sx = a.sx; c.sy = a.sy; c.food = 75; c.z = a.act === 4 ? a.zl : a.z; c.act = s.fly ? 5 : 0; c.own = a.own; c.w = S.time + 1 + rnd(); }
   a.preg = 0; a.last = S.time + s.gap * YEAR;
 }
 /* a young animal, or a herd that has split off, looks for land of its own: good for its kind, with food, and not crowded */
@@ -487,29 +497,48 @@ function disperse(a, s, r0, r1) {
 }
 /* how good a cell is as a home right now */
 function homeScore(s, c) { const v = suitCell(s, c); if (!v) return 0; return s.pred ? v * (0.5 + Math.min(8, FG.crowd[c]) * 0.3) / (1 + FG.pred[c] * 0.4) : v * (0.3 + availOf(c, s)) / (1 + FG.crowd[c] * 0.06); }
-const TREK = [[0, 12], [-9, 9], [9, 9], [-12, 2], [12, 2]], NEAR4 = [[8, 0], [-8, 0], [0, 8], [0, -8]];
+const TREK = [[0, 12], [-8, 10], [8, 10], [-12, 3], [12, 3]], NEAR4 = [[8, 0], [-8, 0], [0, 8], [0, -8]];
 /* the leader of a herd, or an animal on its own, once a day: split a herd that is too big, look for company, and move the home with the seasons */
 function leadDay(a, s) {
   const W = G.W;
   if (s.herd && !s.town) {
     const F = []; near(a.x, a.y, 10, true, b => { if (b.g === a.id && !b.mom && !b.dead) F.push(b); });
-    if (F.length + 1 > s.grp[1] * 1.3) { const L = F[rint(F.length)]; L.g = 0; L.hx = L.sx = a.hx; L.hy = L.sy = a.hy; for (let k = 0; k < F.length; k += 2) if (F[k] !== L) F[k].g = L.id; disperse(L, s, 18, 55); }       // half of them go their own way
+    if (F.length + 1 > s.grp[1] * 1.3) { const L = F[rint(F.length)]; L.g = 0; L.hx = a.hx; L.hy = a.hy; L.sx = a.sx; L.sy = a.sy; for (let k = 0; k < F.length; k += 2) if (F[k] !== L) F[k].g = L.id; if (a.st !== 1) disperse(L, s, 18, 55); }       // half of them go their own way
     else if (!F.length && chance(0.5)) { const b = nearest(a.x, a.y, 24, true, q => q !== a && q._s === s && !q.own && !q.dead && !q.mom && q.g !== a.id); if (b) { const L = b.g ? S.nById.get(b.g) : b; if (L && L !== a && !L.g && L._s === s) { a.g = L.id; return; } } }
   }
   if (s.sea) { if (chance(0.3)) { const x = a.hx + rrange(-14, 14), y = a.hy + rrange(-14, 14); if (x > 3 && y > 3 && x < W - 4 && y < G.H - 4 && s.hab[G.terr[(y | 0) * W + (x | 0)]]) { a.hx = x; a.hy = y; } } return; }
   if (s.town) { if (s.town === 1 && !G.bld[(a.hy | 0) * W + (a.hx | 0)]) nestAgain(a); return; }
-  const hc = cellAt(a.hx, a.hy), sn = snowOf(FG.temp[hc]) * s.snow;
-  if (s.mig === 1 && sn > 0.42) {       // snowed in: trek south, as far as the land goes
-    let bx = -1, by = 0, bs = -1; const reg = s.fly ? 0 : G.region[(a.y | 0) * W + (a.x | 0)];
-    for (const [ox, oy] of TREK) { const x = a.hx + ox, y = a.hy + oy; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const j = (y | 0) * W + (x | 0); if (!s.fly && (!G.cost[j] || (reg > 0 && G.region[j] !== reg))) continue; const q = cellAt(x, y), v = (1 - snowOf(FG.temp[q]) * s.snow) * (0.25 + suitCell(s, q)) + (oy > 9 ? 0.02 : 0); if (v > bs) { bs = v; bx = x; by = y; } }
-    if (bx >= 0) { a.hx = bx; a.hy = by; if (a.st !== 4) a.st = 1; } return;
+  const hc = cellAt(a.hx, a.hy), deep = snowOf(FG.temp[hc]), long = (S.frost || 0) > 0.95, far = Math.abs(a.sx - a.hx) + Math.abs(a.sy - a.hy) > 3;
+  if (s.mig === 1 && deep > (s.fur > 0.7 ? 0.8 : 0.5)) return s.fly ? birdTrek(a, s) : trekSouth(a, s, hc, deep);       // snowed in
+  if (long && s.fur > 0.7 && s.pred && chance(0.35)) return trekSouth(a, s, hc, deep);       // the hunters of the north come down behind the herds
+  if (far && snowOf(FG.temp[cellAt(a.sx, a.sy)]) < 0.3) { const dx = a.sx - a.hx, dy = a.sy - a.hy, d = Math.hypot(dx, dy); if (s.fly) { a.hx = a.sx; a.hy = a.sy; a.st = 0; trekFlight(a, s, a.hx, a.hy); } else if (d <= 13) { a.hx = a.sx; a.hy = a.sy; if (a.st === 1) a.st = 0; } else { a.hx += dx / d * 12; a.hy += dy / d * 12; } return; }       // the snow has gone: back to the summer land
+  if (s.dang && a.food < 40 && long && S.towns.length) {       // deep winter and an empty belly: wolves and bears come to the villages
+    let t = null, bd = 3600; for (const q of S.towns) { const d = dist2(q.x, q.y, a.hx, a.hy); if (d < bd) { bd = d; t = q; } }
+    if (t) { const d = Math.sqrt(bd), r = (t.rad || 9) + 6; if (d > r + 3) { const st = Math.min(10, d - r); a.hx += (t.x - a.hx) / d * st; a.hy += (t.y - a.hy) / d * st; } if (d < r + 12 && s.k === 'wolf' && fresh('huilen' + t.id, 9)) addLog('poot', `Wolven huilen rond ${t.name}. Niemand gaat nog alleen het bos in`, t.x, t.y, 2); return; }
   }
-  const far = Math.abs(a.sx - a.hx) + Math.abs(a.sy - a.hy) > 3;
-  if (far && snowOf(FG.temp[cellAt(a.sx, a.sy)]) * s.snow < 0.25) { const dx = a.sx - a.hx, dy = a.sy - a.hy, d = Math.hypot(dx, dy); if (d <= 13) { a.hx = a.sx; a.hy = a.sy; if (a.st === 1) a.st = 0; } else { a.hx += dx / d * 12; a.hy += dy / d * 12; } return; }       // the snow has gone: back to the summer land
+  if (s.pred && a.food < 48 && chance(0.6)) {       // follow the prey
+    let bx = 0, by = 0, bs = preyAt(hc) + 1.5; for (let k = 0; k < 6; k++) { const an = rnd() * 6.283, d = 10 + rnd() * 18, x = a.hx + Math.cos(an) * d, y = a.hy + Math.sin(an) * d; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const q = (y | 0) * W + (x | 0); if (!s.fly && !(G.cost[q] > 0) || G.own[q] || !s.hab[G.terr[q]]) continue; const c = cellAt(x, y), v = preyAt(c); if (v > bs) { bs = v; bx = x; by = y; } } if (bx) { const d = Math.hypot(bx - a.hx, by - a.hy), st = Math.min(d, 13); a.hx += (bx - a.hx) / d * st; a.hy += (by - a.hy) / d * st; if (!long) { a.sx = a.hx; a.sy = a.hy; } return; }
+  }
   if (far || !chance(0.3)) return;
-  if (s.dang && a.food < 30 && (S.frost || 0) > 0.9 && S.towns.length) { let t = null, bd = 2500; for (const q of S.towns) { const d = dist2(q.x, q.y, a.hx, a.hy); if (d < bd) { bd = d; t = q; } } if (t && bd > 200) { const d = Math.sqrt(bd); a.hx += (t.x - a.hx) / d * 9; a.hy += (t.y - a.hy) / d * 9; return; } }       // deep winter and an empty belly: the wolves come to the villages
   let bs = homeScore(s, hc) * 1.25, bx = 0, by = 0; for (const [ox, oy] of NEAR4) { const x = a.hx + ox, y = a.hy + oy; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const v = homeScore(s, cellAt(x, y)); if (v > bs && (s.fly || G.cost[(y | 0) * W + (x | 0)] > 0)) { bs = v; bx = ox; by = oy; } }
   if (bx || by) { a.hx += bx; a.hy += by; a.sx = a.hx; a.sy = a.hy; }
+}
+/* how much there is to hunt in this cell and the ones around it, shared with the hunters that are there already */
+function preyAt(c) { const C = FG.crowd, w = FG.w, n = FG.n; let v = C[c] * 2, p = FG.pred[c]; if (c > w && c < n - w - 1) v += C[c - 1] + C[c + 1] + C[c - w] + C[c + w]; return v / (1 + p * 0.5); }
+/* a day's march out of the deep snow: south where the land allows it, else sideways, to where the snow is thinner and something grows. The herd remembers its summer land (a.sx, a.sy) and goes back */
+function trekSouth(a, s, hc, deep) {
+  const W = G.W, reg = G.region[(a.y | 0) * W + (a.x | 0)], worth = (q, oy) => (1 - snowOf(FG.temp[q])) * 1.2 + FG.now[q] / 300 - FG.crowd[q] * 0.012 + (oy > 9 ? 0.06 : 0); let bx = -1, by = 0, bs = worth(hc, 0) + 0.02;
+  for (const [ox, oy] of TREK) { const x = a.hx + ox, y = a.hy + oy; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const j = (y | 0) * W + (x | 0); if (!G.cost[j] || G.cost[j] > 14 || G.own[j] || (reg > 0 && G.region[j] !== reg)) continue; const q = cellAt(x, y); if (s.pred && snowOf(FG.temp[q]) < 0.45) continue; const v = worth(q, oy); if (v > bs) { bs = v; bx = x; by = y; } }
+  if (bx < 0) return; a.hx = bx; a.hy = by; if (a.st !== 4) a.st = 1;
+  if (s.herd && !s.pred && S.age && S.trekN !== S.age.n && (S.frost || 0) > 0.95 && S.towns.length) { S.trekN = S.age.n; addLog('poot', `Grote kuddes ${s.many} trekken naar het zuiden, weg van de sneeuw`, a.x, a.y, 2); }
+}
+/* water birds look for open water further south, and the whole flock goes at once, in a V */
+function birdTrek(a, s) {
+  const W = G.W; for (let k = 0; k < 24; k++) { const x = a.hx + rrange(-40, 40), y = a.hy + 8 + rnd() * Math.max(70, G.H * 0.55); if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const j = (y | 0) * W + (x | 0), c = cellAt(x, y); if (!s.hab[G.terr[j]] || snowOf(FG.temp[c]) > 0.4 || iceAt(j) || suitCell(s, c) < 0.02) continue; a.hx = x; a.hy = y; a.st = 1; return trekFlight(a, s, x, y); }
+}
+function trekFlight(a, s, x, y) {
+  const F = [a]; near(a.x, a.y, 12, true, b => { if (b.g === a.id && !b.held && !b.dead) F.push(b); }); const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  F.forEach((b, i) => { const r = (i + 1) >> 1, side = i & 1 ? 1 : -1, ox = -ux * r * 0.95 - uy * side * r * 0.75, oy = -uy * r * 0.95 + ux * side * r * 0.75; b.hx = a.hx; b.hy = a.hy; if (i && dist2(b.x, b.y, a.x + ox, a.y + oy) < 30) { b.x = a.x + ox; b.y = a.y + oy; } b.z = Math.max(b.z, 0); if (flyTo(b, s, x + ox, y + oy, 1)) { b.w = S.time + d / s.sp; b.vx = (b.tx - b.x) / (b.w - S.time); b.vy = (b.ty - b.y) / (b.w - S.time); } rouse(b); });
 }
 /* the roof with the nest is gone: another roof in the village, or else it stays where it was */
 function nestAgain(a) { let t = null, bd = 900; for (const q of S.towns) { const d = dist2(q.x, q.y, a.hx, a.hy); if (d < bd) { bd = d; t = q; } } const hs = t ? doneAll(t, 'house') : NOB; if (hs.length) { const b = hs[rint(hs.length)]; a.hx = a.sx = b.x + b.w / 2; a.hy = a.sy = b.y + 0.6; } }
@@ -718,7 +747,7 @@ const ownName = (k, id, male) => { const L = male && BNAME[k + 'M'] || BNAME[k];
 const beastName = a => { const s = SPEC[a.k]; if (a.name) return a.name; if (!a.own) return s.n; const n = ownName(a.k, a.id, a.male), g = s.tame || s.n; return n ? `${n} ${HETDIER[a.k] ? 'het' : 'de'} ${a.k === 'hert' ? 'witte hert' : a.k === 'wolf' ? 'wolf' : g}` : g; };
 function beastDoing(a) {
   const s = SPEC[a.k]; if (a.dead) return 'Leeft niet meer'; if (a.k === 'draak') return a.burnT > 0 ? 'Spuwt vuur' : 'Cirkelt boven het land'; if (a.foe) { const q = S.pById.get(a.foe); return 'Valt ' + (q ? q.name : 'iemand') + ' aan'; } if (a.foeA) { const q = S.nById.get(a.foeA); return 'Zit achter een ' + (q ? SPEC[q.k].n : 'prooi') + ' aan'; }
-  if (a.st === 4) return 'Houdt een winterslaap'; if (a.act === 2) return a.st === 3 ? 'Slaapt in de stal' : 'Slaapt'; if (a.act === 4) return a.run ? 'Vliegt geschrokken op' : a.z >= s.alt && a.zl >= s.alt ? 'Cirkelt hoog in de lucht' : 'Vliegt'; if (a.act === 5) return a.z > 0.5 ? 'Zit hoog en kijkt rond' : 'Zit op de grond'; if (a.act === 6 || s.sea) return 'Zwemt';
+  if (a.st === 4) return 'Houdt een winterslaap'; if (a.st === 6) return 'Vliegt weg naar het zuiden'; if (a.st === 1 && a.act === 4) return 'Trekt weg van de sneeuw'; if (a.act === 2) return a.st === 3 ? 'Slaapt in de stal' : 'Slaapt'; if (a.act === 4) return a.run ? 'Vliegt geschrokken op' : a.z >= s.alt && a.zl >= s.alt ? 'Cirkelt hoog in de lucht' : 'Vliegt'; if (a.act === 5) return a.z > 0.5 ? 'Zit hoog en kijkt rond' : 'Zit op de grond'; if (a.act === 6 || s.sea) return 'Zwemt';
   if (a.act === 3) return s.pred && s.diet !== 'o' ? 'Eet' : s.diet === 'i' ? 'Zoekt iets eetbaars' : 'Graast'; if (a.run) return 'Rent voor zijn leven'; if (a.st === 1) return 'Trekt weg van de sneeuw'; if (a.mom) return 'Blijft dicht bij de moeder'; return a.act === 1 ? (a.own ? 'Loopt met de kudde mee' : 'Loopt rond') : 'Staat stil';
 }
 /* one plain sentence about every kind, for its card */

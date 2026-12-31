@@ -142,7 +142,7 @@ const TOOL_CATS = [['kijken', 'Kijken', 'oog'], ['leven', 'Leven', 'mensje'], ['
 /* ================================================================== UI */
 window.UI = (() => {
   const { el, btn, lab, snd, store, short } = Kit;
-  let stopB, stopT, lief, liefB, liefL, pleaB, ui, top, clockB, popB, sky, news, legend, float, strip, stripB = {}, layB, layP, chip, held, ground, tray, trayHint, trayCtl, bar, barB = {}, toastE, probe, hideB, showB, ready = false;
+  let stopB, stopT, lief, liefB, liefL, pleaB, filmB, filmT, ui, top, clockB, popB, sky, news, legend, float, strip, stripB = {}, layB, layP, chip, held, ground, tray, trayHint, trayCtl, bar, barB = {}, toastE, probe, hideB, showB, ready = false;
   const cov = { top: 0, bottom: 0, left: 0, right: 0 }, NONE = { top: 0, bottom: 0, left: 0, right: 0 };
   let cat = 'kijken', count = store.get('groep', 5), begin = false, safe = { t: 0, r: 0, b: 0, l: 0 }, trayH = 0, barH = 60, side = false, before = null, toastT = 0, bare = !!store.get('kaal', 0), size = '', mapT = -1e9, mx = 8, my = 8, stripT = 0, foldT = 0, folded = false, groundT = 0;
   const race = i => (typeof RACE_HEX !== 'undefined' ? RACE_HEX : ['#d9883a', '#4fae6a', '#7f8fa8', '#a8433a', '#b06fc4'])[i];
@@ -183,25 +183,29 @@ window.UI = (() => {
     stopB = lab(btn('tile stop', () => App.toggle(), icon('pauze', 30)), 'Tijd stilzetten'); stopT = lab(btn('tile stil', () => App.toggle(), icon('pauze', 20, 'wit'), el('span', '', 'De tijd staat stil')), 'De tijd staat stil. Tik om verder te gaan.'); stopT.hidden = true; strip = el('div', 'tile strip dicht'); for (const v of App.SPEEDS) { const b = lab(btn('sp', () => { learn('snel'); if (strip.classList.contains('dicht')) { speeds(true); return; } App.setSpeed(v); speeds(true, 2600); }, el('span', '', v === 0.5 ? '½' : '' + v), el('em', '', '×')), `Snelheid ${v === 0.5 ? 'half' : v + ' keer'}`); stripB[v] = b; strip.append(b); }
     layB = lab(btn('tile sq lay', () => togglePop(), icon('lagen', 20)), 'Kaartlagen'); layP = el('div', 'tile laypop'); layP.hidden = true; for (const [m, n, ic, d] of [['', 'Gewoon', 'landschap', 'het land zoals het is'], ['rijk', 'Rijken', 'schild', 'wie bezit welk land'], ['geloof', 'Geloof', 'geloof', 'waar men in gelooft'], ['volk', 'Volken', 'mensen', 'waar elk volk woont']]) { const b = btn('lr', () => { before = null; if ((App.mode || '') !== m) App.setMode(m || App.mode); togglePop(false); }, icon(ic, 30), el('span', '', el('b', '', n), el('small', '', d))); b.dataset.m = m; layP.append(b); }
     hideB = lab(btn('tile sq lay', () => clean(true), icon('verberg', 20)), 'Verberg alle knoppen'); showB = lab(btn('terugb', () => clean(false), el('span', 'tile', icon('toon', 20))), 'Toon de knoppen');
-    legend = el('div', 'legend scx'); legend.hidden = true; chip = el('div', 'tile chip'); chip.hidden = true; held = el('div', 'tile chip gereed'); held.hidden = true; ground = el('div', 'tile chip grond'); ground.hidden = true; float = el('div', 'float', legend, el('div', 'chips', ground, chip, held), el('div', 'fr', stopB, strip, el('span', 'grow'), layB, hideB), layP);
+    filmB = lab(btn('tile sq lay', () => { if (App.film) App.film(true); }, icon('film', 30)), 'Meekijken'); filmT = el('div', 'filmt', el('b'), el('span')); filmT.setAttribute('aria-live', 'polite');
+    legend = el('div', 'legend scx'); legend.hidden = true; chip = el('div', 'tile chip'); chip.hidden = true; held = el('div', 'tile chip gereed'); held.hidden = true; ground = el('div', 'tile chip grond'); ground.hidden = true; float = el('div', 'float', legend, el('div', 'chips', ground, chip, held), el('div', 'fr', stopB, strip, el('span', 'grow'), App.film ? filmB : null, layB, hideB), layP);
     // tools
     trayHint = el('p', 'hint'); trayCtl = el('div', 'ctl'); tray = el('div', 'tray', el('div', 'th', trayHint, trayCtl), el('div', 'tl scx')); tray.hidden = true; bar = el('nav', 'bar'); lab(bar, 'Gereedschap'); for (const [k, n, ic] of TOOL_CATS) { const b = btn('tb hoek', () => tapCat(k), icon(ic, 30), el('span', '', n)); barB[k] = b; bar.append(b); }
-    toastE = el('div', 'tile toast'); toastE.hidden = true; toastE.setAttribute('role', 'status'); ui.append(top, lief, stopT, news, float, toastE, tray, bar, showB); Sheet.init(ui); ui.classList.toggle('kaal', bare);
+    toastE = el('div', 'tile toast'); toastE.hidden = true; toastE.setAttribute('role', 'status'); ui.append(top, lief, stopT, news, float, toastE, tray, bar, showB, filmT); Sheet.init(ui); ui.classList.toggle('kaal', bare);
     /* the size of the page itself decides, never the numbers a phone reports while it is still turning */
     addEventListener('resize', layout); addEventListener('pageshow', layout); document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const ms of [0, 300, 1200]) setTimeout(layout, ms); }); addEventListener('orientationchange', () => { for (const ms of [0, 120, 350, 700, 1200]) setTimeout(layout, ms); }); if (window.visualViewport) visualViewport.addEventListener('resize', layout); addEventListener('focusout', () => setTimeout(steady, 60)); document.addEventListener('touchstart', () => { }, { passive: true });
     document.addEventListener('touchmove', e => { if (e.target.closest && !e.target.closest('.scr,.scx,.slid,input') && e.cancelable) e.preventDefault(); }, { passive: false });
     /* a finger on the map: small windows fold away, and what comes next is known to come from the map */
-    const onMap = e => e.target && e.target.id === 'map'; document.addEventListener('pointerdown', e => { if (!layP.hidden && !(e.target.closest && e.target.closest('.laypop,.lay'))) togglePop(false); if (App.tool) workT = performance.now(); if (onMap(e)) { speeds(false); if (App.tool && !tray.hidden) fold(true); } }, true); document.addEventListener('pointerup', e => { if (onMap(e)) mapT = performance.now(); }, true); for (const n of ['pointerdown', 'scroll']) tray.addEventListener(n, () => foldLater(), true);
+    const onMap = e => e.target && e.target.id === 'map'; document.addEventListener('pointerdown', e => { touchT = performance.now(); if (!layP.hidden && !(e.target.closest && e.target.closest('.laypop,.lay'))) togglePop(false); if (App.tool) workT = performance.now(); if (onMap(e)) { speeds(false); if (App.tool && !tray.hidden) fold(true); } }, true); document.addEventListener('pointerup', e => { if (onMap(e)) mapT = performance.now(); }, true); for (const n of ['pointerdown', 'scroll']) tray.addEventListener(n, () => foldLater(), true);
     layout(); pixelFont().then(layout);
   }
   const togglePop = on => { layP.hidden = on === undefined ? !layP.hidden : !on; layB.classList.toggle('aan', !layP.hidden || !!App.mode); for (const b of layP.children) b.classList.toggle('aan', b.dataset.m === (App.mode || '')); };
   function speeds(on, ms = 4500) { clearTimeout(stripT); if (strip.classList.contains('dicht') === !on && !on) return; strip.classList.toggle('dicht', !on); float.classList.toggle('tempo', on); if (on) stripT = setTimeout(() => speeds(false), ms); }
+  /* the game as a film: every button leaves the picture, only the line below it stays. A touch on the map ends it (66_input.js) */
+  App.onFilm = on => { ui.classList.toggle('film', on); filmT.classList.remove('er'); filmK = ''; if (on) { learn('film'); clearTimeout(foldT); togglePop(false); speeds(false); clearNews(); toastE.hidden = ground.hidden = true; const l = news.querySelector('.lfn'); if (l) l.remove(); if (!tray.hidden || App.tool) { leaveTool(); setCat('kijken'); } if (Sheet.state !== 'dicht') Sheet.close(); } else { textT = performance.now(); toast('Je hebt de camera weer zelf.', 1900, 'film'); } layout(); refresh(true); };
+  let filmK = '', filmW = 0; function film(a, b) { if (!ready) return; const k = (a || '') + '|' + (b || ''); if (k === filmK) return; filmK = k; clearTimeout(filmW); filmT.classList.remove('er'); if (!a || !App.filming) return; const dot = a.length > 70 ? a.indexOf('. ') : -1, t = dot > 0 ? a.slice(0, dot + 1) : a; filmW = setTimeout(() => { if (!App.filming) return; const [h, u] = [el('b', t.length > 44 ? 'lang' : '', t), el('span', '', b || '')]; filmT.replaceChildren(h, u); filmT.classList.add('er'); }, 420); }
   /* nothing but the world: one small button brings everything back */
   function clean(on) { learn('kaal'); bare = on; store.set('kaal', on ? 1 : 0); togglePop(false); speeds(false); toastE.hidden = true; if (on) { clearNews(); if (!App.tool && !tray.hidden) setCat('kijken'); else if (App.tool) fold(true); } ui.classList.toggle('kaal', on); layout(); refresh(true); if (on && !store.get('kaaluitleg', 0)) { store.set('kaaluitleg', 1); toast('Alleen nog de wereld. Tik op het knopje in de hoek om alles terug te halen.', 4200); } }
 
   /* ---- the guide: short tips, one at a time, each only once on this phone, and never about something the player found alone.
      Rules: never two texts on the screen, never while a card is open or a tool is being used, and at least 25 seconds between two tips. */
-  let hintT = -1e9, textT = -1e9, workT = -1e9, worldS = null, folk = false, folkT = 0, ageK = ''; const known = k => !!store.get('hint-' + k, 0), learn = k => { if (!known(k)) store.set('hint-' + k, 1); };
+  let touchT = performance.now(), hintT = -1e9, textT = -1e9, workT = -1e9, worldS = null, folk = false, folkT = 0, ageK = ''; const known = k => !!store.get('hint-' + k, 0), learn = k => { if (!known(k)) store.set('hint-' + k, 1); };
   /* a tool that is only resting in the hand does not count as work */
   const working = () => !!App.tool && performance.now() - workT < 10000;
   const GIDS = [   // na = seconds after the first people came, als = only when this is so
@@ -210,6 +214,7 @@ window.UI = (() => {
     { k: 'volk2', ic: 'mensen', na: 85, t: 'Zoom uit en zet verderop nog een volk neer. Dan krijgen ze buren.', als: () => S.towns.length < 2 && S.people.length < 40 },
     { k: 'macht', ic: 'hemel', na: 140, t: 'Jij bent hier de god. Onder Hemel geef je regen, onder Toorn bliksem.' },
     { k: 'dieren', ic: 'hert', na: 210, t: 'Onder Leven vind je ook dieren, van konijn tot draak.' },
+    { k: 'film', ic: 'film', na: 180, t: 'Achterover leunen? Tik op de filmcamera en kijk mee.', als: () => !!App.film && performance.now() - touchT > 75000 },
     { k: 'verhaal', ic: 'boekrol', na: 270, t: 'Er is al van alles gebeurd. Lees het verhaal onder Overzicht.', als: () => yearNow() > 2 },
     { k: 'kaal', ic: 'verberg', na: 420, t: 'Meer van de wereld zien? Met dit hoekje verberg je alle knoppen.' },
   ];
@@ -220,13 +225,13 @@ window.UI = (() => {
     /* the first people of a world: the tool goes back, so that a tap on them opens their card */
     if (!folk && S.people.length) { folk = true; folkT = now; const t = App.tool; if (t && t.cat === 'leven') { leaveTool(); setCat('kijken'); let x = 0, y = 0; for (const p of S.people) { x += p.x; y += p.y; } App.flyTo(x / S.people.length - 0.5, y / S.people.length - 0.5, 28); } clearNews(); toast('Daar zijn ze. Vanaf nu redden ze zichzelf.', 4200, t && t.race !== undefined ? RACES[t.race].key : 'mensen'); return; } else if (folk && !S.people.length) folk = false;
     const k = S.age ? S.age.k : '', fresh = k !== ageK && k !== 'gewoon'; if (k !== ageK) ageK = k; if (fresh) nieuweTijd = 1;
-    if (!folk || App.paused || Sheet.state !== 'dicht' || !toastE.hidden || shown.length || queue.length || working() || now - textT < 3000) return;
+    if (!folk || App.filming || App.paused || Sheet.state !== 'dicht' || !toastE.hidden || shown.length || queue.length || working() || now - textT < 3000) return;
     if (nieuweTijd && App.agesLive && !known('tijden')) { nieuweTijd = 0; tip({ k: 'tijden', ic: 't_' + k, t: 'Tik op de klok voor meer over deze tijd, of kies er zelf een.' }); return; }
     if (now - hintT < 25000) return; const q = GIDS.find(q => !known(q.k) && now - folkT > q.na * 1000 && (!q.als || q.als())); if (q) tip(q);
   }
   let nieuweTijd = 0; const tip = q => { learn(q.k); hintT = performance.now(); toast(q.t, 5600, q.ic); };
   /* a tip that belongs to what the player does right now */
-  function once(k, ic, t, wait = 500) { if (known(k) || performance.now() - hintT < 9000 || begin || App.demo) return; hintT = performance.now(); setTimeout(() => { if (begin || bare || !toastE.hidden) { hintT = -1e9; return; } tip({ k, ic, t }); }, wait); }
+  function once(k, ic, t, wait = 500) { if (known(k) || performance.now() - hintT < 9000 || begin || App.demo) return; hintT = performance.now(); setTimeout(() => { if (begin || bare || App.filming || !toastE.hidden) { hintT = -1e9; return; } tip({ k, ic, t }); }, wait); }
 
   /* ------------------------------------------------ where everything sits */
   const steady = () => { const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; if (scrollX || scrollY) scrollTo(0, 0); for (const e of [document.documentElement, document.body]) if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; };
@@ -323,10 +328,10 @@ window.UI = (() => {
   /* ------------------------------------------------ news */
   /* something happened to a favourite: always a small tile, whatever else is going on */
   let favT = 0; function favNews(f, text) {
-    if (!ready || begin || bare || App.busy || !text) return; clearTimeout(favT); const old = news.querySelector('.lfn'); if (old) old.remove(); const n = btn('tile nw lfn', () => { n.remove(); const p = S.pById.get(f.id); if (p) { App.follow(0); App.select({ k: 'person', id: f.id }); App.flyTo(p.x - 0.5, p.y - 0.5, Math.max(View.s, 24)); } else if (S.past && S.past[f.id]) App.select({ k: 'person', id: f.id }); else UI.favs(); }, icon('ster', 20, 'oranje'), el('span', '', `${f.n.split(' ')[0]} ${text.charAt(0).toLowerCase() + text.slice(1)}`)); news.append(n); favT = setTimeout(() => { n.classList.add('uit'); setTimeout(() => n.remove(), 200); }, 4600);
+    if (!ready || begin || bare || App.busy || App.filming || !text) return; clearTimeout(favT); const old = news.querySelector('.lfn'); if (old) old.remove(); const n = btn('tile nw lfn', () => { n.remove(); const p = S.pById.get(f.id); if (p) { App.follow(0); App.select({ k: 'person', id: f.id }); App.flyTo(p.x - 0.5, p.y - 0.5, Math.max(View.s, 24)); } else if (S.past && S.past[f.id]) App.select({ k: 'person', id: f.id }); else UI.favs(); }, icon('ster', 20, 'oranje'), el('span', '', `${f.n.split(' ')[0]} ${text.charAt(0).toLowerCase() + text.slice(1)}`)); news.append(n); favT = setTimeout(() => { n.classList.add('uit'); setTimeout(() => n.remove(), 200); }, 4600);
   }
   const shown = [], queue = [], recent = new Map(); let nieuwsT = 0; function log(e) {
-    const work = working() || (tray && !tray.hidden), open = ready && ui.classList.contains('open'); if (!ready || begin || App.busy || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || open || work)) || ui.classList.contains('vol') || bare) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
+    const work = working() || (tray && !tray.hidden), open = ready && ui.classList.contains('open'); if (!ready || begin || App.busy || App.filming || e.imp < 2 || (e.imp < 3 && (App.speed >= 30 || open || work)) || ui.classList.contains('vol') || bare) return; const now = performance.now(); if (now - (recent.get(e.text) || -1e9) < 9000) return; recent.set(e.text, now); if (recent.size > 60) recent.delete(recent.keys().next().value);
     if (!toastE.hidden && e.imp < 5) { if (!queue.length || queue[0].imp <= e.imp) { queue.length = 0; e._q = now; queue.push(e); } return; } const big = e.imp >= 3 && !work && !App.tool && !(side && open), rival = shown.find(n => n.big === big || work || open); if (rival) { if (!big && !work) return; if (now - rival.t < 1600) { queue.length = 0; e._q = now; queue.push(e); return; } queue.length = 0; drop(rival, true); } showNews(e, big);
   }
   function showNews(e, big) {
@@ -334,11 +339,11 @@ window.UI = (() => {
   }
   function drop(n, quiet) { const i = shown.indexOf(n); if (i < 0) return; shown.splice(i, 1); clearTimeout(n.to); n.el.classList.add('uit'); if (quiet) { n.el.remove(); return; } setTimeout(() => { n.el.remove(); if (queue.length) { const e = queue.shift(); recent.delete(e.text); log(e); } }, 180); }
   const clearNews = () => { queue.length = 0; for (const n of shown.slice()) { clearTimeout(n.to); n.el.remove(); } shown.length = 0; };
-  function toast(t, ms = 2600, ic) { if (!ready || !t) return; textT = performance.now() + ms; toastE.replaceChildren(...(ic ? [icon(ic, 30)] : []), el('span', '', t)); toastE.hidden = false; toastE.classList.remove('uit'); clearTimeout(toastT); toastT = setTimeout(() => { toastE.classList.add('uit'); toastT = setTimeout(() => { toastE.hidden = true; }, 200); }, ms); }
+  function toast(t, ms = 2600, ic) { if (!ready || !t || App.filming) return; textT = performance.now() + ms; toastE.replaceChildren(...(ic ? [icon(ic, 30)] : []), el('span', '', t)); toastE.hidden = false; toastE.classList.remove('uit'); clearTimeout(toastT); toastT = setTimeout(() => { toastE.classList.add('uit'); toastT = setTimeout(() => { toastE.hidden = true; }, 200); }, ms); }
 
   /* ------------------------------------------------ for the rest of the game */
   return {
-    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, hush() { toastE.hidden = true; }, homeOf, favNews, clean,
+    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready || App.filming ? NONE : cov, film, isSide: () => side, hush() { toastE.hidden = true; }, homeOf, favNews, clean,
     /* a new prayer: the folded hands pulse softly, nothing covers the map */
     pleaNew() { if (!ready || begin) return; refresh(true); pleaB.classList.remove('klopt'); void pleaB.offsetWidth; pleaB.classList.add('klopt'); once('bede', 'bede', 'Iemand bidt tot jou. Tik op de gevouwen handen om te antwoorden.', 400); }, get bare() { return bare; },
     /* open a card. A tap on the map beside an open sheet closes it; on bare ground a small line appears */
