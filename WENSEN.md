@@ -18,6 +18,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Logisch klimaat: regen, droogte, sneeuw, woestijn, moeras | Klaar |
 | Echte textuur op gras, zand en alle andere grond | Klaar |
 | Grote kaarten met ruimte voor een land met een stad en dorpen | Klaar |
+| Een Giga-wereld, nog groter dan Reusachtig | Klaar als proef: 1024 bij 1408 vakjes, nog niet op een echte iPhone getest |
 | Wereldwonderen waar een volk tientallen jaren aan bouwt (idee van het team) | Klaar: vijf, een per volk |
 | Kloppende schaal: veel kleine bomen, kleine stronken | Klaar |
 
@@ -35,6 +36,8 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Geloofwaardige dorpen, per volk anders aangelegd | Klaar, steden worden nog mooier |
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
 | Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Gepland voor 0.7.0: muren en poorten zijn er al |
+| Handel met boten en grote handelssteden met flinke havens | Bezig, voor 0.7.0: de eerste schepen varen in de proefwereld |
+| Volken bewerken zelf het land: kanalen graven, rivieren verleggen, de kust aanpassen voor een haven | Gepland voor 0.7.0 |
 | Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
 | Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |

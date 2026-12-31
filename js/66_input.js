@@ -61,7 +61,7 @@ function inputInit(cv) {
     if (Touch.mode === 'pan' && Touch.moved > 7) { if (App.followId) App.follow(0); const t = performance.now(), q = Math.max(4, t - Touch.lt); Touch.lt = t; v.x -= dx / v.s; v.y -= dy / v.s; v.vx = lerp(v.vx, -dx / q * 1000, 0.4); v.vy = lerp(v.vy, -dy / q * 1000, 0.4); v.clampPos(); }
   });
   const up = e => {
-    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 450; if (Touch.mode === 'hand') { if (App.held) handDrop(App.held); App.held = null; Touch.mode = ''; return; }
+    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 1200;       /* a finger that rests a little longer on someone still taps */ if (Touch.mode === 'hand') { if (App.held) handDrop(App.held); App.held = null; Touch.mode = ''; return; }
     if (e.type === 'pointerup' && Touch.mode !== 'pinch' && Touch.mode !== 'after' && Touch.moved <= 7 && (quick || Touch.mode === 'wait')) tapAt(n[0], n[1]); else if (Touch.mode === 'pan') { if (performance.now() - Touch.lt > 90) View.vx = View.vy = 0; } else View.vx = View.vy = 0; Touch.mode = ''; Touch.lp = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);

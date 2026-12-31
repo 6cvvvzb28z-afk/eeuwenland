@@ -10,6 +10,7 @@ Wereldwonderen, oorlog die je ziet, bos dat teruggroeit en een camera die zelf m
 - **Oorlog op de kaart.** Elke soldaat heeft een ring in de kleur van zijn rijk en elk leger een vaandel. Je ziet de weg die een leger gaat, welke stad belegerd wordt en door wie
 - **Verbrand bos groeit terug.** Eerst bloemen op de zwarte grond, dan struiken en jonge bomen tussen de stammen, en na een jaar of tien staat er weer bos
 - **Meekijken.** De filmcamera rechtsonder zoekt zelf wat er te zien is en vertelt erbij wat je ziet
+- **Giga.** Een vijfde maat voor een nieuwe wereld: 1024 bij 1408 vakjes, ruim tweeënhalf keer zo veel land als Reusachtig. Een proef, bedoeld voor een snelle iPhone
 - Nieuwe krachten: een eiland dat uit zee oprijst, een staartster, een rollende rots, een beek die zelf zijn weg zoekt en even geen zwaartekracht
 - In de Lange Winter smelt vuur de sneeuw en is een vulkaan een warme plek waar dorpen naartoe trekken
 - Blije mensen komen naar buiten, dansen in een kring en vertellen het verder
@@ -19,6 +20,8 @@ Wereldwonderen, oorlog die je ziet, bos dat teruggroeit en een camera die zelf m
 - Nieuwe tekeningen van wolf, hert, os, konijn en haas, en bomen in het oerwoud die ook sneeuw dragen
 - Gebeden komen van de juiste persoon, in vijf stemmen per volk, en wachten in echte tijd op je antwoord
 - Het begin van een wereld gaat sneller: vijf bewoners zijn na elf jaar met bijna dertig
+- De eerste bewoners beginnen als kampje rond het vuur, met eigen spullen per volk. Pas later wordt het een dorp met straten
+- Zakt een dorp onder water, dan storten de huizen in en zoekt het dorp een nieuw plein op het droge
 - Een zachtere sneeuwgrens, en het sneeuwt vanaf het eerste moment van een Lange Winter
 - Dorpen met drie soorten huisjes, tuintjes, eigen dakkleuren en lantaarns in de nacht
 - Geluid van de lange tijden, van dieren, van gebeden, van stappen in de sneeuw en van de kathedraal
