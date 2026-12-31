@@ -178,7 +178,7 @@ function vanish(p, why) { if (p.dead) return; p.hp = 0; const t = p.town && S.tB
 /* ------------------------------------------------------------------ gifts */
 POWER.zegen = (x, y, R, t) => {
   const L = touched(x, y, R), r = Math.max(1.2, R); fx('bless', x, y, r); for (const p of L) { p.bless = Math.max(p.bless, S.time + DAY * 3); p.hp = p.mhp; p.sick = 0; p.grief = 0; p.mood = Math.min(100, p.mood + 24); if (L.length < 9) life(p, 'voelde een warm licht uit de hemel'); }
-  for (const q of townsIn(x, y, R)) if (R >= 7 || L.length > q.people.length * 0.4) q.fert = Math.max(q.fert, S.time + DAY * 3); if (L.length > 1) witness('zegen', x, y, r + 2, true); if (R > 2) later('bloemen', 0.8, x, y, { r: clamp(R * 0.55, 3, 7), vorm: 'zon' }); else later('bloei', 0.6, x, y, { r: 1.5 }); if (L.length > 2 && t) later('dank', 1.2 + rnd(), t.x, t.y, { id: t.id, w: 'licht' });
+  for (const q of townsIn(x, y, R)) if (R >= 7 || L.length > q.people.length * 0.4) q.fert = Math.max(q.fert, S.time + DAY * 3); if (L.length > 1) witness('zegen', x, y, r + 2, true); if (R > 2) later('bloemen', 0.8, x, y, { r: clamp(R * 0.6, 5, 7.6), vorm: 'zon' }); else later('bloei', 0.6, x, y, { r: 1.5 }); if (L.length > 2 && t) later('dank', 1.2 + rnd(), t.x, t.y, { id: t.id, w: 'licht' });
   if (L.length > 2 && t && R > 0) addLog('zegen', `Een hemels licht zegent ${t.name}`, x, y, 2); return L.length;
 };
 POWER.genees = (x, y, R, t) => {
@@ -217,7 +217,7 @@ function shower(k, x, y, R, days) { const r = POWER_RING.regen(R); if (!S.shower
 const inRain = (x, y) => (S.showers || []).some(w => w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < w.r * w.r);
 POWER.regen = (x, y, R) => {
   if ((S.frost || 0) > 0.6) return POWER.sneeuw(x, y, R);          // in the Long Winter it can only snow
-  const w = shower('regen', x, y, R, 0.45), ts = townsIn(x, y, R); let dry = S.drought > S.time; if (S.drought > S.time) S.drought = R >= 14 ? 0 : S.drought - DAY * 0.5;
+  const left = (18.4 - hourNow()) / 24, w = shower('regen', x, y, R, DARK < 0.2 && left > 0.1 && left < 0.45 ? left : 0.45), ts = townsIn(x, y, R); let dry = S.drought > S.time; if (S.drought > S.time) S.drought = R >= 14 ? 0 : S.drought - DAY * 0.5;
   for (const d of (S.dries || []).slice()) if (dist2(d.x, d.y, x, y) < (d.r + w.r) * (d.r + w.r)) { dry = true; if (w.r > d.r * 0.5) d.until = Math.min(d.until, S.time + DAY * 0.2); }
   if (dry) for (const t of ts) { t.feast = Math.max(t.feast, DN); if (fresh('regenfeest' + t.id, 6)) addLog('regen', `Eindelijk regen in ${t.name}. Kinderen dansen in de plassen`, t.x, t.y, 2); } if (ts.length && R > 2) witness('regen', x, y, w.r, true); return 1;
 };

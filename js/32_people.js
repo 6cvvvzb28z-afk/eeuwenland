@@ -311,7 +311,7 @@ function moveTo(p, from, to, text) { if (text) life(p, text); if (dist2(p.x, p.y
 /* p.trip = {k: kind, to, from, back, until, n, x, y}; the traveller stays a member of the own village until a move is complete */
 function startTrip(p, k, to, o) {
   const a = S.tById.get(p.town); if (!a || !to || a.noway[to.id] > S.time) return false; const trip = Object.assign({ k, to: to.id, from: a.id, back: 0, n: 1, until: 0 }, o); let path, d;
-  if (trip.x !== undefined) { path = findPath(p.x, p.y, trip.x, trip.y, 12000, 1); d = dist(a.x, a.y, trip.x, trip.y); } else { const r = routeOf(a, to); if (!r) { a.noway[to.id] = S.time + DAY * 12; return false; } const l = findPath(p.x, p.y, a.x, a.y, 2400, 2); if (!l) return false; path = l.concat(r); d = r.length; }
+  if (trip.x !== undefined) { path = findPath(p.x, p.y, trip.x, trip.y, k === 'explore' ? 60000 : 12000, 1); d = dist(a.x, a.y, trip.x, trip.y); } else { const r = routeOf(a, to); if (!r) { a.noway[to.id] = S.time + DAY * 12; return false; } const l = findPath(p.x, p.y, a.x, a.y, 2400, 2); if (!l) return false; path = l.concat(r); d = r.length; }
   if (!path || !path.length) return false; trip.until = S.time + DAY * (2.2 + d / 26 + trip.n * 0.4); p.trip = trip; p.path = path; p.pi = 0; p.g = k; p.gi = to.id; p.tx = trip.x === undefined ? to.x : trip.x; p.ty = trip.x === undefined ? to.y : trip.y; p.tn = 2; p.tries = 0; p.act = A.WALK; p.inside = 0; p.oth = 0; p.fails = 0;
   const n = Math.min(2 + (d / 22 | 0), Math.floor(a.food / 0.34)); a.food -= n * 0.34; p.pack = n; return true;
 }
@@ -321,6 +321,7 @@ function tripThink(p) {
   if (p.sat < 35 && d < 200 && o.food > 1) { o.food -= 0.34; p.sat += 40; act(p, A.EAT, 3); return; }     // guests share the meal
   if (HN > 21.6 || HN < 5) { const inn = d < 260 && !k.back && doneB(o, 'inn'); if (inn && !p.inside && goB(p, inn, 'sleep')) return; p.g = 'sleep'; p.gi = 0; act(p, A.SLEEP, ((HN > 12 ? 29.4 - HN : 5.4 - HN) + rnd()) * HOUR); return; }
   if (d > 60 || !k.back) {
+    if (k.back && d > 200 && b && k.x === undefined && dist2(p.x, p.y, b.x, b.y) < 170) { const r = routeOf(b, a), l = r && r.length && findPath(p.x, p.y, b.x, b.y, 900, 2); if (l) { p.path = l.concat(r); p.pi = 0; p.g = 'tradeBack'; p.gi = a.id; p.tx = a.x; p.ty = a.y; p.tn = 2; p.tries = 0; p.act = A.WALK; p.inside = 0; p.fails = 0; return; } }      // home along the same road
     if (k.k === 'court' && !k.back) { const q = S.pById.get(k.who); if (q && !q.inside && q.town === b.id && dist2(q.x, q.y, b.x, b.y) < 400 && go(p, q.x | 0, q.y | 0, 'court', b.id, 1)) return; }
     const sx = k.stay && !k.back ? rint(7) - 3 : 0, sy = k.stay && !k.back ? rint(7) - 3 : 0; if (go(p, clampX(X + sx), clampY(Y + sy), k.back ? 'tradeBack' : k.k, o.id, k.stay && !k.back ? 1 : 2, 9000)) return; if (k.back) { p.trip = null; p.pack = 0; return; } k.back = 1; act(p, A.IDLE, 1); return;
   }

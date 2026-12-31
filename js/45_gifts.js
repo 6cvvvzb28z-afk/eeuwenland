@@ -1,7 +1,7 @@
 'use strict';
 /* What stays of the good powers, long after the light has gone: a bed of flowers in the shape of a sun or a heart, a spring that heals, a school after a flash
    of insight, a statue of gold, a rainbow after the rain. And two wonders: an island that rises from the sea, and a comet the whole world talks about.
-   State in S: S.springs [{x, y, t}], S.bows [{x, y, r, t0, until}], S.comet {t0, until}. The pictures are in 68_blasts.js. */
+   State in S: S.beds [{x, y, r, v: shape, t}], S.springs [{x, y, t}], S.bows [{x, y, r, t0, until}], S.comet {t0, until}. The pictures are in 68_blasts.js. */
 
 /* the best open spot near a place where a circle of r tiles is as good as free: [x, y], or null */
 function openSpot(x, y, r, far, min = 0.72) {
@@ -15,7 +15,7 @@ const BEDS = {
 };
 LATER.bloemen = q => {
   const s = openSpot(q.x, q.y, q.r, 16, 0.6); if (!s) return LATER.bloei({ x: q.x, y: q.y, r: q.r }); const [cx, cy] = s; let n = 0;
-  disc(cx + 0.5, cy + 0.5, q.r * 1.05, (i, X, Y) => { if (G.bld[i] || G.road[i] || isWater(G.terr[i]) || G.terr[i] >= T.HILL || G.feat[i] === F.GRAVE) return; const on = BEDS[q.vorm]((X - cx) / q.r, (Y - cy) / q.r); if (isTree(G.feat[i]) || G.feat[i] === F.BUSH || (!on && G.feat[i] === F.FLOWER)) setFeat(i, 0, 0); if (!on || G.terr[i] === T.BEACH && chance(0.5)) return; if (G.terr[i] === T.GRASS || G.terr[i] === T.FOREST) setTerr(i, T.MEADOW); G.wear[i] = 0; setFeat(i, F.FLOWER, 255); n++; });
+  disc(cx + 0.5, cy + 0.5, q.r * 1.05, (i, X, Y) => { if (G.bld[i] || G.road[i] || isWater(G.terr[i]) || G.terr[i] >= T.HILL || G.feat[i] === F.GRAVE) return; const on = BEDS[q.vorm]((X - cx) / q.r, (Y - cy) / q.r); if (G.feat[i] && G.feat[i] < F.IRON) setFeat(i, 0, 0); if (!on) return; if (G.terr[i] === T.FOREST) setTerr(i, T.GRASS); G.wear[i] = 0; n++; }); G.dirtyB = true; if (!S.beds) S.beds = []; S.beds.push({ x: cx + 0.5, y: cy + 0.5, r: q.r, v: q.vorm, t: S.time }); if (S.beds.length > 20) S.beds.shift(); fx('ripe', cx + 0.5, cy + 0.5, 1);
   const t = townsIn(cx, cy, 12)[0]; if (n > 9 && t && fresh('bloemen' + t.id, 6)) addLog(q.vorm === 'hart' ? 'hart' : 'bloem', `Bij ${t.name} bloeit een veld in de vorm van een ${q.vorm}. Niemand heeft het gezaaid`, cx, cy, 2);
 };
 /* a spring wells up where the sick were healed */

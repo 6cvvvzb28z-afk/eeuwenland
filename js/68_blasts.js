@@ -14,7 +14,12 @@ function heatRgb(h, o) { h = h < 0 ? 0 : h > 1 ? 1 : h; let k = 0; while (k < HE
 {
   const f = artBeings; artBeings = add => [...f(add), () => artBlasts(add)];
 }
+/* The phone keeps the drawn pictures; the fingerprint of the art files does not cover these ones, so look whether they are all there. */
+const BLKEEP = ['bl_puff_2', 'bl_bomb', 'bl_void', 'bl_beam', 'bl_bug_1', 'bl_tulp_5'];
+{ const f = artThaw; artThaw = function (o) { return o && o.R && BLKEEP.some(n => !o.R[n]) ? null : f(o); }; }
 function artBlasts(add) {
+  // tulips: three reds for the heart, three yellows for the sun
+  [['#e2304c', '#ff7088', '#a01c38'], ['#f2648a', '#ffa6bc', '#b83c62'], ['#ffb3c4', '#fff0f2', '#d8788e'], ['#ffd02e', '#fff2a0', '#d89416'], ['#ff9426', '#ffc870', '#c85a18'], ['#fff1a6', '#ffffff', '#d8bc58']].forEach(([H, h, d], i) => { const c = new PxCanvas(9, 13); c.map(i % 2 ? ['..h.h.h..', '..hHhHd..', '..HHHHd..', '..HHHdd..', '...HHd...', '....g....', '....g.l..', '..l.gl...', '..llg....', '...lg....'] : ['...h.h...', '..hHhHh..', '..HHHHd..', '..HHHHd..', '...HHd...', '....g....', '..l.g....', '..lggl...', '...lgl...', '....g....'], { H: pxHex(H), h: pxHex(h), d: pxHex(d), g: pxHex('#3f8a3a'), l: pxHex('#5cb04a') }, 0, 2); add('bl_tulp_' + i, c, 4, 11); });
   // big billowing puffs: light grey, so that any colour can be laid over them
   const R = artRamp('#5f5a66 #857f89 #aaa5ac #cbc7ca #e6e3e2 #fbfaf6'), B = [[[36, 40, 21], [21, 34, 15], [51, 35, 16], [36, 22, 17], [28, 48, 14], [47, 49, 13]], [[34, 36, 22], [17, 42, 13], [54, 41, 14], [43, 21, 15], [25, 22, 14], [38, 51, 12]], [[40, 38, 21], [22, 40, 16], [55, 32, 13], [33, 22, 16], [50, 50, 12], [20, 26, 11]]];
   for (let v = 0; v < 3; v++) { const c = new PxCanvas(72, 66); artFoliage(c, B[v].map(b => [b[0], b[1], b[2], b[2] * 0.92, 0]), R, { field: artField(5.2, 4.6, 0.45, 101 + v), seed: v * 5 + 2, base: 2.6, kb: 2.5, kw: 0.7, kr: 0.8, rag: 0.16, hole: 0 }); add('bl_puff_' + v, c, 36, 36); }
@@ -164,6 +169,16 @@ function boltDraw(F, L, b, s) {
 /* A flood is real water on the screen: the ground map gets it for as long as it lasts, while the land below keeps its own nature. */
 const tideWet = (f, fn) => { const n = Math.min(f.k, f.z); for (let k = 0; k < n; k += 2) fn(f.q[k], f.q[k + 1]); };
 { const f = upA; upA = function () { const L = []; for (const w of S.floods || []) if (w.q) tideWet(w, (i, a) => { if (isWater(G.terr[i])) return; L.push(i, G.terr[i]); G.terr[i] = a < (w.l && w.T > w.l ? w.lev : w.a) * 0.42 - 1 ? T.SEA : T.SHALLOW; }); f(); for (let k = L.length - 2; k >= 0; k -= 2) G.terr[L[k]] = L[k + 1]; }; }
+/* a bed of tulips, planted by nobody; in the snow they sleep, and over the years they get fewer */
+const BEDC = { hart: [0xff5a36dc, 0xff8a5cee, 0xffbca4fa], zon: [0xff2cc8fa, 0xff2a96f4, 0xff9ceefc] };
+function bedDraw(B, FL, w, s, X0, X1, Y0, Y1) {
+  const year = (S.time - w.t) / YEAR, thick = clamp(1.25 - year / 9, 0.2, 1) * ((S.frost || 0) > 0.5 || CN === 3 ? 0 : CN === 2 ? 0.55 : 1), dot = Spr.fx_dot, f = BEDS[w.v], c0 = w.v === 'hart' ? 0 : 3, grow = clamp((S.time - w.t) / (DAY * 0.4), 0.15, 1); if (thick <= 0 || !dot) return;
+  const ok = (x, y) => { if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1 || !inb(x | 0, y | 0)) return false; const i = (y | 0) * G.W + (x | 0), t = G.terr[i]; return !(G.bld[i] || G.road[i] || isWater(t) || t >= T.HILL || G.pit && G.pit[i] || isTree(G.feat[i]) || G.scorch[i] > 120); }, kind = (u, v) => hash2(u + 3, v + 11) < 0.55 ? 0 : hash2(u + 17, v + 5) < 0.6 ? 1 : 2;
+  // from afar a field of colour, close by a flower for every speck of it
+  { const d = 0.5, n = Math.ceil(w.r / d), al = lerp(225, 84, clamp((s - 9) / 10, 0, 1)) * grow, C = BEDC[w.v]; for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) { const x = w.x + (u + 0.5) * d, y = w.y + (v + 0.5) * d; if (hash2(u * 7 + 40, v * 5 + 20) > thick * 0.96 || !f((x - w.x) / w.r, (y - w.y) / w.r) || !ok(x, y)) continue; FL.add(dot, x, y, 0, 4.15, 0, 3, 0, 0, al | 0, C[kind(u, v)], 0, 0, 0, 0, BIAS0); } }
+  if (s < 9) return; const d = s > 15 ? 0.40 : 0.56, k = clamp(26 / s, 1.25, 2.2), n = Math.ceil(w.r / d);
+  for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) { const h = hash2(u * 5 + 90, v * 3 + 70), x = w.x + (u + (v & 1) * 0.5 + (h - 0.5) * 0.3) * d, y = w.y + (v + (hash2(v + 9, u + 31) - 0.5) * 0.3) * d; if (h > thick || !f((x - w.x) / w.r, (y - w.y) / w.r) || !ok(x, y)) continue; const p = Spr['bl_tulp_' + (c0 + kind(u, v))]; if (p) B.add(p, x, y, 0, k * grow * (0.92 + h * 0.2), 0, 0, u & 1, 60, 255, WHITE, 0, 0, 0, 0, BIAS0); }
+}
 /* a rainbow: seven soft bands from the ground to the ground */
 const BOW = [0xff4a4aff, 0xff3a96ff, 0xff40e6ff, 0xff62e27a, 0xffffb050, 0xffe8644a, 0xffd86ac8];
 function bowDraw(F, w, s) {
@@ -216,6 +231,7 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
   for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
   for (const w of S.bows || []) if (box(w.x, w.y, w.r)) bowDraw(F, w, s);
+  if (typeof BEDS !== 'undefined') for (const w of S.beds || []) if (box(w.x, w.y, w.r + 1)) bedDraw(B, FL, w, s, X0, X1, Y0, Y1);
   if (live && s > 7) for (const w of S.springs || []) if (Math.random() < dt * 2.2 && box(w.x, w.y, 1)) part({ n: Math.random() < 0.3 ? 'fx_star' : 'fx_spark', m: 2, x: w.x + rr(-1, 1), y: w.y + rr(-0.7, 0.7), z: 0.1, vz: rr(0.3, 0.8), d: rr(1, 1.9), s: rr(0.6, 1), c: 0xffffe6c0 });
   for (const w of S.floods || []) tideDraw(F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.showers || []) if (box(w.x, w.y, w.r + 4)) showerDraw(FL, F, w, s, now, X0, X1, Y0, Y1);

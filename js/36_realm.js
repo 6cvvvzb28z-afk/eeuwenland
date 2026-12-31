@@ -62,7 +62,7 @@ function realmDay(r) {
   for (const o of S.realms) { if (o === r || !o.alive || o.id < r.id || o.mini) continue; pairDay(r, o, ts); }
   r.war = 0; for (const w of S.wars) if (w.a === r.id || w.b === r.id) r.war++;
   if (pol(r, 'belasting')) { let g = 0; for (const t of ts) { const q = t.people.length * 0.03; t.loyal = Math.max(0, t.loyal - 0.5); g += q; } cap.gold = Math.min(maxOf(cap, 'gold') * 1.5, cap.gold + g); }
-  rulerMind(r, ts, cap); if ((r.day + r.id) % 14 === 0) specialise(r, ts);
+  rulerMind(r, ts, cap); if ((r.day + r.id) % 14 === 0) specialise(r, ts); if (r.pop > 30 && CN < 3 && !r.war && S.time > (r.expT || r.founded + YEAR * (9 + r.id % 11))) { r.expT = S.time + YEAR * (4 + rnd() * 6); sendExplorer(r, cap); }
   // spread out when the villages get crowded; when the ruler is unloved a group may go its own way
   if (S.time > r.settle && !r.war && CN < 2 && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
   if (typeof govDay === 'function') govDay(r);
@@ -93,7 +93,7 @@ function rulerMind(r, ts, cap) {
 /* ------------------------------------------------------------------ two realms, once a day */
 function pairDay(r, o, ts) {
   const L = rel(r.id, o.id), os = townsOf(o); if (!os.length) return; let md = 1e9, A1 = null, B1 = null; for (const a of ts) for (const b of os) { const d = dist2(a.x, a.y, b.x, b.y); if (d < md) { md = d; A1 = a; B1 = b; } } md = Math.sqrt(md); L.dist = md; L.reach = G.region[A1.y * G.W + A1.x] === G.region[B1.y * G.W + B1.x];
-  if (!L.known) { if (md < 42 + r.era * 9 && (L.reach || md < 26)) { L.known = 1; L.since = S.time; const v = relReasons(r, o).reduce((s, q) => s + q.v, 0); L.v = clamp(v * 0.5, -40, 40); addLog('hand', `${RN(r)} ontmoet ${rN(o)}`, B1.x, B1.y, 2); } else return; }
+  if (!L.known) { if (md < 46 + r.era * 18 && (L.reach || md < 26)) { L.known = 1; L.since = S.time; const v = relReasons(r, o).reduce((s, q) => s + q.v, 0); L.v = clamp(v * 0.5, -40, 40); addLog('hand', `${RN(r)} ontmoet ${rN(o)}`, B1.x, B1.y, 2); } else return; }
   const grudge = Math.max(CULT[r.race].grudge, CULT[o.race].grudge); L.border = clamp((A1.rad + B1.rad + 7 - md) / 14, 0, 1); L.trade *= 0.965; for (const m of L.mods) m.v *= m.v < 0 && grudge > 1 ? 1 - (1 - m.d) / grudge : m.d; L.mods = L.mods.filter(m => Math.abs(m.v) > 1);
   L.foe = S.wars.some(w => { const ea = w.a === r.id ? w.b : w.b === r.id ? w.a : 0; return ea && ea !== o.id && S.wars.some(z => (z.a === o.id && z.b === ea) || (z.b === o.id && z.a === ea)); }) ? 1 : 0;
   L.tide = clamp((L.tide || 0) * 0.992 + gauss() * (r.race === o.race ? 3.4 : 1.8), -48, 48);      // friendship and rancour come and go in the course of a generation
@@ -105,7 +105,7 @@ function pairDay(r, o, ts) {
   if (L.v > 34 && R1 && R2 && chance(0.02) && r.race === o.race) { const c1 = R1.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q)), c2 = c1 && R2.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q) && q.male !== c1.male && !kin(c1, q)); if (c1 && c2) { addMod(r.id, o.id, 'koninklijk huwelijk', 28, 0.99); addLog('hart', `Koninklijk huwelijk: ${fullName(c1)} en ${fullName(c2)} verbinden ${rN(r)} en ${rN(o)}`, c1.x, c1.y, BIG(3)); marry(c1, c2); } }
   if (!L.ally && L.v > 46 && chance(0.055 * Math.min(CULT[r.race].ally, CULT[o.race].ally))) { L.ally = 1; addLog('hand', `${RN(r)} en ${rN(o)} sluiten een bondgenootschap`, A1.x, A1.y, BIG(2.6)); } if (L.ally && L.v < 10 && chance(0.12)) { L.ally = 0; L.truce = S.time + YEAR * 2; addLog('ruzie', `Het bondgenootschap tussen ${rN(r)} en ${rN(o)} is verbroken`, A1.x, A1.y, 2); }
   // war?
-  if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 95 && CN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
+  if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 100 + Math.max(r.era, o.era) * 35 && CN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
     if (x.adults < 11 || x.war || S.time - x.lastWar < YEAR * 9 || pol(x, 'rust')) continue; const f = S.fById.get(x.faith), str = power(x) / Math.max(4, power(y)); if (str < 0.85 - x.aggro * 0.25) continue;
     const shame = y.race === RACE_GNOME && x.race !== RACE_ORC ? 0.12 : 1, pr = 0.034 * CULT[x.race].start * (0.35 + x.aggro) * (-L.v / 45) * clamp(str, 0.4, 1.8) * (1 + (f ? f.ten.strijd * 0.6 : 0)) * gov(x, 'war') * shame; if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
   }
@@ -170,7 +170,7 @@ function revolt(t, R) {
 /* ------------------------------------------------------------------ trade between villages, each people in its own manner */
 function findPartners(t) {
   t.partners = []; const R = realmOf2(t); if (pol(R, 'dicht')) return; const kind1 = CULT[t.race].deal === 'snoep';
-  for (const o of S.towns) { if (o === t || o.people.length < 5 || o.siege) continue; const d = dist(t.x, t.y, o.x, o.y); if (d > 66 + t.era * 10 || G.region[t.y * G.W + t.x] !== G.region[o.y * G.W + o.x] || t.noway[o.id] > S.time) continue; if (o.realm !== t.realm) { const L = relIf(t.realm, o.realm), Q = realmOf2(o); if (!Q || Q.mini || !L || !L.known || L.war || L.raid > S.time || pol(Q, 'dicht') || L.v < (kind1 || CULT[o.race].deal === 'snoep' ? -70 : -36)) continue; } t.partners.push({ id: o.id, d }); }
+  for (const o of S.towns) { if (o === t || o.people.length < 5 || o.siege) continue; const d = dist(t.x, t.y, o.x, o.y); if (d > 66 + t.era * 18 || G.region[t.y * G.W + t.x] !== G.region[o.y * G.W + o.x] || t.noway[o.id] > S.time) continue; if (o.realm !== t.realm) { const L = relIf(t.realm, o.realm), Q = realmOf2(o); if (!Q || Q.mini || !L || !L.known || L.war || L.raid > S.time || pol(Q, 'dicht') || L.v < (kind1 || CULT[o.race].deal === 'snoep' ? -70 : -36)) continue; } t.partners.push({ id: o.id, d }); }
   t.partners.sort((a, b) => a.d - b.d); if (t.partners.length > 7) t.partners.length = 7;
 }
 const PRICE = { food: 1, wood: 1, stone: 1.4, iron: 3, gold: 7, tools: 4 };
@@ -195,6 +195,13 @@ function cartArrive(p, k, a, b) {
   if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${k.what || RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
 }
 const needArms = t => { const R = realmOf2(t); return R && (R.war || R.sold > R.arms || pol(R, 'leger')) && t.arms < 30; };
+/* once in some years a country sends somebody into the unknown: towards a people nobody has met yet, or to draw a map of the land */
+function sendExplorer(r, cap) {
+  const reg = G.region[cap.y * G.W + cap.x], R = 130 + r.era * 70; let b = null, bd = R * R; for (const o of S.realms) { if (o === r || o.mini || !o.alive) continue; const L = relIf(r.id, o.id), c = S.tById.get(o.cap); if (L && L.known || !c || G.region[c.y * G.W + c.x] !== reg) continue; const d = dist2(c.x, c.y, cap.x, cap.y) * (0.6 + rnd() * 0.8); if (d < bd) { bd = d; b = c; } }
+  let p = null, bv = -1; for (const q of cap.people) { if (!isAdult(q) || isOld(q) || q.army || q.trip || q.preg || q.sick || q.job === 'vorst' || q.job === 'leider' || q.prophet) continue; const v = (has(q, 'zwerf') ? 2 : 0) + (has(q, 'dapper') ? 1 : 0) + (q.wish === 'reis' && !q.wishT ? 1 : 0) - (q.kids.length ? 1 : 0) + rnd(); if (v > bv) { bv = v; p = q; } } if (!p) return false;
+  let x, y; if (b) { x = b.x + rint(9) - 4; y = b.y + 6 + rint(5); } else { const a = rnd() * 6.283, d = 40 + rnd() * 60; x = cap.x + Math.cos(a) * d; y = cap.y + Math.sin(a) * d; } x = clampX(x); y = clampY(y); const j = nearestTile(x, y, 12, i => G.cost[i] > 0 && G.cost[i] < 12 && G.region[i] === reg); if (j < 0) return false;
+  if (!startTrip(p, 'explore', cap, { x: j % G.W, y: (j / G.W) | 0, n: 1 })) return false; life(p, 'trok het onbekende in'); if (fresh('ontdek' + r.id, 12)) addLog('vlag', `${fullName(p)} uit ${cap.name} trekt het onbekende in`, cap.x, cap.y, 1, p.id); return true;
+}
 /* explorers look around far from home and bring knowledge back */
 function exploreStep(p, k, a) { const R = realmOf(p); if (R) R.know += 1.5; for (const o of S.realms) { if (!R || o === R || o.mini || !o.alive) continue; const c = S.tById.get(o.cap); if (c && dist2(c.x, c.y, p.x, p.y) < 900) { const L = rel(R.id, o.id); if (!L.known) { L.known = 1; L.v = affinity(R.race, o.race); L.since = S.time; addLog('hand', `Verkenner ${fullName(p)} ontdekt ${rN(o)}`, p.x, p.y, 2, p.id); } } } }
 /* cutting trees close to an elven village makes the elves angry */
