@@ -37,7 +37,7 @@ float lift(vec2 q){ return max(0.,hgt(q)-uRel.x)*uRel.y; }`;
 /* The ground. Every art pixel looks at the four nearest tiles and lets them vote, so borders are round and ragged instead of square. */
 const FS_GROUND = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
-uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines;
+uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines,uBar;
 uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx,uAur;
 out vec4 o;${HGT}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -78,7 +78,7 @@ void main(){
     // drawn waves: two copies of a sheet slide past each other, their light and dark lie over the colour of the depth
     if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
     // surf along the coast
-    if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
+    if(!river){ float l=max(0.,1.-W-dot(w,rv)); /* a river mouth is no coast */ float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
     float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
@@ -138,8 +138,8 @@ void main(){
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
     for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;
-      if(g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
-      if(g2>5.5&&g2<6.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
+      if(uBar>.5&&g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
+      if(uBar>.5&&g2>5.5&&g2<6.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
     if(kd>.5){ float a=floor(al*32.); if(abs(bd)<bw2){ vec3 wd=mix(vec3(.52,.36,.22),vec3(.66,.48,.30),h21(vec2(floor(a/4.),kd*7.)))*(.95+.1*h21(vec2(a,floor(bd*32.)))); if(mod(a,4.)<1.) wd*=.70; if(abs(bd)>bw2-.075){ wd=vec3(.43,.29,.18)*(bd<0.?1.3:1.05); if(mod(a,11.)<3.) wd*=1.3; } col=wd; }
       else if(kd<1.5&&bd>0.&&bd<bw2+.085) col=vec3(.27,.18,.12); else if(wet&&(kd<1.5?bd>0.&&bd<bw2+.24:bd>0.&&bd<bw2+.14)) col*=.66; } }
   // who owns the land

@@ -51,8 +51,14 @@ POWER.eiland = (x, y, R) => {
 };
 EVENT.oprijzen = q => {
   const left = 5 - q.z, top = SEA_LEVEL + 9 + q.r * 1.9, e = landHeight(q.x, q.y), h = Math.max(4, (top - e) / left); heap(q.x, q.y, q.r * (1.45 - q.z * 0.04), h); fx('rise', q.x, q.y, q.r); for (const b of (S.boats || []).slice()) if (dist(b.x, b.y, q.x, q.y) < q.r * 1.3) { const j = nearestTile(b.x, b.y, 30, k => G.terr[k] === T.SEA || G.terr[k] === T.DEEP); if (j >= 0) { b.x = j % G.W + 0.5; b.y = ((j / G.W) | 0) + 0.5; } }
+  if (q.z > 2) softLand(q.x, q.y, q.r * 1.6, 2);
   if (q.z === 4) disc(q.x, q.y, q.r * 1.6, (i, X, Y) => { if (isWater(G.terr[i])) return; let sea = 0; for (let k = 0; k < 8; k++) if (isWater(G.terr[i + DIR8[k][0] + DIR8[k][1] * G.W])) sea++; if (sea && G.terr[i] < T.HILL) setTerr(i, T.BEACH); else if (G.terr[i] !== T.BEACH && chance(0.05)) setFeat(i, F.ROCK, 255); });
 };
+/* new land gets soft slopes and a round coast; land that belongs to someone keeps its shape */
+function softLand(x, y, r, n) {
+  const W = G.W, L = []; disc(x, y, r, i => { if (!G.own[i] && !G.bld[i] && !G.road[i] && !(G.pit && G.pit[i])) L.push(i); }); const v = new Float32Array(L.length); for (let z = 0; z < n; z++) { for (let k = 0; k < L.length; k++) { const i = L[k], e = G.elev; v[k] = (e[i] * 4 + (e[i - 1] + e[i + 1] + e[i - W] + e[i + W]) * 2 + e[i - W - 1] + e[i - W + 1] + e[i + W - 1] + e[i + W + 1]) / 16; } for (let k = 0; k < L.length; k++) G.elev[L[k]] = Math.round(v[k]); }
+  for (const i of L) { const e = G.elev[i], t = G.terr[i]; if (e > SEA_LEVEL) { if (isWater(t)) { setTerr(i, e < SEA_LEVEL + 5 ? T.BEACH : baseTerr(i)); landShoo(i); } } else if (!isWater(t)) { if (G.feat[i]) setFeat(i, 0, 0); landShoo(i); setTerr(i, T.SHALLOW); } else if (t <= T.SHALLOW) { const s = e < 50 ? T.DEEP : e < 78 ? T.SEA : T.SHALLOW; if (s !== t) setTerr(i, s); } } G.dirtyE = true;
+}
 LATER.eilandgroen = q => {
   let n = 0; disc(q.x + 0.5, q.y + 0.5, q.r * 1.5, i => { const t = G.terr[i]; if (isWater(t) || G.feat[i] || G.bld[i] || t >= T.HILL && t <= T.PEAK) return; const warm = G.temp[i] > 165; if (t === T.BEACH) { if (warm && chance(0.10)) setFeat(i, F.PALM, 110 + rint(140)); return; } if (chance(0.30)) setFeat(i, warm && chance(0.6) ? F.PALM : wildTree(t, G.temp[i]), 60 + rint(150)); else if (chance(0.25)) setFeat(i, chance(0.5) ? F.FLOWER : F.BUSH, 255); n++; }); if (n < 4) return;
   if (q.r > 4) for (const k of ['konijn', 'meeuw', 'schaap']) try { godAnimal(k, q.x + 0.5, q.y + 0.5, 3); } catch (e) { /* not every world knows every animal */ } addLog('bloem', `Op ${q.n} groeit gras. De eerste vogels broeden er`, q.x, q.y, 2);

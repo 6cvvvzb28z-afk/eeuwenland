@@ -52,12 +52,12 @@ function calcCost(i) {
 }
 function setTerr(i, t) {
   const g = G; if (g.terr[i] === t) return;
-  const was = TERR[g.terr[i]].cost > 0; if ((g.terr[i] === T.RIVER) !== (t === T.RIVER)) g.dirtyR = true; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] !== 3 || t !== T.RIVER) g.road[i] = 0; g.wear[i] = 0; }
+  const was = TERR[g.terr[i]].cost > 0; if ((g.terr[i] === T.RIVER) !== (t === T.RIVER)) g.dirtyR = true; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] && (g.road[i] !== 3 || t !== T.RIVER)) { g.road[i] = 0; g.roadN = (g.roadN || 0) + 1; } g.wear[i] = 0; }
   if (was !== (TERR[t].cost > 0)) g.regionDirty = true;
   calcCost(i); markChunk(i); g.dirtyA = g.dirtyB = true;
 }
 function setFeat(i, f, gr = 255) { const g = G; g.feat[i] = f; g.grow[i] = gr; calcCost(i); markChunk(i); }
-function setRoad(i, r) { const g = G; if (g.road[i] === r) return; g.road[i] = r; if (r) { g.wear[i] = 255; if (g.feat[i] && g.feat[i] !== F.GRAVE) { g.feat[i] = 0; g.grow[i] = 0; markChunk(i); } } calcCost(i); g.dirtyB = true; }
+function setRoad(i, r) { const g = G; if (g.road[i] === r) return; g.road[i] = r; g.roadN = (g.roadN || 0) + 1; if (r) { g.wear[i] = 255; if (g.feat[i] && g.feat[i] !== F.GRAVE) { g.feat[i] = 0; g.grow[i] = 0; markChunk(i); } } calcCost(i); g.dirtyB = true; }
 
 /* which plants belong where */
 function wildTree(t, temp) {

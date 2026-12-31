@@ -33,6 +33,21 @@ function texUp(tex, w, h, data, fmt, unit) { const gl = GL.gl; gl.activeTexture(
 function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 255; } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
 /* which way does a bridge lead: along the shortest way to land on both sides */
 function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while (g.terr[a - d] === T.RIVER && c < 9) { a -= d; c++; } while (g.terr[b + d] === T.RIVER && c < 9) { b += d; c++; } return isWater(g.terr[a - d]) || isWater(g.terr[b + d]) ? 20 + c : c; }, h = run(1), v = run(g.W); if (h !== v) return h < v ? 3 : 6; return (g.road[i - 1] === 3 ? 1 : 0) + (g.road[i + 1] === 3 ? 1 : 0) >= (g.road[i - g.W] === 3 ? 1 : 0) + (g.road[i + g.W] === 3 ? 1 : 0) ? 3 : 6; }
+/* bridges are pictures (brug_<0 wood, 1 stone>_<h west to east, v north to south>_<0 begin, 1 middle, 2 end>); every run of bridge tiles is looked up again when a road has changed */
+const Br = { list: [], g: null, t: -9 };
+function findBridges() {
+  const g = G, W = g.W, seen = new Set(), L = [], way = i => bridgeWay(i) === 3; for (let i = W; i < g.N - W; i++) {
+    if (g.road[i] !== 3 || seen.has(i)) continue; const h = way(i), d = h ? 1 : W; let a = i, b = i; while (g.road[a - d] === 3 && !seen.has(a - d) && way(a - d) === h) a -= d; while (g.road[b + d] === 3 && !seen.has(b + d) && way(b + d) === h) b += d;
+    for (let j = a; j <= b; j += d) seen.add(j); L.push([a % W, (a / W) | 0, (b - a) / d + 1, h ? 1 : 0, g.road[a - d] === 2 || g.road[b + d] === 2 ? 1 : 0, liftAt(a % W + 0.5, ((a / W) | 0) + 1), a]);
+  } Br.list = L; Br.g = g;
+}
+function drawBridges(B, FL, X0, X1, Y0, Y1, now) {
+  if (Br.g !== G || (Br.n !== (G.roadN || 0) && Math.abs(now - Br.t) > 1.2)) { Br.n = G.roadN || 0; Br.t = now; findBridges(); } if (!Spr.brug_0_h_1) return; const cold = winterNow() > 0.05;
+  for (const [x, y, n, h, m, lift, i0] of Br.list) {
+    if (x > X1 + 1 || y > Y1 + 1 || x + (h ? n : 0) < X0 - 2 || y + (h ? 0 : n) < Y0 - 2) continue; const key = 'brug_' + m + (h ? '_h_' : '_v_'), bias = BIAS0 | (cold ? roofSnow(i0) << 8 : 0);
+    for (let k = -1; k <= n; k++) { const tx = h ? x + k : x, ty = h ? y : y + k, p = k < 0 ? 0 : k === n ? 2 : 1; if (p !== 1 && (!inb(tx, ty) || isWater(G.terr[ty * G.W + tx]))) continue; const q = Spr[key + p], f = h && Spr[key + p + '_f'], z = lift - liftAt(tx + 0.5, ty + 1); if (q) FL.add(q, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); if (f) B.add(f, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); }
+  }
+}
 /* roads for the shader: green = surface (1 mud, 2 stone, 3 bridge west to east, 4 gravel, 5 footpath, 6 bridge north to south), blue = 1 when a road is near, plus twice the width class */
 function roadWide(i) { const k = G.str ? G.str[i] : 2; return G.road[i] === 5 || k === 1 ? 0 : k === 4 ? 3 : k === 3 ? 2 : 1; }
 function upB(part) {
