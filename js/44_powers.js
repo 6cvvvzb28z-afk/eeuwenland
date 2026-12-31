@@ -126,7 +126,7 @@ const powerRing = (k, R) => POWER_RING[k] ? POWER_RING[k](R) : POWER_INFO[k] && 
 /* the reach that belongs to a call without one, for the buttons on the cards of a person or a village */
 const POWER_R = { bliksem: 0, pijl: 0, held: 0, vuur: 1.5, meteoor: 7, laser: 0 };
 /* While time stands still the player can go on placing things. What needs time to happen waits in S.pending as 'straks' and starts when time runs again. */
-const HOLD = { bliksem: 1, vuur: 1, vulkaan: 1, beving: 1, vloed: 1, eclips: 1, laser: 1, zwartgat: 1, zinkgat: 1 };
+const HOLD = { bliksem: 1, vuur: 1, vulkaan: 1, beving: 1, vloed: 1, eclips: 1, laser: 1, zwartgat: 1, zinkgat: 1, rolsteen: 1, beek: 1, zweef: 1 };
 const stillTime = () => typeof App !== 'undefined' && App.started && App.paused && !App.busy;
 function godAct(k, x, y, R = POWER_R[k] === undefined ? 7 : POWER_R[k]) {
   if (!POWER[k]) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++; if (!HOLD[k] || !stillTime()) return godDo(k, x, y, R);

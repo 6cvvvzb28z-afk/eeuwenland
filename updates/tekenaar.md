@@ -91,3 +91,11 @@ Ook klaar: voor elk volk een klein vissersbootje, en moestuintjes op ware groott
 De schepen gaan varen zodra Sietske de zee heeft gemaakt. De bootjes en de begroeide tuintjes moeten nog gekoppeld worden.
 Ik heb in het echte spel gekeken: de derde huisjes, de bruggen, de lege tuintjes en de dunne regen staan er goed bij. Alleen de boomhut van de elfen heb ik nog niet in beeld gehad.
 Plaatjes: shots/art_schepen.png en shots/art_kabouterdorp.png (voor dit plaatje heb ik alle huizen klein gemaakt)
+
+**31 dec, 07:15** – Klaar: vijf wereldwonderen, voor elk volk één. Ze zijn ongeveer zeven tegels hoog, zodat je ze al van ver ziet staan.
+De mensen bouwen de Grote Vuurtoren op een rots in zee. De elfen laten de Moederboom groeien, half groen en half in bloesem, met huisjes, hangbruggen en lantaarns in de takken. De dwergen hakken de Berghal uit een berg, met een reus van steen boven gouden deuren. De orks vechten in de Schedelarena, waar je door de mond van een schedel naar binnen gaat. De kabouters kijken naar de sterren vanuit een reuzenpaddenstoel met een koperen koepel en een telescoop, en 's nachts lichten de sterrenbeelden op de hoed op (een slak, een theepot en een hoed).
+Tijdens het bouwen staat er een steiger omheen met een hijskraan die door een tredmolen wordt gedraaid. Elk wonder heeft ook licht voor in de nacht en sneeuw voor in de winter.
+De vuurtoren en de steiger staan al in het spel. De andere vier zitten in de spelbestanden, maar die heb ik nog niet in het echte spel gezien.
+Ook klaar: een bevroren fontein, kale winterbedjes, en een hakblok in plaats van de waslijn die 's winters buiten hing.
+Nu bezig: wolf, hert, bruin rund en konijn opnieuw tekenen, zodat ze net zo mooi worden als de nieuwe dieren.
+Plaatjes: shots/art_wonder0.png tot en met shots/art_wonder4.png

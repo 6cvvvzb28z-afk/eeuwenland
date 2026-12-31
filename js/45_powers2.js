@@ -21,7 +21,7 @@ Object.assign(CAUSE, { lava: 'kwam om in de lava', vloed: 'werd meegesleurd door
 function hurt(x, y, r0, r1, dmg, why, o = {}) {
   const L = [], B = []; let n = 0; near(x, y, r1, false, (p, d) => { L.push([p, Math.sqrt(d)]); }); near(x, y, r1, true, (a, d) => { B.push([a, Math.sqrt(d)]); }); L.sort((a, b) => (a[0].job === 'vorst' ? 1 : 0) - (b[0].job === 'vorst' ? 1 : 0));      // rulers last, so that no heir is crowned who is gone a moment later
   for (const [p, d] of L) {
-    if (p.dead || p.held) continue; if (d < r0) { if (p.hero && !o.all) { p.hp = Math.max(1, p.hp * 0.3); p.inside = 0; life(p, 'krabbelde overeind uit de krater'); continue; } p.inside = 0; vanish(p, why); n++; continue; }
+    if (p.dead || p.held === 1) continue; if (d < r0) { if (p.hero && !o.all) { p.hp = Math.max(1, p.hp * 0.3); p.inside = 0; life(p, 'krabbelde overeind uit de krater'); continue; } p.inside = 0; vanish(p, why); n++; continue; }
     p.hp -= dmg * (1 - (d - r0) / Math.max(0.1, r1 - r0)) * rrange(0.6, 1.3) * (p.inside ? 0.45 : 1) * (p.hero ? 0.35 : 1); if (p.hp <= 0) { die(p, why); n++; } else if (!p.inside && !o.still) runFrom(p, x, y, 8 + r1 * 0.5);
   }
   for (const [a, d] of B) { if (a.k === 'draak') { if (d < r0 + 2) { a.hp -= dmg * 4; if (a.hp <= 0) killAnimal(a); } } else if (d < r0) killAnimal(a, true); else { a.hp -= dmg * (1 - (d - r0) / Math.max(0.1, r1 - r0)); if (a.hp <= 0) killAnimal(a); else scare(a, x, y); } } return n;

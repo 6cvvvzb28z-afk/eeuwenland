@@ -1,5 +1,10 @@
 # Geluid
 
+**31 dec, 07:13. De lange tijden, de dieren en de gebeden hebben nu hun eigen geluid.** In de Lange Winter hoor je dunne wind, krakend ijs en gedempte hamers, en geen vogels of insecten. De Lange Nacht begint met een stilte en dan een diepe gong. De Lange Dag zit vol vogels en insecten. Alle drie hebben ze eigen muziek.
+Dieren die dichtbij in beeld zijn roepen af en toe, nooit meer dan twee tegelijk, en wolven en uilen alleen in het donker. Bidt iemand tot je, dan hoor je zacht geneurie, met een ander antwoord als je helpt, straft of niets doet. Ook nieuw: stappen in de sneeuw als je van dichtbij kijkt, een visser die een gat in het ijs hakt, en een kathedraal die om twaalf uur luidt.
+Het geluid let op de grond die je ziet. Bevroren water is stil, en maak je midden in de winter een plek warm, dan hoor je daar de beek weer. Op 100x is het rustiger dan op 1x, en op pauze hoor je alleen de knoppen.
+Alles is gemeten en in het spel getest, maar nog niemand heeft het beluisterd en op een iPhone kon ik het niet proberen. Zeg het gerust als iets te hard, te zacht of vervelend is. Luisteren: `shots/geluid_tijden.mp3` (Lange Dag, Winter, Nacht en Dageraad, 60 s).
+
 **30 dec, 22:43. Geluid voor de nieuwe vernieling is klaar.** Bij de atoombom valt eerst alles stil, dan een droge knal, een zware dreun die ook op je iPhone te horen moet zijn, en negen seconden gerommel. De wind komt terug, maar de vogels en de muziek blijven zo'n twintig seconden weg. Ook klaar: laser, zinkgat, zwart gat, sprinkhanen, zandstorm, bevriezen, een berghelling die instort en water dat een krater in loopt.
 Je favorieten krijgen een eigen teken: twee warme nootjes bij nieuws, en dezelfde twee laag en langzaam als iemand sterft.
 Je hoort ze zodra die krachten zelf in het spel zitten. Luisteren: `shots/geluid_vernieling.mp3` (atoombom, laser, zwart gat, volgelopen krater, 42 s).

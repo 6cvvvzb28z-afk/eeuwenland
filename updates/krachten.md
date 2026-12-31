@@ -1,8 +1,8 @@
 # Krachten
 
-**31 dec, 06:05.** Bergen gaan nu echt weg. De bliksem bijt een zwart gat uit een top, de laser snijdt een pas dwars door een berg, en na een atoombom blijft er een krater waar de rivier of de zee een paar tellen later in stroomt.
-Nieuw bij rampen: de vloedgolf volgt het land en loopt om heuvels heen, een grote aardbeving trekt een kloof open, en een dorp dat zijn plein kwijt is legt naast de krater een nieuw plein aan.
-De goede krachten laten nu ook iets achter: een regenboog na de regen, een veld tulpen in de vorm van een hart of een zon, een bron waar zieken beter worden, een beeld van goud op het plein.
-Klaar, maar nog zonder knop: een eiland dat uit zee oprijst, en een staartster waar elk volk iets anders in ziet.
-Nu bezig: wat de krachten doen in de Lange Winter en de Lange Nacht, en mensen die naar buiten komen, juichen en dansen als je ze iets moois geeft.
-Plaatje: shots/krachten_kloof.png
+**31 dec, 07:25.** Bergen gaan echt weg: de laser snijdt er een pas doorheen, en na een atoombom stroomt de rivier of de zee even later de krater in.
+In de Lange Winter smelt vuur de sneeuw, met bloemen en mensen die zich komen warmen. Een vulkaan is dan een warme plek waar bevroren dorpen naartoe trekken. En probeer eens een zonsverduistering in de Lange Nacht.
+Geef je iets moois, dan komen mensen naar buiten, kijken omhoog, dansen hand in hand in een kring en vertellen het verder. Gouden munten blijven liggen tot iemand ze opraapt.
+Nieuw met knop: een eiland dat uit zee oprijst, en een staartster waar elk volk iets anders in ziet.
+Klaar, de knoppen komen nog: een rots die de echte helling af rolt, een beek die zelf zijn weg naar zee zoekt, en even geen zwaartekracht (ja, ook voor de koeien).
+Plaatje: shots/krachten_winter.png

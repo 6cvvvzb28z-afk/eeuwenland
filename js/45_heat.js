@@ -15,7 +15,7 @@ function warm(x, y, r, p, days, k) {
 }
 function heatLay() {
   const g = G, N = g.N, L = S.warms || []; if (_heatG !== g || !g.heat || g.heat.length !== N) { g.heat = new Int8Array(N); _heatQ = new Int8Array(N); _heatG = g; } const H = new Int16Array(N), keep = [];
-  for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / (w.until - w.t0) * 1.9, 0, 1); disc(w.x, w.y, w.r, (i, x, y, d) => { H[i] += s * clamp((1 - d / w.r) * 2.3 + (hash2(x, y) - 0.5) * 0.18, 0, 1); }); } S.warms = keep;
+  for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / (w.until - w.t0) * 1.9, 0, 1); disc(w.x, w.y, w.r * 1.12, (i, x, y, d) => { const q = d / w.r * (1 + (wave2(x + 7, y + 3, 4.2) - 0.5) * 0.42 + (wave2(x, y, 1.9) - 0.5) * 0.22); if (q < 1) H[i] += s * clamp((1 - q) * 2 + (hash2(x, y) - 0.5) * 0.16, 0, 1); }); }          // a ragged edge, as real thaw has S.warms = keep;
   const h = g.heat, q = _heatQ; let ch = 0; for (let i = 0; i < N; i++) { const v = H[i], c = v > 127 ? 127 : v < -127 ? -127 : v; if (h[i] !== c) { h[i] = c; ch = 1; } if (q[i] !== c >> 4 && (q[i] !== 0 || c > 15 || c < 0)) { q[i] = c >> 4; markChunk(i); if (g.terr[i] === T.RIVER) calcCost(i); } } if (ch) g.dirtyA = true;
   for (const t of S.towns) { let m = 0; if (keep.length) { for (let k = 0; k < 44; k++) { const a = k * 2.4, d = Math.sqrt((k + 0.5) / 44) * Math.min(11, (t.rad || 8) * 0.8); m += h[clampY(t.y + Math.sin(a) * d) * g.W + clampX(t.x + Math.cos(a) * d)]; } m /= 44; } t.heat = m > 6 ? Math.round(m * 1.25) : 0; if (t.heat > 60 && t.cold) t.cold = 0; }
 }
