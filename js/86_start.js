@@ -3,7 +3,7 @@
    the start screen, a new world, saved worlds, the menu, and catching up after time away. */
 
 (() => {
-  const { el, btn, lab, sure, short, plural, store } = Kit, { row, sec, act, note, leeg, jump, realmRow, faithRow, relRow, scoreBar, STATE, uur, sign, facts, govName, govIcon, soort, isStad, plaatsen, telPlaats } = Cards, { max, min, round, floor, abs, PI } = Math;
+  const { el, btn, lab, sure, short, plural, store } = Kit, { row, sec, act, note, leeg, jump, realmRow, faithRow, relRow, scoreBar, STATE, uur, sign, facts, govName, govIcon, wonderRows, soort, isStad, plaatsen, telPlaats } = Cards, { max, min, round, floor, abs, PI } = Math;
   const NS = 'http://www.w3.org/2000/svg', svg = (tag, at, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); e.append(...kids.filter(Boolean)); return e; };
 
   /* ================================================================ the wall of living beings */
@@ -86,7 +86,7 @@
       V.live.list(box, () => S.realms.map(r => [r.id, realmPop(r), r.era, r.name, r.war, r.gov && r.gov.k].join(':')).join(), () => {
         const a = S.realms.slice().sort((x, y) => realmPop(y) - realmPop(x)); if (!a.length) return leeg('Er zijn nog geen rijken. Zet onder Leven een volk op de kaart, dan komen ze vanzelf.'); const top = max(1, realmPop(a[0]));
         return a.map((r, i) => { const n = realmPop(r), t = trend(r), w = el('i'); w.style.width = n / top * 100 + '%'; w.style.background = REALM_COLORS[r.color]; return btn('rij rijk', () => jump({ k: 'realm', id: r.id }), el('b', 'nr', '' + (i + 1)), realmShield(r, 32), el('span', 'rt', el('b', '', r.name), el('small', '', icon(govIcon(r), 20), `${govName(r) ? govName(r) + ', ' : ''}${ERAS[r.era].n.toLowerCase()}, ${plaatsen(townsOf(r))}${r.war ? ', in oorlog' : ''}`), el('span', 'mbar dun', w)), el('span', 'rv', el('b', '', fmt(n)), t ? el('small', t > 0 ? 'op' : 'neer', sign(t)) : null)); });
-      }); V.bd.append(note(el('span', 'pad', 'Het kleine getal is de groei in vijf jaar.')));
+      }); V.bd.append(note(el('span', 'pad', 'Het kleine getal is de groei in vijf jaar.'))); const wb = el('div'); V.bd.append(wb); V.live.list(wb, () => Object.values(S.wonders || {}).map(q => { const b = S.bById.get(q.b); return [q.race, q.done, q.lost, b ? round(b.prog * 20) : ''].join(':'); }).join(), () => { const L = wonderRows(); return L.length ? sec('Wereldwonderen', L) : ''; });
     },
 
     /* ------------------------------------------------ who likes, trades with, fights whom */

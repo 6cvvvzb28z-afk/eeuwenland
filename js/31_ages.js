@@ -57,6 +57,7 @@ function ageSet(k, years, god) {
   if (before === k && S.age.t0 > 0) { S.age.until = S.time + len * YEAR; S.age.god = god ? 1 : 0; return true; }       // the same time, only for longer or shorter: it did not begin again
   S.age = { k, t0: S.time, until: S.time + len * YEAR, god: god ? 1 : 0, n, from: before };
   S.ageLog.push([k, S.time, god ? 1 : 0]); if (S.ageLog.length > 80) S.ageLog.shift();
+  if (before !== k && S.weather) { const snow = k === 'winter' || k === 'nacht'; if (snow || k === 'dag') { S.weather.k = snow ? 'sneeuw' : 'helder'; S.weather.until = S.time + DAY * (0.9 + rnd() * 0.6); if (snow) S.weather.snow = Math.max(S.weather.snow || 0, 0.55); } }       /* it shows from the first moment: snow falls, or the sun breaks through */
   if (before !== k) { addLog(A.icon, AGE_NEWS[k], 0, 0, BIG(9)); fx('age', G.W / 2, G.H / 2, AGE_KEYS.indexOf(k)); if (typeof ageBegan === 'function') ageBegan(k, before, !!god); }
   return true;
 }
@@ -67,11 +68,11 @@ function ageNext() {
   return nx;
 }
 function agesClock() {
-  if (!S) return; if (!S.age) ageInit(); let a = S.age; if (a.k === 'gewoon' && !a.god && a.until > 1e11 && agesOn()) a.until = (Math.floor(S.time / YEAR) + 1) * YEAR; if (S.time >= a.until) { ageSet(ageNext()); a = S.age; }
+  if (!S) return; if (!S.age) ageInit(); let a = S.age; if (a.k === 'gewoon' && !a.god && a.until > 1e11 && agesOn()) a.until = (Math.floor(S.time / YEAR) + 1) * YEAR; if (S.time >= a.until) { const nx = ageNext(); ageSet(nx, nx === 'dag' && a.n < 2 ? 3 + rnd() : undefined); a = S.age; }       /* the first Long Day of a world is short: three to four years */
   const A = AGES[a.k], dt = (_ageT < 0 || S.time < _ageT ? 0 : Math.min(DAY, S.time - _ageT)) * (a.god ? 4 : 1); _ageT = S.time;       // when a god asks for it the sky obeys quickly, by nature it takes days
   if (S.sky === undefined) S.sky = A.sky; if (S.frost === undefined) S.frost = 0;
   S.sky += clamp(A.sky - S.sky, -dt / (DAY * 1.5), dt / (DAY * 1.5));
-  if (A.frost < 0) { const y = yearFrost(); S.frost += clamp(y - S.frost, -dt / (DAY * 0.3), dt / (DAY * 0.3)); } else S.frost += clamp(A.frost - S.frost, -dt / (DAY * 2.2), dt / (DAY * 1.7));
+  if (A.frost < 0) { const y = yearFrost(); S.frost += clamp(y - S.frost, -dt / (DAY * 0.3), dt / (DAY * 0.3)); } else S.frost += clamp(A.frost - S.frost, -dt / (DAY * 2.2), dt / (DAY * (S.frost < 0.85 ? 0.8 : 1.7)));
   CN = A.s < 0 ? SN : A.s; DARK = 1 - dayLight(HN, S.sky);
 }
 /* how long this time has lasted, in whole years, starting at 1 */
