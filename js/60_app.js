@@ -2,7 +2,7 @@
 /* App: the bridge between simulation, drawing, touch and interface. The interface talks to the game only through this object. */
 
 const App = {
-  version: '0.11.1',
+  version: '0.11.2',
   SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }, { k: 'giga', n: 'Giga', w: 1024, h: 1408 }],
   SPEEDS: [0.5, 1, 3, 10, 30, 60, 100], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null,                                                                 // tool: {cat,k,n,...} or null = look around
