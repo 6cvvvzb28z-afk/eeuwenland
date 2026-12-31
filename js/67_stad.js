@@ -15,7 +15,7 @@ function rijName(b) {
 /* ------------------------------------------------------------------ yards and gardens */
 /* items: [picture, x, y, scale, flip, kind, light, picture in winter]; the kinds are those of villageDraw: 1 = taken inside in the rain, 6 = a bed */
 function cityItems(t) {
-  const C = cityOf(t), g = G, W = g.W, R = t.race === RACE_DWARF ? 2 : 0, klein = t.race === RACE_GNOME, o = [], snow = Bf.w > 0.02, ss = snow ? 3 : CN === 3 ? 4 : CN === 1 ? 1 : CN === 2 ? 2 : 0, put = (n, x, y, sc, fl, k, w) => { const s = Spr[n]; if (s) o.push([s, x, y, sc || 1, fl || 0, k || 0, null, w]); return !!s; };
+  const C = cityOf(t), g = G, W = g.W, R = t.race === RACE_DWARF ? 2 : 0, klein = t.race === RACE_GNOME, o = [], snow = Bf.w > 0.02, ss = snow ? 3 : CN === 3 ? 4 : CN === 1 ? 1 : CN === 2 ? 2 : 0, put = (n, x, y, sc, fl, k, w) => { const s = Spr[n]; if (s) o.push([s, x, y, sc || 1, fl || 0, k || 0, (k === 2 || k === 7) && Spr[n + '_w'] || null, w]); return !!s; };
   for (const b of C.open) {
     if (b.ring) { ringItems(t, b, put, ss); continue; }
     const free = new Set(); for (const i of b.green) if (g.str[i] === 8 && g.terr[i] !== T.BEACH) free.add(i); if (!free.size) continue; const L0 = [...free].sort((a, b) => a - b), has = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (!free.has(i + v * W + u)) return false; return true; }, use = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) free.delete(i + v * W + u); };
@@ -50,7 +50,7 @@ const HOFRING = { 1: [[['bank', 0.05, 0.85], ['schommel', -0.62, 0.3], ['kruid',
 function ringItems(t, b, put, ss) {
   const g = G, W = g.W, [mx, my] = b.mid, gy = b.y + 6; if (g.str[gy * W + b.gate + 1] !== 8) return; const r = t.race === RACE_ORC ? 3 : 1, k = hash2(b.x0, b.y) * 3 | 0, hx = b.w / 2, own = CITYRACE[t.race] === 2;
   put('rij_' + (own ? r : t.race) + '_p1', b.gate + 0.5, gy + 1.98, 1, 0, own ? 2 : 0); put('rij_' + (own ? r : t.race) + '_a1_' + k % 3, b.gate + 1.5, gy + 1.98, 1);
-  if (r === 1) put('hofboom_1_' + ss, mx + 0.5, my + 0.98, 1, hash2(b.x0, 7) < 0.5, 2); else put('hofvuur_3', mx, my + 0.98, 1, 0, 2, 0);
+  if (r === 1) put('hofboom_1_' + ss, mx + 0.5, my + 0.98, 1, hash2(b.x0, 7) < 0.5, 2); else put('hofvuur_3', mx, my + 0.98, 1, 0, 7, 0);
   for (const [n, dx, dy] of HOFRING[r][k]) put('hof_' + r + '_' + n, mx + 0.5 + dx * hx, my + 0.9 + dy, 1, 0, n === 'slinger' ? 2 : 0);
 }
 { const f = streetItems; streetItems = function (t) { const o = f(t); return cityOn(t) && t.pl.c.o.length ? o.concat(cityItems(t)) : o; }; }
