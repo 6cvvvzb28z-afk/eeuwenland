@@ -2,6 +2,10 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.11.1 (1 januari 2027)
+
+- **Hersteld: doortikken bij het neerzetten.** Zette je in een lege wereld je eerste volk neer, dan legde het spel het volk weer weg en opende een snelle tweede tik een kaartje. Nu houd je het volk in je hand en kun je meteen verder tikken. Zolang je iets vast hebt, gaat elke tik naar de wereld en nooit naar een nieuwsbericht
+
 ## 0.11.0 (31 december 2026)
 
 Burchten bij bruggen en passen, veroverde steden die blijven leven, en handelssteden met hun eigen verbond.
