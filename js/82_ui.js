@@ -196,6 +196,9 @@ window.UI = (() => {
   /* nothing but the world: one small button brings everything back */
   function clean(on) { bare = on; store.set('kaal', on ? 1 : 0); togglePop(false); speeds(false); toastE.hidden = true; if (on) { clearNews(); if (!App.tool && !tray.hidden) setCat('kijken'); else if (App.tool) fold(true); } ui.classList.toggle('kaal', on); layout(); refresh(true); if (on && !store.get('kaaluitleg', 0)) { store.set('kaaluitleg', 1); toast('Alleen nog de wereld. Tik op het knopje in de hoek om alles terug te halen.', 4200); } }
 
+  /* one short hint for something new, only the first time */
+  let hintT = -1e9, played = 0; function once(k, ic, text, wait = 500) { if (store.get('hint-' + k, 0) || performance.now() - hintT < 9000 || begin || App.demo) return; hintT = performance.now(); setTimeout(() => { if (begin || bare || !toastE.hidden) { hintT = -1e9; return; } store.set('hint-' + k, 1); toast(text, 5200, ic); }, wait); }
+
   /* ------------------------------------------------ where everything sits */
   const steady = () => { const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return; if (scrollX || scrollY) scrollTo(0, 0); for (const e of [document.documentElement, document.body]) if (e.scrollTop || e.scrollLeft) e.scrollTop = e.scrollLeft = 0; };
   const measure = () => { const c = getComputedStyle(probe), [w, h] = App.screen ? App.screen() : [innerWidth, innerHeight]; return [w, h, c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].join(); };
@@ -229,7 +232,7 @@ window.UI = (() => {
   function pickTool(t) {
     if (t.cat === 'tijd') { leaveTool(); UI.times(t.k); return; }
     if (App.tool && App.tool.k === t.k && App.tool.cat === t.cat) { leaveTool(); return; } const need = t.cat === 'volken' && t.k !== 'profeet'; if (!need) layerBack(); else if (before === null) { before = App.mode || ''; if (App.mode !== 'rijk') App.setMode('rijk'); }
-    toastE.hidden = true; App.pick = 0; App.setTool({ cat: t.cat, k: t.k, n: t.n.replace('-', ''), race: t.race, count: t.k === 'draak' ? 1 : count, brush: t.cat === 'land' || !!t.brush, area: !!t.area }); ctl(); foldLater();
+    toastE.hidden = true; App.pick = 0; App.setTool({ cat: t.cat, k: t.k, n: t.n.replace('-', ''), race: t.race, count: t.k === 'draak' ? 1 : count, brush: t.cat === 'land' || !!t.brush, area: !!t.area }); ctl(); foldLater(); if (t.area) once('kring', t.ic, 'Met de bolletjes kies je hoe groot de kring is.', 900);
   }
   /* how far a power reaches: five dots, also to slide over. One size for blessing, striking and painting the land */
   const REACH = () => App.REACH, reach = () => App.reach;
@@ -265,6 +268,8 @@ window.UI = (() => {
     const lt = longTime(); put('jaar', lt ? lt.n.replace(/^De /, '') : `${SEASON_NAMES[seasonNow()]}, jaar ${fmt(yearNow())}`, v => { clockB.querySelector('b').textContent = v; }); put('uur', clockLine(), v => { clockB.querySelector('small').textContent = v; }); drawSky(); put('pop', fmt(S.people.length + S.animals.length), v => { popB.querySelector('b').textContent = v; });
     put('tijd', App.paused + '/' + App.speed, () => { stopB.classList.toggle('aan', App.paused); stopB.replaceChildren(icon(App.paused ? 'speel' : 'pauze', 30, App.paused ? 'wit' : 'blauw')); lab(stopB, App.paused ? 'Tijd laten lopen' : 'Tijd stilzetten'); ui.classList.toggle('pauze', App.paused); stopT.hidden = !App.paused; for (const v of App.SPEEDS) { stripB[v].classList.toggle('aan', !App.paused && v === App.speed); stripB[v].classList.toggle('straks', App.paused && v === App.speed); stripB[v].classList.toggle('vnu', v === App.speed); stripB[v].setAttribute('aria-pressed', v === App.speed); } });
     const t = App.tool; if (!t && before !== null && last.tool !== '-') layerBack(); put('tool', t ? t.cat + t.k : '-', () => { for (const q of tray.lastChild.children) if (q._t && q._t.cat !== 'tijd') q.classList.toggle('aan', !!t && q._t.k === t.k && q._t.cat === t.cat); if (TOOLS[cat]) ctl(); }); put('hand', (t && folded ? t.cat + t.k + count : '-'), chipTool); const ov = !!(Sheet.view && Sheet.view.key === 'overzicht'); put('cat', cat + ov, () => { for (const k in barB) { const on = k === 'overzicht' ? ov : k === cat && !(ov && k === 'kijken'); barB[k].classList.toggle('aan', on); barB[k].setAttribute('aria-pressed', on); } });
+    if (!App.paused && Sheet.state === 'dicht' && !App.tool && ++played > 420) once('kaal', 'verberg', 'Meer van de wereld zien? Met dit hoekje verberg je alle knoppen.', 0);
+    put('krapk', [size, side && Sheet.state !== 'dicht', clockB.textContent.length, popB.textContent.length].join(), () => { ui.classList.remove('krap'); if (!side || Sheet.state === 'dicht') return; const w = e => Math.max(...[...e.querySelectorAll('.ct *')].map(q => q.scrollWidth)); ui.classList.toggle('krap', w(clockB) + 70 + w(popB) + 46 + 44 + 14 > top.clientWidth); });
     const h = hintText(); if (h !== hintKey) { hintKey = h; trayHint.textContent = h; trayHint.classList.toggle('doe', !!App.tool); if (!tray.hidden && tray.offsetHeight !== trayH) { trayH = tray.offsetHeight; place(); } }
     put('tijdk', App.age ? App.age().k : '', k => { for (const q of tray.lastChild.children) if (q._t && q._t.cat === 'tijd') q.classList.toggle('aan', q._t.k === k); }); favs(); drawLegend(); const fo = App.followId ? App.followKind === 'animal' ? S.animals.find(q => q.id === App.followId) : S.pById.get(App.followId) : null, own = fo && App.sel && App.sel.id === App.followId; put('volg', fo && !own ? App.followId : 0, id => { chip.hidden = !id; chip.replaceChildren(); if (id) chip.append(btn('', () => App.select({ k: App.followKind, id }), icon('volg', 20), el('span', '', 'Je volgt ', el('b', '', fo.name || SPEC[fo.k].n))), lab(btn('x', () => { App.follow(0); refresh(true); }, icon('sluit', 20)), 'Stop met volgen')); }); Sheet.run(force);
   }
@@ -298,7 +303,7 @@ window.UI = (() => {
     /* open a card. A tap on the map beside an open sheet closes it; on bare ground a small line appears */
     show(sel) {
       if (!ready || begin) return; const map = performance.now() - mapT < 90, open = Sheet.state !== 'dicht', none = () => { App.sel = null; if (Sheet.state !== 'dicht') { snd('close'); Sheet.close(); } refresh(true); }; if (map) { mapT = -1e9; ground.hidden = true; if (open && (sel.k === 'tile' || !Sheet.view.sel)) { none(); return; } if (sel.k === 'tile') { App.sel = null; groundLine(sel); refresh(true); return; } }
-      const v = Cards.view(sel); if (!v) { none(); return; } togglePop(false); if (!App.tool && !tray.hidden) setCat('kijken'); Sheet.open(v); refresh(true);
+      const v = Cards.view(sel); if (!v) { none(); return; } togglePop(false); if (!App.tool && !tray.hidden) setCat('kijken'); Sheet.open(v); refresh(true); if (sel.k === 'person' && !(S.favs || []).length && S.pById.has(sel.id)) once('ster', 'ster', 'Tik op de ster en je houdt deze persoon in de gaten.', 900);
     },
     hide() { if (!ready) return; Sheet.close(); refresh(true); },
     /* the start screen hides everything that belongs to a running game */

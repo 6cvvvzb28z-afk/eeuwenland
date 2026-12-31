@@ -33,6 +33,11 @@ App.AGES = AGE_KEYS.map(k => ({ k, n: AGES[k].n, uitleg: AGES[k].uitleg }));
 Object.defineProperty(App, 'agesLive', { get: () => AGES_LIVE });
 App.age = () => { const a = S && S.age; if (!a) return { k: 'gewoon', n: AGES.gewoon.n, kort: AGES.gewoon.kort, year: 1, god: 0, left: null }; return { k: a.k, n: AGES[a.k].n, kort: AGES[a.k].kort, year: ageYear(), god: a.god, left: a.god && a.until < 1e11 ? Math.max(0, Math.ceil((a.until - S.time) / YEAR)) : null, forever: a.until > 1e11 }; };
 App.setAge = (k, years) => { const ok = ageSet(k, years, true); if (ok) { S.gods++; G.dirtyA = true; if (window.UI) UI.refresh(true); } return ok; };
+/* prayers (49_pleas.js) */
+App.pleas = () => (S && S.pleas) || [];
+App.answer = (id, a) => { const r = pleaAnswer(id, a); if (window.UI) UI.refresh(true); return r; };
+App.godName = () => godTitle();
+App.onPlea = q => { if (App.started && !App.demo && !App.busy && window.UI && UI.pleaNew) UI.pleaNew(q); };
 /* favourites (49_favs.js) */
 App.fav = id => { const on = favToggle(id); if (window.UI) UI.refresh(true); return on; };
 App.isFav = id => !!favOf(id);
