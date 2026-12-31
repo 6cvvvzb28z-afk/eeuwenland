@@ -77,11 +77,11 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Elk volk eigen soorten troepen, elk ergens goed in | Klaar (0.7.0): 25 soorten |
 | Duidelijk landen kiezen en tegen elkaar laten vechten, ook alliantie tegen alliantie | Klaar (0.7.0) |
 | Een land dat je als land herkent, niet als losse dorpen | Klaar (0.7.0): grenzen langs rivieren en bergen |
-| Belegeringen van steden met meer afloop: overgave, verraad, opstand in de stad | Klaar voor steden (0.10.0); forten volgen |
+| Belegeringen van steden met meer afloop: overgave, verraad, opstand in de stad | Klaar: steden (0.10.0) en burchten (0.11.0) |
 | Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Klaar (0.11.0) |
 | Soms brandt een dorp wel af, naar de haat en het soort oorlog | Klaar (0.11.0) |
 | Zeeslagen, en legers die over zee landen | Bezig (Sietske) |
-| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig: oorlogskaart, troepen en veldslagen in linies klaar (0.9.0); belegeringen klaar (0.10.0); veroverde steden klaar (0.11.0); forten en zeeslagen volgen |
+| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig: oorlogskaart, troepen en veldslagen in linies klaar (0.9.0); belegeringen klaar (0.10.0); veroverde steden en burchten klaar (0.11.0); zeeslagen volgen |
 
 ## Goddelijke krachten
 

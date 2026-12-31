@@ -127,3 +127,5 @@ E.bond = (m = 0, SP = {}) => {
   q.ships = [[vreemd[1], 8.6, 7.6, 0, [`p_${vreemd[1]}_m_a0`, `p_${vreemd[1]}_m_k1`]], [vreemd[0], 17.2, 7.8, 1, [`p_${vreemd[0]}_f_a0`, `p_${vreemd[0]}_m_a0`], 1], [m, 13.4, 12.6, 0, [P + 'mb_a0', P + 'm_k1'], 2]];
   for (const [r, a, b, f] of q.ships) { const A = SP[`schip_${r}_a`]; if (A) q.items.push(['bondwimpel_' + (r & 1), a + (f ? -1 : 1) * WIMPEL[r][0] / 32, b + 0.004, { f, dy: -(A.ay - WIMPEL[r][1]) / 32 }]); } return q;
 };
+/* what stands on the market square and in the field of the dead, for every people */
+E.plein = (m, SP = {}) => { const I = []; for (let r = 0; r < 5; r++) { const x = 1.6 + r * 5; I.push(['b_well_' + r + '_0', x, 3], ['b_statue_' + r + '_0', x + 1.5, 3], ['b_shrine_' + r + '_0', x + 3, 3]); ['m_a0', 'f_w1', 'm_k0'].forEach((n, k) => I.push(['p_' + r + '_' + n, x - 0.3 + k * 1.5, 3.9 + (k & 1) * 0.15, { k }])); for (let q = 0; q < 6; q++) I.push([r ? 'graf_' + r + '_' + q % 3 : 'grave_' + q % 3, x - 0.4 + q % 3 * 1.25 + (q > 2 ? 0.4 : 0), 5.6 + (q > 2 ? 0.95 : 0)]); } return { m: 0, map: ['=', '=', '=', '=', '.', '.', '.'].map(c => c.repeat(26)), items: I }; };

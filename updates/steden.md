@@ -1,5 +1,13 @@
 # Dorpen en steden
 
+**31 dec, 23:35.** Er staan nu burchten in het land, ver van de steden, op plekken die ertoe doen: bij een brug, in een bergpas, aan de grens en aan de monding van een rivier. Een stad stuurt een handvol mensen met schoppen en tenten. Ze graven de gracht, en met die aarde maken ze de heuvel waar de burcht op komt. Na een jaar of drie staan de toren, de muur, een kazerne, een stal en een smidse er. Elk volk bouwt op zijn eigen manier.
+Daarna wonen er drie tot vijf echte bewoners als wacht. Ze lopen rondes op de muur en langs de weg, eten uit de grote pot en worden na een paar jaar afgelost. De naam staat op de kaart, met een torentje in de kleur van het rijk.
+In een oorlog steken ze de baak op de toren aan zodra ze een leger zien, zodat het dorp erachter het eerder weet. Het leger moet er dan iets mee: eromheen lopen onder pijlen, of een kamp opslaan. Dan kan de burcht zich overgeven, in de nacht verlaten worden, bestormd worden, of standhouden. Wie haar inneemt laat er eigen soldaten achter en hijst zijn vlag. Schade wordt hersteld. Roversbendes worden soms weggejaagd.
+Je oude werelden doen gewoon mee.
+Nog niet goed genoeg: tik je op een burcht, dan vertelt de kaart nog weinig. Dat komt hierna.
+Hierna: kanalen.
+Plaatjes: shots/voor_florim/Burcht bij de brug.jpg, Burchten van vijf volken.jpg, Een burcht wordt belegerd.jpg
+
 **31 dec, 22:20.** Een stad zet nu zelf poorten waar ze nodig zijn. Loopt er een hoofdstraat of een weg naar een ander dorp tegen de muur, dan komt daar een poort met een brug over de gracht, ook in een schuin stuk muur. En lopen veel mensen elke dag een heel eind om, dan stemmen ze als het ware voor een poort bij hun straat.
 Huizen die tegen de gracht aan stonden verhuizen: eerst staat er een nieuw huis klaar, dan gaat het gezin over, en pas dan verdwijnt het oude. In een proefstad stonden er 7 te dicht op het water, na twaalf jaar geen een meer.
 Wegen over open vlak land zijn niet meer kaarsrecht maar buigen een beetje mee.

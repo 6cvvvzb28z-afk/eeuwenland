@@ -4,8 +4,9 @@ Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
 ## 0.11.0 (31 december 2026)
 
-Veroverde steden die blijven leven, en handelssteden met hun eigen verbond.
+Burchten bij bruggen en passen, veroverde steden die blijven leven, en handelssteden met hun eigen verbond.
 
+- **Burchten.** Bij een brug, in een bergpas, aan de grens of bij een riviermonding bouwt een rijk een burcht met een gracht, een muur en een toren op een heuvel, elk volk op zijn eigen manier. Er woont een garnizoen. Komt er een vijandelijk leger aan, dan steken ze een vuur aan op de toren en schieten ze. Het leger moet eromheen, erlangs of hem innemen. Wie hem inneemt, houdt hem
 - **Een veroverde stad verdwijnt niet meer.** De winnaar trekt erin. De nieuwe heer krijgt het raadhuis, gezinnen nemen de lege huizen over en een voor een worden gebouwen verbouwd in de stijl van het nieuwe volk. Je ziet nog lang orkhuizen tussen de trapgevels staan. Ongeveer een op de vier gebouwen blijft zoals het was
 - **Hoe het afloopt hangt af van de haat.** Sparen, plunderen of platbranden: oude oorlogen, het geloof, de eigen doden en het karakter van de vorst tellen mee. Vluchtelingen lopen naar een dorp van hun eigen volk. Een verbrand dorp wordt na jaren vaak weer opgebouwd, op de oude straten. Als god kun je eisen: "Geef de stad terug" of "Spaar wie verslagen is"
 - **Handelssteden.** Elke stad maakt nu iets eigens: laken, zijde, klokken, bont, jam en nog vijftien andere dingen. Een stad waar veel gehandeld wordt groeit uit tot handelsstad, met meer schepen, een vuurtoren, stapels waar op de kade en soms een tweede haven
@@ -14,7 +15,7 @@ Veroverde steden die blijven leven, en handelssteden met hun eigen verbond.
 - **Bressen.** Slaat een vijand een gat in de muur, dan zie je het puin liggen tot de stad het herstelt
 - **Wat er blijft na een ramp.** Na een grote vloed kan er een schip midden in de wei liggen, waar later iemand in gaat wonen. Na een vulkaan borrelt er een warm bad op dat nooit bevriest. Een grote scheur krijgt een naam. In een dorp staat een paal: tot hier kwam het water
 - Tik op het bord van een veldslag en je ziet wie er vecht en hoe het staat. Bij een krater staat welke bom het was en wanneer hij weer groen is
-- Een burcht past bij zijn volk, en grondwerk blijft niet meer jaren stilliggen als niemand erbij kan
+- Grondwerk blijft niet meer jaren stilliggen als niemand erbij kan
 - Dieren houden hun eigen kleur als je een wereld opent
 
 ## 0.10.0 (31 december 2026)
