@@ -2,6 +2,15 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.6.2 (31 december 2026)
+
+Herstel van wat er in 0.6.1 nog misging.
+
+- De lijst met vragen en eisen in een audiëntie kun je liggend nu schuiven
+- Twee keer snel op een kruisje tikken opent niet meer het menu dat eronder ligt
+- Twee keer snel op de prullenbak tikken wist geen wereld meer: "Weg?" wacht nu op een aparte tweede tik
+- Een jong dorp met veel kinderen en weinig volwassenen verhongert niet meer. Er gaan meer mensen het land op, en oudere kinderen helpen mee
+
 ## 0.6.1 (31 december 2026)
 
 Alles over de bediening, vooral liggend. En drie nieuwe dingen: je kunt een vorst bedreigen, er varen schepen, en in de Lange Nacht komen de vorstgeesten.

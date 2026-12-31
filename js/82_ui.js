@@ -13,7 +13,7 @@ var Kit = (() => {
   const btn = (cls, fn, ...kids) => { const b = el('button', cls, ...kids); b.type = 'button'; if (fn) b.addEventListener('click', e => { snd('tap'); fn(b, e); }); return b; };
   const lab = (e, text) => { e.setAttribute('aria-label', text); return e; };
   /* asks once more before something that cannot be undone; the label sits in .l */
-  const sure = (b, fn, ask = 'Zeker weten?') => { const l = b.querySelector('.l') || b, was = l.textContent; let t = 0; b.addEventListener('click', () => { snd('tap'); if (t) { clearTimeout(t); t = 0; b.classList.remove('ask'); l.textContent = was; fn(b); } else { b.classList.add('ask'); l.textContent = ask; t = setTimeout(() => { t = 0; b.classList.remove('ask'); l.textContent = was; }, 2800); } }); return b; };
+  const sure = (b, fn, ask = 'Zeker weten?') => { const l = b.querySelector('.l') || b, was = l.textContent; let t = 0, at = 0; b.addEventListener('click', () => { snd('tap'); if (t && performance.now() - at < 800) return; /* a double tap is not a yes */ if (t) { clearTimeout(t); t = 0; b.classList.remove('ask'); l.textContent = was; fn(b); } else { at = performance.now(); b.classList.add('ask'); l.textContent = ask; t = setTimeout(() => { t = 0; b.classList.remove('ask'); l.textContent = was; }, 3400); } }); return b; };
 
   /* values that follow the world: every binding writes only when its value changed */
   class Live {
