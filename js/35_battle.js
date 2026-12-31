@@ -25,7 +25,7 @@ function battleSite(x, y, far = 18) {
 /* do these two meet in the field? Everybody near who is on the side of one of them joins in. true = something happened */
 function startBattle(a, e) {
   if (a.bat || e.bat || S.time < Math.max(a.nob || 0, e.nob || 0)) return false; const mates = (m, foe) => S.armies.filter(q => q !== m && !q.bat && q.state !== 'home' && q.state !== 'muster' && !raider(q) && dist2(q.x, q.y, m.x, m.y) < 700 && atWar(q.realm, foe.realm) && !atWar(q.realm, m.realm)), A1 = [a].concat(mates(a, e)), B1 = [e].concat(mates(e, a).filter(q => !A1.includes(q)));
-  const men = L => L.reduce((s, q) => s + q.ppl.length, 0), ma = A1.reduce((s, q) => s + armyMight(q), 0), mb = B1.reduce((s, q) => s + armyMight(q), 0); if (men(A1) < 5 || men(B1) < 5) return false;
+  const men = L => L.reduce((s, q) => s + q.ppl.length, 0), ma = A1.reduce((s, q) => s + armyLine(q), 0), mb = B1.reduce((s, q) => s + armyLine(q), 0); if (men(A1) < 5 || men(B1) < 5) return false;
   if (Math.min(ma, mb) < Math.max(ma, mb) * 0.36) { const L = ma < mb ? A1 : B1, R = S.rById.get(L[0].realm); if (R) addLog('zwaard', `${RN(R)} durft de slag niet aan en trekt zich terug`, L[0].x, L[0].y, 1); for (const q of L) armyTurn(q); return true; }
   const f = battleSite((a.x + e.x) / 2, (a.y + e.y) / 2); if (!f || f.v < 0.36) { a.nob = e.nob = S.time + 6; return false; }
   let t = null, bd = 2500; for (const q of S.towns) { const d = dist2(q.x, q.y, f.x, f.y) - q.people.length * 2; if (d < bd) { bd = d; t = q; } } const tn = t ? t.name : 'de open vlakte', k = S.said['slag ' + tn] = (S.said['slag ' + tn] || 0) + 1, west = a.x <= e.x;
@@ -51,11 +51,13 @@ function lineUp(b, s) {
   const drums = back.filter(p => p.id !== lead); for (const p of back) if (p.id === lead) put(p, deep + 0.2, 0); else put(p, -1.1, (drums.indexOf(p) - (drums.length - 1) / 2) * 1.5);
   q.n0 = n; q.g = [0, 1, 2].map(() => ({ m: mor, n: 0, n0: 0, out: 0 })); for (const a of L) for (const p of menOf(a)) if (p.bt && p.bt.b === b.id) q.g[p.bt.g].n0++; for (const g of q.g) g.n = g.n0;
 }
-/* what a people is worth in line on open ground, next to what it is worth in its own woods or streets */
-const FIELDFOLK = [0.985, 0.937, 0.98, 0.915, 1.21];
+/* strength of a man, or of a whole army, in a battle on open ground: there a small people in a line is worth as much as a big one. For generals who want to know how many they need */
+const LINEFOLK = [0.9, 0.9, 0.88, 0.82, 1.7], lineMight = (p, r) => rawMight(p, r) * LINEFOLK[p.race]; function armyLine(a) { const R = S.rById.get(a.realm); let m = 0; if (R) for (const p of menOf(a)) m += mightOf(p, R, R.era) * LINEFOLK[p.race]; return m; }
+/* what a people is worth in line on open ground, next to what it is worth in its own woods or streets: in the stone age, the bronze age and after that. Found by letting them fight (equal numbers, every people against every other) */
+const FIELDFOLK = [[0.98, 0.805, 1.09, 1.1, 1.16], [1, 0.955, 1.095, 1, 1.11], [0.955, 0.98, 0.98, 0.95, 1.2]], foldOf = p => FIELDFOLK[Math.min(2, eraOf(p))][p.race];
 /* the blow of p on q: the same reckoning as in fightStep, a little milder, so that it lasts long enough to look at */
 function fieldBlow(p, q, k) {
-  const R = RACES[p.race], sun = HN > 5 && HN < 8.6 ? 1 : HN > 17 && HN < 20.4 ? -1 : 0, U = unitOf(p); let dm = R.str * (0.6 + p.skill * 0.7) * (1 + 0.16 * eraOf(p) + (p.armed ? 0.3 : 0)) * rrange(0.35, 0.75) * (has(p, 'sterk') ? 1.2 : 1) * (p.bless > S.time ? 1.6 : 1) * (p.job === 'soldaat' ? 1.15 : 1) * unitEdge(p, q) * (1 - 0.08 * eraOf(q) - (q.bless > S.time ? 0.35 : 0)) * (p.hero ? 2 : 1) * FIELDFOLK[p.race] / FIELDFOLK[q.race] * k;
+  const R = RACES[p.race], sun = HN > 5 && HN < 8.6 ? 1 : HN > 17 && HN < 20.4 ? -1 : 0, U = unitOf(p); let dm = R.str * (0.6 + p.skill * 0.7) * (1 + 0.16 * eraOf(p) + (p.armed ? 0.3 : 0)) * rrange(0.35, 0.75) * (has(p, 'sterk') ? 1.2 : 1) * (p.bless > S.time ? 1.6 : 1) * (p.job === 'soldaat' ? 1.15 : 1) * unitEdge(p, q) * (1 - 0.08 * eraOf(q) - (q.bless > S.time ? 0.35 : 0)) * (p.hero ? 2 : 1) * foldOf(p) / foldOf(q) * k;
   if (U && U.rng > 3 && sun && DARK < 0.3 && S.weather.cloud < 0.5 && p.dir === sun) dm *= 0.8;       /* the low sun in the eyes of an archer */
   q.hp -= dm; p.skill = Math.min(1, p.skill + 0.004); if (p.u) unitHit(p, q); if (q.hp <= 0) strikeDown(q, p);
 }
@@ -170,9 +172,9 @@ function seekBattle(a) { if (raider(a)) return false; for (const e of S.armies) 
 /* the enemy is coming: do they wait behind the wall, or march out to meet him on open ground? */
 function sortie(a, w, t) {
   const D = S.rById.get(t.realm), E1 = S.rById.get(a.realm); if (!D || !E1 || D.mini || S.armies.some(q => q.realm === D.id && q.war === w.id && q.state !== 'home')) return; const k = S.pById.get(D.ruler), hot = k && (has(k, 'dapper') || has(k, 'drift')); if (!chance(clamp(0.86 - wallShare(t) * 0.28 + (hot ? 0.16 : 0) - (k && has(k, 'laf') ? 0.3 : 0) - (D.race === RACE_GNOME ? 0.22 : 0) - Math.max(0, warScore(w, a.realm) - warScore(w, D.id)) * 0.09, 0.08, 0.96))) return;
-  const ma = S.armies.reduce((s, q) => s + (q.mid === a.id ? armyMight(q) : 0), armyMight(a)), em = ma * (hot ? 1 : 1.12 + rnd() * 0.3), reg = G.region[t.y * G.W + t.x], C = townsOf(D).filter(s => !s.siege && s.people.length > 11 && G.region[s.y * G.W + s.x] === reg && dist2(s.x, s.y, t.x, t.y) < 7000).sort((x, y) => dist2(x.x, x.y, t.x, t.y) - dist2(y.x, y.y, t.x, t.y));
+  const ma = S.armies.reduce((s, q) => s + (q.mid === a.id ? armyLine(q) : 0), armyLine(a)), em = ma * (hot ? 1 : 1.12 + rnd() * 0.3), reg = G.region[t.y * G.W + t.x], C = townsOf(D).filter(s => !s.siege && s.people.length > 11 && G.region[s.y * G.W + s.x] === reg && dist2(s.x, s.y, t.x, t.y) < 7000).sort((x, y) => dist2(x.x, x.y, t.x, t.y) - dist2(y.x, y.y, t.x, t.y));
   for (const s of C.slice(0, 3)) {       /* the village itself, or else a stronger one near by */
-    const L = levy(D, s, 60).filter(p => dist2(p.x, p.y, s.x, s.y) < 400).slice(0, 44); let m = 0, n = 0; while (n < L.length && m < em) m += rawMight(L[n++], D); if (n < 8 || m < ma * (hot ? 0.5 : 0.68)) continue; let f = null, path = null;
+    const L = levy(D, s, 60).filter(p => dist2(p.x, p.y, s.x, s.y) < 400).slice(0, 44); let m = 0, n = 0; while (n < L.length && m < em) m += lineMight(L[n++], D); if (n < 8 || m < ma * (hot ? 0.5 : 0.68)) continue; let f = null, path = null;
     if (s === t) { const P = a.path || []; for (let i = P.length - 1; i >= 0; i -= 2) { const x = P[i] % G.W, y = (P[i] / G.W) | 0, d = dist(x, y, t.x, t.y); if (d < Math.max(13, siegeRing(t))) continue; if (d > 27 || dist2(x, y, a.x, a.y) < 160) break; const q = battleSite(x, y, 4); if (q && (!f || q.v > f.v)) f = q; } if (!f || f.v < 0.4) continue; path = findPath(t.x, t.y, f.x, f.y, 9000, 1); }
     else { path = routeOf(s, t); if (path) for (let i = path.length - 1; i > 2; i--) { const x = path[i] % G.W, y = (path[i] / G.W) | 0; if (dist2(x, y, t.x, t.y) > 80) { f = { x, y }; path = path.slice(0, i + 1); break; } } if (!f) continue; }
     if (!path || path.length < 3) continue; const q = mkArmy(D, E1, w, 'veld', s, t, L.slice(0, n), path); q.cx = f.x; q.cy = f.y; q.vs = a.id; addLog('zwaard', `${n} strijders uit ${s.name} gaan de vijand tegemoet`, s.x, s.y, 1); return;

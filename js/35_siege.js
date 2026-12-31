@@ -1,0 +1,139 @@
+'use strict';
+/* A siege, from the first tent to the end, and there are many ends: the town buys the enemy off, gives a hostage, lets itself be plundered, pays tribute or takes a new lord; somebody opens the gate at night;
+   the hungry chase their own chief away; the defenders come out and fight; the wall falls and there is a storm; or the besiegers go home, because of the winter, sickness, hunger, danger at home or a sign from the sky.
+
+   a.sg (on the army that lies before the town, 36_realm.js: state 'siege' and 'attack'):
+     t0 begin, n turns, mood = courage of the town 0..100, work 0..1 how far the engine is, eng 'ram' | 'mijn' | 'kata' | 'ladder' | '' (no wall, nothing needed), x, y where it stands now, x0, y0 where it started, ex, ey the piece of wall it is after,
+     bz = tiles of the wall that will fall, hole = 1 when there is a gap, sick = how often sickness broke out in the camp, shot = time of the last stone, call = the other villages know, how = the way they got in: 'bres' | 'verraad' | 'ladder' | '', mt = last sign from the sky that was seen, back = storms that were beaten off, trick = how often the defenders played their own game at night
+   t.spared = until then nobody attacks this town: it has paid.
+   Every 2.4 hours there is a turn: siegeTurn. siegeInfo(town, or its id) tells the interface how it stands. */
+/* how long a people holds out before the white flag goes up */
+const STUBBORN = [0, 11, 8, 3, 16];
+const SIEGETURN = DAY * 0.1, siegeOf = t => { const a = t && t.siege && S.aById.get(t.siege); return a && a.sg ? a : null; };
+const foodLeft = t => t.food / Math.max(1, t.eat);
+/* the ring of tents lies outside the walls, and outside the last houses */
+const campRing = t => clamp(siegeRing(t) + 1, 11, 80);
+function siegeStart(a, t, R) {
+  const D = S.rById.get(t.realm), k = D && S.pById.get(D.ruler), share = wallShare(t), sg = a.sg = { t0: S.time, n: 0, mood: clamp(50 + STUBBORN[t.race] + share * 16 + (k && k.town === t.id ? 6 + (has(k, 'dapper') ? 8 : 0) - (has(k, 'laf') ? 14 : 0) : 0) + Math.min(8, foodLeft(t) * 2) + rrange(-9, 9), 20, 92), work: 0, eng: '', x: a.x, y: a.y, x0: a.x, y0: a.y, ex: 0, ey: 0, bz: [], hole: 0, sick: 0, shot: 0, how: '', mt: S.time, back: 0, sh: 0, trick: 0 };
+  pitchCamp(a, t); sg.x = sg.x0 = a.cx; sg.y = sg.y0 = a.cy; if (share > 0.45) engineFor(a, t, R, sg); return sg;
+}
+/* a good place for the tents: open ground on the side they came from. What still stands there is cut down for the fires and the engines; it grows back later */
+function pitchCamp(a, t) {
+  const W = G.W, rg = campRing(t), reg = G.region[t.y * W + t.x], g0 = Math.atan2(a.y - t.y, a.x - t.x); yd = yards(); let bi = -1, bs = -1e9; for (let k = -9; k <= 9; k++) for (const d of [rg, rg + 2.5, rg + 5, rg + 8]) {
+    const x = Math.round(t.x + Math.cos(g0 + k * 0.12) * d), y = Math.round(t.y + Math.sin(g0 + k * 0.12) * d); if (x < 6 || y < 6 || x > W - 7 || y > G.H - 7 || G.region[y * W + x] !== reg) continue; let v = -Math.abs(k) * 1.1 - (d - rg) * 0.8; for (let q = -3; q <= 3; q++) for (let p = -4; p <= 4; p++) { const i = (y + q) * W + x + p; v += !G.cost[i] || G.bld[i] || G.terr[i] === T.RIVER || yd.has(i) || G.feat[i] === F.GRAVE ? -1.4 : G.str[i] || G.road[i] > 1 ? -0.3 : isTree(G.feat[i]) ? -0.25 : G.cost[i] > 9 || penAt(i) ? -0.4 : 0.6; } if (v > bs) { bs = v; bi = y * W + x; }
+  }
+  if (bi < 0) return; _camp.delete(a.id); a.cx = bi % W; a.cy = (bi / W) | 0; for (let q = -3; q <= 4; q++) for (let p = -5; p <= 5; p++) { const i = (a.cy + q) * W + a.cx + p; if (isTree(G.feat[i]) && q * q * 1.7 + p * p < 27) { setFeat(i, F.STUMP, 0); calcCost(i); } }
+}
+/* an engine needs ground under its wheels */
+const dryAt = (x, y) => { const i = clampY(y) * G.W + clampX(x); return G.cost[i] > 0 && !isWater(G.terr[i]) && !G.bld[i]; };
+/* where the tents stand: [x, y, kind, turned, size], worked out once for every camp */
+const _camp = new Map(); function campTents(a) {
+  let L = _camp.get(a.id); if (L && L.k === a.cx * 1000 + a.cy) return L; const n = clamp(Math.ceil((a.n0 || 10) / 5), 2, 8), W = G.W, yd = yards(); L = []; L.k = a.cx * 1000 + a.cy; const ok = (x, y) => { const i = (y | 0) * W + (x | 0); return walkable(x, y) && !G.bld[i] && !G.str[i] && !isTree(G.feat[i]) && !isWater(G.terr[i]) && !yd.has(i) && G.feat[i] !== F.GRAVE; };
+  for (let k = 0; k < 26 && L.length < n; k++) { const g = k * 2.4 + hash2(a.id, 3) * 6, d = 2.7 + k * 0.13 + hash2(a.id, k) * 0.9, x = a.cx + 0.5 + Math.cos(g) * d, y = a.cy + 0.5 + Math.sin(g) * d * 0.72; if (ok(x, y) && ok(x - 0.6, y) && ok(x + 0.6, y) && !L.some(q => Math.abs(q[0] - x) < 1.5 && Math.abs(q[1] - y) < 0.9)) L.push([x, y, L.length ? L.length & 1 : 0, hash2(a.id, k + 9) < 0.5 ? 1 : 0, L.length ? 0.86 : 1.08]); }
+  if (_camp.size > 40) _camp.clear(); _camp.set(a.id, L); return L;
+}
+/* every people has its own way through a wall */
+function engineFor(a, t, R, sg) {
+  const W = G.W, own = mixOf(menOf(a)).u; sg.eng = R.race === RACE_ELF ? 'ladder' : R.race === RACE_GNOME || own.d_mijn ? 'mijn' : R.race === RACE_HUMAN && R.era >= 2 ? 'kata' : 'ram'; const gates = gatesOf(t).filter(q => q.built), wl = wallsOf(t), w = wl[wl.length - 1]; let bz = -1, bd = 1e9;
+  for (let z = 1; z + 1 < w.i.length; z++) { if (!w.d[z] || 'cHGVWg'.includes(w.k[z]) || 'HGVWg'.includes(w.k[z - 1]) || 'HGVWg'.includes(w.k[z + 1])) continue; const i = w.i[z], x = i % W, y = (i / W) | 0; let d = dist(x, y, a.cx, a.cy) + (w.k[z - 1] === w.k[z] && w.k[z + 1] === w.k[z] ? 0 : 2.5); if (sg.eng === 'ram' || sg.eng === 'ladder') { let g = 99; for (const q of gates) g = Math.min(g, dist(x, y, q.a % W, (q.a / W) | 0)); d += Math.min(20, Math.max(0, g - 2)) * 0.7; } if (d < bd) { bd = d; bz = z; } }
+  if (bz < 0) { sg.eng = ''; return; } sg.bz = [w.i[bz], w.i[bz - 1], w.i[bz + 1]]; sg.ex = w.i[bz] % W; sg.ey = (w.i[bz] / W) | 0; const l = Math.max(1, dist(sg.ex, sg.ey, a.cx, a.cy)), ux = (a.cx - sg.ex) / l, uy = (a.cy - sg.ey) / l; let far = sg.eng === 'kata' ? Math.min(l, 7.5) : Math.min(l, 1.6); while (far < l && !dryAt(sg.ex + ux * far, sg.ey + uy * far)) far += 0.5; sg.x0 = a.cx; sg.y0 = a.cy; sg.gx = sg.ex + ux * far; sg.gy = sg.ey + uy * far;       /* before a moat they stay on the bank */
+  sg.x = sg.x0; sg.y = sg.y0;
+}
+/* the wall gives way. Everybody has to look for his road anew, because there is a new one */
+function makeHole(t, sg, n) { let m = 0; for (const i of sg.bz.slice(0, n)) if (wallBreach(i)) m++; if (m && typeof RT !== 'undefined') { RT.clear(); RTV++; } if (m) sg.hole = 1; return m; }
+const ENGDAYS = { ram: 0.8, kata: 1, mijn: 1.05, ladder: 0.5 }, HOLE = { ram: t => `Een stormram beukt een gat in de muur van ${t.name}`, kata: t => `Stenen uit de katapult slaan een gat in de muur van ${t.name}`, mijn: t => `Onder de muur van ${t.name} is gegraven: een stuk stort in` };
+
+GOALS.beuk = { at(p) { act(p, A.BUILD, 3 + rnd() * 3); } }; DOING.beuk = ['loopt naar de muur', 'werkt aan de belegering'];
+/* ---- called five times a second while the army lies before the town. true = the siege is over or became something else ---- */
+function siegeTick(a, P, t, R, w, dt) {
+  if (t.siege !== a.id) t.siege = a.id; const sg = a.sg || siegeStart(a, t, R); if (skySign(a, t, R, w, sg)) return true; arrowsFly(a, P, t, sg, dt); if (sg.shot && S.time >= sg.shot) { sg.shot = 0; fx('dust', sg.ex + 0.5, sg.ey + 0.9); fx('chip', sg.ex + 0.5, sg.ey + 0.7); }
+  if (sg.eng && sg.work < 1) { const u = clamp(sg.work * 1.6, 0, 1), x = sg.x0 + (sg.gx - sg.x0) * u, y = sg.y0 + (sg.gy - sg.y0) * u; if (u === 1 || dryAt(x, y)) { sg.x = x; sg.y = y; } } if (S.time < a.next) return false; a.next = S.time + SIEGETURN; sg.n++; return siegeTurn(a, P, t, R, w, sg);
+}
+/* one turn of 2.4 hours: the courage of the town, the troubles in the camp, the engine, and then perhaps something happens */
+function siegeTurn(a, P, t, R, w, sg) {
+  const D = S.rById.get(t.realm), [me, them] = balance(a, P, t, R), q = me / Math.max(0.5, them), d = (S.time - sg.t0) / DAY, night = HN > 21.4 || HN < 4.4, wet = wetHere(a.x, a.y), fd = foodLeft(t), k = D && S.pById.get(D.ruler), here = k && k.town === t.id && !k.army ? k : null, lead = here || t.leader && S.pById.get(t.leader), help = S.armies.some(z => z !== a && z.tgt === t.id && z.state !== 'home' && (z.k === 'ontzet' || z.k === 'hulp' || z.k === 'veld'));
+  t.food = Math.max(0, t.food - t.eat * 0.12); const share = wallShare(t); if (share > 0.45) for (const p of t.people) if (!p.inside && !p.army && !p.trip && !p.trek && !p.foe && !p.foeA && !p.held && p.g !== 'hide' && inWall(t, p.x | 0, p.y | 0) === 0 && dist2(p.x, p.y, t.x, t.y) < 2500) { dropGoal(p); goHome(p, t, 'hide'); }       /* what lies outside the wall is for the enemy */
+  const want = 46 + STUBBORN[t.race] + share * 20 + (lead ? (has(lead, 'dapper') ? 10 : 0) + (has(lead, 'wijs') ? 5 : 0) - (has(lead, 'laf') ? 14 : 0) + lead.cha * 8 : -8) + (fd > 3 ? 8 : fd > 1 ? 0 : fd > 0.3 ? -18 : -34) - clamp(q - 1, -0.8, 3) * 9 + (help ? 18 : 0) - d * 6 - sg.hole * 10 + sg.back * 8; sg.mood = clamp(sg.mood + (want - sg.mood) * 0.14 + rrange(-2.5, 2.5), 0, 100); guardWall(a, t, sg, night);
+  if (d > 0.22 && !sg.call) { sg.call = 1; if (!help && D && !D.mini && townsOf(D).length > 1 && chance(0.75)) raiseArmy(D, R, w, { k: 'ontzet', tgt: t }); }       /* a rider got away and brings the news to the other villages */
+  /* the camp: rain and cold bring fever, and nobody likes to wait */
+  if (d > 0.7 && chance(0.02 + (wet ? 0.07 : 0) + (CN === 3 ? 0.04 : 0) + P.length * 0.0006 + sg.sick * 0.05)) { let n = 0; for (const p of P) if (n < 7 && !p.sick && !(p.imm > S.time) && !p.foe && chance(0.22)) { p.sick = 1.6 + rnd() * 1.6; n++; } if (n > 1) { sg.sick++; a.mor = Math.max(0, a.mor - 5 - n * 1.6); if (sg.sick === 1) addLog('schedel', `In het kamp voor ${t.name} breekt ziekte uit`, a.x, a.y, 2); } }
+  const why = a.food <= 0 && a.mor < 40 ? 'Het eten is op' : S.towns.some(z => z.realm === R.id && z.siege && z !== t) && chance(0.2) ? 'Thuis is er gevaar' : CN === 3 && (R.era < 3 || hardNow()) && d > 0.8 && chance(0.25) ? 'De winter is te koud' : sg.sick > 1 && a.mor < 46 && chance(0.4) ? 'De helft van het kamp is ziek' : a.mor < 24 && chance(0.5) || d > 2.4 && q < 1 && chance(0.25) || d > 4 ? 'De soldaten willen naar huis' : ''; if (why && d > 0.3) return liftCamp(a, t, R, w, why);
+  if (sg.eng && sg.work < 1 && !night) { const n = mixOf(P).u, f = 1 + (n.d_mijn || 0) * 0.12, old = sg.work; sg.work = Math.min(1, sg.work + 0.1 / ENGDAYS[sg.eng] * clamp(P.length / 22, 0.45, 1.5) * f * (wet ? 0.7 : 1));
+    if (sg.eng === 'kata') { if (sg.work > 0.62) sg.shot = S.time + 1.2; for (const z of [0.7, 0.86]) if (old < z && sg.work >= z) makeHole(t, sg, z > 0.8 ? 2 : 1); } if (sg.work >= 1) { if (sg.eng === 'ladder') addLog('zwaard', `De ladders voor de muur van ${t.name} staan klaar`, sg.ex, sg.ey, 1); else { makeHole(t, sg, 3); addLog('zwaard', HOLE[sg.eng](t), sg.ex, sg.ey, 2); sg.mood = Math.max(0, sg.mood - 9); } } }
+  if (night && sg.trick < 2 && d > 0.15 && chance(t.race === RACE_GNOME ? 0.34 : 0.2)) homeTrick(a, P, t, sg);
+  if (night) return d > 0.3 && atGate(a, P, t, R, w, sg, share);
+  if (fd < 0.12 && d > 0.9 && chance(0.35)) { addLog('vlag', `Uitgeput opent ${t.name} de poorten`, t.x, t.y, 2); capture(t, R, a, w, 'honger'); return true; }
+  if (d > 0.6 && sg.mood < 36 && fd < 2.2 && lead && !has(lead, 'laf') && chance((has(lead, 'wreed') || has(lead, 'dapper') || lead.mood < 30 ? 0.3 : 0.14) + (fd < 0.8 ? 0.12 : 0))) return hungerRevolt(a, t, R, w, lead, D);
+  if (d > 0.9 && (sg.mood < 46 && chance((46 - sg.mood) * 0.014 + (fd < 0.4 ? 0.14 : 0)) || q > 3 && chance(0.25)) && !help) return yieldTown(a, t, R, w, D);
+  if (d > 0.35 && !S.armies.some(z => z.realm === t.realm && z.tgt === t.id && z.state !== 'home') && sg.mood > 50 && (q < 0.75 || fd < 0.8 || lead && has(lead, 'dapper')) && chance(0.2) && breakOut(a, t, R, w, D)) return false;
+  const open = !sg.eng || sg.hole || sg.work >= 1; const rk = S.pById.get(R.ruler), hot = rk && (has(rk, 'drift') || has(rk, 'dapper')) ? 1 : 0; if (open && (q > 1.3 && d > 0.95 - hot * 0.45 && chance(0.16 + hot * 0.14 + sg.hole * 0.2) || q > 0.85 && d > 1.6 && chance(0.12 + R.aggro * 0.2)) || !open && q > 2.6 && d > 0.8 && chance(0.1)) return stormTown(a, P, t, R, sg, sg.hole ? 'bres' : 'ladder'); return false;
+}
+function stormTown(a, P, t, R, sg, how) { a.state = 'attack'; a.cap = 0; a.t1 = S.time; sg.how = how; if (how !== 'verraad') addLog('zwaard', how === 'bres' && sg.eng ? `${RN(R)} stormt door de bres in de muur van ${t.name}` : `${RN(R)} bestormt ${t.name}`, t.x, t.y, 1); raiseAlarm(t, how === 'verraad' ? 3 : 8); for (const p of P) if (!p.foe) { p.nap = null; p.path = null; p.g = ''; p.t = rnd() * 0.5; } return true; }
+/* the storm failed: back to the tents */
+function stormBack(a, t) { a.state = 'siege'; a.t1 = S.time; a.next = S.time + DAY * 0.15; a.cap = 0; const sg = a.sg; if (sg) { sg.back++; sg.how = ''; sg.mood = Math.min(100, sg.mood + 14); } a.mor = Math.max(0, a.mor - 12); addLog('zwaard', `${t.name} slaat de bestorming af`, t.x, t.y, 2); }
+function liftCamp(a, t, R, w, why) { addLog('zwaard', `${RN(R)} breekt het beleg van ${t.name} op. ${why}`, t.x, t.y, 2); addMod(a.realm, a.foe, 'mislukt beleg', -4); warPoint(w, a.foe, 1); a.mor = Math.min(a.mor, 40); t.feast = Math.max(t.feast, DN + 1); armyTurn(a); return true; }
+
+/* ---- what can happen inside ---- */
+/* every people has its own way to make the nights long for whoever lies before the town */
+const TRICK = [t => `In ${t.name} brandt de hele nacht licht en zingen ze op de muur`, t => `Uit het donker rond ${t.name} komen pijlen, en niemand ziet een elf`, t => `Dwergen halen 's nachts eten naar ${t.name} door een oude mijngang`, t => `Op de muur van ${t.name} slaan orks de hele nacht op hun trommels`, t => `Kabouters sluipen 's nachts het kamp voor ${t.name} in en stelen de soep`];
+function homeTrick(a, P, t, sg) {
+  sg.trick++; if (sg.trick === 1) addLog('zwaard', TRICK[t.race](t), t.x, t.y, 2); const less = n => { a.mor = Math.max(0, a.mor - n); }; if (t.race === RACE_HUMAN) sg.mood = Math.min(100, sg.mood + 14); else if (t.race === RACE_ELF) { less(10); let n = 0; for (const p of P) if (n < 4 && chance(0.2)) { n++; p.hp = Math.max(p.mhp * 0.2, p.hp - p.mhp * 0.35); fx('arrow', p.x + rrange(-6, 6), p.y - 4, p.x, p.y); } }
+  else if (t.race === RACE_DWARF) { t.food += t.eat * 0.8; sg.mood = Math.min(100, sg.mood + 7); } else if (t.race === RACE_ORC) { less(9); sg.mood = Math.min(100, sg.mood + 6); } else { a.food *= 0.25; less(17); sg.mood = Math.min(100, sg.mood + 9); }
+}
+/* at night somebody walks to the gate: out of ambition, hunger, or because the enemy is his own people or faith */
+function atGate(a, P, t, R, w, sg, share) {
+  if (!chance(0.07 + Math.max(0, 52 - sg.mood) * 0.005)) return false; let b = null, bv = 1.5; for (const p of t.people) { if (!isAdult(p) || p.army || p.trip || p.job === 'vorst' || p.id === t.leader || p.prophet || p.held) continue; const v = (p.race === R.race && t.race !== R.race ? 2.2 : 0) + (p.faith && p.faith === R.faith && t.faith !== R.faith ? 1.6 : 0) + (p.mood < 30 ? 1.3 : p.mood < 45 ? 0.5 : 0) + (has(p, 'ambitie') ? 1.1 : 0) + (has(p, 'laf') ? 0.6 : 0) - p.brave * 0.6 + rnd() * 0.7; if (v > bv) { bv = v; b = p; } } if (!b) return false;
+  if (chance(0.3)) { addLog('zwaard', `De wacht van ${t.name} betrapt ${fullName(b)} 's nachts met een boodschap voor de vijand`, b.x, b.y, 2, b.id); life(b, `wilde ${t.name} verraden aan de vijand en werd verbannen`); leaveTown(b); sg.mood = Math.min(100, sg.mood + 9); return false; }
+  addLog('zwaard', share > 0.4 ? `Verraad: ${fullName(b)} opent 's nachts de poort van ${t.name} voor de vijand` : `Verraad: ${fullName(b)} wijst de vijand 's nachts een sluipweg ${t.name} in`, b.x, b.y, 2, b.id); life(b, share > 0.4 ? `opende 's nachts de poort van ${t.name} voor de vijand` : `wees de vijand 's nachts een sluipweg ${t.name} in`); if (!b.title) b.title = 'de verrader'; b.dev = 0; return stormTown(a, P, t, R, sg, 'verraad');
+}
+/* the people are hungry and their chief will not give in */
+function hungerRevolt(a, t, R, w, k, D) {
+  const cap = D && D.cap === t.id && D.ruler === k.id, who = `${jobName(k)} ${k.name}`; if (cap && chance(0.45)) {
+    let b = null; for (const p of t.people) if (isAdult(p) && p !== k && !p.army && !p.trip && !p.prophet && !isOld(p) && (!b || p.cha + p.brave > b.cha + b.brave)) b = p; if (b) { life(k, `werd van de troon gejaagd door het hongerige ${t.name}`); life(b, `leidde de opstand in het belegerde ${t.name} en sloot vrede`); crownNew(D, b); const L = rel(R.id, D.id); L.trib = { to: R.id, from: D.id, until: S.time + YEAR * (6 + rnd() * 8) }; addLog('kroon', `Opstand in het belegerde ${t.name}: ${fullName(b)} jaagt ${who} van de troon en sluit vrede`, t.x, t.y, BIG(4)); warPoint(w, R.id, 2); t.siege = 0; armyTurn(a); if (w) endWar(w, 0); return true; } }
+  addLog('vlag', `Opstand in het belegerde ${t.name}: de mensen jagen ${who} weg en openen de poort`, t.x, t.y, BIG(3.2)); life(k, `werd weggejaagd uit het hongerige ${t.name}`); if (k.job !== 'vorst') { t.leader = 0; k.job = ''; k.sched = null; } capture(t, R, a, w, 'opstand'); return true;
+}
+/* who could go along as a hostage: a child of the ruler or of the chief */
+function hostageOf(t, D) { let b = null; const ks = [D && D.ruler, t.leader].filter(Boolean); for (const p of t.people) if ((ks.includes(p.pa) || ks.includes(p.ma)) && !p.spouse && !p.army && !p.trip && !p.held && p.job !== 'vorst' && ageOf(p) > 5 && ageOf(p) < 30 && (!b || ageOf(p) < ageOf(b))) b = p; return b; }
+/* a white flag. What the besieger asks depends on who he is */
+function yieldTown(a, t, R, w, D) {
+  const k = S.pById.get(R.ruler), last = !D || townsOf(D).length === 1, cap = D && D.cap === t.id, kid = hostageOf(t, D), home = S.tById.get(R.cap), O = [['buit', 0.4 + (k && has(k, 'wreed') ? 2 : 0) + (R.race === RACE_ORC ? 1.8 : 0)]];
+  if (t.gold > 4) O.push(['goud', 1.3 + (R.race === RACE_DWARF ? 1.8 : R.race === RACE_HUMAN ? 0.8 : 0) + Math.min(1.4, t.gold / 30)]); if (kid && home) O.push(['kind', 1.4 + (k && (has(k, 'wijs') || has(k, 'vrede')) ? 1.8 : 0) + (R.race === RACE_ELF ? 1.6 : 0)]); if ((cap || last) && D && w && !w.of) O.push(['cijns', last ? 3 : 1.2]);
+  if (!last || !w || w.of) O.push(['heer', 2.2 + (k && has(k, 'ambitie') ? 1.6 : 0) + R.aggro * 1.4]); let z = rnd() * O.reduce((s, q) => s + q[1], 0), x = O[0][0]; for (const q of O) { z -= q[1]; if (z <= 0) { x = q[0]; break; } }
+  if (x === 'heer') { addLog('vlag', `${t.name} hijst de witte vlag en krijgt een nieuwe heer`, t.x, t.y, 2); capture(t, R, a, w, 'overgave'); return true; }
+  if (x === 'cijns') { const L = rel(R.id, D.id); L.trib = { to: R.id, from: D.id, until: S.time + YEAR * (10 + rnd() * 12) }; warPoint(w, R.id, 3); t.siege = 0; armyTurn(a); endWar(w, 0); addLog('vlag', `${RN(D)} onderwerpt zich aan ${rN(R)} en betaalt voortaan schatting`, t.x, t.y, BIG(4)); return true; }
+  const take = (n, f) => { const g = Math.floor(t[n] * f); t[n] -= g; a.loot[n] = (a.loot[n] || 0) + g; return g; };
+  if (x === 'goud') { const g = take('gold', 0.65); addLog('vlag', `${t.name} koopt de vijand af met ${g} goud`, t.x, t.y, 2); }
+  else if (x === 'kind') { life(kid, `ging als gijzelaar naar ${home.name}, zodat ${t.name} vrij bleef`); addLog('vlag', `${t.name} geeft ${kid.name} als gijzelaar mee naar ${home.name}. Het beleg is voorbij`, t.x, t.y, 2, kid.id); joinTown(kid, home, true); addMod(R.id, t.realm, 'gijzelaar', 14, 0.985); }
+  else { for (const n of ['food', 'gold', 'iron', 'tools', 'wood']) take(n, 0.5); addMod(R.id, t.realm, 'plundering', -12, 0.98); addLog('vlag', `${t.name} doet de schuren open. De vijand neemt mee wat hij dragen kan en trekt weg`, t.x, t.y, 2); }
+  t.spared = S.time + DAY * 10; t.siege = 0; warPoint(w, R.id, 2); a.mor = Math.min(100, a.mor + 10); armyTurn(a); return true;
+}
+/* the gates open and the defenders come out: a battle under their own wall */
+function breakOut(a, t, R, w, D) {
+  const L = t.people.filter(p => fighterNow(p, t) && !p.army && !p.trip && !p.held && !p.foe && p.job !== 'priest' && dist2(p.x, p.y, t.x, t.y) < 900).sort((x, y) => (y.job === 'soldaat') - (x.job === 'soldaat') || y.brave - x.brave).slice(0, 40); let m = 0; for (const p of L) m += lineMight(p, D); if (L.length < 7 || !D || m < armyLine(a) * 0.45) return false;
+  { const nd = armyLine(a) * (0.9 + rnd() * 0.4); let v = 0, k = 0; while (k < L.length && (k < 10 || v < nd)) v += lineMight(L[k++], D); L.length = k; } const path = findPath(t.x, t.y, a.x, a.y, 9000, 3); if (!path || path.length < 3) return false; mkArmy(D, R, w, 'uitval', t, t, L, path); addLog('zwaard', `De poort van ${t.name} gaat open: ${L.length} verdedigers doen een uitval`, t.x, t.y, 2); return true;
+}
+/* those who can fight stand behind the wall on the side of the enemy */
+function guardWall(a, t, sg, night) {
+  let n = night ? 3 : 4 + Math.min(9, t.people.length >> 4); const W = G.W, posts = wallShare(t) > 0.45 ? wallPosts(t, 40).sort((i, j) => dist2(i % W, (i / W) | 0, a.x, a.y) - dist2(j % W, (j / W) | 0, a.x, a.y)).slice(0, n) : []; if (!posts.length) { const g = Math.atan2(a.y - t.y, a.x - t.x), r = Math.min(campRing(t) - 6, Math.max(6, t.rad || 8)); for (let k = 0; k < n; k++) posts.push(clampY(t.y + Math.sin(g + (k - n / 2) * 0.13) * r) * W + clampX(t.x + Math.cos(g + (k - n / 2) * 0.13) * r)); }
+  sg.post = sg.post ? sg.post.filter(id => { const p = S.pById.get(id); return p && !p.army && !p.foe && p.town === t.id && p.g === 'patrol'; }) : []; for (const p of t.people) { if (n <= sg.post.length) break; if (p.army || p.foe || p.foeA || p.trip || p.held || p.inside || p.act === A.SLEEP || sg.post.includes(p.id) || !fighterNow(p, t)) continue; const i = posts[sg.post.length % posts.length]; if (!p.u) callUp(p, t); dropGoal(p); if (go(p, i % W, (i / W) | 0, 'patrol', 0, 1, 2500)) sg.post.push(p.id); }
+}
+/* over the wall and back: arrows all day, a wound now and then */
+function arrowsFly(a, P, t, sg, dt) {
+  sg.sh -= dt; if (sg.sh > 0 || HN > 21 || HN < 5) return; sg.sh = 0.8 + rnd() * 1.6; const D = (sg.post || []).map(id => S.pById.get(id)).filter(p => p && !p.path && !p.inside && p.act === A.GUARD), B1 = P.filter(p => !p.foe && !p.path && unitOf(p) && unitOf(p).rng > 3), near1 = (p, L) => { let b = null, bd = 230; for (const q of L) { const d = dist2(p.x, p.y, q.x, q.y); if (d < bd && !q.inside) { bd = d; b = q; } } return b; }, shoot = (p, q) => { p.dir = q.x >= p.x ? 1 : -1; fx('arrow', p.x, p.y, q.x + rrange(-0.5, 0.5), q.y + rrange(-0.4, 0.4)); if (!chance(wetHere(p.x, p.y) ? 0.1 : 0.17)) return; q.hp -= 9 + rnd() * 9; if (q.hp <= 0) { const w = S.wars.find(z => z.id === a.war); if (w) { if (w.a === sideOf(q)) w.la++; else w.lb++; } S.killed++; die(q, 'strijd', p); } };
+  if (D.length) { const p = pick(D), q = near1(p, P); if (q && (unitOf(p) && unitOf(p).rng > 3 || chance(0.4))) shoot(p, q); } if (B1.length && D.length) { const p = pick(B1), q = near1(p, D); if (q) shoot(p, q); }
+}
+/* the sky takes part: a light above the town or above the camp, or a bolt that hits a wall. true = the siege is over */
+function skySign(a, t, R, w, sg) {
+  const m = S.miracle; if (!m || m.t <= sg.mt) return false; sg.mt = m.t; const dt1 = dist(m.x, m.y, t.x, t.y), dc = dist(m.x, m.y, a.x, a.y); if (m.k === 'regen' || Math.min(dt1, dc) > campRing(t) + 3) return false; const camp = dc < dt1 && dc < 9, good = m.g;
+  if (camp) { a.mor = clamp(a.mor + (good ? 24 : -30), 0, 100); if (!good && (a.mor < 34 || chance(0.35))) return liftCamp(a, t, R, w, 'Ze zagen een teken aan de hemel'); addLog('zwaard', good ? `Licht uit de hemel valt op het kamp voor ${t.name}` : `De hemel treft het kamp voor ${t.name}`, a.x, a.y, 2); return false; }
+  if (m.k !== 'zegen' && !good) { const W = G.W; let bi = -1, bd = 7; for (const q of wallsOf(t)) q.i.forEach((i, z) => { if (!q.d[z] || 'HGVWg'.includes(q.k[z])) return; const d = dist2(i % W + 0.5, ((i / W) | 0) + 0.5, m.x, m.y); if (d < bd) { bd = d; bi = i; } }); if (bi >= 0) { const v = wallAt(bi), w1 = v[2], z = v[1]; sg.bz = [bi, w1.i[z - 1], w1.i[z + 1]].filter(i => i !== undefined); sg.ex = bi % W; sg.ey = (bi / W) | 0; if (makeHole(t, sg, 3)) { sg.mood = Math.max(0, sg.mood - 18); addLog('zwaard', `De hemel slaat een gat in de muur van ${t.name}`, sg.ex, sg.ey, 2); return false; } } }
+  sg.mood = clamp(sg.mood + (good ? 28 : -24), 0, 100); addLog('zwaard', good ? `Licht uit de hemel valt op het belegerde ${t.name}. De mensen vatten moed` : `De hemel treft het belegerde ${t.name}`, t.x, t.y, 2); return false;
+}
+
+/* ---- for the interface: null when there is no siege, else {town, townId, by, byId, days, mood, moodName, food (days), foodName, wall 0..1, hole, engine, engineName, work 0..1, camp (men), sick (men), campMood, line = one short sentence that says how it stands} ---- */
+const ENGNAME = { ram: 'een stormram', kata: 'een katapult', mijn: 'een gang onder de muur', ladder: 'ladders' };
+function siegeInfo(q) {
+  const t = q && typeof q === 'object' ? q : S.tById.get(q), a = siegeOf(t); if (!a) return null; const sg = a.sg, R = S.rById.get(a.realm), P = menOf(a), sick = P.filter(p => p.sick).length, fd = foodLeft(t), m = Math.round(sg.mood);
+  const line = a.state === 'attack' ? sg.how === 'verraad' ? 'de poort is open' : sg.how === 'bres' ? 'ze komen door de bres' : 'de bestorming is begonnen' : fd < 0.4 ? 'er is honger in de stad' : m < 28 ? 'de stad wil opgeven' : sg.hole ? 'er is een gat in de muur' : sick > P.length * 0.25 ? 'het kamp is ziek' : a.mor < 34 ? 'het leger wil naar huis' : sg.eng && sg.work > 0.5 ? 'de muur wankelt' : m > 62 ? 'de stad houdt moed' : 'niemand komt erin of eruit';
+  return { town: t.name, townId: t.id, by: R ? R.name : '', byId: a.realm, days: Math.floor((S.time - sg.t0) / DAY * 10) / 10, mood: m, moodName: m > 70 ? 'niemand denkt aan opgeven' : m > 48 ? 'houdt vol' : m > 28 ? 'wankelt' : 'wil opgeven', food: Math.round(fd * 10) / 10, foodName: foodName(fd), wall: wallShare(t), hole: sg.hole, engine: sg.eng, engineName: ENGNAME[sg.eng] || '', work: Math.round(sg.work * 100) / 100, camp: P.length, sick, campMood: Math.round(a.mor), line };
+}
