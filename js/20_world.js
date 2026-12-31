@@ -57,7 +57,7 @@ function setTerr(i, t) {
   calcCost(i); markChunk(i); g.dirtyA = g.dirtyB = true;
 }
 function setFeat(i, f, gr = 255) { const g = G; g.feat[i] = f; g.grow[i] = gr; calcCost(i); markChunk(i); }
-function setRoad(i, r) { const g = G; if (g.road[i] === r) return; g.road[i] = r; g.roadN = (g.roadN || 0) + 1; if (r) { g.wear[i] = 255; if (g.feat[i] && g.feat[i] !== F.GRAVE) { g.feat[i] = 0; g.grow[i] = 0; markChunk(i); } } calcCost(i); g.dirtyB = true; }
+function setRoad(i, r) { const g = G; if (g.road[i] === r) return; if (!TERR[g.terr[i]].cost && (r === 3 || g.road[i] === 3)) g.regionDirty = true; g.road[i] = r; g.roadN = (g.roadN || 0) + 1; if (r) { g.wear[i] = 255; if (g.feat[i] && g.feat[i] !== F.GRAVE) { g.feat[i] = 0; g.grow[i] = 0; markChunk(i); } } calcCost(i); g.dirtyB = true; }
 
 /* which plants belong where */
 function wildTree(t, temp) {
@@ -214,19 +214,21 @@ function drawRivers(o) {
   const cut = new Float32Array(N); for (let i = 0; i < N; i++) if (river[i]) { const x = i % W, y = (i / W) | 0, z = 3 + g.flow[i] / 60; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = z * (1 - Math.hypot(a, b) / 4); if (q > cut[Y * W + X]) cut[Y * W + X] = q; } } g.cut = cut; g.rivers = nr;
 }
 
-/* land that hangs together gets one number, so we never search for impossible routes */
+/* land that hangs together gets one number, so we never search for impossible routes.
+   A bridge over a lake, the sea or a canal belongs to the land, so both banks are one land. Ships pass under it: the water on both sides is one water (shipWater(i) says where a ship can be) */
+const shipWater = i => { const t = G.terr[i]; return t <= T.LAKE && t !== T.RIVER; };
 function buildRegions() {
   const g = G, { W, H, N } = g, r = g.region; r.fill(0); let id = 0; const st = new Int32Array(N); g.regionSize = [0];
   for (let s = 0; s < N; s++) {
-    if (r[s] || !TERR[g.terr[s]].cost) continue; id++; let n = 0, c = 0; st[n++] = s; r[s] = id;
-    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 8; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!r[j] && TERR[g.terr[j]].cost) { r[j] = id; st[n++] = j; } } }
+    if (r[s] || !(TERR[g.terr[s]].cost || g.road[s] === 3)) continue; id++; let n = 0, c = 0; st[n++] = s; r[s] = id;
+    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 8; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!r[j] && (TERR[g.terr[j]].cost || g.road[j] === 3)) { r[j] = id; st[n++] = j; } } }
     g.regionSize[id] = c;
   }
   // water bodies for boats get negative numbers
-  id = 0; g.waterSize = [0];
+  id = 0; g.waterSize = [0]; let under = null;
   for (let s = 0; s < N; s++) {
     if (r[s] || g.terr[s] > T.LAKE || g.terr[s] === T.RIVER) continue; id++; let n = 0, c = 0; st[n++] = s; r[s] = -id;
-    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!r[j] && g.terr[j] <= T.LAKE && g.terr[j] !== T.RIVER) { r[j] = -id; st[n++] = j; } } }
+    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (g.terr[j] > T.LAKE || g.terr[j] === T.RIVER) continue; if (!r[j]) { r[j] = -id; st[n++] = j; } else if (r[j] > 0 && g.road[j] === 3) { if (!under) under = new Uint8Array(N); if (!under[j]) { under[j] = 1; st[n++] = j; } } } }       /* under a bridge the water goes on */
     g.waterSize[id] = c;
   }
   g.regionDirty = false;
