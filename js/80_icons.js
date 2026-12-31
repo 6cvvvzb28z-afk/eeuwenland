@@ -3804,10 +3804,23 @@ const ICON_AS = {
 const ICON_PAL = {
   blauw: { '#': '#1c3b8a', '+': '#5b7fcb', '-': '#b9cbee', w: '#fbfcfa' },
   wit: { '#': '#ffffff', '+': '#ffffff', '-': '#ffd9c2', w: '#ffffff' },
+  op: { '#': '#ffffff', '+': '#ffffff', '-': '#c9d7f5', w: '#ffffff' },       // on a full button (--knop)
   oranje: { '#': '#a63c08', '+': '#f0641e', '-': '#ffc9a6', w: '#fffaf5' },
   rood: { '#': '#7d1712', '+': '#cf3a2c', '-': '#f2b9b0', w: '#fff8f6' },
   grijs: { '#': '#6b7894', '+': '#a3aec4', '-': '#d5dbe6', w: '#f8f9fa' },
 };
+/* the same names for the dark set: Delft blue turned inside out, cream painting on night-blue glaze */
+const ICON_NACHT = {
+  blauw: { '#': '#f5ead0', '+': '#8ba6e6', '-': '#3d5499', w: '#1d2b5c' },
+  wit: ICON_PAL.wit,
+  op: { '#': '#16224a', '+': '#16224a', '-': '#8f7f55', w: '#16224a' },
+  oranje: { '#': '#ffc694', '+': '#ff8a3d', '-': '#d9601c', w: '#fff3e6' },
+  rood: { '#': '#ffb3a6', '+': '#ef6a58', '-': '#8e2f29', w: '#ffe9e4' },
+  grijs: { '#': '#93a0c4', '+': '#6577a8', '-': '#3a4876', w: '#2a3762' },
+};
+/* pictures of darkness itself stay dark at night: the polar night, the black hole, the eclipse (whose rays turn light) */
+const NACHTIG = { t_nacht: 1, zwartgat: 1, eclips: 2 }, NACHT_PAL = { '#': '#070d26', '+': '#7f9fe6', '-': '#b9cbee', w: '#f5ead0' };
+const kernApart = rows => { const H = rows.length, W = rows[0].length, seen = rows.map(() => new Uint8Array(W)); let best = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (rows[y][x] !== '#' || seen[y][x]) continue; const part = [], st = [[x, y]]; seen[y][x] = 1; while (st.length) { const [i, j] = st.pop(); part.push([i, j]); for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (rows[b] && rows[b][a] === '#' && !seen[b][a]) { seen[b][a] = 1; st.push([a, b]); } } if (part.length > best.length) best = part; } const core = new Set(best.map(q => q.join())); return rows.map((r, y) => [...r].map((c, x) => c === '#' && !core.has(x + ',' + y) ? 'w' : c).join('')); };
 
 const iconRows = (() => {
   const memo = {}; return name => {
@@ -3821,8 +3834,8 @@ const hasIcon = name => ICONS[name] !== undefined || ICON_AS[name] !== undefined
 /* pixel map -> data URL, three canvas pixels per icon pixel so it stays sharp on a phone */
 const iconURL = (() => {
   const memo = new Map(); return (name, pal = 'blauw') => {
-    const key = name + '/' + (typeof pal === 'string' ? pal : pal['#'] + pal['-']); let u = memo.get(key); if (u) return u;
-    const P = typeof pal === 'string' ? ICON_PAL[pal] || ICON_PAL.blauw : pal; u = (!hasIcon(name) && typeof beastURL === 'function' && beastURL(name, P)) || mapURL(iconRows(name), P); memo.set(key, u); return u;
+    const own = typeof pal !== 'string', night = Thema.donker && !own, key = (night ? 'n/' : '') + name + '/' + (own ? pal['#'] + pal['-'] : pal); let u = memo.get(key); if (u) return u;
+    const set = night ? ICON_NACHT : ICON_PAL, dark = night && (pal === 'blauw' || !set[pal]) ? NACHTIG[name] : 0, P = own ? pal : dark ? NACHT_PAL : set[pal] || set.blauw, rows = iconRows(name); u = (!hasIcon(name) && typeof beastURL === 'function' && beastURL(name, P)) || mapURL(dark === 2 ? kernApart(rows) : rows, P); memo.set(key, u); return u;
   };
 })();
 function paintRows(x, rows, P, X, Y, k) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const q = P[r[i]]; if (q) { x.fillStyle = q; x.fillRect(X + i * k, Y + j * k, k, k); } } }); }
@@ -3830,9 +3843,35 @@ function mapURL(rows, P, k = 3) {
   const w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w * k; c.height = rows.length * k; paintRows(c.getContext('2d'), rows, P, 0, 0, k); return c.toDataURL();
 }
 
+/* every painted picture has one rule in a style sheet of its own, and its elements carry the class. Changing between light and dark paints the pictures again and swaps the rules:
+   every icon follows at once, also those that are not on the page just now */
+const Verf = (() => {
+  const memo = new Map(); let sheet = null; const rule = (c, u) => `.ic.${c}{background-image:url(${u})}`;
+  return {
+    klas(key, make) { let q = memo.get(key); if (!q) { if (!sheet) { const s = document.createElement('style'); document.head.appendChild(s); sheet = s.sheet; } q = { c: 'pi' + (memo.size + 1), make }; sheet.insertRule(rule(q.c, make()), sheet.cssRules.length); memo.set(key, q); } return q.c; },
+    opnieuw() { if (sheet) [...memo.values()].forEach((q, i) => { sheet.deleteRule(i); sheet.insertRule(rule(q.c, q.make()), i); }); },
+  };
+})();
 /* a picture as an element; decorative, so hidden from screen readers */
-function picEl(url, w, h = w, cls = 'ic') { const e = document.createElement('i'); e.className = cls; e.setAttribute('aria-hidden', 'true'); e.style.width = w + 'px'; e.style.height = h + 'px'; e.style.backgroundImage = `url(${url})`; return e; }
-const icon = (name, size = 20, pal = 'blauw') => picEl(iconURL(name, pal), size);
+function picEl(key, make, w, h = w, cls = 'ic') { const e = document.createElement('i'); e.className = cls + ' ' + Verf.klas(key, make); e.setAttribute('aria-hidden', 'true'); e.style.width = w + 'px'; e.style.height = h + 'px'; return e; }
+const icon = (name, size = 20, pal = 'blauw') => picEl('i/' + name + '/' + (typeof pal === 'string' ? pal : JSON.stringify(pal)), () => iconURL(name, pal), size);
+
+/* ------------------------------------------------ light and dark. index.html puts data-thema on the page before anything is drawn; css/style.css holds both sets of colours.
+   App.set.thema = licht | donker | auto (follows the phone). Thema.donker tells which one it is now, Thema.bij(f) calls f after every change, for what is drawn on a canvas */
+const Thema = {
+  donker: document.documentElement.getAttribute('data-thema') === 'donker', wie: [], mq: typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null, _m: new Map(),
+  keus() { const k = typeof App !== 'undefined' && App.set ? App.set.thema : ''; return k === 'licht' || k === 'donker' ? k : 'auto'; },
+  wil() { const k = this.keus(); return k === 'donker' || (k === 'auto' && !!this.mq && this.mq.matches); },
+  kies(k) { App.set.thema = k; App.saveSettings(); this.pas(); },
+  bij(f) { this.wie.push(f); },
+  /* put the right set on the page; when it changed, everything painted is painted again */
+  pas() { const d = this.wil(); if (d === this.donker) return false; this.donker = d; const h = document.documentElement; if (d) h.setAttribute('data-thema', 'donker'); else h.removeAttribute('data-thema'); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#0f1a3c' : '#1f5590'; this.verf(); Verf.opnieuw(); for (const f of this.wie) { try { f(d); } catch (e) { console.error(e); } } return true; },
+  /* the glaze and the corner flowers of the tiles */
+  verf() { const r = document.documentElement.style, u = s => `url(${s})`; r.setProperty('--glaze', u(this.donker ? glazeURL([22, 34, 74], 6) : glazeURL())); for (let i = 0; i < 4; i++) { r.setProperty('--h' + i, u(ornament(0, i, 'licht'))); r.setProperty('--b' + i, u(ornament(1, i))); } },
+  /* a colour from the world (a realm, a people, a faith) as a line or a bar on paper: a little darker or lighter until it stands out enough */
+  leesbaar(hex, need = 3.1) { const key = hex + need + this.donker; let c = this._m.get(key); if (c) return c; const bg = hexLum(this.donker ? '#16224a' : '#f6f7f3'), to = this.donker ? '#fff6e0' : '#0a1230'; for (let t = 0; t <= 1; t += 0.04) { c = hexMix(hex, to, t); const l = hexLum(c); if ((Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05) >= need) break; } this._m.set(key, c); return c; },
+};
+if (Thema.mq && Thema.mq.addEventListener) Thema.mq.addEventListener('change', () => Thema.pas());
 
 /* ------------------------------------------------ shields and medallions: the only place for realm and faith colours */
 const hexMix = (a, b, t) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), m = s => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); };
@@ -3842,29 +3881,29 @@ const SHIELD = ['.##############.', '#oooooooooooooo#', '#oooooooooooooo#', '#oo
 /* six coats of arms, the same six as the flags on the map: x, y inside the shield -> second colour? */
 const ARMS = [(x, y) => y > 5 && y < 10, (x, y) => x > 5 && x < 10, (x, y) => (x > 6 && x < 9) || (y > 5 && y < 8), (x, y) => Math.abs(y - 5 - Math.abs(x - 7.5) * 0.8) < 1.7, (x, y) => (x < 8) === (y < 7), (x, y) => { const d = Math.hypot(x - 7.5, y - 6.5); return d < 3.6; }];
 /* the shield as a pixel map with its colours, also for drawing on a canvas */
-const shieldRows = (hex, flag) => { const arm = ARMS[(flag || 0) % ARMS.length], two = hexLum(hex) > 0.42 ? hexMix(hex, '#1c2f66', 0.72) : hexMix(hex, '#ffffff', 0.86); return [SHIELD.map((r, y) => [...r].map((c, x) => c !== 'o' ? c : arm(x, y) ? 'b' : 'a').join('').replace(/^(#)a/, '$1l')), { '#': hexMix(hex, '#10204f', 0.72), a: hex, l: hexMix(hex, '#ffffff', 0.4), b: two }]; };
-const shieldURL = (() => { const memo = new Map(); return (hex, flag) => { const key = hex + flag; let u = memo.get(key); if (!u) memo.set(key, u = mapURL(...shieldRows(hex, flag))); return u; }; })();
-const realmShield = (r, size = 20) => picEl(shieldURL(r ? REALM_COLORS[r.color] : '#a7b0c2', r ? r.flag : 0), size, size, 'ic sh');
+const shieldRows = (hex, flag, night) => { const arm = ARMS[(flag || 0) % ARMS.length], two = hexLum(hex) > 0.42 ? hexMix(hex, '#1c2f66', 0.72) : hexMix(hex, '#ffffff', 0.86); return [SHIELD.map((r, y) => [...r].map((c, x) => c !== 'o' ? c : arm(x, y) ? 'b' : 'a').join('').replace(/^(#)a/, '$1l')), { '#': night ? hexMix(hex, '#f5ead0', 0.66) : hexMix(hex, '#10204f', 0.72), a: hex, l: hexMix(hex, '#ffffff', 0.4), b: two }]; };
+const shieldURL = (() => { const memo = new Map(); return (hex, flag) => { const key = hex + flag + Thema.donker; let u = memo.get(key); if (!u) memo.set(key, u = mapURL(...shieldRows(hex, flag, Thema.donker))); return u; }; })();
+const realmShield = (r, size = 20) => { const hex = r ? REALM_COLORS[r.color] : '#a7b0c2', flag = r ? r.flag : 0; return picEl('s/' + hex + flag, () => shieldURL(hex, flag), size, size, 'ic sh'); };
 
 const COIN = ['.......######.......', '.....##oooooo##.....', '...##oooooooooo##...', '..#oooooooooooooo#..', '..#oooooooooooooo#..', '.#oooooooooooooooo#.', '.#oooooooooooooooo#.', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '#oooooooooooooooooo#', '.#oooooooooooooooo#.', '.#oooooooooooooooo#.', '..#oooooooooooooo#..', '..#oooooooooooooo#..', '...##oooooooooo##...', '.....##oooooo##.....', '.......######.......'];
 const SYM_ICON = { zon: 'zon', maan: 'maan', boom: 'boom', donder: 'bliksem', zee: 'rivier', berg: 'berg', vlam: 'vuur', oog: 'oog', schedel: 'schedel', aar: 'aar', ster: 'ster', zwaard: 'kling' };
 /* the sign of a faith on a round medallion in its own colour */
 const badgeURL = (() => {
   const memo = new Map(); return (sym, hex) => {
-    const key = sym + hex; let u = memo.get(key); if (u) return u; const s = iconRows(SYM_ICON[sym] || 'vlak'), W = 26, k = 3, c = document.createElement('canvas'); c.width = c.height = W * k; const x = c.getContext('2d'), R = 12.6, ink = '#14265c', m = 12.5;
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const d = Math.hypot(i - m, j - m); if (d > R) continue; x.fillStyle = d > R - 1.35 ? hexMix(hex, ink, 0.75) : d > R - 2.4 && i + j < W ? hexMix(hex, '#ffffff', 0.45) : hex; x.fillRect(i * k, j * k, k, k); }
+    const key = sym + hex + Thema.donker; let u = memo.get(key); if (u) return u; const s = iconRows(SYM_ICON[sym] || 'vlak'), W = 26, k = 3, c = document.createElement('canvas'); c.width = c.height = W * k; const x = c.getContext('2d'), R = 12.6, ink = '#14265c', m = 12.5;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const d = Math.hypot(i - m, j - m); if (d > R) continue; x.fillStyle = d > R - 1.35 ? Thema.donker ? hexMix(hex, '#f5ead0', 0.66) : hexMix(hex, ink, 0.75) : d > R - 2.4 && i + j < W ? hexMix(hex, '#ffffff', 0.45) : hex; x.fillRect(i * k, j * k, k, k); }
     const P = { '#': ink, '+': hexMix(hex, ink, 0.5), '-': hexMix(hex, '#ffffff', 0.62), w: '#ffffff' }; for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) { const q = P[s[j][i]]; if (!q || Math.hypot(i + 3 - m, j + 3 - m) > R - 1.3) continue; x.fillStyle = q; x.fillRect((i + 3) * k, (j + 3) * k, k, k); }
     u = c.toDataURL(); memo.set(key, u); return u;
   };
 })();
-const faithBadge = (f, size = 26) => picEl(badgeURL(f ? SYMBOLS[f.sym].k : 'oog', f ? f.color : '#c9d1e0'), size, size, 'ic fb');
+const faithBadge = (f, size = 26) => { const sym = f ? SYMBOLS[f.sym].k : 'oog', hex = f ? f.color : '#c9d1e0'; return picEl('g/' + sym + hex, () => badgeURL(sym, hex), size, size, 'ic fb'); };
 
 /* ------------------------------------------------ ornaments: corner flowers, tile glaze */
 const CORNER_SMALL = ['#######.....', '#.....+.....', '#.###.......', '#.#-........', '#.#.+.......', '#...........', '#+..........', '............', '............', '............', '............', '............'];
 const CORNER_BIG = ['....................', '.#..................', '..#.................', '...#########........', '...###++++++###.....', '...#####+++###......', '...#+##.###.........', '...#+#.#............', '...#++#.#.#####.....', '...#++#..#-++++#....', '...#++#.#---++++#...', '...#+#..#+---++###..', '....##..#++---#.....', '....##..#+++--#.....', '....#...#+++###.....', '.........#+#...#....', '..........##........', '...........#........', '....................', '....................'];     // a tulip that grows out of the corner
 const cornerRows = (big, corner) => { let r = big ? CORNER_BIG : CORNER_SMALL; if (corner & 1) r = r.map(q => [...q].reverse().join('')); if (corner & 2) r = r.slice().reverse(); return r; };   // corner 0 top left, 1 top right, 2 bottom left, 3 bottom right
-const CORNER_PAL = { wit: { '#': '#c9d7f5', '+': '#8facea', '-': '#5f82d0' }, licht: { '#': '#8fa9de', '+': '#b4c6ec', '-': '#dce5f7' }, blauw: { '#': '#3b5fb3', '+': '#86a3de', '-': '#ccd9f3' } };
-const ornament = (() => { const memo = {}; return (big, corner, pal) => { const key = (big ? 'b' : 's') + corner + pal; return memo[key] || (memo[key] = mapURL(cornerRows(big, corner), CORNER_PAL[pal] || CORNER_PAL.blauw)); }; })();
+const CORNER_PAL = { wit: { '#': '#c9d7f5', '+': '#8facea', '-': '#5f82d0' }, licht: { '#': '#8fa9de', '+': '#b4c6ec', '-': '#dce5f7' }, blauw: { '#': '#3b5fb3', '+': '#86a3de', '-': '#ccd9f3' } }, CORNER_NACHT = { wit: CORNER_PAL.wit, licht: { '#': '#7189cd', '+': '#4a62a8', '-': '#2c3c72' }, blauw: { '#': '#d9c795', '+': '#8f9fce', '-': '#3d5499' } };
+const ornament = (() => { const memo = {}; return (big, corner, pal) => { const key = (big ? 'b' : 's') + corner + pal + Thema.donker, set = Thema.donker ? CORNER_NACHT : CORNER_PAL; return memo[key] || (memo[key] = mapURL(cornerRows(big, corner), set[pal] || set.blauw)); }; })();
 /* slightly uneven white glaze, 96 x 96, repeats without a seam */
 function glazeURL(base = [246, 247, 243], amp = 5) {
   const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, g = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 64; i++) g.push(r());

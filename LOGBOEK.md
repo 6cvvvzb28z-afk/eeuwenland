@@ -2,6 +2,21 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.9.0 (31 december 2026)
+
+Steden met ringen en grachten, een zee met een bodem, veldslagen in linies, bommen en een donker thema.
+
+- **Alle vijf de volken bouwen nu een echte stad.** Elfen wonen in hoven rond een oude boom, orks in lange huizen rond een vuur, kabouters in slingerende rijtjes. Een stad groeit blok voor blok verder, ook over een beek of buiten de muur, en legt dan zelf een nieuwe straat en een poort aan
+- **Ronde muren, grachten en meer ringen.** Een dorp van zo'n 45 mensen graaft een gracht en gooit de grond aan de binnenkant op tot een wal. Later komt daar een stenen muur met torens en ophaalbruggen. Groeit de stad eruit, dan komt er verder naar buiten een nieuwe ring met een eigen gracht, tot vier ringen aan toe. Orks doen het met palen, elfen en kabouters met een levende haag
+- **Dijken.** Een dorp dat bij een vloed onder zou lopen, werpt een dijk op, van heuvel tot heuvel, met een sluis in de rivier. Tegen de allergrootste golf helpt hij niet
+- **De zee heeft een bodem.** Vlak en licht bij de kust, dieper en donkerder verderop, met zandbanken en zeegras. Er loopt deining over het water en er rollen golven naar het strand
+- **Veldslagen in linies.** Twee legers stellen zich op tegenover elkaar. Eerst is het stil, dan komen de pijlen, dan botsen de linies, en wie de moed verliest vlucht. Daarna blijven er helmen, schilden en graven achter op het veld
+- **Bommen.** Nieuw onder Toorn: gewone bommen, van een paar tot een heel tapijt. Kies je bij de atoombom een grotere cirkel, dan vallen er meer tegelijk
+- **Alles loopt mee met de tijd.** Bommen vallen, ontploffingen gaan voorbij en water stroomt sneller als jij de tijd versnelt, en langzamer als je hem vertraagt
+- Een krater loopt alleen nog vol als er echt water bij kan: een rivier, een meer, de zee of veel regen
+- **Donker thema.** In het menu: licht, donker, of wat je telefoon doet
+- Op de kaart van een plek in zee staat nu hoe diep het er is
+
 ## 0.8.0 (31 december 2026)
 
 Echte steden, echte havens, en vorsten met wie je echt kunt praten.

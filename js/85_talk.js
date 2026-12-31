@@ -140,7 +140,6 @@
     } };
     return view;
   }
-  const oud = UI.audience;
-  UI.audience = q => { const id = q && typeof q === 'object' ? q.id : q, v = S && S.rById.get(id) && Audience.ruler(S.rById.get(id)) ? hof(id) : null; if (!v) { UI.toast('Dit rijk kan nu niemand sturen.'); return; } App.follow(0); if (App.tool && UI.category) UI.category('kijken'); Sheet.open(v); void oud; };
+  UI.audience = q => { const id = q && typeof q === 'object' ? q.id : q, v = S && S.rById.get(id) && Audience.ruler(S.rById.get(id)) ? hof(id) : null; if (!v) { UI.toast('Dit rijk kan nu niemand sturen.'); return; } App.follow(0); if (App.tool && UI.category) UI.category('kijken'); Sheet.open(v); };
   UI.Hal = Hal;
 })();

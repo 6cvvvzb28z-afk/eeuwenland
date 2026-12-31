@@ -17,6 +17,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `00_core.js` | toeval met zaadgetal, hulpfuncties, tijd |
 | `10_names.js` | namen van personen, dorpen, rijken, goden |
 | `20_world.js` | wereld maken: hoogte, klimaat, rivieren, bossen, zoeken van paden |
+| `22_sea.js` | de zeebodem: `coastDist` (afstand tot de kust), `seaFloor` (diepte, zandbanken); getekend in `62_gl.js` (`seaCol`, deining, golven) |
 | `30_sim.js` | begintoestand, maten, culturen, gewassen |
 | `31_ages.js` | de lange tijden: Dageraad, Lange Dag, Schemering, Lange Winter, Lange Nacht; welk seizoen het land heeft, hoe donker en hoe koud |
 | `32_people.js` | bewoners: behoeften, dagritme, werk, reizen, liefde |

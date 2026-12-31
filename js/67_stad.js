@@ -18,7 +18,7 @@ function cityItems(t) {
   const C = cityOf(t), g = G, W = g.W, R = t.race === RACE_DWARF ? 2 : 0, klein = t.race === RACE_GNOME, o = [], snow = Bf.w > 0.02, ss = snow ? 3 : CN === 3 ? 4 : CN === 1 ? 1 : CN === 2 ? 2 : 0, put = (n, x, y, sc, fl, k, w) => { const s = Spr[n]; if (s) o.push([s, x, y, sc || 1, fl || 0, k || 0, null, w]); return !!s; };
   for (const b of C.open) {
     if (b.ring) { ringItems(t, b, put, ss); continue; }
-    const free = new Set(); for (const i of b.green) if (g.str[i] === 8) free.add(i); if (!free.size) continue; const L0 = [...free].sort((a, b) => a - b), has = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (!free.has(i + v * W + u)) return false; return true; }, use = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) free.delete(i + v * W + u); };
+    const free = new Set(); for (const i of b.green) if (g.str[i] === 8 && g.terr[i] !== T.BEACH) free.add(i); if (!free.size) continue; const L0 = [...free].sort((a, b) => a - b), has = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) if (!free.has(i + v * W + u)) return false; return true; }, use = (i, w, h) => { for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) free.delete(i + v * W + u); };
     for (const i of L0) {
       if (!free.has(i)) continue; const x = i % W, y = (i / W) | 0, h = hash2(x * 3 + 1, y * 5 + 2), h2 = hash2(x + 9, y * 3 + 77), two = has(i, 2, 1), Y = y + 0.98 + h2 * 0.3; if (h2 > 0.9) { free.delete(i); put(h < 0.5 ? 'bush_0_0' : 'flower_' + (h * 8 | 0) % 4, x + 0.5, Y, 0.75, 0, 4); continue; }
       if (klein) {

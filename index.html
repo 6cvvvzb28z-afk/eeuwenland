@@ -6,9 +6,13 @@
 <meta name="claude:search" content="Eeuwenland is een godspel voor de telefoon: een levende pixelwereld waarin mensen, elfen, dwergen, orks en kabouters vanzelf dorpen, wegen, rijken en geloven opbouwen, handelen en oorlog voeren. Je zoomt van de hele kaart tot één bewoner met eigen naam, familie en dagritme, plaatst volkeren en dieren, vormt het land en grijpt in met zegen, regen, bliksem of een profeet. Ook te omschrijven als god sim, wereldsimulatie of sandboxspel.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1f5590">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Eeuwenland">
 <!--app-->
+<script>/* light or dark, before anything is drawn: what the player chose in the menu, or else what the phone says (Thema in js/80_icons.js) */
+(function () { var k = ''; try { k = (JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}') || {}).thema; } catch (e) { /* no storage: the phone decides */ }
+if (k === 'donker' || (k !== 'licht' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.setAttribute('data-thema', 'donker'); document.querySelector('meta[name=theme-color]').content = '#0f1a3c'; } })();</script>
 <link rel="stylesheet" href="css/style.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color-scheme:light}
@@ -23,6 +27,16 @@ html.strook{--sb:0px}
 .klaar #splash{opacity:0;pointer-events:none}
 #splash i{display:block;width:156px;height:6px;background:#dfe7f6;box-shadow:0 0 0 1px #a9bfe8;overflow:hidden}
 #splash em{display:block;height:100%;background:#f0641e;transform:scaleX(0);transform-origin:0 0}
+html[data-thema=donker],html[data-thema=donker] body{color-scheme:dark}
+html[data-thema=donker] #rand{background-color:#0f1a3c}
+html[data-thema=donker] #splash{background:#16224a;color:#f5ead0}
+html[data-thema=donker] #splash svg{box-shadow:0 2px 10px #0008}
+html[data-thema=donker] #splash rect{fill:#1f2d5e}
+html[data-thema=donker] #splash path[fill="#1c3b8a"]{fill:#f5ead0}
+html[data-thema=donker] #splash path[fill="#4f74c4"]{fill:#8ba6e6}
+html[data-thema=donker] #splash path[stroke]{stroke:#6c85c8}
+html[data-thema=donker] #splash i{background:#2c3c72;box-shadow:0 0 0 1px #6c85c8}
+html[data-thema=donker] #splash em{background:#ff8a3d}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}}
 </style>
 </head>

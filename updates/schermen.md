@@ -17,3 +17,9 @@ Plaatje: shots/ui_rl_lopend.png
 Ook klaar: landen tegenover elkaar zetten. Je tikt een land aan op de kaart of in de lijst, dan het andere, en drukt op één knop die zegt wat er gaat gebeuren ("Oorlog: Hooigouw tegen Korenhout"). Meerdere landen per kant kan ook.
 Het formulier voor een nieuwe wereld past nu liggend in één scherm. Alles is met tikken getest in een testbrowser, nog niet op een echte iPhone.
 Plaatje: shots/ui_l_kant3.png
+
+**31 dec, 20:32** – Klaar: een donker thema. In het Menu staat bovenaan "Thema" met drie knoppen: Licht, Donker of Volgt de telefoon. Je kiest, en alles op het scherm kleurt meteen mee: diep nachtblauw met warme lichte letters, ook alle plaatjes, wapens en grafieken. De keuze blijft bewaard, en ook het openingsscherm is meteen donker.
+Nagemeten op ruim honderd schermen, liggend en rechtop: elke letter steekt in beide thema's duidelijk af. Zolang je niets kiest, volgt het spel je telefoon.
+Ook erbij: gewone bommen in de lijst Toorn, bij een leger zie je hoe de slag ervoor staat, en een tik op zee of meer vertelt hoe diep het daar is.
+Alles is met tikken getest in een testbrowser, nog niet op een echte iPhone.
+Plaatje: shots/voor_florim/thema.png

@@ -45,7 +45,7 @@ function dykeOpen(t) { const d = t.dk; if (!d) return; for (const i of d.sl || (
 function dykeDay(t) {
   if (t.dk && t.dk.w && !workById(t.dk.w)) { t.dk.w = 0; dykeOpen(t); }
   if ((t.day + t.id) % 9 || t.siege || t.people.length < 30 || t.race === RACE_ELF || (t.era || 0) < 1 || hardNow() || t.hunger > 1 || t.dk || (t.dkno || 0) > S.time || worksOf(t).length || !(t.geo && t.geo.coast) || t.food < t.eat * 1.4) return; if (t.hv && t.hv.w || havenGoal(t) > (t.hv ? t.hv.st : 0) && !((t.hvno || 0) > S.time)) return;
-  if (floodRisk(t, 120) < 4 || !dykeStart(t, 0)) t.dkno = S.time + YEAR * 8;
+  if (!t.dkq) { if (floodRisk(t, 120) < 4) t.dkno = S.time + YEAR * 8; else t.dkq = 1; return; } t.dkq = 0; if (!dykeStart(t, 0)) t.dkno = S.time + YEAR * 8;      // first look how high the water comes, days later work out the line
 }
 { const f = townDay; townDay = function (t) { f(t); if (S.tById.get(t.id) === t && t.people.length) dykeDay(t); }; }
 /* a flood meets the dyke as it is drawn: closed at the slanting joints, and with the doors of the lock shut. A piece that was blown away lets the water through */
