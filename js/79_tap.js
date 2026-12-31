@@ -7,7 +7,7 @@
    - scrolling, swiping a card away and dragging do not press anything;
    - the click the browser may still send afterwards is held back, so nothing ever happens twice.
    Mouse, keyboard and the spoken interface of the phone keep using the ordinary click. */
-const Tap = { on: new Map(), mine: new Set(), last: -9e9, lx: 0, ly: 0, scrolled: -9e9, log: [], SLIDE: 16, NEAR: 12 };
+const Tap = { on: new Map(), mine: new Set(), last: -9e9, lx: 0, ly: 0, b: null, scrolled: -9e9, log: [], SLIDE: 16, NEAR: 12 };
 {
   const HIT = 'button,[role="button"]', OWN = 'input,textarea,select,label,a[href],.slid,.slid2,.maat,.baan,[data-own]', now = () => performance.now();
   const shown = b => !b.disabled && b.offsetParent !== null && getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).pointerEvents !== 'none';
@@ -24,7 +24,7 @@ const Tap = { on: new Map(), mine: new Set(), last: -9e9, lx: 0, ly: 0, scrolled
     for (const r of Tap.on.values()) if (now() - r.t > 250) r.saw = 1;        /* another finger went to work while this one lay there */
     for (const t of e.changedTouches) {
       const el = t.target, b = aim(el, t.clientX, t.clientY); if (!b) continue; const id = t.identifier, T = now(), map = el.id === 'map';
-      const r = { b, sign: sign(b), x: t.clientX, y: t.clientY, t: T, far: 0, n: e.touches.length, dead: '', el, map, sc: b.closest('.scx,.scr') }; if (r.sc && T - Tap.scrolled < 70) r.dead = 'rolt nog';       /* a finger that stops a rolling list presses nothing */
+      const r = { b, sign: sign(b), x: t.clientX, y: t.clientY, t: T, far: 0, n: e.touches.length, dead: '', el, map, sc: b.closest('.scx,.scr') }; if (r.sc && T - Tap.scrolled < 70) r.dead = 'rolt nog'; if (T - Tap.last < 550 && b !== Tap.b && Math.hypot(t.clientX - Tap.lx, t.clientY - Tap.ly) < 34) r.dead = 'tik te veel';       /* an impatient second tap on a cross that is already gone must not hit what lies behind it */       /* a finger that stops a rolling list presses nothing */
       Tap.on.set(id, r); if (map) { Tap.mine.add(id); if (e.cancelable) e.preventDefault(); } if (!r.dead) { b.classList.add('druk'); }
       for (const n of ['touchend', 'touchcancel']) el.addEventListener(n, up, { passive: false });        /* on the element itself: these arrive even if it was taken off the page meanwhile */
     }
@@ -35,7 +35,7 @@ const Tap = { on: new Map(), mine: new Set(), last: -9e9, lx: 0, ly: 0, scrolled
       const id = t.identifier, r = Tap.on.get(id); if (!r) continue; Tap.on.delete(id); setTimeout(() => Tap.mine.delete(id), 0); for (const n of ['touchend', 'touchcancel']) r.el.removeEventListener(n, up); r.far = Math.max(r.far, Math.hypot(t.clientX - r.x, t.clientY - r.y)); off(r);
       if (e.type === 'touchcancel') { note(r, 'afgebroken'); continue; } if (r.saw && now() - r.t > 900) r.dead = r.dead || 'rustte';       /* a thumb that only rested on a button presses nothing */
       if (r.dead || r.far > Tap.SLIDE) { note(r, r.dead || 'geschoven'); continue; }
-      const b = again(r); if (e.cancelable) e.preventDefault(); Tap.last = now(); Tap.lx = t.clientX; Tap.ly = t.clientY; if (!b) { note(r, 'knop weg'); continue; } note(r, 'raak'); tick();
+      const b = again(r); if (e.cancelable) e.preventDefault(); Tap.b = b; Tap.last = now(); Tap.lx = t.clientX; Tap.ly = t.clientY; if (!b) { note(r, 'knop weg'); continue; } note(r, 'raak'); tick();
       b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: r.x, clientY: r.y }));
     }
   };

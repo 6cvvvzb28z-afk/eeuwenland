@@ -2,7 +2,7 @@
 /* App: the bridge between simulation, drawing, touch and interface. The interface talks to the game only through this object. */
 
 const App = {
-  version: '0.6.1',
+  version: '0.6.2',
   SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }, { k: 'giga', n: 'Giga', w: 1024, h: 1408 }],
   SPEEDS: [0.5, 1, 3, 10, 30, 60, 100], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null,                                                                 // tool: {cat,k,n,...} or null = look around
@@ -24,7 +24,7 @@ const App = {
   follow(id, kind = 'person') { this.followId = id || 0; this.followKind = kind; },
   flyTo(x, y, scale) { View.fly(x, y, scale); },
   /* object behind a selection, or null when it no longer exists */
-  get(sel) { if (!sel || !S) return null; switch (sel.k) { case 'person': return S.pById.get(sel.id) || null; case 'animal': return S.animals.find(a => a.id === sel.id) || null; case 'boat': return (S.boats || []).find(b => b.id === sel.id) || null; case 'town': return S.tById.get(sel.id) || null; case 'realm': return S.rById.get(sel.id) || null; case 'faith': return S.fById.get(sel.id) || null; case 'building': return S.bById.get(sel.id) || null; case 'grave': return S.graves.get(sel.i) || null; case 'tile': return { i: sel.i }; } return null; },
+  get(sel) { if (!sel || !S) return null; switch (sel.k) { case 'person': return S.pById.get(sel.id) || null; case 'animal': return S.animals.find(a => a.id === sel.id) || null; case 'boat': return (S.boats || []).find(b => b.id === sel.id) || null; case 'army': return S.aById.get(sel.id) || null; case 'war': return S.wars.find(w => w.id === sel.id) || null; case 'town': return S.tById.get(sel.id) || null; case 'realm': return S.rById.get(sel.id) || null; case 'faith': return S.fById.get(sel.id) || null; case 'building': return S.bById.get(sel.id) || null; case 'grave': return S.graves.get(sel.i) || null; case 'tile': return { i: sel.i }; } return null; },
   loadSettings() { try { Object.assign(this.set, JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}')); if (this.set.reach !== undefined) this.reach = this.set.reach; } catch (e) { /* no storage: defaults */ } },
   saveSettings() { try { localStorage.setItem('eeuwenland-instellingen', JSON.stringify(this.set)); } catch (e) { /* fine */ } },
 };
