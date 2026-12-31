@@ -6,8 +6,8 @@
   const rb = townSize(t), hs = t.blds.filter(b => b.type === 'house').length;
   for (const b of t.blds) {
     if (b.type === 'fire') continue; if (b.type === 'field') { if (hs > 9 && t.race !== 4 && heartD(t, b.x + 0.5, b.y + 0.5) < rb * 0.62) say('akker in het centrum', b.x, b.y); continue; }
-    const d = (b.y + b.h) * W + b.x + (b.w >> 1); if (!g.cost[d]) { say('deur geblokkeerd', b.x, b.y); continue; } if (!seen.has(d)) say('onbereikbaar vanaf het plein', b.x, b.y);
-    if (b.h > 1 && g.str[d] < 2 && solid(d + W)) say('deur kijkt tegen een muur', b.x, b.y); if (b.h > 1 && !g.str[d] && !g.road[d]) { let c = 0; for (let k = 0; k < 8; k++) if (g.str[d + DIR8[k][0] + DIR8[k][1] * W]) c = 1; if (!c) say('geen pad naar de deur', b.x, b.y); }
+    const d = doorY(b) * W + doorX(b), zuid = !b.ry || doorY(b) === b.y + b.h; if (!g.cost[d]) { say('deur geblokkeerd', b.x, b.y); continue; } if (!seen.has(d)) say('onbereikbaar vanaf het plein', b.x, b.y);
+    if (b.h > 1 && zuid && g.str[d] < 2 && solid(d + W)) say('deur kijkt tegen een muur', b.x, b.y); if (b.h > 1 && !g.str[d] && !g.road[d]) { let c = 0; for (let k = 0; k < 8; k++) if (g.str[d + DIR8[k][0] + DIR8[k][1] * W]) c = 1; if (!c) say('geen pad naar de deur', b.x, b.y); }
     if (b.type === 'mine' || b.type === 'port') { let c = 0; for (let k = 0; k < 8; k++) if (isS(d + DIR8[k][0] + DIR8[k][1] * W) || isS(d)) c = 1; if (!c) say(b.type === 'mine' ? 'mijn zonder weg' : 'haven zonder weg', b.x, b.y); }
     for (const q of S.towns) if (q !== t) for (const z of q.blds) if (BT[z.type].solid && dist2(z.x, z.y, b.x, b.y) < 49) { say('tegen een ander dorp aan', b.x, b.y); break; }
   }

@@ -12,9 +12,9 @@
    base, gravel, stone = surface of main street, street and footpath, and the ages from which they are gravelled or cobbled (9 = never) */
 const STY = [
   { ey: 0.78, sq: [3.6, 2.7], gap: 1, keep: 0.10, base: [1, 1, 5], gravel: [1, 1, 3], stone: [2, 3, 9], bend: 1.2 },
-  { ey: 0.80, sq: [3.9, 3.1], gap: 2, keep: 1, base: [5, 5, 5], gravel: [2, 3, 9], stone: [9, 9, 9], bend: 3.0 },
+  { ey: 0.80, sq: [3.9, 3.1], gap: 2, keep: 1, base: [5, 5, 5], gravel: [2, 3, 9], stone: [3, 9, 9], bend: 3.0 },
   { ey: 0.80, sq: [3.6, 1.4], gap: 0, keep: 0.05, base: [1, 1, 5], gravel: [0, 0, 1], stone: [1, 1, 3], bend: 0.3 },
-  { ey: 0.82, sq: [4.5, 3.7], gap: 1, keep: 0.06, base: [1, 1, 5], gravel: [3, 4, 9], stone: [9, 9, 9], bend: 1.4 },
+  { ey: 0.82, sq: [4.5, 3.7], gap: 1, keep: 0.06, base: [1, 1, 5], gravel: [4, 9, 9], stone: [9, 9, 9], bend: 1.4 },
   { ey: 0.80, sq: [2.4, 1.9], gap: 1, keep: 0.30, base: [1, 1, 5], gravel: [1, 1, 2], stone: [3, 9, 9], bend: 0.8 },
 ];
 /* where public buildings like to stand: [distance as a share of the size of the village, fixed distance, bonus on the square, bonus on the main street] */
@@ -42,7 +42,7 @@ function addStr(P, i) { const s = strSet(P); if (!s.has(i)) { s.add(i); P.str.pu
 /* the tiles of all graveyards (with the low wall around them) and all farmyards: nobody builds a house or lays a street there. _ya = null makes it look again */
 let _ya = null;
 function yards() {
-  if (_ya && _ya.s === S) return _ya; const s = _ya = new Set(), W = G.W; s.s = S; for (const t of S.towns) { const P = t.pl; if (!P) continue; if (P.gy) for (const p of [...(P.oy || []), P.gy]) for (let y = -1; y < 5; y++) for (let x = -1; x < 8; x++) s.add((p.y + y) * W + p.x + x); for (const f of P.farm || []) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) s.add((f.Y + y) * W + f.X + x); portYard(t, s);
+  if (_ya && _ya.s === S) return _ya; const s = _ya = new Set(), W = G.W; s.s = S; for (const t of S.towns) { const P = t.pl; if (!P) continue; if (P.gy) for (const p of [...(P.oy || []), P.gy]) for (let y = -1; y < 5; y++) for (let x = -1; x < 8; x++) s.add((p.y + y) * W + p.x + x); for (const f of P.farm || []) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) s.add((f.Y + y) * W + f.X + x); portYard(t, s); if (typeof vestYard === 'function') vestYard(t, s);
     for (const w of wallsOf(t)) if (w.m) for (const i of w.m.i) s.add(i); const v = P.won; if (v) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) s.add((v.Y + y) * W + v.X + x); const w = P.work; if (w) for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) s.add((w.Y + y) * W + w.X + x); } return s;
 }
 
@@ -453,7 +453,7 @@ function layWay(t, b) {
   const i = b.way && b.way.length ? b.way[b.way.length - 1] : (b.y + b.h) * G.W + b.x + (b.w >> 1); if (!inb(i % G.W, (i / G.W) | 0)) return; const w = streetWay(i % G.W, (i / G.W) | 0, t.x, t.y, { trees: 1, wet: 5, room: 8, max: 2600 }); if (w) for (const j of w) if (G.str[j]) lay(j, 90);
 }
 /* the green in the heart of a young human village, and every glade of the elves, stays grass. In the first age the whole open place is green, later a street runs around it */
-const greenT = (i, t) => { if (G.str[i] !== 4) return false; if (t.race === RACE_ELF) return true; if (t.race !== RACE_HUMAN || (t.era || 0) > 1) return false; return (t.era || 0) < 1 || Math.hypot((i % G.W - t.x) / 2.7, (((i / G.W) | 0) - t.y) / 1.9) < 1; };
+let greenT = (i, t) => { if (G.str[i] !== 4) return false; if (t.race === RACE_ELF) return true; if (t.race !== RACE_HUMAN || (t.era || 0) > 1) return false; return (t.era || 0) < 1 || Math.hypot((i % G.W - t.x) / 2.7, (((i / G.W) | 0) - t.y) / 1.9) < 1; };
 
 /* ------------------------------------------------------------------ the city: dense and high in the heart, low and green at the edge
    The simulation decides when a house is improved, here is decided which house may become what. */
@@ -477,7 +477,7 @@ function townNext(t, b) {
 const WALLNAME = ['stadsmuur', 'levende haag', 'ringmuur', 'palissade', 'haag'], WALLWORK = 7;
 function wallWish(t) { const pop = t.people.length, e = t.era || 0, d = dice(t, 77), war = realmOf2(t) && realmOf2(t).war ? 0.75 : 1; return t.race === RACE_ORC ? e >= 1 && pop >= 42 * war : t.race === RACE_HUMAN || t.race === RACE_DWARF ? e >= 2 && pop >= 85 * war : t.race === RACE_GNOME ? e >= 2 && pop >= 64 && d < 0.7 : e >= 2 && pop >= 60 && d < 0.6; }
 function planWall(t, two) {
-  const g = G, W = g.W, rb = townSize(t), core = [], in0 = two && t.wall ? wallBox(t.wall) : null; let L = 1e9, T0 = 1e9, R = 0, B0 = 0, cL = 0, cT = 0, cR = 0, cB = 0; for (const b of t.blds) { if (b.type === 'field' || b.type === 'mine' || b.type === 'port' || b.type === 'fish' || b.type === 'mill') continue; if (heartD(t, b.x + 0.5, b.y + 1) > (t.race === RACE_ELF ? 10 : rb + 1.5) && (b.type !== 'hall' && b.type !== 'temple' || t.race === RACE_ELF)) continue; core.push(b); L = Math.min(L, b.x); T0 = Math.min(T0, b.y); R = Math.max(R, b.x + b.w - 1); B0 = Math.max(B0, b.y + b.h - 1); } if (core.length < (t.race === RACE_ELF ? 4 : 8)) return false; let mT = 2, mB = 2, mS = 2; cL = L - 2; cT = T0 - 3; cR = R + 2; cB = B0 + 2;
+  const g = G, W = g.W, rb = townSize(t), core = [], in0 = two && t.wall ? wallBox(wallsOf(t).pop()) : null; let L = 1e9, T0 = 1e9, R = 0, B0 = 0, cL = 0, cT = 0, cR = 0, cB = 0; for (const b of t.blds) { if (b.type === 'field' || b.type === 'mine' || b.type === 'port' || b.type === 'fish' || b.type === 'mill') continue; if (heartD(t, b.x + 0.5, b.y + 1) > (t.race === RACE_ELF ? 10 : rb + 1.5) && (b.type !== 'hall' && b.type !== 'temple' || t.race === RACE_ELF)) continue; core.push(b); L = Math.min(L, b.x); T0 = Math.min(T0, b.y); R = Math.max(R, b.x + b.w - 1); B0 = Math.max(B0, b.y + b.h - 1); } if (core.length < (t.race === RACE_ELF ? 4 : 8)) return false; let mT = 2, mB = 2, mS = 2; cL = L - 2; cT = T0 - 3; cR = R + 2; cB = B0 + 2;
   if (cityOn(t)) { const Z = cityBox(t); L = Math.min(L, Z[0]); T0 = Math.min(T0, Z[1]); R = Math.max(R, Z[2]); B0 = Math.max(B0, Z[3]); mT = 3; mB = 2; mS = 2; }      // around all the blocks that are open (43_stad.js)
   else if (t.race === RACE_HUMAN || t.race === RACE_ORC) {      // just outside a ring street; the lanes run on through the gates
     const Z = shapeOf(t), P1 = t.pl; const hs = t.blds.filter(b => b.type === 'house').map(b => heartD(t, b.x + 0.5, b.y + 1)), part = r => hs.filter(d => d < r + 3.2).length / Math.max(1, hs.length); let k = 0; while (k < P1._K - 1 && part(P1._R[k]) < (t.race === RACE_ORC ? 0.62 : 0.8)) k++; if (part(P1._R[k]) < 0.5) return false; for (const s of Z) { const v = /^L(\d+)_(\d)$/.exec(s.k); if (v && +v[1] < P1._L && +v[2] <= k + 1 && !P1.done[s.k]) P1.done[s.k] = paveSeg(t, s) || 2; }
@@ -512,11 +512,11 @@ function planWall(t, two) {
       const seen = new Set(), st = []; let home = 0; for (const q of run) st.push(tiles[q]); while (st.length && !home) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1], j = Y * W + X; if (X <= box[0] || Y <= box[1] || X >= box[2] || Y >= box[3] || seen.has(j) || inside.has(j)) continue; seen.add(j); if (homes.has(j)) { home = 1; break; } if (isWater(g.terr[j]) || g.terr[j] >= T.MOUNTAIN && g.terr[j] <= T.PEAK) continue; st.push(j); } }
       if (!home) for (const q of run) skip[q] = 1; } }
   const zg = gates.find(z => !skip[z]), z0 = zg === undefined ? 0 : zg, wall = { i: [], k: '', d: [], o: [], n: 0, at: core.length, t: S.time }; for (let q = 0; q < n; q++) { const z = (z0 + q) % n; if (skip[z]) continue; wall.i.push(tiles[z]); wall.k += kinds[z]; wall.d.push(0); wall.o.push(g.str[tiles[z]] < 5 ? g.str[tiles[z]] : 0); } if (wall.i.length < 24) return false;
-  const off = new Set(); wall.i.forEach((i, z) => { if (g.bld[i] && fieldT(i)) removeBuilding(S.bById.get(g.bld[i]), false, true); const gate = 'HGVWg'.includes(wall.k[z]); if (!gate && g.str[i]) off.add(i); g.str[i] = gate ? 6 : 7; if (gate) addStr(t.pl, i); calcCost(i); }); if (off.size) { t.pl.str = t.pl.str.filter(i => !off.has(i)); t.pl._s = null; } wall.r = t.race; if (in0) t.wall2 = wall; else t.wall = wall; _wat = null; return true;
+  const off = new Set(); wall.i.forEach((i, z) => { if (g.bld[i] && fieldT(i)) removeBuilding(S.bById.get(g.bld[i]), false, true); const gate = 'HGVWg'.includes(wall.k[z]); if (!gate && g.str[i]) off.add(i); g.str[i] = gate ? 6 : 7; if (gate) addStr(t.pl, i); calcCost(i); }); if (off.size) { t.pl.str = t.pl.str.filter(i => !off.has(i)); t.pl._s = null; } wall.r = t.race; t[in0 ? wallSlot(t) : 'wall'] = wall; _wat = null; return true;
 }
-/* A town has one wall, or two: t.wall is the first and stays for ever as the wall of the inner city, t.wall2 is the wide ring a very large city builds around its suburbs.
+/* A town grows ring by ring: t.wall is the first wall and stays for ever as the wall of the inner city, t.wall2, t.wall3 and t.wall4 are the wider rings a large city builds around its suburbs.
    w.r = the people that built it (a conquered town keeps the wall of its builders), w.m = its moat */
-const wallsOf = t => t.wall2 ? [t.wall, t.wall2] : t.wall ? [t.wall] : [];
+const wallsOf = t => !t.wall ? [] : !t.wall2 ? [t.wall] : !t.wall3 ? [t.wall, t.wall2] : !t.wall4 ? [t.wall, t.wall2, t.wall3] : [t.wall, t.wall2, t.wall3, t.wall4], wallSlot = t => !t.wall ? 'wall' : !t.wall2 ? 'wall2' : !t.wall3 ? 'wall3' : 'wall4';
 const wallRace = (t, w) => w.r === undefined ? t.race : w.r, wallStone = (t, w) => { const r = wallRace(t, w); return r === RACE_HUMAN || r === RACE_DWARF ? 'stone' : 'wood'; };
 function wallBox(w) { const W = G.W; let a = 1e9, b = 1e9, c = 0, d = 0; for (const i of w.i) { const x = i % W, y = (i / W) | 0; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; }
 /* tile -> [village, place in its wall], made again when a wall changes */
@@ -525,13 +525,15 @@ let _wat = null; const wallAt = i => { if (!_wat || _wat.s !== S) { _wat = new M
 function wallPiece(i) {
   const v = wallAt(i); if (!v) return; const [t, z, w] = v, k = w.k[z], gate = 'HGVWg'.includes(k); if (w.d[z]) return; const c = k === 'c' ? 4 : gate ? 3 : 2, m = wallStone(t, w); t[m] = Math.max(0, t[m] - c); w.d[z] = 1; w.n++;
   if (gate) { const q = wallAt('HVW'.includes(k) ? i + (k === 'H' ? 1 : G.W) : i - (k === 'G' ? 1 : G.W)); if (q && !w.d[q[1]]) { w.d[q[1]] = 1; w.n++; } } else { G.str[i] = 5; if (G.road[i] && G.road[i] !== 3) setRoad(i, 0); G.wear[i] = 0; } if (G.feat[i]) setFeat(i, 0, 0); calcCost(i); G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9);
-  if (w.n >= w.i.length && !w.ok) { w.ok = 1; wallCheck(t); addLog('toren', `De ${w === t.wall2 ? 'buitenmuur' : WALLNAME[wallRace(t, w)]} van ${t.name} is klaar`, t.x, t.y, 2); }
+  if (w.n >= w.i.length && !w.ok) { w.ok = 1; wallCheck(t); addLog('toren', `De ${w !== t.wall ? 'buitenmuur' : WALLNAME[wallRace(t, w)]} van ${t.name} is klaar`, t.x, t.y, 2); }
 }
-/* nobody may be locked in or out: when a house cannot be reached any more, the wall is opened at that place */
+/* nobody may be locked in or out: when the wall is the reason that a house cannot be reached any more, it is opened at that place. A house that is shut in by something else does not count */
 function wallCheck(t) {
-  const W = G.W; for (let round = 0; round < 6; round++) {
-    const seen = new Set([t.y * W + t.x]), st = [t.y * W + t.x], R = 34; while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1], j = Y * W + X; if (Math.abs(X - t.x) > R || Math.abs(Y - t.y) > R || !inb(X, Y) || seen.has(j) || !G.cost[j]) continue; seen.add(j); st.push(j); } }
-    const bad = t.blds.find(b => { if (b.type === 'field' || b.type === 'fire') return false; const d = doorOf(b); return G.region[d[1] * W + d[0]] === regOf(t) && !seen.has(d[1] * W + d[0]) && Math.abs(d[0] - t.x) < R && Math.abs(d[1] - t.y) < R; }); if (!bad) return; const d = doorOf(bad); let bz = -1, bd = 1e9, bw = null; for (const w of wallsOf(t)) w.i.forEach((i, z) => { if (!w.d[z] || G.str[i] !== 5) return; const q = dist2(i % W, (i / W) | 0, d[0], d[1]); if (q < bd) { bd = q; bz = z; bw = w; } }); if (bz < 0) return; G.str[wallCut(t, bz, bw)] = 1; calcCost(bw.x);
+  const W = G.W, R = 46, near = j => Math.abs(j % W - t.x) <= R && Math.abs(((j / W) | 0) - t.y) <= R, flood = (i0, max) => { const seen = new Set([i0]), st = [i0]; while (st.length && seen.size < max) { const i = st.pop(); for (const e of [1, -1, W, -W]) { const j = i + e; if (seen.has(j) || j < 0 || j >= G.N || !near(j) || !G.cost[j]) continue; seen.add(j); st.push(j); } } return seen; }, given = new Set();
+  for (let round = 0; round < 6; round++) {
+    const seen = flood(t.y * W + t.x, 1e5), bad = t.blds.find(b => { if (b.type === 'field' || b.type === 'fire' || given.has(b.id)) return false; const d = doorOf(b), i = d[1] * W + d[0]; return near(i) && G.cost[i] && G.region[i] === regOf(t) && !seen.has(i); }); if (!bad) return; given.add(bad.id);
+    const d = doorOf(bad), comp = flood(d[1] * W + d[0], 6000); let bz = -1, bd = 1e9, bw = null; for (const w of wallsOf(t)) w.i.forEach((i, z) => { if (!w.d[z] || G.str[i] !== 5) return; let x = 0, y = 0; for (const e of [1, -1, W, -W]) { if (seen.has(i + e)) x = 1; if (comp.has(i + e)) y = 1; } if (!x || !y) return; const q = dist2(i % W, (i / W) | 0, d[0], d[1]); if (q < bd) { bd = q; bz = z; bw = w; } }); if (bz < 0) continue;
+    if (bw.k[bz] === 'h' || bw.k[bz] === 'v') { const i = bw.i[bz]; if (openGate(t, i % W, (i / W) | 0, bw) && flood(d[1] * W + d[0], 6000).has(t.y * W + t.x)) continue; } G.str[wallCut(t, bz, bw)] = 1; calcCost(bw.x);
   }
 }
 /* take one tile out of the wall */
@@ -547,7 +549,7 @@ function openGate(t, x, y, w = t.wall) {
   if (w.d[lo] !== w.d[hi]) { w.d[lo] = w.d[hi] = 1; w.n++; } for (const z of [lo, hi]) { const i = w.i[z]; if (G.bld[i] && fieldT(i)) removeBuilding(S.bById.get(G.bld[i]), false, true); G.str[i] = 6; addStr(t.pl, i); calcCost(i); } _wat = null; G.dirtyB = true; return true;
 }
 /* the wall comes down: its place becomes a street or grass again */
-function dropWall(t) { if (t.wall2) { const a = t.wall; t.wall = t.wall2; t.wall2 = null; dropWall(t); t.wall = a; } const w = t.wall; if (!w) return; let m = 0; w.i.forEach((i, z) => { if (w.d[z]) m++; if (G.str[i] >= 5) { G.str[i] = (w.o && w.o[z]) || ('HGVWg'.includes(w.k[z]) ? 2 : 0); if (G.str[i] && t.pl) addStr(t.pl, i); } calcCost(i); }); t.wall = null; _wat = null; if (t.pl) { for (const k in t.pl.done) if (t.pl.done[k] === 2) delete t.pl.done[k]; t.pl.no = 0; } t[wallStone(t, w)] += m; G.dirtyB = true; }
+function dropWall(t) { for (const k of ['wall4', 'wall3', 'wall2']) if (t[k]) { const a = t.wall; t.wall = t[k]; t[k] = null; dropWall(t); t.wall = a; } const w = t.wall; if (!w) return; let m = 0; w.i.forEach((i, z) => { if (w.d[z]) m++; if (G.str[i] >= 5) { G.str[i] = (w.o && w.o[z]) || ('HGVWg'.includes(w.k[z]) ? 2 : 0); if (G.str[i] && t.pl) addStr(t.pl, i); } calcCost(i); }); t.wall = null; _wat = null; if (t.pl) { for (const k in t.pl.done) if (t.pl.done[k] === 2) delete t.pl.done[k]; t.pl.no = 0; } t[wallStone(t, w)] += m; G.dirtyB = true; }
 /* All tiles inside a wall: what you can reach from the heart without crossing the wall, open water or mountains. So a town with its back to the sea counts as
    closed. When the wall has a gap over land, only what lies within its outline counts. Remembered until the wall changes */
 function wallInside(t, w) {
@@ -559,14 +561,14 @@ function wallInside(t, w) {
 function wallSide(t, x, y, w = t.wall) { return !w || wallInside(t, w).has(y * G.W + x) ? 1 : -1; }
 /* once a day: plan the first wall, build on, dig the moat, or begin the second ring around the suburbs. A wall is never pulled down again */
 function ring2Wish(t) {
-  const w = t.wall, pop = t.people.length, e = t.era || 0, r = t.race; if (t.wall2 || w.n < w.i.length || t.siege || (t.nowall || 0) > S.time || S.time - (w.t || 0) < YEAR * 8 || t.stone < 60) return false;
-  if (!(r === RACE_ORC ? e >= 2 && pop >= 130 : (r === RACE_HUMAN || r === RACE_DWARF) && e >= 3 && pop >= 220)) return false; let hs = 0, out = 0; for (const b of t.blds) if (b.type === 'house') { hs++; if (wallSide(t, b.x, b.y, w) < 0) out++; } return out > 9 && out > hs * 0.3;
+  const L = wallsOf(t), k = L.length, w = L[k - 1], pop = t.people.length, e = t.era || 0, r = t.race; if (!w || k > 3 || w.n < w.i.length || t.siege || (t.nowall || 0) > S.time || S.time - (w.t || 0) < YEAR * 8 || t.stone < 60) return false;
+  if (!(r === RACE_ORC ? e >= 2 && pop >= [130, 300, 600][k - 1] : (r === RACE_HUMAN || r === RACE_DWARF) && e >= 3 && pop >= [200, 420, 800][k - 1])) return false; let hs = 0, out = 0; for (const b of t.blds) if (b.type === 'house') { hs++; if (!inWall(t, b.x, b.y)) out++; } return out > 9 && out > hs * (k > 1 ? 0.22 : 0.3);
 }
 function wallDay(t) {
   const w = t.wall; if (!w) { if ((t.day + t.id) % 6 === 0 && (!t.nowall || t.nowall < S.time) && !t.siege && wallWish(t)) { if (planWall(t)) addLog('toren', `${t.name} begint aan een ${WALLNAME[t.race]}`, t.x, t.y, 1); else t.nowall = S.time + YEAR * 3; } return; }
   if (w.n >= w.i.length) moatDay(t, w);      // the diggers go on while the masons build the second ring
   for (const q of wallsOf(t)) if (q.n < q.i.length) { for (let z = q.i.length - 1; z >= 0; z--) if (!q.d[z] && G.str[q.i[z]] < 5) wallCut(t, z, q); const on = t.pave.filter(i => G.str[i] >= 6).length; if (on > 7 || t.siege || t[wallStone(t, q)] < 24) return; let c = 4 + Math.min(6, t.people.length >> 6); for (let z = 0; z < q.i.length && c > 0; z++) if (!q.d[z] && !t.pave.includes(q.i[z]) && !'Gg'.includes(q.k[z])) { t.pave.push(q.i[z]); c--; } return; }
-  if ((t.day + t.id) % 12 === 0 && ring2Wish(t)) { if (planWall(t, 1)) addLog('toren', `${t.name} is uit zijn muren gegroeid. De oude muur blijft staan om de binnenstad, en ver om de voorsteden begint een tweede`, t.x, t.y, 2); else t.nowall = S.time + YEAR * 5; }
+  if ((t.day + t.id) % 12 === 0 && ring2Wish(t)) { if (planWall(t, 1)) addLog('toren', `${t.name} is uit zijn muren gegroeid. De oude muur blijft staan om de binnenstad, en ver om de voorsteden begint een ${['tweede', 'tweede', 'derde', 'vierde'][wallsOf(t).length - 1]}`, t.x, t.y, 2); else t.nowall = S.time + YEAR * 5; }
 }
 
 /* ------------------------------------------------------------------ the moat: a ditch dug one tile outside the wall of the inner city
@@ -621,7 +623,7 @@ function moatFill(t, w) {
    siegeRing(t)     how far from the heart an army has to stay to lie outside the walls
    moatAt(i)        is this tile part of a moat; wallShare(t) how closed the best wall is, 0 .. 1 */
 function gatesOf(t) { const o = [], W = G.W; wallsOf(t).forEach((w, k) => { for (let z = 0; z < w.i.length; z++) { const c = w.k[z]; if (c !== 'H' && c !== 'V' && c !== 'W') continue; const a = w.i[z], b = a + (c === 'H' ? 1 : W), e = c === 'H' ? W : 1, s = dist2((a + e) % W, ((a + e) / W) | 0, t.x, t.y) > dist2((a - e) % W, ((a - e) / W) | 0, t.x, t.y) ? e : -e; o.push({ wall: k, a, b, front: a + s, out: a + 2 * s, in: a - s, built: w.d[z] ? 1 : 0 }); } }); return o; }
-const inWall = (t, x, y) => t.wall && wallSide(t, x, y, t.wall) > 0 ? 2 : t.wall2 && wallSide(t, x, y, t.wall2) > 0 ? 1 : 0;
+const inWall = (t, x, y) => t.wall && wallSide(t, x, y, t.wall) > 0 || !t.wall && t.vs && t.vs.w && wallSide(t, x, y, t.vs.w) > 0 ? 2 : t.wall2 && wallsOf(t).some((w, k) => k && wallSide(t, x, y, w) > 0) ? 1 : 0;      // t.vs: only a bank of earth so far (43_vest.js)
 function wallBreach(i) { const v = wallAt(i); if (!v) return false; const [t, z, w] = v; if (!w.d[z] || 'HGVWg'.includes(w.k[z])) return false; w.d[z] = 0; w.n--; w.ok = 0; G.str[i] = 7; calcCost(i); G.scorch[i] = 200; G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9); return true; }
 function wallPosts(t, n) { const o = [], W = G.W, seen = new Set(); for (const w of wallsOf(t).reverse()) for (let z = 0; z < w.i.length && o.length < n; z++) { if (!'cHVW'.includes(w.k[z]) || !w.d[z]) continue; const i = w.i[z]; let b = -1, bd = 1e9; for (let k = 0; k < 8; k++) { const j = i + DIR8[k][0] + DIR8[k][1] * W; if (!G.cost[j] || G.str[j] >= 5 || G.bld[j] || isWater(G.terr[j]) || seen.has(j)) continue; const d = dist2(j % W, (j / W) | 0, t.x, t.y); if (d < bd) { bd = d; b = j; } } if (b >= 0 && bd < dist2(i % W, (i / W) | 0, t.x, t.y)) { seen.add(b); o.push(b); } } return o; }
 const shutAt = i => { const v = wallAt(i); return !!v && !!v[0].shut; };

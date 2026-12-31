@@ -36,6 +36,8 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
 | `43_works.js` | grondwerk: `S.works` (graven, dragen, storten, boekhouding), `G.kad` (grond door mensen gemaakt: kade, dam, dijk, bouwput), `workStart(t, soort, graven, storten)` |
 | `43_haven.js`, `67_haven.js` | havens in drie stappen: `t.hv`, plek zoeken (`basinSite`), gebouwen en sjouwers op de kade; tekenen met `havenDraw` |
+| `43_vest.js`, `67_vest.js` | de ronde ring: `vestLine` (lijn om de huizen), `t.vs` (wal, gracht, bruggen), muren met `w.v = 2`, ringen `t.wall` tot `t.wall4` via `wallsOf(t)`; tekenen met `drawVest` |
+| `43_dijk.js` | dijken: `dykeLine` (goedkoopste lijn die het water van de huizen scheidt), `t.dk`, `floodRisk(t, H)` |
 | `43_stad.js`, `67_stad.js` | de middeleeuwse stad: `t.pl.c` (zaad en open blokken), `cityOf(t)` rekent straten, blokken, kavels en tuinen uit; huizen in een rij hebben `b.ry`; oude werelden via `cityOldWorld()`; tekenen, tuinen en markt in `67_stad.js` |
 | `43_wonder.js` | wereldwonderen: `WONDER`, `S.wonders`, `wonderInfo(b)`; getekend door `wonderDraw` in `65_scene.js` |
 | `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `45_toys.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |

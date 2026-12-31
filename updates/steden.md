@@ -1,5 +1,12 @@
 # Dorpen en steden
 
+**31 dec, 20:10.** Steden hebben nu een ronde muur in plaats van een hoekige. Het begint al bij een dorp van 45 mensen: de bewoners graven een gracht en gooien de grond aan de binnenkant op tot een wal. Later komt op diezelfde lijn de stenen muur met torens, en komen er ophaalbruggen voor de poorten.
+Groeit een stad uit haar muren, dan komt er verder naar buiten een nieuwe ring met een eigen gracht, tot vier ringen aan toe. De oude ringen blijven staan. Elk volk doet het op zijn manier: orks met palen, dwergen met zware blokken, elfen en kabouters met een levende haag.
+Dorpen die bij een vloed onder zouden lopen werpen een dijk op, van heuvel tot heuvel, met een sluis waar een rivier doorheen gaat. Hij werkt echt: in een proefdorp raakte een vloedgolf eerst 28 gebouwen, met de dijk nog 5. Tegen de allergrootste golven helpt hij niet.
+Je oude werelden doen gewoon mee; een muur die er al stond blijft zoals hij was.
+Nog niet goed genoeg: huizen die er al stonden voor de gracht kwam, staan soms heel dicht op het water.
+Plaatje: shots/voor_florim/Twee ringen met grachten.jpg
+
 **31 dec, 17:40.** De houten palen aan een lege kust zijn weg. Een dorp aan zee maakt nu eerst een aanlegplaats met bootjes op het zand, vanaf een mens of 28 een rechte houten kade met steigers en een kraan, en een stad graaft een echte haven.
 Dat graven gebeurt schep voor schep. Bewoners lopen met kruiwagens, de put blijft droog achter een plankenwand, en alle aarde komt ergens terecht: in de kades, in een dam de zee in met een vuurtoren, of in een heuvel buiten de stad. Als alles klaar is stroomt het water binnen. Een grote haven duurt ruim drie jaar.
 Aan de kade staan pakhuizen waar mensen boven wonen, een vismarkt, kranen en een helling met een schip in aanbouw. Sjouwers lopen heen en weer, schepen leggen echt aan. Alle vijf volken hebben hun eigen haven. Wat stukgaat wordt hersteld.

@@ -17,7 +17,7 @@ function kadSet(i, k) { const K = kadMap(); if (K[i] === k) return; K[i] = k; ka
 let _kadOwn = 0; function terrBox(i, t) { const a = G.dirtyA; _kadOwn = 1; setTerr(i, t); _kadOwn = 0; if (!a) { G.dirtyA = false; kadBox(i); } }
 /* a bomb, a god or the sea changes the ground: then the quay that was there is gone. Grass that slowly turns to savanna under it changes nothing */
 { const f = setTerr; setTerr = function (i, t) { if (_kadOwn || !G.kad || !G.kad[i] || G.terr[i] === t || !isWater(t) && t !== T.LAVA && t !== T.ASH && t !== T.MOUNTAIN && t !== T.PEAK) return f(i, t); f(i, t); if (G.str[i] === 4) G.str[i] = 0; kadSet(i, 0); }; }
-{ const f = dropTown; dropTown = function (t) { if (S.works) for (const w of S.works) if (w.town === t.id) { for (const i of w.c) { if (G.kad && (G.kad[i] === KD.put || G.kad[i] === KD.diep)) { kadSet(i, 0); if (G.pit[i] === 2) G.pit[i] = 0; calcCost(i); } } w.st = 3; } if (S.works) S.works = S.works.filter(w => w.st === 1); f(t); }; }
+{ const f = dropTown; dropTown = function (t) { if (S.works) for (const w of S.works) if (w.town === t.id) { for (const i of w.c) { if (G.kad && (G.kad[i] === KD.put || G.kad[i] === KD.diep)) { kadSet(i, 0); if (G.pit[i] === 2) G.pit[i] = 0; calcCost(i); } else if (w.k === 'wal' && G.pit[i] === 2) { G.pit[i] = 0; calcCost(i); } } w.st = 3; } if (S.works) S.works = S.works.filter(w => w.st === 1); f(t); }; }
 const quayT = i => { const k = G.kad ? G.kad[i] : 0; return k === 1 || k === 2 || k === 5; };
 const worksOf = t => (S.works || []).filter(w => w.town === t.id && w.st === 1);
 /* begin a work. cut and fill: [[tile, height, what it becomes], ...]. When more is dug than is needed the rest becomes a hill; when there is too little the bottom of the sea is dredged */
@@ -45,7 +45,7 @@ const loadOf = p => p.race === RACE_DWARF ? 16 : p.race === RACE_ORC ? 14 : p.ra
 function cutBegin(i) { const b = G.bld[i] && S.bById.get(G.bld[i]); if (b) { if (b.type !== 'field') return false; removeBuilding(b, false, true); } if (G.feat[i]) setFeat(i, 0, 0); if (G.str[i] && G.str[i] < 5) { G.str[i] = 0; const o = S.tById.get(G.own[i]); if (o && o.pl && strSet(o.pl).has(i)) { o.pl.str = o.pl.str.filter(j => j !== i); o.pl._s = null; } } if (G.road[i]) setRoad(i, 0); return true; }
 function workDig(w, z, n) {
   const i = w.c[z]; if (w.cs[z] || i === undefined) return 0; const sea = isWater(G.terr[i]); if (!sea && !G.kad[i] && !cutBegin(i)) { w.cs[z] = 1; return 0; } const left = G.elev[i] - w.ce[z]; n = Math.max(0, Math.min(n, left)); G.elev[i] -= n; w.uit += n; w.ch = 1;
-  if (!sea && w.ck[z] === 0) { G.pit[i] = 2; G.wear[i] = 255; kadSet(i, left - n < 11 ? KD.diep : KD.put); calcCost(i); } if (G.elev[i] <= w.ce[z]) { w.cs[z] = 1; if (sea && (G.terr[i] === T.SHALLOW && G.elev[i] < 76 || G.terr[i] === T.SEA && G.elev[i] < 50)) terrBox(i, G.elev[i] < 50 ? T.DEEP : T.SEA); if (!sea && w.ck[z] > 0) madeGround1(i, w.ck[z]); } return n;
+  if (!sea && w.ck[z] === 0) { G.pit[i] = 2; G.wear[i] = 255; if (w.k !== 'wal') kadSet(i, left - n < 11 ? KD.diep : KD.put); calcCost(i); } if (G.elev[i] <= w.ce[z]) { w.cs[z] = 1; if (sea && (G.terr[i] === T.SHALLOW && G.elev[i] < 76 || G.terr[i] === T.SEA && G.elev[i] < 50)) terrBox(i, G.elev[i] < 50 ? T.DEEP : T.SEA); if (!sea && w.ck[z] > 0) madeGround1(i, w.ck[z]); } return n;
 }
 /* this tile has got its height: now it is quay, breakwater or dyke */
 function madeGround1(i, k) {
@@ -88,8 +88,9 @@ function worksDay(t) {
   if (w.cs.every(q => q) && w.fs.every(q => q === 2)) workOpen(w, t);
 }
 function workOpen(w, t) {
+  if (w.k === 'wal') return vestOpen(w, t);
   /* a basin dug beside a lake is filled by the lake, one beside the sea by the sea */
-  let wk = T.SHALLOW; for (const i of w.c) for (const o of [1, -1, G.W, -G.W]) if (G.terr[i + o] === T.LAKE) wk = T.LAKE;
+  let wk = w.wt || T.SHALLOW; if (!w.wt) for (const i of w.c) for (const o of [1, -1, G.W, -G.W]) if (G.terr[i + o] === T.LAKE) wk = T.LAKE;
   w.st = 2; w.t1 = S.time; let sea = 0; for (let z = 0; z < w.c.length; z++) { const i = w.c[z]; if (w.ck[z] !== 0) continue; if (!isWater(G.terr[i])) { landShoo(i); G.pit[i] = 0; G.str[i] = 0; G.wear[i] = 0; terrBox(i, wk); } G.pit[i] = 0; kadSet(i, 0); calcCost(i); sea = i; }
   S.works = S.works.filter(q => q.st === 1 || S.time - (q.t1 || 0) < DAY); for (const p of S.people) if (p.dig === w.id) { p.dig = 0; p.earth = 0; } G.dirtyE = G.dirtyB = true; _ya = null; if (sea) fx('inflow', sea % G.W + 0.5, ((sea / G.W) | 0) + 0.5, 3); if (typeof havenReady === 'function' && w.k === 'haven') havenReady(w, t);
 }
