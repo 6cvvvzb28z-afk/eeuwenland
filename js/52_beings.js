@@ -211,6 +211,36 @@ function artThings(add) {
   const sh = artThing(['.IIIIiiu.', 'IMMCCcnnu', 'IMMCCcnnu', 'ICCCCcbbu', 'ICCCIibbu', 'ICCcIibbu', 'IMMCCcnnu', 'iMMCCcnnu', '.iMCCcnu.', '..iCCcu..', '...iiu...'], 4, 5, { pal: ART_MPAL, rim: 0 }); artMOutline(sh[0]); add('t_shield', sh[0], sh[1], sh[2]);
   for (const k in ART_BUB) add('bub_' + k, ...artBubble(k)); for (let p = 0; p < 6; p++) { for (let f = 0; f < 2; f++) add(`flag_${p}_${f}`, ...artFlag(p, f)); add('banner_' + p, ...artBanner(p)); }
 }
+/* ------------------------------------------------------------------ weapons for the armies of Olaf. Everything looks to the right; the anchor is where the hand holds it */
+Object.assign(ART_THINGS, {
+  /* crossbow seen a little from above: the stock, the bow across its front, the string drawn back to the nut, the head of the bolt */
+  t_kruisboog: [['.......Oq..', '......W.Oq.', '.....W...Oq', '....W....oq', 'OooIoooooqI', 'pqQ.W....oq', '.....W...pq', '......W.pQ.', '.......pQ..'], 2, 5],
+  /* lance of a rider: pennon under the point, a guard above the hand */
+  t_lans: [['..I..', '.IIu.', '.IiU.', '..i..', 'rRg..', 'rRo..', 'tro..', '.to..', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..o..', '..p..', '.IiU.', 'IiiuU', '..p..', '..q..', '..p..', '..o..', '..o..', '..p..', '..q..'], 2, 24],
+  /* club with iron studs, the grip wound with leather */
+  t_knots: [['..Oo..', '.OOop.', 'OOoIpq', 'OoopqQ', 'IoopqQ', '.OopIQ', '.oopqQ', '..opq.', '..opq.', '..oq..', '..oq..', '..pq..', '..hJ..', '..hJ..', '..qQ..'], 2, 12],
+  /* sling: two cords up to the pouch with the stone in it */
+  t_slinger: [['..MMm..', '.JMmzJ.', '.hJzJj.', '..hJj..', '..h.j..', '..h.j..', '..h.j..', '...hj..', '...hj..', '...hj..', '...h...', '...h...'], 3, 11],
+  /* hay fork of the farmer who has to fight */
+  t_vork: [['.I...I.', '.I.I.I.', '.i.I.i.', '.i.i.i.', '.u.i.u.', '.uiiiU.', '..uiU..', '...u...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...q...'], 3, 15],
+  /* a hive of straw to throw, with an angry bee */
+  t_korf: [['...SSs.G#', '..SSssa..', '.AaaaaaA.', '.SSsssaA.', 'AaaaaaaAA', 'SSss#saaA', 'SSs###aaA', 'AaaaaaaAA', '.AAAAAAA.'], 4, 8],
+  /* war drum: hide on top, red sides laced with white cord */
+  t_trom: [['..HHHHHh..', '.HHHHHHhh.', 'gHHHHHhhjf', 'rgggggggft', 'rRwrrwrrwt', 'rRrwrrwrtT', 'rRwrrwrrtT', 'fgggggggfF', '.fFFFFFFF.'], 5, 1],
+});
+/* helmets per people (iron grey: the game lays the colour of leather, bronze, iron, steel or gold over it) and the tall shield of the dwarves. Same rules as the hats above: the anchor is the crown of the head */
+Object.assign(ART_THINGS, {
+  hat_kap: [['...Iiiu...', '..IIiiiu..', '.IIiiiiuU.', '.IiiyiiuU.', 'uUuuuuuuUU', '.iu....uU.', '.iU.......'], 5, 3],
+  hat_ketel: [['....IIiu....', '...IIiiuU...', '...IiiiuU...', '..gGggfffF..', 'IIIiiiiuuuUU', '.yUuuuuuUUy.'], 6, 3],
+  hat_ridder: [['.RRr.......', 'RRrrt......', 'Rrt.rIiu...', '.t.IIiiuU..', '..IIiiiuuU.', '.IIiiiiuuU.', '.IgGGgggffF', '.Ii#######.', '.IiiuiiiuU.', '.Iiiu#i#uU.', '..IiiuuuU..', '...iuuUU...'], 5, 5],
+  hat_elf: [['Ii.........', 'IIi...ii...', '.IIi.IiiuU.', '.iIiIiiiuuU', '..iIIiiiiuU', '..gGgGLGgff', '..iu.....uU'], 6, 3],
+  hat_dwerg: [['....IiuU....', '..IIiGguUU..', '.IIiiGguuUU.', '.IiiiGguuuU.', 'gGGGGGgfffFF', 'Iiu..Iu..uUU', 'Iiu..Iu...uU', '.iu.......U.'], 6, 3],
+  hat_ork: [['W..........w', 'wW........wW', '.wWIiiuU.wWv', '..wIiiiuUWv.', '..IiiiiuuU..', '.IiiIiiuuUU.', '.yUyUyUyUyU.'], 6, 3],
+  hat_pan: [['...IIiiiiuU.', '...IiiiiiuU.', 'OoqIiiiiiuuU', '.qQIiiiiiuuU', '...uuuuuuUUU'], 7, 2],
+});
+/* the tall shield, in the colours of the realm: called by artThings */
+const ART_SCHILD = ['.IIIIIiiu.', 'IMMMMCmnnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'IMCCCCccnu', 'ICCIIIiccu', 'ICCIuuicbu', 'ICCIuuicbu', 'ICCIIIiccu', 'IMCCCCccnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'iMMMCCmnnu', '.iMMCCmnu.', '..iiiuuu..'];
+{ const f = artThings; artThings = function (add) { f(add); const s = artThing(ART_SCHILD, 4, 8, { pal: ART_MPAL, rim: 0 }); artMOutline(s[0]); add('t_schild', s[0], s[1], s[2]); }; }
 /* ------------------------------------------------------------------ animals: the colours they share and the poses
    letters a..f = coat from dark to light; the rest has fixed colours */
 const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };
