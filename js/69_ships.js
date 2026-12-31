@@ -9,6 +9,8 @@
      (people or goods)    the real people on board
      schip_<r>_<f>        near side; wheel and oars move while she sails. _w = her lamps
      schip_<r>_golf_<f>   foam, only while she sails; it does not roll along
+   A warship (k 'oorlog') is built up in the same way from oorlog_<r>_..., with M.wapen = where her gun or her castle stands and M.vlag = where the banner goes, and oorlog_<r>_schild = shields along the side in the colours of the realm (56_vloot.js);
+   without those pictures she looks like a trader.
    Should a picture be missing, boat_trade_<f> takes its place with a flag of the realm in the top. Fishing boats are boat_fish_<f> until every people has its own.
 
    Read of a boat: id, k ('visser' = fishing boat), r, realm, x, y, dir (-1 = to the left), go (1 = under way), dry (1 = pulled up on the beach),
@@ -34,12 +36,12 @@ function shipOne(b, B, F, L, s, now, dt) {
   const fish = b.k === 'visser', q = fish ? null : shipPics(b.r, b.k), go = !!b.go && !b.dry, flip = b.dir < 0, k = flip ? -1 : 1;
   const f = go ? ((now * 2.5 + b.id * 0.7) | 0) & 1 : 0, fz = b.dry ? 0 : ((now * 1.25 + b.id * 0.37) | 0) & 1;       /* oars and wheel go faster than sail and foam */
   const O = fish ? SHIP_OLD.fish : SHIP_OLD.trade, old = q ? null : Spr[(fish ? 'boat_fish_' : 'boat_trade_') + fz]; if (!q && !old) return;
-  const sc = shipSize(s, fish) * (q || fish ? 1 : 1.16), x = b.x, y = b.y + (b.dry ? 0 : Math.sin(now * 1.6 + b.id) * 0.04), rot = b.dry ? 0.08 * k : Math.sin(now * 1.1 + b.id) * (S.weather.k === 'storm' ? 0.08 : 0.03);
+  const sc = shipSize(s, fish) * (q || fish ? 1 : 1.16), x = b.x, y = b.y + (b.dry ? 0 : Math.sin(now * 1.6 + b.id) * 0.04), deep = b.sink ? clamp((S.time - b.sink) / 9, 0, 1) : 0, rot = b.dry ? 0.08 * k : Math.sin(now * 1.1 + b.id) * (S.weather.k === 'storm' ? 0.08 : 0.03) + (deep ? deep * 0.55 * k : b.hp < 60 ? (60 - b.hp) * 0.0014 * k : 0);      /* deep = how far she has gone down, 0..1 */
   const i = clamp(b.y | 0, 0, G.H - 1) * G.W + clamp(b.x | 0, 0, G.W - 1), snow = Bf.w > 0.05 ? roofSnow(i) << 8 : 0, c = shipColour(b.realm), px = pt => x + pt[0] * sc / 32 * k, pz = pt => pt[1] * sc / 32;
-  const lay = (p, n, m, r) => { if (p) B.add(p, x, y, 0, sc, r, m, flip, 0, 255, m ? 0 : WHITE, 0, m ? c[0] : 0, m ? c[1] : 0, 0, BIAS0 + n | snow); };
+  const lay = (p, n, m, r) => { if (p) B.add(p, x, y, -deep * 2.1 * sc, sc, r, deep ? m | 16 : m, flip, 0, 255, m ? 0 : WHITE, 0, m ? c[0] : 0, m ? c[1] : 0, deep ? clamp((p[3] - p[5] + deep * 67) / p[3] * 255, 1, 255) | 0 : 0, BIAS0 + n | snow); };
   if (q) { lay(q.a, 0, 0, rot); if (!b.dry) lay(q.z[fz], 1, 1, rot); }
   /* the real people on board, and what lies on deck */
-  if (s > 6.5 && q && (b.k === 'oorlog' || b.vl) && typeof deckCrew === 'function') deckCrew(b, q, B, F, s, now, sc, x, y, k, c);
+  if (deep) { /* everybody has jumped */ } else if (s > 6.5 && q && (b.k === 'oorlog' || b.vl) && typeof deckCrew === 'function') deckCrew(b, q, B, F, s, now, sc, x, y, k, c);
   else if (s > 6.5) {
     const P = q ? q.crew : O.crew, D = q ? q.hold : O.crew, n0 = q ? 2 : -1, it = b.load ? Spr['i_' + b.load] || Spr.crate_0 : null, room = P.length - (it && P.length > 1 ? 1 : 0); let n = 0;
     for (const id of b.crew || []) {
@@ -61,6 +63,6 @@ function shipOne(b, B, F, L, s, now, dt) {
   }
 }
 function shipsDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
-  const A1 = S.boats; SHOW.ships = 0; if (!A1 || !A1.length) return;
-  for (const b of A1) { if (b.hid || b.x < X0 - 3 || b.x > X1 + 3 || b.y < Y0 - 1 || b.y > Y1 + 4 || (s < 2 && b.k === 'visser')) continue; SHOW.ships++; shipOne(b, B, F, L, s, now, dt); } if (typeof fleetDraw === 'function') fleetDraw(B, FL, F, X0, X1, Y0, Y1, s, now, dt);
+  const A1 = S.boats; SHOW.ships = 0; if (!A1) return;
+  for (const b of A1) { if (b.hid || b.x < X0 - 3 || b.x > X1 + 3 || b.y < Y0 - 1 || b.y > Y1 + 4 || (s < 2 && b.k === 'visser')) continue; SHOW.ships++; shipOne(b, B, F, L, s, now, dt); } if (typeof fleetDraw === 'function') fleetDraw(B, FL, F, X0, X1, Y0, Y1, s, now, dt); if (typeof seaDraw === 'function') seaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt);
 }

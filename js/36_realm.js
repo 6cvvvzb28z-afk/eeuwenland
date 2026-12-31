@@ -279,27 +279,27 @@ function armyHome(p) {
 }
 const atWar = (a, b) => { const L = a && b && a !== b && relIf(a, b); return !!(L && L.war); };
 function sideOf(p) { if (p.army) { const a = S.aById.get(p.army); return a ? a.realm : 0; } const t = p.town && S.tById.get(p.town); return t ? t.realm : 0; }
-/* soldiers only fight people who fight: villagers run and hide */
-function hostile(p, q) { if (q.dead || q.inside || q.held || !(q.army || q.job === 'soldaat' || q.foe) || q.trip || q.spare > S.time || p.spare > S.time) return false; if (!isAdult(q)) return false; const a = sideOf(p), b = sideOf(q); if (!a || !b || a === b) return false; const L = relIf(a, b); return !!(L && (L.war || L.raid > S.time && (raids(p) || raids(q)))); }
+/* soldiers only fight people who fight: villagers run and hide. Whoever climbs over a wall cannot be reached until he is up there */
+function hostile(p, q) { if (q.dead || q.inside || q.held || q.g === 'over' || !(q.army || q.job === 'soldaat' || q.foe) || q.trip || q.spare > S.time || p.spare > S.time) return false; if (!isAdult(q)) return false; const a = sideOf(p), b = sideOf(q); if (!a || !b || a === b) return false; const L = relIf(a, b); return !!(L && (L.war || L.raid > S.time && (raids(p) || raids(q)))); }
 const raids = p => { const a = p.army && S.aById.get(p.army); return !!a && raider(a); };
 
 function armyThink(p) {
   const a = S.aById.get(p.army); if (!a) { p.army = 0; return; } p.sat = Math.max(p.sat, 30); const t = S.tById.get(a.tgt), night = HN > 21.3 || HN < 4.8;
   if (p.hp < p.mhp * 0.3 && a.state !== 'home' && dist2(p.x, p.y, a.cx, a.cy) > 30 && go(p, a.cx, a.cy, 'camp', 0, 2, 4000)) return;
-  if (a.state !== 'home') { const shut1 = t && (a.state === 'siege' && wallShare(t) > 0.45 || climbs(a)) && inWall(t, p.x | 0, p.y | 0) === 0, e = nearest(p.x, p.y, a.state === 'attack' ? 11 : 6.5, false, q => hostile(p, q) && !(shut1 && inWall(t, q.x | 0, q.y | 0))); if (e) { p.foe = e.id; return; } }
+  const up = t && climbs(a), out = t && !within1(a, t, p.x, p.y); if (a.state !== 'home') { const shut1 = out && (up || a.state === 'siege' && wallShare(t) > 0.45), e = nearest(p.x, p.y, a.state === 'attack' ? 11 : 6.5, false, q => hostile(p, q) && !(shut1 && within1(a, t, q.x, q.y))); if (e) { p.foe = e.id; return; } }
   switch (a.state) {
     case 'muster': if (dist2(p.x, p.y, a.mx, a.my) > 20 && go(p, clampX(a.mx + rint(7) - 3), clampY(a.my + rint(7) - 3), 'muster', 0, 1, 5000)) return; p.g = 'muster'; GOALS.muster.at(p); return;
     case 'battle': p.g = 'march'; act(p, A.GUARD, 1); return;       /* he could not reach the field: he waits */
     case 'march': if (a.hold || a.mid && (S.aById.get(a.mid) || {}).hold && a.join) { p.g = 'camp'; GOALS.camp.at(p); return; } if (t && go(p, a.cx, a.cy, 'march', 0, 3, 9000)) return; p.g = 'march'; act(p, A.GUARD, 1); return;
     case 'siege': {
       const r = rnd(); if (night && hash2(p.id, DN) > 0.25) { if (dist2(p.x, p.y, a.cx, a.cy) > 16 && go(p, clampX(a.cx + rint(5) - 2), clampY(a.cy + rint(5) - 2), 'camp', 0, 1, 3000)) return; p.g = 'camp'; GOALS.camp.at(p); return; }
-      if (a.sg && a.sg.eng && a.sg.work < 1 && !night && r > 0.74 && go(p, clampX(a.sg.x + rrange(-1.6, 1.6)), clampY(a.sg.y + rrange(-0.8, 1.4)), 'beuk', 0, 1, 2500)) return;       /* the engine has to be pushed and mended */
+      if (a.sg && a.sg.eng && a.sg.work < 1 && !night && r > 0.74 && (e => go(p, clampX(e.x + rrange(-1.6, 1.6)), clampY(e.y + rrange(-0.8, 1.4)), 'beuk', 0, 1, 2500))(a.sg.k2 && r > 0.89 ? a.sg.k2 : a.sg)) return;       /* the engine has to be pushed and mended */
       if (t && r < 0.16) { const f = t.blds.filter(b => b.type === 'field' && b.st && dist2(b.x, b.y, t.x, t.y) > 30 && !inWall(t, b.x, b.y)); if (f.length) { const b = pick(f); if (go(p, b.x, b.y, 'plunder', b.id, 1, 3000)) return; } }
       if (t && a.sg && a.sg.eng && r < 0.6) { const q = a.sg, on = q.gx !== undefined, X1 = on ? q.gx : a.cx, Y1 = on ? q.gy : a.cy, l = Math.max(0.5, dist(X1, Y1, q.ex, q.ey)), u = (X1 - q.ex) / l, v = (Y1 - q.ey) / l; for (let z = 0; z < 4; z++) { const d = 3.4 + rnd() * 5, k = rrange(-7.5, 7.5), X = clampX(q.ex + u * d - v * k), Y = clampY(q.ey + v * d + u * k); if (!G.cost[Y * G.W + X] || inWall(t, X, Y) > 0) continue; if (go(p, X, Y, 'besiege', 0, 1.2, 2500)) return; break; } }       /* most of them stand before the piece of wall that has to fall */
       if (t && r < 0.62) { const g = Math.atan2(a.cy - t.y, a.cx - t.x) + rrange(-0.8, 0.8), d = (a.rg || 11) - 2.5 + rnd() * 2.5; if (go(p, clampX(t.x + Math.cos(g) * d), clampY(t.y + Math.sin(g) * d), 'besiege', 0, 1.5, 2500)) return; }
       if (go(p, clampX(a.cx + rint(7) - 3), clampY(a.cy + rint(7) - 3), 'camp', 0, 1, 2500)) return; p.g = 'camp'; GOALS.camp.at(p); return;
     }
-    case 'attack': if (t && climbs(a) && inWall(t, p.x | 0, p.y | 0) === 0 && ((p.y | 0) !== a.sg.ey || (p.x | 0) !== a.sg.ex) && overWall(p, a.sg, t)) return; if (t) { if (raider(a) && !p.loot) { const b = a.k === 'hinderlaag' ? doneB(t, 'store') : pick([doneB(t, 'store')].concat(t.blds.filter(z => z.type === 'field' && z.st)).filter(Boolean)); if (b && goB2(p, b, 'plunder')) return; } if (dist2(p.x, p.y, t.x, t.y) > 30 && go(p, clampX(t.x + rint(7) - 3), clampY(t.y + rint(7) - 3), 'march', 0, 1, 4000)) return; } p.g = 'march'; act(p, A.GUARD, 0.7 + rnd()); return;
+    case 'attack': if (up && out && ((p.y | 0) !== a.sg.ey || (p.x | 0) !== a.sg.ex) && overWall(p, a.sg, t)) return; if (t) { if (raider(a) && !p.loot) { const b = a.k === 'hinderlaag' ? doneB(t, 'store') : pick([doneB(t, 'store')].concat(t.blds.filter(z => z.type === 'field' && z.st)).filter(Boolean)); if (b && goB2(p, b, 'plunder')) return; } if (dist2(p.x, p.y, t.x, t.y) > 30 && go(p, clampX(t.x + rint(7) - 3), clampY(t.y + rint(7) - 3), 'march', 0, 1, 4000)) return; } p.g = 'march'; act(p, A.GUARD, 0.7 + rnd()); return;
     case 'home': { const s = S.tById.get(a.src); if (!s || dist2(p.x, p.y, s.x, s.y) < 40 || !go(p, s.x, s.y, 'homeward', 0, 4, 9000)) armyHome(p); return; }
   }
   p.army = 0;
@@ -337,7 +337,7 @@ function armyTick(a, dt) {
   if (mate) { if (mate.state !== a.state && (mate.state === 'siege' || mate.state === 'attack')) { a.state = mate.state; for (const p of P) if (!p.foe) { p.nap = null; p.path = null; p.g = ''; p.t = rnd() * 0.5; } } if (a.state === 'attack') trapStep(a, t, P, dt); return; }       /* friends do what the army does that they came with */
   if (a.state === 'siege') { siegeTick(a, P, t, R, w, dt); return; }       /* tents, engines, hunger and all the ways it can end (35_siege.js) */
   // storming, plundering or relieving
-  trapStep(a, t, P, dt); if (climbs(a)) waveOf(a, P);
+  trapStep(a, t, P, dt); if (climbs(a)) waveOf(a, P, t);
   let at = 0, done = 0; for (const p of P) { if (dist2(p.x, p.y, t.x, t.y) < 170) at++; if (p.loot) done++; }
   if (friend) { const e = t.siege && S.aById.get(t.siege); if (!e || S.time - a.t1 > DAY * 1.2) { if (!e) warPoint(w, a.realm, 1); return armyTurn(a); } if (a.scan <= 0) { a.scan = 1.5; for (const p of P) if (!p.foe && !p.path) { const q = nearest(p.x, p.y, 24, false, z => z.army === e.id && !z.inside); if (q) p.foe = q.id; } } return; }
   if (at > 0 && a.k !== 'hinderlaag') { t.alarm = Math.max(t.alarm, S.time + 5); S.blow = { k: 'oorlog', t: S.time }; if ((R.race === RACE_ORC || R.aggro > 0.8) && chance((raid ? 0.05 : 0.03) * dt)) { const b = pick(t.blds); if (b && b.type !== 'fire' && b.prog >= 1) ignite((b.y + (b.h >> 1)) * G.W + b.x + (b.w >> 1)); } }

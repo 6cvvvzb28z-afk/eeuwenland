@@ -17,6 +17,8 @@ function idb() { return new Promise((res, rej) => { let r; try { r = indexedDB.o
 async function idbDo(mode, fn, store = 'worlds') { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction(store, mode), q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); } finally { d.close(); } }
 async function zip(s) { if (!window.CompressionStream) return s; const b = new Blob([s]).stream().pipeThrough(new CompressionStream('gzip')); return await new Response(b).arrayBuffer(); }
 async function unzip(d) { if (typeof d === 'string') return d; return await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+/* another world has just been opened: forget everything on the screen that belonged to the old one */
+function enterWorld(slot) { App.slot = slot; App.demo = false; App.sel = null; App.held = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; }
 let _saving = false;
 App.save = async function (force) {
   if (!S || App.demo || !App.started || _saving) return false; _saving = true; let ok = false; try { const slot = App.slot, meta = { slot, name: S.title, year: yearNow(), pop: S.people.length, when: Date.now() }, parts = saveParts(); try { await idbDo('readwrite', st => st.put(Object.assign({ parts }, meta))); ok = true; idbDo('readwrite', st => st.put(meta), 'names').catch(() => {}); localStorage.setItem('eeuwenland-laatste', slot); } catch (e) { console.warn('bewaren in de browser lukt niet', e); } if (window.Cloud && Cloud.ready && (force || Date.now() - Cloud.last > 240000)) ok = (await Cloud.save(meta, await zip(saveString()))) || ok; if (ok) App.lastSave = Date.now(); } catch (e) { console.warn('bewaren lukt niet', e); } finally { _saving = false; } return ok; };
@@ -26,7 +28,7 @@ App.listSaves = async function () {
   if (window.Cloud) for (const c of await Cloud.list()) { const o = a.find(q => q.slot === c.slot); if (!o) a.push({ slot: c.slot, name: c.name, year: c.year, pop: c.pop, when: c.when, cloud: 1 }); else { o.cloud = 1; if (c.when > o.when + 1000) Object.assign(o, { name: c.name, year: c.year, pop: c.pop, when: c.when, newer: 1 }); } } return a.sort((x, y) => y.when - x.when); };
 App.loadSlot = async function (slot) {
   let data = null, when = 0; try { const r = await idbDo('readonly', st => st.get(slot)); if (r) { data = r.parts || r.data; when = r.when; } } catch (e) { /* try online */ } if (window.Cloud && Cloud.ready) { try { const c = (await Cloud.list()).find(q => q.slot === slot); if (c && c.when > when + 1000) { const d = await Cloud.load(slot); if (d) data = d; } } catch (e) { /* use the local copy */ } } if (!data) return false;
-  try { if (data.json) loadParts(data); else loadString(await unzip(data)); } catch (e) { console.warn('laden lukt niet', e); return false; } App.slot = slot; App.demo = false; App.sel = null; App.held = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; if (window.UI && UI.refresh) UI.refresh(true); return true; };
+  try { if (data.json) loadParts(data); else loadString(await unzip(data)); } catch (e) { console.warn('laden lukt niet', e); return false; } enterWorld(slot); if (window.UI && UI.refresh) UI.refresh(true); return true; };
 /* ---- a world as a file: to keep outside the app, to move to another phone, or to survive removing the app from the home screen ---- */
 App.exportWorld = async function (slot) {
   let str = null, name = ''; if (!slot || slot === App.slot) { if (!S || App.demo || !App.started) return null; str = saveString(); name = S.title; }
@@ -42,7 +44,7 @@ App.shareFile = async function (file) {
 /* open a world from a file. It is stored as a new world next to the others (nothing is overwritten) and opened at once. Throws when the file is not a world. */
 App.importWorld = async function (file) {
   const u = new Uint8Array(await file.arrayBuffer()); const str = u[0] === 0x1f && u[1] === 0x8b ? await unzip(u.buffer) : new TextDecoder().decode(u); let d = null; try { d = JSON.parse(str); } catch (e) { /* not ours */ } if (!d || d.v !== 1 || !d.s || !d.g || !d.W) throw new Error('Dit bestand is geen wereld van Eeuwenland.');
-  if (S && App.started && !App.demo) await App.save(true); loadString(str); App.slot = 'w' + Date.now().toString(36); App.demo = false; App.sel = null; App.held = null; App.follow(0); App.tool = null; App.mode = ''; _look.clear(); Fx.length = 0; FXQ.length = 0; Birds.length = 0; Rain.length = 0; upAll(); View.fit(); App.started = true; await App.save(true); if (window.UI && UI.refresh) UI.refresh(true); return { slot: App.slot, name: S.title, year: yearNow(), pop: S.people.length };
+  if (S && App.started && !App.demo) await App.save(true); loadString(str); enterWorld('w' + Date.now().toString(36)); await App.save(true); if (window.UI && UI.refresh) UI.refresh(true); return { slot: App.slot, name: S.title, year: yearNow(), pop: S.people.length };
 };
 App.deleteSlot = async function (slot) { if (window.Cloud) Cloud.del(slot); try { await idbDo('readwrite', st => st.delete(slot)); await idbDo('readwrite', st => st.delete(slot), 'names'); return true; } catch (e) { return false; } };
 
@@ -103,6 +105,7 @@ function frame(ms) {
     if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); if (Film.on) filmTick(now, dt); camera(dt); if (!App.busy) { drawFrame(now, dt); labelsUpdate(now); } /* while a world catches up the map is hidden: all power goes to the years */
     if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
     if (now - Loop.sav > (S && (S.people.length > 1200 || G.N > 1e6) ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
+    if (Loop.frames % 60 === 0 && typeof Toen !== 'undefined') Toen.tick();          // now and then a copy of the world to go back to
   } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }
   // picture quality follows what the phone can handle
   Loop.cpu = lerp(Loop.cpu, performance.now() - c0, 0.05); Loop.ft = lerp(Loop.ft, raw * 1000, 0.04); if (Loop.frames % 90 === 0) { const v = View, mx = Math.min(devicePixelRatio || 1, App.set.hq ? 2.5 : 1.5); if (Loop.ft > 27 && Loop.cpu < 14 && v.dpr > 1.25) { v.dpr = Math.max(1.25, v.dpr - 0.25); Loop.bad++; resize(); } else if (Loop.ft < 17.6 && v.dpr < mx - 0.01 && Loop.bad < 2) { v.dpr = Math.min(mx, v.dpr + 0.25); resize(); } }

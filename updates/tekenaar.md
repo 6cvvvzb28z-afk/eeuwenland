@@ -145,5 +145,5 @@ Plaatjes in shots/voor_florim: Planten per streek.jpg en Markten van orks en kab
 **1 jan, 00:41** – Gelukkig nieuwjaar! Klaar: elk volk heeft een eigen oorlogsschip. De mensen varen met een kogge met twee kastelen en een reuzenkruisboog. De elfen komen met een zwaan die haar vleugels opheft, en die vleugels zijn de zeilen. De dwergen hebben een boot van ijzeren platen met een kanon zo dik als een ton. De orks roeien een langschip met een drakenschedel op de boeg, met gloeiende kolen achter de tanden. En de kabouters varen in een klomp die beschilderd is als hommel, met een pollepel die bijenkorven slingert.
 Zeil, schilden en banier hebben de kleuren van het rijk, dus je ziet ook van ver wie tegen wie vecht.
 Zinkt er een schip in ondiep water, dan blijft het wrak liggen. Na jaren zie je alleen nog spanten en wier, met een meeuw erop.
-In het echte spel zie je dit pas als Sietske ze heeft aangesloten. In het plaatje van de zeeslag heb ik de schepen zelf in een wereld neergezet.
-Plaatjes in shots/voor_florim: Zeeslag met de nieuwe schepen.png, Oorlogsschepen van alle volken.png en Wrakken in ondiep water.png
+De schepen zijn aangesloten in het spel. De wrakken, het drijfhout en de schoten zie je pas als Sietske haar zeeslagen af heeft. Op de plaatjes van de zeeslag en het strand heb ik de schepen zelf in een wereld neergezet.
+Plaatjes in shots/voor_florim: Zeeslag met de nieuwe schepen.png, Schepen op het strand.jpg, Oorlogsschepen van alle volken.png en Wrakken in ondiep water.png

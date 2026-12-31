@@ -234,7 +234,7 @@ void main(){
   o=vec4(col,1.); gl_FragDepth=zd;
 }`;
 
-/* Sprites. mode 0 = picture, 1 = colour-coded person, 2 = glows by itself, 3 = flat colour */
+/* Sprites. mode 0 = picture, 1 = colour-coded person, 2 = glows by itself, 3 = flat colour; + 16 = stands in the water: clip then hides what is below that part of the picture instead of above it */
 const VS_SPRITE = `#version 300 es
 precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in float aR; layout(location=3) in vec4 aRect; layout(location=4) in vec2 aAn; layout(location=5) in vec4 aF; layout(location=6) in vec4 c0; layout(location=7) in vec4 c1; layout(location=8) in vec4 c2; layout(location=9) in vec4 c3; layout(location=10) in vec4 aX;
@@ -248,7 +248,7 @@ void main(){
   if(uShadow.z>0.){ float h=max(0.,-lp.y)/32.+aP.z; w=vec2(aP.x+lp.x/32.+h*uShadow.x, aP.y+max(lp.y,0.)/32.-h*uShadow.y); }
   w.y-=lift(aP.xy);
   vec2 sc=(w-uCam)*uS/(uRes*.5); float d=.92-1.84*(aP.y+aX.y*8.-4.-uY0)/(uY1-uY0);
-  gl_Position=vec4(sc.x,-sc.y,clamp(d,-.98,.98),1.); vUV=(aRect.xy+aC*wh)/uAtlas; vF=aF; v0=c0; v1=c1; v2=c2; v3=c3; vX=aX; vH=1.-aC.y;
+  gl_Position=vec4(sc.x,-sc.y,clamp(d,-.98,.98),1.); vUV=(aRect.xy+aC*wh)/uAtlas; vF=aF; v0=c0; v1=c1; v2=c2; v3=c3; vX=aX; if(aF.x>15.5){ vF.x-=16.; vX.x=-aX.x; } vH=1.-aC.y;
 }`;
 const FS_SPRITE = `#version 300 es
 precision highp float; precision mediump sampler2D;
@@ -263,7 +263,7 @@ void main(){
   else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb;
     if(vX.w>0.&&c.a>.985&&c.a<.9985){ float q=vX.w*2.-1.; c.rgb*=vec3(1.+q*.13,1.+q*.015,1.-q*.09)*(1.04-.20*fract(vX.w*7.3)); } /* every roof has its own age: redder or browner, lighter or darker */
     if(vX.z>0.&&c.a>.985&&c.a<.9985){ float r=(1.-c.a)*255., k=clamp(vX.z*3.4-r+.4,0.,1.)*min(r,1.)*.94, l=dot(c.rgb,vec3(.30,.55,.15)); c.rgb=mix(c.rgb,mix(vec3(.60,.70,.88),vec3(.96,.98,1.),smoothstep(.10,.50,l)),k); } } /* snow on roofs: the depth of a roof pixel is in its alpha, 254 near the top, 252 at the eaves */
-  if(vX.x>0.&&vH>vX.x) discard;
+  if(vX.x>0.&&vH>vX.x||vX.x<0.&&vH<-vX.x) discard;
   if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
   if(vF.x<1.5||vF.x>2.5){ vec3 li=texture(uL,gl_FragCoord.xy/uRes).rgb*2.; li=mix(li,uAmb,.25); { float mx=max(li.r,max(li.g,li.b)); if(mx>1.15) li*=mix(1.,1.15/mx,.88); } c.rgb*=max(li,vec3(.06))*mix(vec3(1.),vec3(.84,.88,.94),uRain*.7); }
   o=c*al;

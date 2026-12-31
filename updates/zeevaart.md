@@ -12,3 +12,8 @@ Straks: grote handelssteden aan zee, en schepen die onbekende eilanden ontdekken
 Woont de vijand op een ander eiland? Dan verzamelt het leger zich op de kade en stapt aan boord. De vloot steekt de zee over en loopt op het strand. De soldaten springen eraf en trekken op naar de stad, net als een gewoon leger. Na de oorlog varen ze weer naar huis.
 Bondgenoten komen ook over zee te hulp als een stad belegerd wordt.
 Volken op twee eilanden horen nu van elkaar. Soms worden ze vrienden, soms krijgen ze ruzie.
+
+**1 jan. Zeeslagen.** Komen twee vijandelijke vloten elkaar tegen, dan wordt het vechten. Eerst varen ze in twee rijen op elkaar af en vliegen de pijlen over het water. Daarna wordt het een gevecht van schip tegen schip.
+Elk volk vecht op zijn eigen manier. Orks rammen en springen over. Elfen zijn snel en schieten van ver. Dwergen hebben een kanon. Mensen schieten vanuit hoge kastelen. Kabouters gooien bijenkorven: dan springt de bemanning in zee, en wie blijft kan niet meer roeien.
+Schepen kunnen in brand vliegen, veroverd worden of langzaam zinken. Wie in het water valt, zwemt naar de kust of naar een eigen schip. In ondiep water blijft het wrak jaren liggen.
+Ziet een stad de zeilen van de vijand, dan rennen de strijders naar hun eigen schepen. Als ze durven. De slag krijgt een naam en komt in het verhaal.
