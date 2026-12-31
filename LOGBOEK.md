@@ -2,6 +2,21 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.10.0 (31 december 2026)
+
+De versie van oud en nieuw: polders, belegeringen, de tsarbomba en vuurwerk.
+
+- **Hersteld: het spel kon vastlopen.** In een grote wereld met veel dieren bevroor soms het scherm. Dat is opgelost
+- **Hersteld: het balkje van je kracht.** Met de bolletjes koos je de grootte van de kring, maar soms ging de tik erdoorheen en viel de bom meteen. Dat kan niet meer
+- **Polders.** Een stad van mensen aan zee of aan een meer legt een ringdijk in ondiep water, bouwt molens en maalt het droog. Daarna liggen er akkers in lange stroken, met sloten ertussen. Het land ligt lager dan de zee: gooi je een bom op de dijk of komt er een vloed, dan loopt de polder tegel voor tegel onder. De bewoners herstellen de dijk en malen hem weer droog
+- **Belegeringen met veel aflopen.** Een tentenkamp in de kleur van het rijk, katapulten, stormrammen, ladders, en dwergen die een gang graven. Een stad kan zich overgeven, zich vrijkopen, verraden worden, in opstand komen, uitbreken of ontzet worden. Soms gaat de vijand gewoon naar huis. Jij kunt helpen met een zegen, een gat in de muur of een teken aan de hemel
+- **Tsarbomba.** Tien keer de atoombom. De eerste tik laat zien hoe ver hij reikt, de tweede laat hem los. Hij zakt aan een doek en iedereen ziet hem komen. Daarna blijft er jaren fallout, en na twintig tot dertig jaar wordt de krater weer groen
+- **Vuurwerk.** Een nieuw cadeau onder Hemel. Iedereen komt naar buiten om te kijken. Grote steden steken het zelf af als ze feest hebben, en met oud en nieuw doet elk dorp mee
+- **Wegen naar drukte.** De drukste wegen van een rijk worden brede hoofdwegen met bomen erlangs, naar een gehucht loopt een smal karrenspoor
+- **Grotere steden.** Grote steden hadden bijna geen akkers meer en leden honger. Ze zoeken nu verder weg naar land, oogsten worden beter met de vooruitgang, en nieuwe dorpen krijgen meer ruimte. In een proef van honderd jaar werd de grootste stad 308 mensen in plaats van 200
+- Meer poorten in de muren, waar een weg de stad raakt. Huizen die tegen de gracht staan verhuizen
+- Tik op een muur, gracht, dijk of polder en je ziet wat het is en van wie
+
 ## 0.9.0 (31 december 2026)
 
 Steden met ringen en grachten, een zee met een bodem, veldslagen in linies, bommen en een donker thema.
