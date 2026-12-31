@@ -3,7 +3,7 @@ const E = require('./load')('49'); let bad = 0; const ok = (c, m) => { console.l
 E(`newGame({W:224,H:320,seed:5})`);
 const cnt = `(t=>{let n=0;for(let i=0;i<G.N;i++)if(G.terr[i]===t)n++;return n})`;
 // 1. a crater in the plain, far from water
-const spot = E(`(()=>{for(let k=0;k<90000;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(x<20||y<20||x>G.W-20||y>G.H-20)continue;let good=true;for(let dy=-12;dy<=12&&good;dy++)for(let dx=-12;dx<=12;dx++){const t=G.terr[i+dx+dy*G.W];if(isWater(t)||t>=T.HILL){good=false;break}}if(good)return [x,y]}return null})()`);
+const spot = E(`(()=>{for(let k=0;k<90000;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(x<20||y<20||x>G.W-20||y>G.H-20)continue;let good=true;for(let dy=-12;dy<=12&&good;dy++)for(let dx=-12;dx<=12;dx++){const t=G.terr[i+dx+dy*G.W];if(isWater(t)||t>=T.HILL){good=false;break}}if(good&&x+40<G.W-10&&!isWater(G.terr[i+40]))return [x,y]}return null})()`);
 ok(!!spot, 'een vlakte gevonden ' + spot);
 const [x, y] = spot, i0 = y * 224 + x; const e0 = E(`G.elev[${i0}]`);
 const ch = E(`landDig(${x}.5,${y}.5,5,40)`); const e1 = E(`G.elev[${i0}]`);

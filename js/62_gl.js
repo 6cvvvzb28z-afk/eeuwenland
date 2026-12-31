@@ -83,6 +83,7 @@ void main(){
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
+    if(bt>7.5&&bt<9.5) col=mix(col,mix(vec3(.235,.365,.145),vec3(.165,.335,.150),bt-8.)*(.93+.14*n1),smoothstep(7.,3.,uS)*.82);      /* from far away the floor of a forest is one dark green mass, not a pattern of dots */
     if(bt>5.5&&bt<9.5) col*=mix(vec3(1.),uGrass,.85); else if(bt>9.5&&bt<10.5) col*=mix(vec3(1.),uGrass,.4);
     col*=mix(vec3(1.05,1.02,.92),vec3(.96,1.,.98),clamp(moist,0.,1.));
     // light on slopes
