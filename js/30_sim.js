@@ -259,6 +259,7 @@ function stepAside(b) { const dx = b.x + (b.w >> 1) + 0.5, dy = b.y + b.h + 0.5,
 const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0 });
 function addBuilding(type, x, y, town, o = {}) {
   const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
+  for (let yy = 0; yy < (sz || d.h); yy++) for (let xx = 0; xx < (sz || d.w); xx++) { const z = G.bld[(y + yy) * G.W + x + xx], B = z && S.bById.get(z); if (B && B.type === 'field') removeBuilding(B, false, true); }      // a field makes way
   const b = Object.assign(blankB(), { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 });
   if (kind) b.kind = kind; setCost(b, costOf(type, b.tier, race)); if (o.done) { b.need = {}; b.got = b.tot; }
   S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; } if (d.solid) stepAside(b);

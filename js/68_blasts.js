@@ -32,7 +32,7 @@ function artBlasts(add) {
 
 /* ------------------------------------------------------------------ effects from the queue */
 /* the sound of an effect, and what to play when the sound file does not know it */
-const BLASTSND = { nuke: ['nuke', 'boom'], nukefall: ['nukefall', 'meteor'], laser: ['laser', 'flame'], blackhole: ['blackhole', 'eclipse'], sinkhole: ['sinkhole', 'quake'], locusts: ['locusts', 'plague'], sandstorm: ['sandstorm', 'wave'], crumble: ['crumble', 'quake'], quake: ['quake'], gier: ['meteor'], heal: ['bless'], bless: ['bless'], inflow: ['crater', 'splash'], bolt: ['bolt'], sun: ['bless'], cupid: ['love', 'heart'], ignite: ['flame'], wind: ['wave'], implode: ['boom'], boom: ['boom'], boomklein: ['boomje'], gold: ['gold'], plague: ['plague'], mark: ['drop'] };
+const BLASTSND = { nuke: ['nuke', 'boom'], nukefall: ['nukefall', 'meteor'], laser: ['laser', 'flame'], blackhole: ['blackhole', 'eclipse'], sinkhole: ['sinkhole', 'quake'], locusts: ['locusts', 'plague'], sandstorm: ['sandstorm', 'wave'], crumble: ['crumble', 'quake'], quake: ['quake'], gier: ['meteor'], heal: ['bless'], bless: ['bless'], inflow: ['crater', 'splash'], rise: ['quake'], bolt: ['bolt'], sun: ['bless'], cupid: ['love', 'heart'], ignite: ['flame'], wind: ['wave'], implode: ['boom'], boom: ['boom'], boomklein: ['boomje'], gold: ['gold'], plague: ['plague'], mark: ['drop'] };
 /* from high up everything is softer, but the great powers are always heard */
 function blastSnd(k, x, y, loud = 1) { const L = BLASTSND[k]; if (!L || !window.Sound || !Sound.fx) return; const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s) * 0.8, 0, 1), s = clamp(View.s / 24, 0.35, 1) * loud; if (!Sound.fx(L[0], d, s) && L[1]) Sound.fx(L[1], d, s); }
 /* the beam that is on right now (Eye.on = seconds left) and the furrow that still glows behind it */
@@ -66,6 +66,8 @@ function blastFx(k, x, y, a, b) {
     }
     // wisdom: a cool light, and stars that rise from the heads of the people
     case 'wise': { blastSnd('bless', x, y); const c = 0xffffd89a; for (let z = 0; z < 9; z++) P({ n: 'bl_beam', m: 2, x, y, z: z * 2 * Math.max(1.2, Y1 * 0.8), d: 1.9 + z * 0.04, s: Math.max(1.2, Y1 * 0.8), a: 0.36, c }); P({ n: 'fx_glow', m: 2, x, y, d: 2.4, s: 1.2 * Y1, s1: 3 * Y1, a: 0.6, c, light: [1, 14] }); many(46, i => { const q = i * 0.42, w = 0.6 + i * 0.13; P({ n: i % 3 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.7, z: 0.2, vz: rr(0.8, 1.8), d: rr(1.4, 2.8), s: rr(0.7, 1.15) * Z, t: -i * 0.022, c: i % 2 ? 0xffffe2b0 : WHITE }); }); let n = 0; near(v.x, v.y, Math.min(60, v.w / v.s), false, p => { if (n++ > 70 || p.inside || !isAdult(p)) return; P({ n: 'fx_star', m: 2, x: p.x, y: p.y, z: 1.3, vz: 0.7, d: rr(1.2, 2), s: 0.7 * Z, t: -rr(0.4, 1.6), c: 0xffffd89a }); }); return true; }
+    case 'rise': shake = Math.max(shake, seen ? 1 : 0.3); if (now3() - Eye.snd > 1.2) { Eye.snd = now3(); blastSnd('rise', x, y); } many(clamp(R * 7, 24, 100), (i, m) => { const q = i / m * 6.283 + rr(-0.05, 0.05), w = R * rr(0.95, 1.35), c = Math.cos(q), z = Math.sin(q); P({ n: 'bl_puff_' + i % 3, m: 0, c: i % 4 ? 0xfffff6ea : 0xffe8d2b0, x: x + c * w, y: y + z * w * 0.95, vx: c * 1.3, vy: z * 1.1, vz: rr(0.3, 1.2), d: rr(0.8, 1.7), s: 0.25 * Y1, s1: rr(0.6, 1.1) * Y1, a: 0.85, t: -rr(0, 0.25) }); if (i % 2) P({ x: x + c * w, y: y + z * w, vx: c * rr(0, 2), vz: rr(2, 6), g: 9, d: rr(0.6, 1.2), s: rr(0.9, 1.8) * Z ** 0.5, c: 0xfffff0d8 }); }); return true;
+    case 'comet': blastSnd('bless', v.x, v.y); flash = Math.max(flash, 0.35); return true;
     case 'idea': many(14, i => { const q = i / 14 * 6.283; P({ n: i % 2 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * 0.5, y, z: 1.4 + Math.sin(q) * 0.5, vx: Math.cos(q) * 0.9, vz: Math.sin(q) * 0.9 + 0.3, d: rr(0.9, 1.6), s: 0.8 * Z, c: 0xff9ae8ff }); }); return true;
     case 'ripe': many(5, i => P({ n: i ? 'fx_spark' : 'fx_star', m: 2, x: x + rr(-0.9, 0.9), y: y + rr(-0.7, 0.7), z: rr(0, 0.4), vz: rr(0.4, 1.2), d: rr(0.7, 1.5), s: rr(0.6, 1) * Z, t: -rr(0, 0.5), c: 0xff6fdcff })); return true;
     case 'wither': many(4, i => P({ n: 'fx_smoke_' + i % 3, m: 0, c: 0xff4f7090, x: x + rr(-0.8, 0.8), y: y + rr(-0.6, 0.6), vz: rr(0.2, 0.5), d: rr(0.9, 1.7), s: 0.5 * Y1, s1: 1.1 * Y1, a: 0.65 })); return true;
@@ -179,11 +181,21 @@ function bedDraw(B, FL, w, s, X0, X1, Y0, Y1) {
   if (s < 9) return; const d = s > 15 ? 0.40 : 0.56, k = clamp(26 / s, 1.25, 2.2), n = Math.ceil(w.r / d);
   for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) { const h = hash2(u * 5 + 90, v * 3 + 70), x = w.x + (u + (v & 1) * 0.5 + (h - 0.5) * 0.3) * d, y = w.y + (v + (hash2(v + 9, u + 31) - 0.5) * 0.3) * d; if (h > thick || !f((x - w.x) / w.r, (y - w.y) / w.r) || !ok(x, y)) continue; const p = Spr['bl_tulp_' + (c0 + kind(u, v))]; if (p) B.add(p, x, y, 0, k * grow * (0.92 + h * 0.2), 0, 0, u & 1, 60, 255, WHITE, 0, 0, 0, 0, BIAS0); }
 }
+/* the comet stands in the sky itself, so it keeps its place on the screen and drifts very slowly; its tail points away from the sun */
+function cometDraw(F, L, w, s, now) {
+  const g = Spr.fx_glow, d = Spr.fx_dot, v = View, u = clamp((S.time - w.t0) / Math.max(0.01, w.until - w.t0), 0, 1), al = clamp(Math.min(u * 14, (1 - u) * 10), 0, 1) * (0.72 + 0.28 * Lit.night); if (!g || !d || al < 0.02) return; F = air(F, 0);
+  const px = 1 / s, cx = v.x - (v.cx || 0) * px, cy = v.y - (v.cy || 0) * px, x = cx + (0.30 - u * 0.52) * v.w * px, z0 = (0.30 + 0.06 * Math.sin(u * 3.14)) * v.h * px, dx = 0.86, dz = 0.50, m = Math.min(v.w, v.h), len = m * 0.62, k = px * 32 / 64, dot = px * 8, H = i => hash2(i * 13 + 3, i * 7 + 1), put = (q, X, Z, sc, a, c, mode) => F.add(q, x + X * px, cy, z0 + Z * px, sc, 0, mode, 0, 0, clamp(a * al, 0, 255) | 0, c, 0, 0, 0, 0, BIAS0);
+  for (let i = 0; i < 46; i++) { const q = i / 46, wv = Math.sin(q * 5 - now * 0.9) * q * 7; put(g, dx * len * q - dz * wv, dz * len * q + dx * wv, m * (0.026 + q * 0.065) * k, 125 * (1 - q) ** 1.4, i % 2 ? 0xffffd8a0 : 0xffffc078, 2); }          // the blue tail, straight
+  for (let i = 0; i < 40; i++) { const q = i / 40; put(g, (dx * q + 0.10 * q * q) * len * 0.8, (dz * q + 0.42 * q * q) * len * 0.8, m * (0.024 + q * 0.07) * k, 115 * (1 - q) ** 1.3, i % 2 ? 0xffb8ecff : 0xff8ad4ff, 2); }          // the golden tail bends away
+  for (let i = 0; i < 60; i++) { const q0 = H(i) + now * (0.05 + H(i + 90) * 0.06), q = q0 - Math.floor(q0), r = (H(i + 200) - 0.5) * m * 0.16 * q; put(d, dx * len * q - dz * r, dz * len * q + dx * r, dot * (1.5 + H(i + 300) * 1.6), 230 * (1 - q), i % 3 ? 0xffffffff : 0xffb0e4ff, 3); }
+  const f = 0.94 + 0.06 * Math.sin(now * 7); put(g, 0, 0, m * 0.15 * k * f, 165, 0xffffd8b0, 2); put(g, 0, 0, m * 0.070 * k * f, 245, 0xfffff6e8, 2); put(g, 0, 0, m * 0.034 * k, 255, 0xffffffff, 2);
+  for (let i = 0; i < 26; i++) { const X = (i / 25 - 0.5) * m * 0.13; put(d, X, 0, dot * 2.2 * (1 - Math.abs(X) / (m * 0.08)), 220, 0xffffffff, 3); put(d, 0, X, dot * 2.2 * (1 - Math.abs(X) / (m * 0.08)), 220, 0xffffffff, 3); }
+}
 /* a rainbow: seven soft bands from the ground to the ground */
 const BOW = [0xff4a4aff, 0xff3a96ff, 0xff40e6ff, 0xff62e27a, 0xffffb050, 0xffe8644a, 0xffd86ac8];
 function bowDraw(F, w, s) {
-  const g = Spr.fx_glow, u = clamp(Math.min((S.time - w.t0) / Math.max(0.01, w.until - w.t0) * 6, (w.until - S.time) / Math.max(0.01, w.until - w.t0) * 4), 0, 1) * clamp(1.2 - Lit.night * 2, 0, 1); if (!g || u < 0.02) return; F = air(F, 0); const n = clamp(Math.round(w.r * 7), 44, 130), th = w.r * 0.034;
-  for (let b = 0; b < 7; b++) { const R = w.r * (1.02 - b * 0.036); for (let i = 0; i <= n; i++) { const a = i / n * 3.1416, z = Math.sin(a) * R * 0.86; F.add(g, w.x + Math.cos(a) * R, w.y, z + 0.1, th * 0.62, 0, 2, 0, 0, 78 * u * clamp(0.35 + z / w.r * 1.3, 0, 1) | 0, BOW[b], 0, 0, 0, 0, BIAS0); } }
+  const g = Spr.fx_glow, u = clamp(Math.min((S.time - w.t0) / Math.max(0.01, w.until - w.t0) * 6, (w.until - S.time) / Math.max(0.01, w.until - w.t0) * 4), 0, 1) * clamp(1.35 - Lit.night * 1.7, 0, 1); if (!g || u < 0.02) return; F = air(F, 0); const n = clamp(Math.round(w.r * Math.max(7, s * 0.95)), 44, 200), th = w.r * 0.034;
+  for (let b = 0; b < 7; b++) { const R = w.r * (1.02 - b * 0.036); for (let i = 0; i <= n; i++) { const a = i / n * 3.1416, z = Math.sin(a) * R * 0.86; F.add(g, w.x + Math.cos(a) * R, w.y, z + 0.1, th * 0.62, 0, 2, 0, 0, 150 * u * clamp(0.3 + z / w.r * 1.4, 0, 1) | 0, BOW[b], 0, 0, 0, 0, BIAS0); } }
 }
 /* the crest of the wave: foam and spray, first over the sea, then over the land */
 function tideDraw(F, w, s, now, X0, X1, Y0, Y1) {
@@ -231,6 +243,7 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
   for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
   for (const w of S.bows || []) if (box(w.x, w.y, w.r)) bowDraw(F, w, s);
+  if (S.comet && S.time < S.comet.until) cometDraw(F, L, S.comet, s, now);
   if (typeof BEDS !== 'undefined') for (const w of S.beds || []) if (box(w.x, w.y, w.r + 1)) bedDraw(B, FL, w, s, X0, X1, Y0, Y1);
   if (live && s > 7) for (const w of S.springs || []) if (Math.random() < dt * 2.2 && box(w.x, w.y, 1)) part({ n: Math.random() < 0.3 ? 'fx_star' : 'fx_spark', m: 2, x: w.x + rr(-1, 1), y: w.y + rr(-0.7, 0.7), z: 0.1, vz: rr(0.3, 0.8), d: rr(1, 1.9), s: rr(0.6, 1), c: 0xffffe6c0 });
   for (const w of S.floods || []) tideDraw(F, w, s, now, X0, X1, Y0, Y1);

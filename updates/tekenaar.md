@@ -74,3 +74,8 @@ De sneeuw blijft nu ook liggen op stadsmuren, heggen, marktkramen, hooibergen en
 De jonge dieren, de voerbak en de staf moeten nog gekoppeld worden.
 Nu bezig: kijken of je de mensjes van een afstandje nog goed kunt zien.
 Plaatje: shots/art_dieren.png
+
+**31 dec, 05:22** – Klaar, maar nog niet in het spel: dertien dingen voor dorpen met een eigen vak. Bij een mijndorp liggen bergen puin en staat een karretje vol erts, bij een houtdorp stapels boomstammen, planken en een zaagkuil, bij een vissersdorp drogen vissen en netten en liggen er sloepen op het strand, en er zijn rekken met kruiden en een dorsvloer met stro. Ze komen erin zodra versie 0.5.0 klaar is.
+Wel in het spel: orkenkinderen dragen nu een hemdje in de kleur van hun rijk, zodat je ze op het gras ziet.
+Ik heb ook met de ogen van een nieuwe speler naar het echte spel gekeken. Wat het meest kan winnen: het water en de bruggen, de donkere ramen en de dikke regen, en de huisjes en akkers van een jong dorp. De voorstellen liggen bij de coördinator.
+Plaatjes: shots/art_ambacht.png en shots/art_zwak.png
