@@ -262,7 +262,7 @@ function artMound(big, snow) {
 }
 const ART_VAAN = ['..oCc....C', '..oCCc.cCc', '..oMCCCCcb', '..oMMCCccb', '.oqMMcCcb.', '.oqnMc.cb.', '.oq.nc..b.', '.oq..b....', '.oq.......', 'oq........', 'oq........', 'oq........', 'oq........', 'pq........', 'pq........', 'q.........'];
 { const f = artThings; artThings = function (add) { f(add); for (const b of [0, 1]) { add('v_heuvel_' + b, ...artMound(b, 0)); add(`v_heuvel_${b}_s`, ...artMound(b, 1)); } const s = artThing(ART_VAAN, 0, 15, { pal: ART_MPAL, rim: 0 }); artMOutline(s[0]); add('v_vaan', s[0], s[1], s[2]); }; }
-/* ------------------------------------------------------------------ the camp before a town: k_tent_0 round pavilion, _1 ridge tent (colours of the realm), k_ram_0/1 battering ram under a roof of hides, k_ladder, k_gang the mouth of a tunnel under the wall */
+/* ------------------------------------------------------------------ the camp before a town: k_tent_0 round pavilion, _1 ridge tent (colours of the realm), k_ram_0/1 battering ram under a roof of hides, k_ladder, k_gang the mouth of a tunnel under the wall; k_dicht_<people> the closed doors of a gate (they stand behind the arch), k_dichtv_<people> the same in a wall that runs from north to south */
 function artTent(v) {
   const cv = new PxCanvas(50, 50), g = 41, cx = 25, P = ART_MPAL, put = (x, y, str, sh) => cv.set(x, y, P[(str ? 'CCcbB' : 'MMmnN')[clamp(sh, 0, 4)]]);
   if (!v) {
@@ -288,33 +288,27 @@ function artGang() {
   for (const x of [23, 39]) artLimb(cv, [[x, g + 1], [x, g - 13]], 3.4, 3.4, O, { hi: 4, lo: 1, thin: 0 }); artLimb(cv, [[21, g - 13], [42, g - 13]], 4, 4, O, { hi: 5, lo: 1, thin: 0 }); for (let i = 0; i < 9; i++) artStone(cv, 8 + hash2(i, 3) * 48, g + 2 + hash2(i, 4) * 3, 2 + hash2(i, 5) * 1.6, 1.8 + hash2(i, 6), D, 80 + i, { sides: 6, tops: 3 }); cv.outline(0.6, 0.42); artShade(cv, 33, g + 2, 27, 5, 71, 76); return [cv, 32, g + 1];
 }
 { const f = artThings; artThings = function (add) { f(add); for (const v of [0, 1]) { add('k_tent_' + v, ...artTent(v)); add('k_ram_' + v, ...artRam(v)); } add('k_ladder', ...artLadders()); add('k_gang', ...artGang()); }; }
-/* Saskia's catapult (k_katapult_0 loaded, _1 throws, _2 on the move), kept inside a block: when her other machines come (artMachines), hers takes over and nothing clashes */
-{
-  function artWiel(cv, cx, cy, r, a = 0, o = {}) { const R = o.R || ARB.timber, I = ARB.iron, d = o.d || 0; for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const u = x + 0.5 - cx, v = y + 0.5 - cy, q = Math.hypot(u, v), k = ((Math.atan2(v, u) + a + 12.566) / 6.2832 * 6) % 1, s = (u + v) / r; if (q > r) continue; let c = 0; if (q > r - 1.1) c = I[clamp(Math.round(3.2 - s * 1.5 - d), 0, 5)]; else if (q > r - 2.9) c = R[clamp(Math.round(3.5 - s * 1.4 - d), 0, 5)]; else if (q < 1.9) c = I[clamp(Math.round(4 - s * 2 - d), 0, 5)]; else if (Math.abs(k - 0.5) * q * 1.05 < 0.72) c = ARB.oak[clamp(Math.round(4 - s - d), 0, 5)]; else if (o.vol) c = R[clamp(Math.round(2.6 - s - d), 0, 5)]; if (c) cv.set(x, y, c); } }
-  const artBalk = (cv, x0, y0, x1, y1, w, R = ARB.oak, hi = 4, lo = 1) => artLimb(cv, [[x0, y0], [x1, y1]], w, w, R, { hi, lo, thin: 0 });
-  const artKogel = (cv, x, y, r, R = ARB.stone) => cv.ell(x, y, r, r * 0.96, (X, Y, u, v) => artT(R, 3.3 - u * 1.5 - v * 1.4 + (hash2(X >> 1, Y >> 1) - 0.5) * 0.9 + (u * u + v * v > 0.86 && u + v > 0 ? -0.8 : 0)));
-  const artStof = (cv, L) => { for (const [x, y, r] of L) cv.ell(x, y, r, r * 0.7, (X, Y) => cv.get(X, Y) ? undefined : pxAlpha(pxHex('#d9c7a4'), 150)); };
-  /* humans: a catapult with an arm in a skein of rope */
-  function artKatapult(f) {
-    const cv = artSheet(124, 112, 60, 94), x = cv.cx, g = cv.gy, O = ARB.oak, T = ARB.timber, I = ARB.iron, M = cv.meta, a = f === 2 ? 0.52 : 0, los = f === 1; M.man = [[x - 24, g - 21], [x - 58, g - 3], [x + 39, g - 4]]; M.los = [x + 8, g - 76];
-    for (const q of [-17, 21]) artWiel(cv, x + q, g - 15, 8.6, a, { d: 1 }); artBalk(cv, x - 29, g - 23, x + 31, g - 23, 5, T, 3, 0); for (const q of [-25, -9, 11, 27]) artBalk(cv, x + q, g - 23, x + q - 3, g - 11, 4, O, 4, 2);      // far side and the cross beams
-    artBalk(cv, x + 13, g - 23, x + 13, g - 54, 5, T, 4, 1); artBalk(cv, x - 7, g - 23, x + 12, g - 45, 3.4, T, 4, 1); artBalk(cv, x + 28, g - 23, x + 15, g - 42, 3, T, 3, 0);
-    if (los) artLimb(cv, [[x - 2, g - 17], [x + 4, g - 42], [x + 6, g - 68]], 5.4, 3.6, O, { hi: 5, lo: 2 });
-    cv.ell(x - 2, g - 18, 7.4, 8, (X, Y, u, v) => ARB.hide[clamp(Math.round(3.7 - u * 1.2 - v + (((X + Y * 2) & 3) === 0 ? -1.7 : 0.3)), 0, 5)]);      // skein of rope
-    if (!los) artLimb(cv, [[x - 1, g - 19], [x - 20, g - 23], [x - 38, g - 28]], 5.4, 3.6, O, { hi: 5, lo: 2 });
-    if (!los) { cv.ell(x - 43, g - 28, 8.4, 4.4, (X, Y, u, v) => T[v < 0 ? 1 : 3]); artKogel(cv, x - 43, g - 34, 7.6); for (let i = -9; i < 9; i++) { const Y = g - 28 + Math.round(3.6 * Math.sqrt(1 - (i / 9.2) ** 2)); for (let k = 0; k < 3; k++) cv.set(x - 43 + i, Y - 1 + k, O[[5, 3, 1][k]]); } }
-    else { cv.ell(x + 7, g - 73, 6, 7.4, (X, Y, u, v) => O[clamp(Math.round(3.4 - u * 1.3 - v), 1, 5)]); cv.ell(x + 8, g - 73, 3.8, 5.2, (X, Y, u) => T[u < -0.2 ? 0 : 1]); }
-    /* near side: brace, post, the padded bar that stops the arm, beam with iron bands */
-    for (let j = 0; j < 12; j++) for (let i = 0; i < 9; i++) { const X = x + 9 + i - Math.round(j * 0.3), Y = g - 56 + j; cv.set(X, Y, j % 4 === 3 ? ARB.hide[i < 4 ? 5 : 3] : ARB.red[clamp(4 - (i >> 1) + (j === 0 ? 1 : 0) + (i > 7 ? -1 : 0), 0, 5)]); }
-    artBalk(cv, x - 13, g - 12, x + 9, g - 37, 4, O, 4, 1); artBalk(cv, x + 27, g - 12, x + 12, g - 34, 3.4, O, 4, 1); artBalk(cv, x + 10, g - 10, x + 10, g - 46, 5.6, O, 5, 1); artBalk(cv, x - 32, g - 11, x + 30, g - 11, 6.4, O, 4, 1);
-    for (const q of [-30, 8, 26]) { cv.rect(x + q, g - 14, 4, 7, I[3]); cv.rect(x + q, g - 14, 4, 1, I[5]); cv.rect(x + q + 3, g - 14, 1, 7, I[1]); cv.set(x + q + 1, g - 11, I[5]); } for (const y of [-24, -40]) { cv.rect(x + 7, g + y, 6, 2, ARB.hide[5]); cv.rect(x + 7, g + y + 2, 6, 1, ARB.hide[2]); }
-    /* winch at the back with the rope that holds the arm down */
-    if (!los) { cv.line(x - 26, g - 19, x - 30, g - 26, ARB.hide[5]); cv.line(x - 25, g - 19, x - 29, g - 26, ARB.hide[3]); } else { cv.line(x - 26, g - 19, x - 34, g - 15, ARB.hide[5]); cv.line(x - 34, g - 15, x - 37, g - 5, ARB.hide[4]); } for (const [p, q] of [[1, -9], [8, 4], [-8, 4], [-1, 9]]) cv.line(x - 26, g - 16, x - 26 + p, g - 16 + q, O[4]); cv.ell(x - 26, g - 16, 4, 4, (X, Y, u, v) => T[clamp(Math.round(3.6 - u - v), 0, 5)]); cv.set(x - 26, g - 16, I[5]);
-    for (const q of [-20, 18]) artWiel(cv, x + q, g - 6, 10, a); if (los) artStof(cv, [[x - 31, g + 2, 4], [x - 36, g, 3], [x + 29, g + 2, 4], [x + 35, g + 1, 3]]);
-    return artDone(cv, 34, 1001 + f);
+/* doors that are shut while an enemy lies before the town: oak with iron bands, a curtain of thorns, plates of steel, sharpened logs, blue planks with a heart */
+function artDicht(r) {
+  const cv = new PxCanvas(64, 62), cx = 32, g = 56, O = ARB.oak, T = ARB.timber, I = ARB.iron, C = ARB.copper, half = [24, 25, 21, 24, 21][r], top = x => r === 1 ? 45 * Math.sqrt(Math.max(0, 1 - (x / 27) ** 2)) : r === 3 ? 34 + (((x + 48) % 6) - 2.5 > 0 ? 2.5 - ((x + 48) % 6 - 3) : (x + 48) % 6) * 1.4 : r === 4 ? 25 + 6 * Math.sqrt(Math.max(0, 1 - (x / 22) ** 2)) : 33;
+  for (let x = -half; x <= half; x++) for (let y = 0; y < top(x); y++) {
+    const X = cx + x, Y = g - 3 - y, n = hash2(((x + 60) / 6) | 0, r + 3), e = (x + 60) % 6, u = x / half; let c = 0;
+    if (r === 1) { const a = (x + y * 0.8 + 90) % 9 | 0, b = (x - y * 0.8 + 180) % 9 | 0, q = hash2(X >> 1, Y >> 1); c = a < 2 || b < 2 ? ARB.pale ? ARB.pale[clamp(4 - (a < 1 || b < 1 ? 0 : 1) - (u > 0.4 ? 1 : 0), 0, 5)] : O[4] : q > 0.72 ? pxHex('#8fbf5a') : q > 0.45 ? pxHex('#5f9148') : pxHex('#2f5a3c'); if (hash2(X >> 2, (Y >> 2) + 7) > 0.93) c = pxHex('#f2d7ee'); }
+    else if (r === 2) { const v = y / 33; c = I[clamp(Math.round(3 - u * 0.9 + v * 0.9 + (hash2(X, Y >> 2) - 0.5) * 0.6), 0, 5)]; if (y % 11 === 0 || Math.abs(x) === 11) c = I[1]; if (y % 11 === 5 && (x + 60) % 11 === 5) c = I[5]; if (Math.abs(x) + Math.abs(y - 16) < 8 && Math.abs(x) + Math.abs(y - 16) > 4) c = C[Math.abs(x) + Math.abs(y - 16) > 6 ? 2 : 4]; }
+    else if (r === 4) c = [pxHex('#3c5f86'), pxHex('#5b86b4'), pxHex('#7ba6cf'), pxHex('#a5c9e6')][clamp(Math.round(1.6 - u * 0.8 + n * 0.9 - (e === 5 ? 1.4 : 0)), 0, 3)];
+    else c = (r === 3 ? T : O)[clamp(Math.round((r === 3 ? 3 : 2.7) - u * 0.8 + n * 1.2 - (e === 5 ? 1.6 : e === 0 ? -0.5 : 0) + (hash2(X, Y >> 2) - 0.5) * 0.7), 0, 5)];
+    if (c) cv.set(X, Y, c);
   }
-  const f = artThings; artThings = function (add) { f(add); if (typeof artMachines !== 'function') for (let q = 0; q < 3; q++) { const cv = artKatapult(q); add('k_katapult_' + q, cv, cv.cx, cv.gy, cv.meta); } };
+  if (r === 0 || r === 3 || r === 4) for (const y of r === 4 ? [6, 19] : [7, 22]) for (let x = -half; x <= half; x++) { cv.set(cx + x, g - 3 - y, (r === 3 ? ARB.hide : I)[4]); cv.set(cx + x, g - 2 - y, (r === 3 ? ARB.hide : I)[2]); cv.set(cx + x, g - 1 - y, (r === 3 ? ARB.hide : I)[1]); if ((x + 60) % 8 === 3 && r !== 3) cv.set(cx + x, g - 2 - y, I[5]); }
+  if (r === 4) for (const [x, y] of [[-2, 15], [-1, 15], [1, 15], [2, 15], [-2, 14], [-1, 14], [0, 14], [1, 14], [2, 14], [-1, 13], [0, 13], [1, 13], [0, 12]]) cv.set(cx + x, g - 3 - y, pxHex('#e0525c')); if (r === 0 || r === 2) for (let y = 0; y < 33; y++) { cv.set(cx, g - 3 - y, r ? I[0] : O[0]); }
+  if (r === 0) for (const x of [-4, 4]) { cv.set(cx + x, g - 17, I[5]); cv.set(cx + x, g - 16, I[2]); } cv.outline(0.6, 0.42); return [cv, cx, g];
 }
+function artDichtV(r) {
+  const cv = new PxCanvas(22, 100), cx = 11, g = 94, O = r === 1 ? ARB.pale || ARB.oak : r === 2 ? ARB.iron : r === 3 ? ARB.timber : ARB.oak, B = r === 4 ? ['#3c5f86', '#5b86b4', '#7ba6cf', '#a5c9e6', '#a5c9e6', '#cfe4f4'].map(pxHex) : O;
+  for (let y = 0; y < 86; y++) for (let x = -4; x <= 4; x++) { const face = y < 24, e = (y + 200) % 7; cv.set(cx + x, g - 2 - y, B[clamp(Math.round((face ? 2 : 3.6) - x * 0.22 - (e === 6 ? 1.3 : 0) + (hash2(x, y >> 2) - 0.5) * 0.7), 0, 5)]); }
+  for (const y of [34, 58, 78]) for (let x = -4; x <= 4; x++) { cv.set(cx + x, g - 2 - y, ARB.iron[4]); cv.set(cx + x, g - 1 - y, ARB.iron[2]); } if (r === 1) for (let q = 0; q < 26; q++) cv.set(cx - 5 + (hash2(q, 1) * 11 | 0), g - 4 - (hash2(q, 2) * 82 | 0), pxHex(q & 1 ? '#8fbf5a' : '#5f9148')); cv.outline(0.6, 0.42); return [cv, cx, g];
+}
+{ const f = artThings; artThings = function (add) { f(add); for (let r = 0; r < 5; r++) { add('k_dicht_' + r, ...artDicht(r)); add('k_dichtv_' + r, ...artDichtV(r)); } }; }
 /* ------------------------------------------------------------------ animals: the colours they share and the poses
    letters a..f = coat from dark to light; the rest has fixed colours */
 const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };

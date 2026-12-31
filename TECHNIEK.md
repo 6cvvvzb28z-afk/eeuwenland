@@ -32,7 +32,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `34_town.js` | dorpen: bouwen, voorraden, akkers, wegen, bruggen |
 | `35_units.js` | soorten soldaten per volk (`UNIT`), wie van wie wint (`BEATS`), wie wat wordt (`drill`) |
 | `35_battle.js` | veldslagen: opstellen, stilte, pijlen, botsing, vlucht (`S.battles`, `battleStep`, `battleInfo`), wie wie tegemoet gaat (`sortie`, `askFriends`) en wat er achterblijft (`S.fields`) |
-| `35_siege.js` | belegeringen: kamp, werktuigen, honger en alle aflopen (`siegeTick`, `siegeTurn`, `siegeInfo`) |
+| `35_siege.js` | belegeringen: kamp, machines per volk (`aimEngine`, `MACHINE`), dichte poorten (`gateKeep`, `t.shut`), over de muur (`overWall`), honger en alle aflopen (`siegeTick`, `siegeTurn`, `siegeInfo`) |
 | `35_war.js`, `69_war.js` | oorlog zoals je hem ziet: `armyInfo`, `warInfo`, ring per soldaat, vaandels, routes, belegerde steden |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
@@ -56,6 +56,10 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `43_stad.js`, `67_stad.js` | de middeleeuwse stad: `t.pl.c` (zaad en open blokken), `cityOf(t)` rekent straten, blokken, kavels en tuinen uit; huizen in een rij hebben `b.ry`; oude werelden via `cityOldWorld()`; tekenen, tuinen en markt in `67_stad.js` |
 | `43_wonder.js` | wereldwonderen: `WONDER`, `S.wonders`, `wonderInfo(b)`; getekend door `wonderDraw` in `65_scene.js` |
 | `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `45_toys.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
+| `45_awe.js` | wat mensen doen als er iets vreselijks uit de hemel komt: `aweBefore` (kijken, wijzen, rennen), `aweHit` (omver), `naklap`, `uittocht`, `dread` |
+| `45_wrath2.js`, `69_scars.js` | tsarbomba (tweede tik: `ASKS`), zwarte wolken `S.drift`, vreemde planten `S.mad`, littekens `S.scars` (naam, herstel van rand naar midden, stille dag, nieuw dorp), kleurdieren `a.mut` |
+| `45_traces.js` | wat blijft na vloed, beving en vulkaan: `S.marks` (schip op het droge, paal, kloof met naam, warm bad), `t.brace` |
+| `45_brand.js`, `69_brand.js` | brand in een stad: `b.fire`, `woodK(b)`, `S.brand` (per dorp: brandende huizen en emmerrijen), `t.steen`, `b.sn` (huis van steen), nachtwacht, `CANDLE` = kans op een omgevallen kaars |
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
 | `47_audience.js` | wat een vorst kan en wil, beleid |

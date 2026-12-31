@@ -1,8 +1,8 @@
 # Krachten
 
-**31 dec, 07:25.** Bergen gaan echt weg: de laser snijdt er een pas doorheen, en na een atoombom stroomt de rivier of de zee even later de krater in.
-In de Lange Winter smelt vuur de sneeuw, met bloemen en mensen die zich komen warmen. Een vulkaan is dan een warme plek waar bevroren dorpen naartoe trekken. En probeer eens een zonsverduistering in de Lange Nacht.
-Geef je iets moois, dan komen mensen naar buiten, kijken omhoog, dansen hand in hand in een kring en vertellen het verder. Gouden munten blijven liggen tot iemand ze opraapt.
-Nieuw met knop: een eiland dat uit zee oprijst, en een staartster waar elk volk iets anders in ziet.
-Klaar, de knoppen komen nog: een rots die de echte helling af rolt, een beek die zelf zijn weg naar zee zoekt, en even geen zwaartekracht (ja, ook voor de koeien).
-Plaatje: shots/krachten_winter.png
+**1 jan, 00:05.** De tsarbomba is er: tik twee keer, hij zakt aan een doek uit de lucht en neemt een hele stad mee.
+De krater blijft jaren ziek, met reuzenpaddenstoelen en noorderlicht. Na 25 jaar staat er weer bos en soms een nieuw dorp.
+Mensen kijken, wijzen, vallen om, zoeken elkaar en houden elk jaar een stille dag met lichtjes.
+Ook nieuw: een echte stadsbrand. Vuur springt van huis naar huis, mensen geven emmers door en daarna bouwen ze in steen.
+Na een vloed ligt er soms een schip in de wei, na een vulkaan een warm bad.
+Plaatje: shots/voor_florim/Stadsbrand.jpg
