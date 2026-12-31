@@ -52,7 +52,7 @@ function calcCost(i) {
 }
 function setTerr(i, t) {
   const g = G; if (g.terr[i] === t) return;
-  const was = TERR[g.terr[i]].cost > 0; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] !== 3 || t !== T.RIVER) g.road[i] = 0; g.wear[i] = 0; }
+  const was = TERR[g.terr[i]].cost > 0; if ((g.terr[i] === T.RIVER) !== (t === T.RIVER)) g.dirtyR = true; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] !== 3 || t !== T.RIVER) g.road[i] = 0; g.wear[i] = 0; }
   if (was !== (TERR[t].cost > 0)) g.regionDirty = true;
   calcCost(i); markChunk(i); g.dirtyA = g.dirtyB = true;
 }

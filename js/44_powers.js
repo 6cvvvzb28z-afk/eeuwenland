@@ -20,7 +20,18 @@ function drownAt(i) { const x = i % G.W, y = (i / G.W) | 0, b = G.bld[i] && S.bB
 function baseTerr(i) { const tp = G.temp[i] / 255, ms = G.moist[i] / 255; if (tp < 0.15) return T.SNOW; if (tp < 0.27) return T.TUNDRA; if (tp < 0.7) return ms > 0.62 ? T.MEADOW : T.GRASS; return ms < 0.38 ? T.DESERT : T.SAVANNA; }
 /* a hand-made river tile is drawn as one dot of river line */
 function riverDot(x, y) { if (!G.riv) G.riv = []; const X = x + 0.5, Y = y + 0.5; if (!G.riv.some(q => q.length === 6 && q[0] === X && q[1] === Y)) G.riv.push([X, Y, 0.62, X, Y, 0.62]); }
+/* raising and lowering speak the same language as blowing up (js/41_land.js): real heights, water that flows in, pits that fill with rain. Villages are spared */
+function shapeLand(tool, cx, cy, r) {
+  const e = landHeight(cx, cy), B = landBands(), wet = isWater(G.terr[clampY(cy) * G.W + clampX(cx)]); if (tool === 'lager') return lowerLand(cx, cy, r * 1.1 + 0.3); let R = r * 1.2 + 0.4, h = tool === 'berg' ? clamp((wet ? B[0] + 14 - e : B[2] + 28 - e) * 0.55, 9, 90) : wet ? 17 : 7, top = 0, nb = 99;
+  disc(cx, cy, R + 1.5, (i, x, y, d) => { if (G.bld[i]) { if (d < nb) nb = d; if (d < R && G.elev[i] > top) top = G.elev[i]; } }); if (tool === 'berg') { R = Math.min(R, nb - 0.9); if (R < 0.8) return 0; } else if (top) { h = Math.min(h, B[1] - 2 - top); if (h < 1) return 0; }
+  const n = landRaise(cx, cy, R, h); if (n && tool === 'berg') disc(cx, cy, R, i => { if (G.terr[i] === T.MOUNTAIN && !G.feat[i] && !G.bld[i] && rnd() < 0.02) setFeat(i, F.IRON, 255); }); return n;
+}
+function lowerLand(cx, cy, R) {
+  const old = []; disc(cx, cy, R + 1, i => old.push(i, G.terr[i], G.feat[i], G.grow[i], G.road[i])); const n = landDig(cx, cy, R, 8, { rim: 0, burn: 0, keep: 1, ground: T.GRASS });
+  for (let k = 0; k < old.length; k += 5) { const i = old[k], t = old[k + 1], f = old[k + 2]; if (isWater(G.terr[i])) continue; if (!isWater(t) && t < T.HILL || t === T.ASH) { if (G.terr[i] !== t) setTerr(i, t); } else if (G.terr[i] === T.GRASS && t !== T.GRASS) setTerr(i, baseTerr(i)); if (f && !G.feat[i] && !G.bld[i]) setFeat(i, f, old[k + 3]); if (old[k + 4] && !G.road[i] && !G.bld[i]) setRoad(i, old[k + 4]); } return n;
+}
 function godLand(tool, cx, cy, r) {
+  if ((tool === 'hoger' || tool === 'lager' || tool === 'berg') && typeof landRaise === 'function') return shapeLand(tool, cx, cy, r);
   const n = RING.upto(r); let ch = 0, rv = 0;
   for (let k = 0; k < n; k++) {
     const dx = RING.dx[k], dy = RING.dy[k], d = Math.sqrt(dx * dx + dy * dy); if (d > r + 0.3) continue; const x = (cx | 0) + dx, y = (cy | 0) + dy; if (x < 1 || y < 1 || x >= G.W - 1 || y >= G.H - 1) continue; const i = y * G.W + x, t = G.terr[i], wat = isWater(t); if (d > r * 0.6 && rnd() < 0.35) continue;

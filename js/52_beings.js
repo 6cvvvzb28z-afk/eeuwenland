@@ -311,7 +311,7 @@ const ART_ZOO = {
   ijsbeer: { cw: 72, ch: 48, ramp: '#8a8478 #b5b0a2 #d8d4c6 #eeebe0 #faf8f0 #ffffff', B: [[0, -14, 12, 6.4], [-9, -14.4, 6.6, 7.4], [8, -14, 6, 7]], leg: [8, 4.6, 4, 2.4, 2], lx: [-10, -6, 6, 10], lc: 'edcc', lf: 'dcbb', bend: [-0.5, 0.2], paw: 1,
     neck: [11, -15, 8, 6], na: [1, 3], head: ['.dd......', 'cdddd....', 'cdd#dddd.', 'cddddddfn', '.cddddff.', '..ccdd...'], hx: 14, hy: -20, hg: [2, 11], hz: [2, 9], tail: [[[-15, -15], [-17, -13]], 2.6, 2, 'd', 'c'] },
   antilope: { cw: 56, ch: 56, ramp: '#4a2e22 #7a4e2e #a8743c #cf9a52 #e8c07c #f8e2b0', B: [[0, -14.6, 8, 3.8], [-6, -14.8, 4, 4.4], [6, -14.6, 3.8, 4.6]], belly: [-13.4, 'V'], leg: [11, 2, 1.3, 2.4, 3], lx: [-7, -5, 5, 7], lc: 'dcbx', lf: 'cbax', bend: [-0.8, 0.3],
-    neck: [6, -17, 4.4, 3], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#dde.', '.ccdden', '...ee..'], hx: 8, hy: -26, hg: [4, 19], hz: [2, 11], horn: [[[10, -26], [9, -31], [11, -35]], 1.2, 1, 'SsS'], hornD: [-2, 0], tail: [[[-9, -17], [-10, -13]], 1.4, 1.2, 'x', 'X'] },
+    neck: [6, -17, 4.4, 3], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#dde.', '.ccdden', '...ee..'], hx: 8, hy: -26, hg: [4, 19], hz: [2, 11], hornT: [[[10, -27], [10, -29], [9, -31], [9, -33], [10, -35], [11, -36]], [[8, -27], [7, -29], [7, -32], [8, -34], [8, -35]]], tail: [[[-9, -17], [-10, -13]], 1.4, 1.2, 'x', 'X'] },
   aap: { cw: 48, ch: 40, ramp: '#33241e #574030 #7c5e42 #a07e58 #c2a074 #dec196', B: [[0, -9, 6, 3.4], [-4.5, -9, 3.4, 3.8], [4, -9.6, 3.4, 4]], leg: [6, 2.2, 1.6, 2, 2], lx: [-5, -3, 3, 5], lc: 'cbab', lf: 'baaa', bend: [-0.6, 0.3], paw: 1,
     neck: [4, -11, 4, 3.6], na: [1, 3], head: ['.cdd..', 'cdddd.', 'cdooo.', 'cdo#oo', '.cooo.', '..oo..'], hx: 4, hy: -17, hg: [2, 7], hz: [1, 6], tail: [[[-7, -10], [-11, -12], [-13, -17], [-10, -20], [-8, -18]], 1.5, 1.3, 'c', 'b'] },
   krokodil: { cw: 80, ch: 28, ax: 38, ramp: '#1e2a22 #33442c #4e6236 #6c8242 #8ea256 #b4c276', B: [[-24, -4, 7, 1.7, 0, 0, 1], [-16, -4.8, 7, 2.7, 0, 0, 1], [-5, -5.6, 9, 3.6], [6, -5.6, 6, 3.4]], belly: [-3.6, 0, 'O'], ridge: [-28, 10], leg: [3, 2.6, 2.2, 1.6, 1], lx: [-9, -6, 5, 8], lc: 'cbab', lf: 'baaa', paw: 3, lie: 0, hi: 4.3, lo: 1.6,
@@ -359,7 +359,10 @@ function artAnimal(k, pose) {
   if (A.antler) { const O = [P.q, P.o, P.O, P.O], Q = [P.q, P.q, P.o, P.o]; for (const d of [[-3, 1, Q], [0, 0, O]]) for (const T of A.antler) artLimb(cv, T.map(p => [hx - A.hx + p[0] + d[0], hy - A.hy + p[1] + d[1]]), 1.7, 1, d[2], { hi: 3, lo: 1, thin: 2 }); }
   if (A.horn) for (const d of [A.hornD ? [...A.hornD, 1] : [-2, 1, 1], [0, 0, 0]]) { const T = A.horn, c = [...T[3]].map(q => P[q]); artLimb(cv, T[0].map(p => [hx - X - A.hx + X + p[0] + d[0], hy - by - A.hy + by + p[1] + d[1]]), T[1], T[2], [c[2], c[d[2] ? 2 : 0], c[d[2] ? 2 : 1], c[1]], { hi: 3, lo: 1, thin: 1 }); }
   artStamp(cv, z ? A.head.map(r => r.replace(/#/g, 'b')) : A.head, P, hx, hy); if (A.bell && !z) { cv.set(hx + 1, hy + 7, P.y); cv.set(hx + 1, hy + 8, P.Y); }
-  cv.outline(0.72, 0.58); return [cv, X, G];
+  cv.outline(0.72, 0.58);
+  /* slender horns: one pixel wide, drawn after the outline so they stay thin */
+  if (A.hornT) for (let n = A.hornT.length - 1; n >= 0; n--) { const T = A.hornT[n], c = n ? P.m : P.M; for (let i = 0; i < T.length - 1; i++) cv.line(hx - A.hx + T[i][0], hy - A.hy + T[i][1], hx - A.hx + T[i + 1][0], hy - A.hy + T[i + 1][1], c); }
+  return [cv, X, G];
 }
 const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam'];
 
@@ -396,10 +399,10 @@ const ART_SMALL = {
     w1: ['ccd.........', 'cdee........', '.cdeed..c.c.', '..cdddddddd.', '...cdddd#dn.', '...dddwww...', '..d.....d...'],
     g0: ['.ccd.......', 'cddee..c.c.', 'cdeed..ddd.', 'cdeed.dd#d.', '.cdeddddn..', '..cddddwq..', '..cdddww...', '..cdddw....', '..dd.d.....'],
     z0: ['..cddc....', '.cdeedc.c.', 'cdeedddddd', 'cdeddddbdn', '.cddddww..'], map: { w2: 'w0', w3: 'w1' } },
-  bever: { ramp: '#2a1c1e #4a3026 #6e4a30 #8e663e #ae8654 #cba874', ax: 8,
-    w0: ['.......ccccc....', '.....ccdddddcc..', '....cddddddddd.c', 'UU.cdddddddddddd', 'UUUcdddddddddd#dn', '.UUccdddddddddddt', '...bccccccccddd..', '...b.b.....b.b...'],
-    w1: ['.......ccccc....', '.....ccdddddcc..', '....cddddddddd.c', 'UU.cdddddddddddd', 'UUUcdddddddddd#dn', '.UUccdddddddddddt', '...bccccccccddd..', '....bb......bb...'],
-    g0: ['.........cc.c...', '........cdddd...', '.......cddd#dn..', '......cdddddtqq.', '.....cddddddqq..', 'UU..cdddddddd...', 'UUUcddddddddd...', '.UUccccccccdd...', '....bb....bb....'], map: { w2: 'w0', w3: 'w1', z0: 'w0' } },
+  bever: { ramp: '#2a1c1e #4a3026 #6e4a30 #8e663e #ae8654 #cba874', ax: 8, pal: { U: '#3a2f33', u: '#5e4e4c' },
+    w0: ['.......cdddc.....', '.....cdeeeeedc...', '....cdeeeeeeedcb.', 'uU.cddeeeeddddde.', 'UuUcdddddddddd#en', '.UUbcddddddddeeft', '...bbcccccccddd..', '...b.b.....b.b...'],
+    w1: ['.......cdddc.....', '.....cdeeeeedc...', '....cdeeeeeeedcb.', 'uU.cddeeeeddddde.', 'UuUcdddddddddd#en', '.UUbcddddddddeeft', '...bbcccccccddd..', '....bb......bb...'],
+    g0: ['.........cb.b....', '........cdeed....', '.......cdee#en...', '......cdeeeeftqq.', '.....cdeeeddqq...', 'uU..cddeeeddd....', 'UuUcddddddddd....', '.UUbccccccccd....', '....bb....bb.....'], map: { w2: 'w0', w3: 'w1', z0: 'w0' } },
   kip: { ramp: '#5a3222 #8a522c #b87a3c #d9a258 #f0c880 #fbe4b0', ax: 5,
     w0: ['.....rr...', '....ddd...', '....d#dy..', '.c..ddr...', 'ccddddd...', 'cdddded...', '.cdddee...', '..cdde....', '...t.t....', '..tt.tt...'],
     w1: ['.....rr...', '....ddd...', '....d#dy..', '.c..ddr...', 'ccddddd...', 'cdddded...', '.cdddee...', '..cdde....', '...tt.....', '..tt.t....'],
@@ -417,7 +420,8 @@ function artHare(pose) { const R = artRamp('#4a4038 #72624e #988668 #baa888 #d8c
 /* snake: a body that waves, coils up to sleep and rears its head to strike */
 function artSnake(pose) {
   const cv = new PxCanvas(40, 24), X = 20, G = 18, R = artRamp('#3a3222 #5e5230 #867a40 #ac9f56 #cfc47a'), f = pose[0] === 'w' ? +pose[1] : 0, D = pxHex('#3a2a22'), band = S => { for (let i = 3; i < S.length - 3; i += 5) { cv.set(Math.round(S[i][0]), Math.round(S[i][1] - 0.6), D); cv.set(Math.round(S[i][0]) + 1, Math.round(S[i][1] - 0.6), D); } };
-  if (pose === 'z0') { for (const [rx, ry, y, t] of [[8, 3.4, -3, 0], [6, 2.6, -5, 1], [3.4, 1.8, -7, 2]]) cv.ell(X, G + y, rx, ry, (x, yy, u, v) => u * u + v * v > 0.36 || t === 2 ? R[clamp(Math.round(2.4 + t * 0.6 - v * 1.4 - ((x + t) % 4 === 0 ? 1.4 : 0)), 0, 4)] : 0); cv.map(['dd#', 'cdd'], { c: R[2], d: R[3], '#': PX_INK }, X + 1, G - 9); cv.outline(0.72, 0.58); return [cv, X, G]; }
+  /* asleep: the body laid in three folds, head resting on top; the gaps between the folds are what makes it read as a snake */
+  if (pose === 'z0') { const pts = [[-10, -1], [-4, -1], [6, -1], [8.6, -2.5], [6, -4], [-5, -4], [-7.6, -5.5], [-5, -7], [1, -7], [4, -7]].map(q => [X + q[0], G + q[1]]), S = artLimb(cv, pts, 1.3, 2.1, R, { hi: 3, lo: 1, thin: 2, ret: 1 }); band(S); const e = pts[pts.length - 1], hx = Math.round(e[0]), hy = Math.round(e[1]); cv.map(['.dd.', 'dd#d', 'cddd'], { c: R[2], d: R[3], '#': PX_INK }, hx - 1, hy - 2); cv.outline(0.72, 0.58); return [cv, X, G]; }
   const up = pose === 'g0', pts = []; for (let i = 0; i <= 8; i++) { const x = -11 + i * 2.5, t = i / 8; pts.push([X + x, G - 2 - Math.sin(x * 0.75 + f * Math.PI / 2) * 1.7 * (1 - t * 0.3) - (up ? Math.pow(Math.max(0, t - 0.55) / 0.45, 1.4) * 9 : 0)]); }
   const S = artLimb(cv, pts, 1.6, 3, R, { hi: 3, lo: 1, thin: 2, ret: 1 }); band(S); const e = pts[pts.length - 1], hx = Math.round(e[0]), hy = Math.round(e[1]); cv.map(['.dd.', 'dd#d', 'cddd'], { c: R[2], d: R[3], '#': PX_INK }, hx - 1, hy - 2); if (f === 1 || f === 3 || up) { cv.set(hx + 3, hy, ART_ZP.r); cv.set(hx + 4, hy - (up ? 1 : 0), ART_ZP.r); }
   cv.outline(0.72, 0.58); return [cv, X, G];
