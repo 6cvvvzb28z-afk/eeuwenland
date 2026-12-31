@@ -3,7 +3,7 @@
    between its towns as fine dotted lines, as on an old chart. Nothing here changes the world. */
 const WIMPEL = [[1, 10], [5, 19], [-4, 27], [6, 18], [1, 33]];      // where the pennant hangs: pixels to the right of the anchor, and below the top of the mast
 { const f = shipOne; shipOne = function (b, B, F, L, s, now, dt) {
-  f(b, B, F, L, s, now, dt); if (s < 7 || b.k === 'visser' || !S.bond || !S.bond.m.includes(b.home)) return; const q = shipPics(b.r), w = Spr['bondwimpel_' + (((now * 3.2 + b.id) | 0) & 1)]; if (!q || !w) return;
+  f(b, B, F, L, s, now, dt); if (s < 7 || b.k !== 'koopman' || !S.bond || !S.bond.m.includes(b.home)) return; const q = shipPics(b.r), w = Spr['bondwimpel_' + (((now * 3.2 + b.id) | 0) & 1)]; if (!q || !w) return;
   const sc = shipSize(s, false), k = b.dir < 0 ? -1 : 1, M = WIMPEL[b.r], rot = b.dry ? 0.08 * k : Math.sin(now * 1.1 + b.id) * 0.03, h = (q.a[5] - M[1]) * sc / 32; B.add(w, b.x + M[0] * sc / 32 * k + Math.sin(rot) * h, b.y + (b.dry ? 0 : Math.sin(now * 1.6 + b.id) * 0.04), h, sc, rot, 0, b.dir < 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0 + 3);
 }; }
 /* every town of the league with the two nearest others: [points, length] */

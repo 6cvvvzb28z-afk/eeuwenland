@@ -141,3 +141,9 @@ Elk volk heeft nu zijn eigen put, standbeeld en kapelletje op de markt. De elfen
 Wolven, vossen, beren, leeuwen, tijgers en honden slapen nu opgerold, met hun staart om zich heen. In het spel zelf heb ik daarvan alleen de slapende wolven van de orks gezien, de rest alleen in mijn proefplaatje.
 Ook de steden van alle volken heb ik nu bij nacht in het echte spel bekeken. De ramen branden en het grote vuur van de orks gloeit weer helemaal.
 Plaatjes in shots/voor_florim: Planten per streek.jpg en Markten van orks en kabouters.jpg
+
+**1 jan, 00:41** – Gelukkig nieuwjaar! Klaar: elk volk heeft een eigen oorlogsschip. De mensen varen met een kogge met twee kastelen en een reuzenkruisboog. De elfen komen met een zwaan die haar vleugels opheft, en die vleugels zijn de zeilen. De dwergen hebben een boot van ijzeren platen met een kanon zo dik als een ton. De orks roeien een langschip met een drakenschedel op de boeg, met gloeiende kolen achter de tanden. En de kabouters varen in een klomp die beschilderd is als hommel, met een pollepel die bijenkorven slingert.
+Zeil, schilden en banier hebben de kleuren van het rijk, dus je ziet ook van ver wie tegen wie vecht.
+Zinkt er een schip in ondiep water, dan blijft het wrak liggen. Na jaren zie je alleen nog spanten en wier, met een meeuw erop.
+In het echte spel zie je dit pas als Sietske ze heeft aangesloten. In het plaatje van de zeeslag heb ik de schepen zelf in een wereld neergezet.
+Plaatjes in shots/voor_florim: Zeeslag met de nieuwe schepen.png, Oorlogsschepen van alle volken.png en Wrakken in ondiep water.png

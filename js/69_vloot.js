@@ -18,8 +18,8 @@ function deckCrew(b, q, B, F, s, now, sc, x, y, k, c) {
   }
   if (b.k !== 'oorlog' || s < 5) return;
   /* what makes her a warship: shields along the side and a banner at the stern */
-  const sh = Spr.t_shield; if (sh && s > 8 && b.r !== RACE_ORC) for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4; B.add(sh, x + lerp(a[0] - 3, z[0] + 3, u) * sc / 32 * k, y, (hz(u) - 5.5) * sc / 32, sc * 0.92, 0, 1, 0, 0, 255, c[0], c[1], c[0], c[1], 0, BIAS0 + 6); }
-  const R = S.rById.get(b.realm), v = Spr['banner_' + ((R && R.flag) || 0)]; if (v && !b.dry) B.add(v, x + (a[0] - 9) * sc / 32 * k, y, (a[1] - 1) * sc / 32, sc * 0.86, Math.sin(now * 1.7 + b.id) * 0.04, 1, k < 0, 0, 255, 0, 0, c[0], c[1], 0, BIAS0 + 3);
+  const sh = Spr.t_shield; if (sh && s > 8 && b.r !== RACE_ORC && !q.sh) for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4; B.add(sh, x + lerp(a[0] - 3, z[0] + 3, u) * sc / 32 * k, y, (hz(u) - 5.5) * sc / 32, sc * 0.92, 0, 1, 0, 0, 255, c[0], c[1], c[0], c[1], 0, BIAS0 + 6); }
+  const R = S.rById.get(b.realm), v = Spr['banner_' + ((R && R.flag) || 0)]; const vp = q.vlag || [a[0] - 9, a[1] - 1]; if (v && !b.dry) B.add(v, x + vp[0] * sc / 32 * k, y, vp[1] * sc / 32, sc * 0.86, Math.sin(now * 1.7 + b.id) * 0.04, 1, k < 0, 0, 255, 0, 0, c[0], c[1], 0, BIAS0 + 3);
 }
 
 /* the way over the water, as a row of dots that walks towards the enemy */

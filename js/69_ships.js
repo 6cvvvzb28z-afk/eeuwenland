@@ -19,11 +19,11 @@ const _shipPic = new Map(), _shipCol = new Map();
 const SHIP_OLD = { fish: { crew: [[10, -3], [-12, -3]], top: [3, 24], flag: 0.5 }, trade: { crew: [[12, -3], [-11, -3], [0, -3]], top: [0, 50], flag: 0.85 } };
 
 /* the pictures of the ship of one people, or null while the painter has not made her; points are turned into pixels to the right of and above the anchor */
-function shipPics(r) {
-  const c = _shipPic.get(r); if (c && c.at === Spr) return c.p;
-  const n = 'schip_' + r + '_', two = k => [Spr[n + k + '0'] || null, Spr[n + k + '1'] || Spr[n + k + '0'] || null], a = Spr[n + 'a'], h = two(''), M = SprM[n + 'a'] || {}; let p = null;
-  if (a && h[0]) { const at = q => q ? [q[0] - a[4], a[5] - q[1]] : null; p = { a, h, z: two('z'), g: two('golf_'), w: [Spr[n + '0_w'] || null, Spr[n + '1_w'] || Spr[n + '0_w'] || null], crew: (M.crew || []).map(at), hold: (M.load || M.crew || []).map(at), chim: at(M.chim) }; }
-  _shipPic.set(r, { at: Spr, p }); return p;
+function shipPics(r, k) {
+  const war = k === 'oorlog' && Spr['oorlog_' + r + '_a'] ? 1 : 0, key = r + war * 10, c = _shipPic.get(key); if (c && c.at === Spr) return c.p;
+  const n = (war ? 'oorlog_' : 'schip_') + r + '_', two = k => [Spr[n + k + '0'] || null, Spr[n + k + '1'] || Spr[n + k + '0'] || null], a = Spr[n + 'a'], h = two(''), M = SprM[n + 'a'] || {}; let p = null;
+  if (a && h[0]) { const at = q => q ? [q[0] - a[4], a[5] - q[1]] : null; p = { a, h, z: two('z'), g: two('golf_'), w: [Spr[n + '0_w'] || null, Spr[n + '1_w'] || Spr[n + '0_w'] || null], crew: (M.crew || []).map(at), hold: (M.load || M.crew || []).map(at), chim: at(M.chim), sh: Spr[n + 'schild'] || null, vlag: at(M.vlag), wapen: at(M.wapen) }; }
+  _shipPic.set(key, { at: Spr, p }); return p;
 }
 /* main and second colour of a realm, the way flags get them */
 function shipColour(id) { const R = S.rById.get(id) || null, k = R ? R.color : -1; let c = _shipCol.get(k); if (!c) { const h = realmHex(R); _shipCol.set(k, c = [col(h), col(mixHex(h, '#ffffff', 0.72))]); } return c; }
@@ -31,7 +31,7 @@ function shipColour(id) { const R = S.rById.get(id) || null, k = R ? R.color : -
 const shipSize = (s, fish) => fish ? clamp(8.5 / s, 1, 3.2) : clamp(8 / s, 1, 5.2);
 
 function shipOne(b, B, F, L, s, now, dt) {
-  const fish = b.k === 'visser', q = fish ? null : shipPics(b.r), go = !!b.go && !b.dry, flip = b.dir < 0, k = flip ? -1 : 1;
+  const fish = b.k === 'visser', q = fish ? null : shipPics(b.r, b.k), go = !!b.go && !b.dry, flip = b.dir < 0, k = flip ? -1 : 1;
   const f = go ? ((now * 2.5 + b.id * 0.7) | 0) & 1 : 0, fz = b.dry ? 0 : ((now * 1.25 + b.id * 0.37) | 0) & 1;       /* oars and wheel go faster than sail and foam */
   const O = fish ? SHIP_OLD.fish : SHIP_OLD.trade, old = q ? null : Spr[(fish ? 'boat_fish_' : 'boat_trade_') + fz]; if (!q && !old) return;
   const sc = shipSize(s, fish) * (q || fish ? 1 : 1.16), x = b.x, y = b.y + (b.dry ? 0 : Math.sin(now * 1.6 + b.id) * 0.04), rot = b.dry ? 0.08 * k : Math.sin(now * 1.1 + b.id) * (S.weather.k === 'storm' ? 0.08 : 0.03);
@@ -50,7 +50,7 @@ function shipOne(b, B, F, L, s, now, dt) {
     }
     if (it && D.length) { const pt = D[D.length - 1]; B.add(it, px(pt), y, pz(pt), sc, 0, 0, flip, 0, 255, WHITE, 0, 0, 0, 0, BIAS0 + n0); }
   }
-  if (q) { lay(q.h[f], 4, 0, rot); if (go) lay(q.g[fz], 5, 0, 0); }
+  if (q) { lay(q.h[f], 4, 0, rot); if (q.sh) lay(q.sh, 5, 1, rot); if (go) lay(q.g[fz], 6, 0, 0); }
   else { lay(old, 0, 0, rot); const R = S.rById.get(b.realm), fl = Spr['flag_' + ((R && R.flag) || 0) + '_' + (((now * 3 + b.id) | 0) & 1)]; if (fl) B.add(fl, px(O.top), y, pz(O.top), sc * O.flag, 0, 1, flip, 0, 255, 0, 0, c[0], c[1], 0, BIAS0 + 2); }
   /* smoke from the chimney (a thick plume in the cold), spray at the bow, and her lamps in the dark */
   if (q && q.chim && go && s > 7 && Math.random() < dt * 1.6) { const v = (Math.random() * 3) | 0; part({ n: (Bf.w > 0.6 && Spr['fx_plume_' + v] ? 'fx_plume_' : 'fx_smoke_') + v, m: 0, x: px(q.chim), y, z: pz(q.chim), vz: 0.42, vx: -0.25 * k, d: rr(1.6, 3), s: 0.35, s1: 1, a: 0.5 }); }
