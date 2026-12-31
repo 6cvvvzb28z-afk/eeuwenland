@@ -89,7 +89,7 @@ img, canvas, svg { -webkit-user-drag: none; -webkit-touch-callout: none; } ::sel
 .breed .lief { flex-direction: row; } .breed .liefl { flex-direction: row; } .open:not(.breed) .liefl, .vol .lief, .kaal .lief, .begin .lief { display: none; } .ster { width: 44px; margin-right: -3px; } .nws { color: var(--ink) !important; } .nws b { font-weight: 600; font-family: var(--txt); font-size: 13.5px; }
 /* ------------------------------------------------ news */
 /* with a tool in the hand every tap is for the world: news and offers are only there to read */
-#ui.doe .news *, #ui.doe .grond * { pointer-events: none !important; }
+#ui.vast .news *, #ui.vast .grond * { pointer-events: none !important; }
 .news { position: absolute; top: calc(var(--top) + 52px); left: var(--vl); right: var(--vr); max-width: 470px; margin: 0 auto; display: grid; gap: 5px; justify-items: center; }
 .nw { display: flex; align-items: center; gap: 9px; max-width: 100%; min-height: 44px; padding: 4px 13px 4px 9px; font-size: 14px; line-height: 1.28; transition: opacity .18s, transform .22s var(--zacht); } .nw span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .nw.groot { width: 100%; padding: 8px 16px 8px 14px; gap: 12px; font-size: 15px; font-weight: 500; } .nw.groot span { -webkit-line-clamp: 3; } .nw.in1 { opacity: 0; transform: translateY(-9px); } .nw.uit { opacity: 0; transform: translateY(-5px); } .nw.uit, .nw.in1, .toast.uit { pointer-events: none; }
