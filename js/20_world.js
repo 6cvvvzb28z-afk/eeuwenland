@@ -6,7 +6,7 @@ const T = { DEEP: 0, SEA: 1, SHALLOW: 2, RIVER: 3, LAKE: 4, BEACH: 5, GRASS: 6, 
 /* cost: 0 = cannot walk, 4 = normal. fert: how well crops grow. build: houses allowed. */
 const TERR = [
   { name: 'diepe zee', cost: 0, fert: 0, build: 0, map: '#1d4f86' }, { name: 'zee', cost: 0, fert: 0, build: 0, map: '#2a6ba6' }, { name: 'ondiep water', cost: 0, fert: 0, build: 0, map: '#4a9cc0' },
-  { name: 'rivier', cost: 14, fert: 0, build: 0, map: '#4aa0cc' }, { name: 'meer', cost: 0, fert: 0, build: 0, map: '#3f8fc0' }, { name: 'strand', cost: 5, fert: 0.1, build: 1, map: '#e6d295' },
+  { name: 'rivier', cost: 30, fert: 0, build: 0, map: '#4aa0cc' }, { name: 'meer', cost: 0, fert: 0, build: 0, map: '#3f8fc0' }, { name: 'strand', cost: 5, fert: 0.1, build: 1, map: '#e6d295' },
   { name: 'grasland', cost: 4, fert: 0.8, build: 1, map: '#76ad4a' }, { name: 'bloemenweide', cost: 4, fert: 1, build: 1, map: '#8cbf52' }, { name: 'bosgrond', cost: 5, fert: 0.7, build: 1, map: '#55873c' },
   { name: 'oerwoud', cost: 7, fert: 0.6, build: 1, map: '#3f7a35' }, { name: 'savanne', cost: 4, fert: 0.45, build: 1, map: '#bfb055' }, { name: 'woestijn', cost: 5, fert: 0.05, build: 1, map: '#e2c077' },
   { name: 'moeras', cost: 9, fert: 0.35, build: 0, map: '#5f7347' }, { name: 'toendra', cost: 5, fert: 0.25, build: 1, map: '#a3ab8a' }, { name: 'sneeuw', cost: 6, fert: 0.05, build: 1, map: '#e8eff3' },
@@ -30,7 +30,7 @@ function newGround(W, H, seed) {
     terr: new Uint8Array(N), elev: new Uint8Array(N), temp: new Uint8Array(N), moist: new Uint8Array(N),
     feat: new Uint8Array(N), grow: new Uint8Array(N), wear: new Uint8Array(N), road: new Uint8Array(N), str: new Uint8Array(N),   // road: 0 none 1 mud 2 stone 3 bridge 4 gravel 5 footpath; str: what the village keeps free for streets (35_plan.js)
     bld: new Int32Array(N), own: new Int32Array(N), cost: new Uint8Array(N), region: new Int32Array(N),
-    burn: new Uint8Array(N), scorch: new Uint8Array(N), resv: new Int32Array(N),
+    burn: new Uint8Array(N), scorch: new Uint8Array(N), resv: new Int32Array(N), pit: new Uint8Array(N),                      // pit: ground dug out by a power (41_land.js)
     cw: Math.ceil(W / CH), ch: Math.ceil(H / CH), chunkDirty: new Uint8Array(Math.ceil(W / CH) * Math.ceil(H / CH)).fill(1),
     dirtyA: true, dirtyB: true, dirtyC: true, dirtyE: true, regionDirty: true
   };
@@ -52,7 +52,7 @@ function calcCost(i) {
 }
 function setTerr(i, t) {
   const g = G; if (g.terr[i] === t) return;
-  const was = TERR[g.terr[i]].cost > 0; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] !== 3 || t !== T.RIVER) g.road[i] = 0; g.wear[i] = 0; }
+  const was = TERR[g.terr[i]].cost > 0; if ((g.terr[i] === T.RIVER) !== (t === T.RIVER)) g.dirtyR = true; g.terr[i] = t; if (isWater(t) || t === T.PEAK || t === T.LAVA) { g.feat[i] = 0; g.grow[i] = 0; if (g.road[i] !== 3 || t !== T.RIVER) g.road[i] = 0; g.wear[i] = 0; }
   if (was !== (TERR[t].cost > 0)) g.regionDirty = true;
   calcCost(i); markChunk(i); g.dirtyA = g.dirtyB = true;
 }

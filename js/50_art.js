@@ -6,6 +6,16 @@
 /* ------------------------------------------------------------------ small tools */
 function artRng(seed) { let s = (seed | 0) || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const pxRGB = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+/* the same waves as Noise in 00_core.js, written out flat: the mountains ask for them a hundred thousand times */
+const ART_GX = [1, 1, -1, -1, 1.414, -1.414, 0, 0], ART_GY = [1, -1, 1, -1, 0, 0, 1.414, -1.414];
+class ArtNoise {
+  constructor(seed) { this.p = new Noise(seed).p; }
+  at(x, y) {
+    const p = this.p, xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, X = xi & 255, Y = yi & 255, u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), P = p[X] + Y, Q = p[X + 1] + Y, h0 = p[P] & 7, h1 = p[Q] & 7, h2 = p[P + 1] & 7, h3 = p[Q + 1] & 7;
+    const A = ART_GX[h0] * a + ART_GY[h0] * b, B = ART_GX[h1] * (a - 1) + ART_GY[h1] * b, C = ART_GX[h2] * a + ART_GY[h2] * (b - 1), D = ART_GX[h3] * (a - 1) + ART_GY[h3] * (b - 1), E = A + (B - A) * u; return E + (C + (D - C) * u - E) * v;
+  }
+  fbm(x, y, o = 4, gain = 0.5, lac = 2) { let a = 1, s = 0, n = 0; for (let i = 0; i < o; i++) { s += a * this.at(x, y); n += a; a *= gain; x = x * lac + 17.3; y = y * lac + 9.1; } return s / n; }
+}
 const PX_HEXES = new Map();
 const pxHex = s => { let c = PX_HEXES.get(s); if (c === undefined) { const v = parseInt(s.slice(1), 16); c = pxRGB(v >> 16, v >> 8 & 255, v & 255); PX_HEXES.set(s, c); } return c; };
 const pxMix = (a, b, t) => pxRGB((a & 255) + ((b & 255) - (a & 255)) * t + 0.5 | 0, (a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t + 0.5 | 0, (a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t + 0.5 | 0);
@@ -17,7 +27,7 @@ const PX_INK = pxHex('#2a1c30'), PX_SHADE = pxHex('#2b2145');
 /* ------------------------------------------------------------------ canvas */
 const PX_POOL = new Map();
 class PxCanvas {
-  constructor(w, h) { this.w = w; this.h = h; const p = PX_POOL.get(w * h); this.d = p && p.length ? p.pop() : new Uint32Array(w * h); }
+  constructor(w, h) { w = Math.ceil(w); h = Math.ceil(h); this.w = w; this.h = h; const p = PX_POOL.get(w * h);   /* whole pixels only: a broken size would never be cropped */ this.d = p && p.length ? p.pop() : new Uint32Array(w * h); }
   /* hand the pixels back for the next picture (all zero again) */
   free() { const n = this.d.length; if (n < 4000) return; this.d.fill(0); let p = PX_POOL.get(n); if (!p) PX_POOL.set(n, p = []); p.push(this.d); this.d = null; }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.d[y * this.w + x]; }
@@ -81,8 +91,6 @@ function artPack(list, W, H) {
     if (bx < 0 || (best + ch) * 4 > H) throw new Error('atlas is full at ' + it.name);
     for (let i = 0; i < cw; i++) sky[bx + i] = best + ch;
     const X = bx * 4, Y = best * 4; for (let y = 0; y < it.h; y++) d.set(it.d.subarray(y * it.w, (y + 1) * it.w), (Y + y) * W + X);
-    /* give the empty border the colour of its neighbour (alpha stays 0), so filtering never pulls in black */
-    for (let pass = 0; pass < 2; pass++) for (let y = -1 - pass; y <= it.h + pass; y++) for (let i = (Y + y) * W + X - 1 - pass, x = -1 - pass; x <= it.w + pass; x++, i++) { if (d[i]) continue; const m = pass ? 0 : 0xff000000, a = d[i - 1], b = d[i + 1], u = d[i - W], v = d[i + W], e = a && (!m || a >>> 24) ? a : b && (!m || b >>> 24) ? b : u && (!m || u >>> 24) ? u : v && (!m || v >>> 24) ? v : 0; if (e) d[i] = pass ? e & 0xffffff : (e & 0xffffff) || 0; }
     R[it.name] = [X, Y, it.w, it.h, it.ax, it.ay]; if (it.meta) M[it.name] = it.meta;
   }
   for (const s of list) if (s.alias) { R[s.name] = R[s.alias]; if (M[s.alias]) M[s.name] = M[s.alias]; }
@@ -103,6 +111,12 @@ function* buildAtlasSteps() {
   PX_POOL.clear(); return artPack(list, 2048, 2048);
 }
 function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+/* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
+   start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
+   changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
+const ART_VERSION = 'e2a5c73682';
+const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
+function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 
 /* ------------------------------------------------------------------ leaf cells
    A field cuts the plane in small leaf-like cells. Tone is decided per cell, not per pixel,
@@ -135,15 +149,15 @@ function artFoliageMap(cv, blobs, nr, o) {
   const f = o.field || artField(3.4, 3), W = f.W, sd = o.seed || 0, ox = (sd * 37) % 96, oy = (sd * 53) % 96, base = o.base === undefined ? 2.35 : o.base, kb = o.kb === undefined ? 2.5 : o.kb, kw = o.kw === undefined ? 0.95 : o.kw, kr = o.kr === undefined ? 1 : o.kr, rag = o.rag === undefined ? 0.2 : o.rag;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const b of blobs) { x0 = Math.min(x0, b[0] - b[2]); x1 = Math.max(x1, b[0] + b[2]); y0 = Math.min(y0, b[1] - b[3]); y1 = Math.max(y1, b[1] + b[3]); }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, X0 = Math.max(0, Math.floor(x0 - 5)), X1 = Math.min(cv.w - 1, Math.ceil(x1 + 5)), Y0 = Math.max(0, Math.floor(y0 - 5)), Y1 = Math.min(cv.h - 1, Math.ceil(y1 + 5)), w = X1 - X0 + 1, h = Y1 - Y0 + 1;
-  const tn = new Int8Array(w * h).fill(-1), rn = new Uint8Array(w * h), nb = blobs.length;
+  const tn = new Int8Array(w * h).fill(-1), rn = new Uint8Array(w * h), nb = blobs.length, mw = w + 16, mk = new Uint16Array(mw * (h + 16)), mt = new Int8Array(mk.length), mr = new Uint8Array(mk.length), id = f.id;   // mk..mr: result per leaf cell, kept at the middle of the cell
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
-    const q = ((y + oy) % W) * W + (x + ox) % W, X = x + 0.5 + f.dx[q], Y = y + 0.5 + f.dy[q], r = f.rr[q], g = 1 + (r - 0.5) * 2 * rag; let hit = -1, u = 0, v = 0, s = 0;
+    const q = ((y + oy) % W) * W + (x + ox) % W, X = x + 0.5 + f.dx[q], Y = y + 0.5 + f.dy[q], r = f.rr[q], g = 1 + (r - 0.5) * 2 * rag, mc = (Math.floor(Y) - Y0 + 8) * mw + Math.floor(X) - X0 + 8, cid = id[q] + 1; if (mk[mc] === cid) { if (mt[mc] >= 0) { const k = (y - Y0) * w + x - X0; tn[k] = mt[mc]; rn[k] = mr[mc]; } continue; } const fresh = mk[mc] === 0; if (fresh) { mk[mc] = cid; mt[mc] = -1; } let hit = -1, u = 0, v = 0, s = 0;
     for (let i = nb - 1; i >= 0; i--) { const b = blobs[i]; u = (X - b[0]) / b[2]; v = (Y - b[1]) / b[3]; s = u * u + v * v; if (s < g) { hit = i; break; } }
     if (hit < 0) continue; const b = blobs[hit], z = Math.sqrt(Math.max(0, 1 - s));
     let t = base + kb * (-0.5 * u - 0.62 * v + 0.6 * z - 0.18) + kw * (-0.5 * (X - cx) / rx - 0.68 * (Y - cy) / ry) + (r - 0.5) * kr + (b[4] || 0);
     /* shadow that a clump in front throws on this one, just below and right of it */
     for (let i = hit + 1; i < nb; i++) { const e = blobs[i], a = (X - 2.2 - e[0]) / e[2], c = (Y - 3.2 - e[1]) / e[3]; if (a * a + c * c < 1.02) { t -= 0.95; break; } }
-    const k = (y - Y0) * w + x - X0; tn[k] = clamp(Math.round(t), 0, nr - 1); rn[k] = b[5] || 0;
+    const k = (y - Y0) * w + x - X0; tn[k] = clamp(Math.round(t), 0, nr - 1); rn[k] = b[5] || 0; if (fresh) { mt[mc] = tn[k]; mr[mc] = rn[k]; }
   }
   const at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? -1 : tn[y * w + x], out = new Int8Array(tn);
   /* tidy up single stray pixels, then draw the selective rim */
@@ -159,15 +173,17 @@ function artFoliageMap(cv, blobs, nr, o) {
 function artCrumbs(cv, n = 8) { const { w, h, d } = cv, seen = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) { if (!d[k] || seen[k]) continue; const reg = [k]; seen[k] = 1; for (let i = 0; i < reg.length; i++) { const q = reg[i], x = q % w; for (const e of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w, x ? q - w - 1 : -1, x < w - 1 ? q - w + 1 : -1, x ? q + w - 1 : -1, x < w - 1 ? q + w + 1 : -1]) if (e >= 0 && e < w * h && d[e] && !seen[e]) { seen[e] = 1; reg.push(e); } } if (reg.length < n) for (const q of reg) d[q] = 0; } }
 
 /* a limb: curve through points with a width that runs from wa to wb, lit from the left/top */
-function artLimb(cv, p, wa, wb, ramp, o = {}) {
-  const S = []; for (let i = 0; i + 1 < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 1.5)); for (let k = 0; k < n + (i + 2 === p.length ? 1 : 0); k++) { const t = k / n, t2 = t * t, t3 = t2 * t; S.push([0.5 * (2 * b[0] + (c[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * t2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * t3), 0.5 * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * t2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * t3)]); } }
-  const N = S.length, hi = o.hi === undefined ? 3 : o.hi, lo = o.lo === undefined ? 1 : o.lo;
+const ART_LX = new Float64Array(2048), ART_LY = new Float64Array(2048);
+function artLimb(cv, p, wa, wb, ramp, o = {}) {   // o.ret: give back the points of the centre line
+  const LX = ART_LX, LY = ART_LY, L0 = p.length; let N = 0;
+  for (let i = 0; i + 1 < L0; i++) { const a = p[i ? i - 1 : 0], b = p[i], c = p[i + 1], d = p[i + 2 < L0 ? i + 2 : L0 - 1], bx = b[0], by = b[1], cx = c[0], cy = c[1], n = Math.max(2, Math.ceil(Math.hypot(cx - bx, cy - by) * 1.5)), e = n + (i + 2 === L0 ? 1 : 0), x1 = cx - a[0], y1 = cy - a[1], x2 = 2 * a[0] - 5 * bx + 4 * cx - d[0], y2 = 2 * a[1] - 5 * by + 4 * cy - d[1], x3 = 3 * bx - a[0] - 3 * cx + d[0], y3 = 3 * by - a[1] - 3 * cy + d[1]; for (let k = 0; k < e && N < 2048; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; LX[N] = 0.5 * (2 * bx + x1 * t + x2 * t2 + x3 * t3); LY[N++] = 0.5 * (2 * by + y1 * t + y2 * t2 + y3 * t3); } }
+  const hi = o.hi === undefined ? 3 : o.hi, lo = o.lo === undefined ? 1 : o.lo, c3 = ramp[hi], c2 = ramp[(hi + lo) >> 1], c1 = ramp[lo], c0 = ramp[o.thin === undefined ? 1 : o.thin], keep = o.keep, D = cv.d, W = cv.w, H = cv.h;
   for (let i = 0; i < N; i++) {
-    const [x, y] = S[i], t = N > 1 ? i / (N - 1) : 0, w = wa + (wb - wa) * t, q = S[Math.min(N - 1, i + 1)], pvt = S[Math.max(0, i - 1)], dx = q[0] - pvt[0], dy = q[1] - pvt[1], L = Math.hypot(dx, dy) || 1; let nx = -dy / L, ny = dx / L; if (nx * 0.75 + ny * 0.66 > 0) { nx = -nx; ny = -ny; }   // n points to the light
-    if (w <= 1.3) { cv.set(Math.floor(x), Math.floor(y), ramp[o.thin === undefined ? 1 : o.thin]); continue; }
-    for (let s = -w / 2; s <= w / 2; s += 0.5) { const e = s / (w / 2), tone = e > 0.55 ? hi : e < -0.35 ? lo : (hi + lo) >> 1, X = Math.floor(x + nx * s), Y = Math.floor(y + ny * s); const c = ramp[tone]; if (e < -0.35 && cv.get(X, Y) && o.keep) continue; cv.set(X, Y, c); }
+    const x = LX[i], y = LY[i], w = wa + (wb - wa) * (N > 1 ? i / (N - 1) : 0); if (w <= 1.3) { const X = Math.floor(x), Y = Math.floor(y); if (X >= 0 && Y >= 0 && X < W && Y < H) D[Y * W + X] = c0; continue; }
+    const q = i < N - 1 ? i + 1 : N - 1, v = i ? i - 1 : 0, dx = LX[q] - LX[v], dy = LY[q] - LY[v], L = Math.sqrt(dx * dx + dy * dy) || 1; let nx = -dy / L, ny = dx / L; if (nx * 0.75 + ny * 0.66 > 0) { nx = -nx; ny = -ny; }   // n points to the light
+    const h = w / 2; for (let s = -h; s <= h; s += 0.5) { const e = s / h, X = Math.floor(x + nx * s), Y = Math.floor(y + ny * s); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (e < -0.35) { if (!keep || !D[j]) D[j] = c1; } else D[j] = e > 0.55 ? c3 : c2; }
   }
-  return S;
+  if (!o.ret) return; const S = []; for (let i = 0; i < N; i++) S.push([LX[i], LY[i]]); return S;
 }
 
 /* standing trunk with root flare and bark in upright strips. returns the centre line */
@@ -200,13 +216,14 @@ function artStone(cv, cx, yb, rx, ry, ramp, seed, o = {}) {
 }
 /* rounded cap (mushroom, dome). top height ry, front rim hangs rb below the centre line */
 function artDome(cv, cx, cy, rx, ry, rb, ramp, o = {}) {
-  const K = o.tone === undefined ? 2.6 : o.tone, sr = o.spotRamp || ramp, pw = o.pow || 2, base = o.k === undefined ? 2.5 : o.k, n = ramp.length - 1, sq = (o.squash || 0.9) * (rx / (ry + rb) * 2), sp = (o.spots || []).map(p => [p[0], p[1], 1 / (p[2] * Math.sqrt(Math.max(0.12, 1 - p[0] * p[0]))), 1 / (p[2] * sq * Math.sqrt(Math.max(0.2, 1 - p[1] * p[1] * 0.75)))]), ns = sp.length;
+  const K = o.tone === undefined ? 2.6 : o.tone, sr = o.spotRamp || ramp, pw = o.pow || 2, base = o.k === undefined ? 2.5 : o.k, n = ramp.length - 1, sq = (o.squash || 0.9) * (rx / (ry + rb) * 2), sp = (o.spots || []).map(p => [p[0], p[1], 1 / (p[2] * Math.sqrt(Math.max(0.12, 1 - p[0] * p[0]))), 1 / (p[2] * sq * Math.sqrt(Math.max(0.2, 1 - p[1] * p[1] * 0.75)))]), ns = sp.length, row = new Uint8Array(ns), rb2 = new Float64Array(ns);
   const y0 = Math.max(0, Math.floor(cy - ry - 1)), y1 = Math.min(cv.h - 1, Math.floor(cy + rb + 1)), hw = new Float64Array(y1 - y0 + 8).fill(-1); for (let y = y0 - 1; y <= y1 + 4; y++) { const dy = y + 0.5 - cy, v = Math.abs(dy < 0 ? dy / ry : dy / rb); if (v <= 1) hw[y - y0 + 1] = rx * (pw === 2 ? Math.sqrt(1 - v * v) : Math.pow(1 - Math.pow(v, pw), 1 / pw)); }
   for (let y = y0; y <= y1; y++) {
     const H = hw[y - y0 + 1]; if (H < 0) continue; const V = clamp((y + 0.5 - (cy - ry)) / (ry + rb), 0, 1) * 2 - 1, up = hw[y - y0], dn = hw[y - y0 + 2], low = o.lip && y > cy ? hw[y - y0 + 3 + (o.lip > 1 ? 1 : 0)] : 1e9;
+    let m = 0; for (let k = 0; k < ns; k++) { const b = (V - sp[k][1]) * sp[k][3]; if (b > -1 && b < 1) { row[m] = k; rb2[m++] = b * b; } }   // spots that this row crosses
     for (let x = Math.max(0, Math.ceil(cx - H - 0.5)), xe = Math.min(cv.w - 1, Math.floor(cx + H - 0.5)); x <= xe; x++) {
       const ax = Math.abs(x + 0.5 - cx); let c; if (ax > dn || Math.abs(x + 1.5 - cx) > H) c = ramp[0]; else if (Math.abs(x - 0.5 - cx) > H || ax > up) c = ramp[1]; else if (ax > low) c = o.lipC;
-      else { const u = (x + 0.5 - cx) / rx, z = Math.sqrt(Math.max(0.02, 1 - Math.min(1, u * u * 0.9 + V * V * 0.8))); let T = K + base * (u * -0.53 + V * -0.62 + (z - 0.55) * 0.62), R = ramp; for (let k = 0; k < ns; k++) { const p = sp[k], a = (u - p[0]) * p[2]; if (a > 1 || a < -1) continue; const b = (V - p[1]) * p[3]; if (a * a + b * b < 1) { R = sr; T += 0.3; break; } } if (o.tex) T += o.tex(x, y, u, V); T = Math.round(T); c = R[T < 0 ? 0 : T > R.length - 1 ? R.length - 1 : T]; }
+      else { const u = (x + 0.5 - cx) / rx, z = Math.sqrt(Math.max(0.02, 1 - Math.min(1, u * u * 0.9 + V * V * 0.8))); let T = K + base * (u * -0.53 + V * -0.62 + (z - 0.55) * 0.62), R = ramp; for (let k = 0; k < m; k++) { const p = sp[row[k]], a = (u - p[0]) * p[2]; if (a * a + rb2[k] < 1) { R = sr; T += 0.3; break; } } if (o.tex) T += o.tex(x, y, u, V); T = Math.round(T); c = R[T < 0 ? 0 : T > R.length - 1 ? R.length - 1 : T]; }
       cv.d[y * cv.w + x] = c;
     }
   }
@@ -281,7 +298,7 @@ const ART_MSIZE = [{ w: 48, h: 34, H: 25, D: 7, cell: [3.2, 3.6], rough: 1.5 }, 
 /* per variant: summit x, then shoulder peaks [x, z, height] (parts of the half width and height) */
 const ART_MPEAK = [{ x: -0.06, s: [[0.5, 0.02, 0.62], [-0.56, 0.12, 0.4]], a: [1.75, 3.0, 0.1, 0.95, 2.45] }, { x: 0.14, s: [[-0.36, 0, 0.7], [0.62, 0.1, 0.38]], a: [1.35, 3.25, 0, 0.7, 2.15] }, { x: -0.2, s: [[0.3, -0.04, 0.83], [0.68, 0.12, 0.42], [-0.66, 0.1, 0.36]], a: [1.6, 3.1, -0.1, 0.8, 2.4] }];
 function artMountGeo(z, v) {
-  const S = ART_MSIZE[z], r = artRng(z * 1000 + v * 77 + 11), ns = new Noise(z * 31 + v * 7 + 3), W = S.w, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, H = S.H, PK = ART_MPEAK[v], seg = [];
+  const S = ART_MSIZE[z], r = artRng(z * 1000 + v * 77 + 11), ns = new ArtNoise(z * 31 + v * 7 + 3), W = S.w, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, H = S.H, PK = ART_MPEAK[v], seg = [];
   const ridge = (x, zz, h, ang, len, bump, bend, lv, n) => {   // one crest line, with side ridges when lv > 0
     let px = x, pz = zz, ph = h, a; for (let i = 1; i <= n; i++) {
       const t = i / n; a = ang + bend * Math.sin(t * 2.6) + (i & 1 ? 0.24 : -0.24) * (r() + 0.4); const l = len / n, nx = px + Math.cos(a) * l, nz = pz + Math.sin(a) * l; let nh = h * Math.pow(1 - t, 0.95) + bump * H * Math.sin(t * Math.PI) * (0.3 + r()); nh = i === n ? 0 : Math.min(nh, ph * 0.99); seg.push([px, pz, ph, nx, nz, nh]);
@@ -295,16 +312,18 @@ function artMountGeo(z, v) {
   /* slow bends of the ridges come from a coarse grid */
   const gs = z === 0 ? 2 : 4, GW = Math.ceil(W / gs) + 2, GH = Math.ceil(NZ / 3) + 2, wx = new Float32Array(GW * GH), wz = new Float32Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const X0 = i * gs + 0.5 - cx, Z0 = -RZ + j * 3 * dz; wx[j * GW + i] = ns.fbm(X0 * 0.05, Z0 * 0.05, 2) * S.rough * 2; wz[j * GW + i] = ns.fbm(X0 * 0.05 + 40, Z0 * 0.05 + 9, 2) * S.rough * 2; }
   const warp = (a, i, j) => { const u = i / gs, v = j / 3, iu = u | 0, iv = v | 0, fu = u - iu, fv = v - iv, k = iv * GW + iu; return (a[k] * (1 - fu) + a[k + 1] * fu) * (1 - fv) + (a[k + GW] * (1 - fu) + a[k + GW + 1] * fu) * fv; };
-  const sx2 = z === 0 ? 1 : 2; for (let j = 0; j < NZ; j++) for (let i = 0; i < W + sx2 - 1; i += sx2) {
-    if (i >= W) i = W - 1; const X0 = i + 0.5 - cx, Z0 = -RZ + j * dz, rho = Math.sqrt(X0 * X0 / (RX * RX) + Z0 * Z0 / (RZ * RZ)); if (rho > 1.02) { hm[j * W + i] = -9; continue; }
-    const X = X0 + warp(wx, i, j), Z = Z0 + warp(wz, i, j); let m = -9;
-    for (let k = 0; k < nseg; k++) {
-      const g = seg[k]; if (g[6] <= m) break; const bx = X - g[7], bz = Z - g[8], lim = (g[6] - m) / k0 + g[9]; if (bx * bx + bz * bz > lim * lim) continue;
-      const ax = g[3] - g[0], az = g[4] - g[1]; let t = ((X - g[0]) * ax + (Z - g[1]) * az) / (ax * ax + az * az); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = X - g[0] - ax * t, ez = Z - g[1] - az * t, base = g[2] + (g[5] - g[2]) * t; if (base <= m) continue; const q = base - Math.sqrt(ex * ex + ez * ez) * kk * (0.6 + 0.6 * base / H); if (q > m) m = q;
-    }
+  /* Ridges as flat numbers. One point in four looks at all of them; the points in between only at the ridges that won
+     at their neighbours, which gives the same mountain for a quarter of the work. */
+  const sg = new Float64Array(nseg * 10), bs = new Int16Array(W * NZ).fill(-1); seg.forEach((q, k) => sg.set(q, k * 10)); let won = 0;
+  const one = (o, X, Z) => { const gx = sg[o], gz = sg[o + 1], gh = sg[o + 2], ax = sg[o + 3] - gx, az = sg[o + 4] - gz; let t = ((X - gx) * ax + (Z - gz) * az) / (ax * ax + az * az); t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = X - gx - ax * t, ez = Z - gz - az * t, base = gh + (sg[o + 5] - gh) * t; return base - Math.sqrt(ex * ex + ez * ez) * kk * (0.6 + 0.6 * base / H); };
+  const all = (X, Z) => { let m = one(won * 10, X, Z); for (let k = 0, o = 0; k < nseg; k++, o += 10) { const top = sg[o + 6]; if (top <= m) break; const bx = X - sg[o + 7], bz = Z - sg[o + 8], lim = (top - m) / k0 + sg[o + 9]; if (bx * bx + bz * bz > lim * lim) continue; const v = one(o, X, Z); if (v > m) { m = v; won = k; } } return m; };
+  const sx2 = z === 0 ? 1 : 2, st2 = sx2 * 2; for (let pass = 0; pass < 2; pass++) for (let j = 0; j < NZ; j++) for (let i = 0; i < W + sx2 - 1; i += sx2) {
+    if (i >= W) i = W - 1; const main = i % st2 === 0 && (j & 1) === 0; if (main === (pass === 1)) continue; const X0 = i + 0.5 - cx, Z0 = -RZ + j * dz, rho = Math.sqrt(X0 * X0 / (RX * RX) + Z0 * Z0 / (RZ * RZ)), k = j * W + i; if (rho > (pass ? 1.02 : 1.16)) { hm[k] = -9; continue; }
+    const X = X0 + warp(wx, i, j), Z = Z0 + warp(wz, i, j); let m = -9; if (!pass) { m = all(X, Z); bs[k] = won; } else { const i0 = i - i % st2, i1 = Math.min(i0 + st2, Math.floor((W - 1) / st2) * st2), j0 = j & ~1, j1 = Math.min(j0 + 2, (NZ - 1) & ~1), a = bs[j0 * W + i0], b = bs[j0 * W + i1], c = bs[j1 * W + i0], d = bs[j1 * W + i1]; if (a >= 0) m = one(a * 10, X, Z); if (b >= 0 && b !== a) m = Math.max(m, one(b * 10, X, Z)); if (c >= 0 && c !== a && c !== b) m = Math.max(m, one(c * 10, X, Z)); if (d >= 0 && d !== a && d !== b && d !== c) m = Math.max(m, one(d * 10, X, Z)); }
+    if (rho > 1.02) { hm[k] = -9; continue; }
     m += ns.at(X0 * 0.14 + 5, Z0 * 0.14) * S.rough * 0.8;
     /* taper to an uneven foot */
-    const e = 1 - rho * (1 + ns.at(X0 * 0.07 + 11, Z0 * 0.07 + 3) * 0.16); hm[j * W + i] = Math.min(m, e <= 0 ? -9 : H * 1.35 * Math.pow(e, 1.12));
+    const e = 1 - rho * (1 + ns.at(X0 * 0.07 + 11, Z0 * 0.07 + 3) * 0.16); hm[k] = Math.min(m, e <= 0 ? -9 : H * 1.35 * Math.pow(e, 1.12));
   }
   if (sx2 > 1) for (let j = 0; j < NZ; j++) for (let i = 1; i < W - 1; i += 2) hm[j * W + i] = (hm[j * W + i - 1] + hm[j * W + i + 1]) / 2;
   return { S, W, h: S.h, NZ, dz, hm, H, RZ, RX, ns };
@@ -365,10 +384,10 @@ function artBlock(cv, cx, yb, w, D, h0, h1, sd, o = {}) {   // block between hei
   if (sk > 0) { const t = sk * 0.95, W2 = w + t, D2 = D + t * 0.55; for (let x = Math.floor(cx - W2); x <= cx + W2; x++) { const u = (x + 0.5 - cx) / W2; if (Math.abs(u) >= 1) continue; const e = Math.sqrt(1 - Math.pow(Math.abs(u), 2.2)), a = Math.abs(x + 0.5 - cx), yF = yb - h0 + D2 * e + ns.at(x * 0.16, sd) * 1.8, up = a < w * 0.8 ? sk * Math.max(0.25, 0.75 + ns.at(x * 0.13 + 3, sd * 1.7) * 1.4) : sk * (0.72 + ns.at(x * 0.1 + 3, sd * 1.7) * 0.3), yT = a < w ? yb - h0 + front(x) - up : yb - h0 - up * Math.max(0, 1 - (a - w) / t) + 1; for (let y = Math.floor(yT); y <= yF; y++) { const k = q(s, x, y); let T = 3.7 - u * 2.2 + (s.rr[k] - 0.5) * 1.5 - (y > yF - 2 ? 1 : 0) + (y < yT + 1.5 ? 0.4 : 0); cv.set(x, y, R[clamp(Math.round(T), 1, 5)]); } } }
   const n = Math.ceil(w * 1.2) + 3;
   for (let x = Math.floor(cx - n); x <= cx + n; x++) {
-    const a = Math.abs(x + 0.5 - cx), sg = x + 0.5 < cx ? -1 : 1, fr = front(x), sl = (front(x + 1.5) - front(x - 1.5)) / 3, edge = a > w * 0.93, nx = edge ? sg * 0.75 : -sl / Math.sqrt(1 + sl * sl), H1 = h1 + rise(x), yT = yb - H1 + fr, H = H1 - h0, u = (x + 0.5 - cx) / w; let first = -1;
-    for (let k = 0; k < H; k++) {
-      const y = Math.floor(yT + k), ht = Math.max(0, H1 - k + ns.at(x * 0.04, sd) * 2); if (a > (sideT[sg < 0 ? 0 : 1][Math.round(ht * 2)] || 0)) continue; if (first < 0) first = k; const b = Math.floor(ht / bw), B = ART_BAND[(b + off) % 9], i = q(f, x, y), c = k - first;
-      let T = 3.15 - nx * 2.5 - u * 0.75 + B[0] * 0.8 + (f.rr[i] - 0.5) * 0.8; if (c < 3) T += 0.75; else if (c < 5) T -= 0.8; if (ht - b * bw < 0.9) T -= 0.45; if (k > H - 3) T -= 0.3; cv.set(x, y, R[clamp(Math.round(T), 0, 6)]);
+    const a = Math.abs(x + 0.5 - cx), sg = x + 0.5 < cx ? -1 : 1, fr = front(x), sl = (front(x + 1.5) - front(x - 1.5)) / 3, edge = a > w * 0.93, nx = edge ? sg * 0.75 : -sl / Math.sqrt(1 + sl * sl), H1 = h1 + rise(x), yT = yb - H1 + fr, H = H1 - h0, u = (x + 0.5 - cx) / w, wave = ns.at(x * 0.04, sd) * 2, sT = sideT[sg < 0 ? 0 : 1]; let first = -1;
+    const col = (x + 960 + sd * 31) % W, base = 3.15 - nx * 2.5 - u * 0.75; if (x >= 0 && x < cv.w) for (let k = 0; k < H; k++) {
+      const y = Math.floor(yT + k); let ht = H1 - k + wave; if (ht < 0) ht = 0; if (a > (sT[Math.round(ht * 2)] || 0)) continue; if (first < 0) first = k; const b = Math.floor(ht / bw), c = k - first;
+      let T = base + ART_BAND[(b + off) % 9][0] * 0.8 + (f.rr[((y + 960 + sd * 17) % W) * W + col] - 0.5) * 0.8; if (c < 3) T += 0.75; else if (c < 5) T -= 0.8; if (ht - b * bw < 0.9) T -= 0.45; if (k > H - 3) T -= 0.3; T = Math.round(T); if (y >= 0 && y < cv.h) cv.d[y * cv.w + x] = R[T < 0 ? 0 : T > 6 ? 6 : T];
     }
     /* the top, bright, with wind-worn patches */
     const wt = side(h1, sg); if (a < wt && first >= 0) { const e = Math.sqrt(1 - Math.pow(a / wt, 2.2)), bk = (D * 0.7 + ns.at(x * 0.12, sd * 4.4) * 2.4) * e; for (let y = Math.floor(yb - H1 - bk); y < yT + first; y++) { const i = q(g, x, y), T = 5.1 - u * 0.7 + (g.rr[i] - 0.5) * 1.4 - (y < yb - H1 - bk + 1 ? 1.5 : 0) + (y > yT - 1.5 ? 0.4 : 0); cv.set(x, y, R[clamp(Math.round(T), 3, 6)]); } }
@@ -380,7 +399,7 @@ const ART_MESA = [
   [[[82, 63, 17, 0, 36, { skirt: 20 }], [74, 46, 13, 32, 70, { skirt: 16 }], [62, 26, 9, 64, 102, { skirt: 12 }], [126, 17, 7, 20, 68, { skirt: 16, wob: 2 }], [97, 12, 6, 62, 84, { skirt: 9, wob: 1.6 }]], [[80, 66, 17, 0, 30, { skirt: 19 }], [60, 43, 13, 26, 68, { skirt: 17 }], [104, 24, 9, 26, 103, { skirt: 18 }], [44, 16, 7, 62, 88, { skirt: 11, wob: 1.6 }]], [[80, 65, 17, 0, 28, { skirt: 19 }], [50, 28, 10, 24, 103, { skirt: 19 }], [98, 23, 9, 24, 82, { skirt: 17 }], [130, 15, 7, 16, 56, { skirt: 14, wob: 1.8 }]]],
 ];
 function artMesa(z, v) {
-  const S = ART_MSIZE[z], W = S.w, h = S.h + [8, 6, 8][z], cv = new PxCanvas(W + 16, h + 8), yb = h - 5 - [6, 12, 18][z], ns = new Noise(z * 7 + v * 3 + 90), RR = ART_MT[2], r = artRng(z * 37 + v * 5 + 3), L = ART_MESA[z][v];
+  const S = ART_MSIZE[z], W = S.w, h = S.h + [8, 6, 8][z], cv = new PxCanvas(W + 16, h + 8), yb = h - 5 - [6, 12, 18][z], ns = new ArtNoise(z * 7 + v * 3 + 90), RR = ART_MT[2], r = artRng(z * 37 + v * 5 + 3), L = ART_MESA[z][v];
   L.forEach((b, i) => artBlock(cv, b[0] + 8, yb + (b[3] === 0 && i ? b[2] * 0.7 + 2 : 0), b[1], b[2], b[3], b[4], i + v * 5 + z * 11 + 1, { ns, bw: [3, 3.8, 4.8][z], off: (b[4] * 2 + i) % 5, ...b[5] }));
   const foot = x => { for (let y = cv.h - 1; y > h * 0.3; y--) if (cv.get(x, y)) return y; return -1; }, B = []; for (let k = 0; k < [3, 7, 12][z]; k++) { const x = clamp(Math.round((k + r()) / [3, 7, 12][z] * W) + 8, 11, W + 4), y = foot(x); if (y > 0) B.push([x, Math.min(h + 4, y + 1 + r() * 2 - (r() < 0.4 ? 3 + r() * 6 : 0)), 1.7 + z * 0.3 + r() * r() * (z + 0.6) * 2.2]); }
   B.sort((a, b) => a[1] - b[1]); for (const [x, y, q] of B) artStone(cv, x, Math.round(y), q * 1.2, q, RR, (x * 7 + y) | 0, { sides: 6, tops: 3 });
@@ -412,7 +431,7 @@ function artDeco(add) { for (const k in ART_DECO) ART_DECO[k].forEach((s, v) => 
 /* ------------------------------------------------------------------ after the fire */
 function artBurnt(v) {
   const cv = new PxCanvas(44, 60), R = artRamp('#17131b #29222b #3e353d #5b5054 #837778 #aaa09c'), yb = 50, x = 22, ln = [1, -2, 0][v], h = [36, 30, 40][v]; artTrunk(cv, x, yb, yb - h, 8, 3.4, R, { seed: v + 12, lean: ln, bend: [1.5, -1.5, 2][v], flare: 0.4 }); artRoots(cv, x, yb, 9, R, 3, 1);
-  const B = [[[-1, 0.5, -9, -7], [1, 0.62, 9, -9], [-1, 0.8, -6, -9]], [[1, 0.45, 10, -5], [-1, 0.66, -10, -8], [1, 0.86, 5, -8]], [[-1, 0.4, -9, -4], [1, 0.56, 10, -8], [-1, 0.74, -8, -9], [1, 0.88, 5, -7]]][v]; for (const [s, t, dx, dy] of B) { const X = x + ln * t, Y = yb - h * t, S = artLimb(cv, [[X, Y], [X + dx * 0.55, Y + dy * 0.3], [X + dx, Y + dy]], 2.6, 1.2, R, { hi: s < 0 ? 4 : 3, lo: 1, thin: 2 }), e = S[S.length >> 1]; artLimb(cv, [e, [e[0] + dx * 0.15, e[1] - 5]], 1, 1, [R[1], R[2], R[2], R[2]]); }
+  const B = [[[-1, 0.5, -9, -7], [1, 0.62, 9, -9], [-1, 0.8, -6, -9]], [[1, 0.45, 10, -5], [-1, 0.66, -10, -8], [1, 0.86, 5, -8]], [[-1, 0.4, -9, -4], [1, 0.56, 10, -8], [-1, 0.74, -8, -9], [1, 0.88, 5, -7]]][v]; for (const [s, t, dx, dy] of B) { const X = x + ln * t, Y = yb - h * t, S = artLimb(cv, [[X, Y], [X + dx * 0.55, Y + dy * 0.3], [X + dx, Y + dy]], 2.6, 1.2, R, { hi: s < 0 ? 4 : 3, lo: 1, thin: 2, ret: 1 }), e = S[S.length >> 1]; artLimb(cv, [e, [e[0] + dx * 0.15, e[1] - 5]], 1, 1, [R[1], R[2], R[2], R[2]]); }
   cv.set(x + ln, yb - h - 1, R[2]); cv.set(x + ln - 1, yb - h - 2, R[1]); const r = artRng(v + 90), g = artRamp('#8f3524 #e2622a #ffc04a'); for (let i = 0; i < 9; i++) { const X = x - 4 + r() * 8 | 0, Y = yb - 3 - r() * h * 0.7 | 0; if (cv.get(X, Y) && cv.get(X + 1, Y)) { cv.set(X, Y, g[1 + (r() * 2 | 0)]); if (r() < 0.5) cv.set(X, Y + 1, g[0]); } }
   cv.outline(0.5, 0.3); for (let i = 0; i < 26; i++) { const X = x - 13 + r() * 28 | 0, Y = yb - 2 + r() * 6 | 0; if (!cv.get(X, Y)) cv.set(X, Y, R[2 + (r() * 3 | 0)]); } artShade(cv, x + 3, yb, 13, 3.6, v + 51, 80); return [cv, x, yb];
 }
@@ -425,9 +444,9 @@ function artDebris(v) {
 /* ------------------------------------------------------------------ the volcano: the same kind of height field, but a hollow cone */
 const ART_VOLC = { S: { w: 200, h: 156, H: 114, D: 27, cell: [4.6, 6], rough: 4 }, rc: 0.2 };
 function artVolcanoGeo() {
-  const S = ART_VOLC.S, rc = ART_VOLC.rc, W = S.w, H = S.H, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, ns = new Noise(77), NZ = Math.ceil(RZ * 2 / 1.5), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ);
+  const S = ART_VOLC.S, rc = ART_VOLC.rc, W = S.w, H = S.H, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, ns = new ArtNoise(77), NZ = Math.ceil(RZ * 2 / 2), dz = RZ * 2 / (NZ - 1), hm = new Float32Array(W * NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < W + 1; i += 2) {
-    if (i >= W) i = W - 1; const X = i + 0.5 - cx, Z = -RZ + j * dz, u = X / RX, v = Z / RZ, rho0 = Math.sqrt(u * u + v * v), th = Math.atan2(v, u), c = Math.cos(th), s = Math.sin(th), rho = rho0 * (1 + ns.at(c * 2.2 + 5, s * 2.2 + 3) * 0.13 * rho0), k = j * W + i; if (rho > 1) { hm[k] = -9; continue; }
+    if (i >= W) i = W - 1; const X = i + 0.5 - cx, Z = -RZ + j * dz, u = X / RX, v = Z / RZ, rho0 = Math.sqrt(u * u + v * v); if (rho0 > 1.2) { hm[j * W + i] = -9; continue; } const th = Math.atan2(v, u), c = Math.cos(th), s = Math.sin(th), rho = rho0 * (1 + ns.at(c * 2.2 + 5, s * 2.2 + 3) * 0.13 * rho0), k = j * W + i; if (rho > 1) { hm[k] = -9; continue; }
     const a = th * 6 + ns.at(rho * 5 + 2, c * 2.4 + s * 1.7) * 2.4 + ns.at(c * 3, s * 3) * 2, rib = 1 - Math.abs(Math.sin(a)), t = clamp((rho - rc) / (1 - rc), 0, 1), rim = H * (0.99 + ns.at(c * 1.9 + 9, s * 1.9 + 1) * 0.07 - 0.1 * Math.exp(-Math.pow((th - 1.35) / 0.55, 2)));
     let h = H * 1.33 * Math.pow(1 - rho, 1.28) + (rib - 0.45) * 15 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.8) + ns.at(X * 0.13, Z * 0.13) * 3.4 * Math.min(1, t * 6 + 0.12); h = Math.min(h, rim); if (rho < rc) h = rim - 34 * (1 - Math.pow(rho / rc, 2.4)); hm[k] = Math.max(h, rho > 0.97 ? 0.3 : 0.6);
   }
@@ -438,10 +457,12 @@ function artVolcanoGeo() {
 const ART_LAVAWAY = [[1.32, 5, 0.97, 1], [2.25, 3.2, 0.8, 2], [0.62, 3.4, 0.86, 3], [1.78, 2.6, 0.6, 4], [2.85, 2.4, 0.55, 5]];
 function artVolcano(g, awake) {
   const [c0, ax, ay] = g.pic || (g.pic = artMount(2, 1, 3, g)), cv = new PxCanvas(c0.w, c0.h).blit(c0, 0, 0), { W, h, zi, dz, RZ, RX, hm } = g, rc = ART_VOLC.rc, lit = new PxCanvas(cv.w, cv.h), f = artField(3.4, 4.6, 0.42, 91), F = artRamp('#7a1c26 #c43322 #f0672a #ffa83a #ffe06e #fffadc');
-  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const j = zi[y * W + x]; if (j < 0) continue; const X = x + 0.5 - W / 2, Z = -RZ + j * dz, u = X / RX, v = Z / RZ, rho = Math.sqrt(u * u + v * v), th = Math.atan2(v, u), q = (y % 96) * 96 + x % 96, k = f.rr[q] - 0.5, P = cv.get(x + 6, y); if (!P || P >>> 24 < 255) continue;
-    if (rho < rc) { const d = 1 - rho / rc; if (awake) { const c = F[clamp(Math.round(1.6 + d * 5 + k * 1.4), 0, 5)]; cv.set(x + 6, y, c); lit.set(x + 6, y, c); } else cv.set(x + 6, y, pxMix(P, pxHex('#1a1220'), 0.35 + d * 0.5)); continue; } if (!awake) continue;
-    let best = 9, w0 = 1; for (const [a, w, far, s] of ART_LAVAWAY) { if (rho > far) continue; const c = a + Math.sin(rho * 8 + s * 2) * 0.1 + Math.sin(rho * 17 + s) * 0.05, dd = Math.abs(th - c) * rho * RX, ww = w * (0.75 + rho * 0.55) * (rho > far - 0.12 ? Math.max(0.15, (far - rho) / 0.12) : 1), r = dd / ww; if (r < best) { best = r; w0 = ww; } }
-    if (best < 1) { const c = F[clamp(Math.round(4.9 - best * 3.1 - rho * 1.5 + k * 1.5), 0, 5)]; cv.set(x + 6, y, c); lit.set(x + 6, y, c); } else if (best * w0 < w0 + 7) { const e = 1 - (best * w0 - w0) / 7; cv.set(x + 6, y, pxMix(P, pxHex(e > 0.6 ? '#c2432a' : '#8a3028'), e > 0.6 ? 0.55 : 0.3)); if (e > 0.72) lit.set(x + 6, y, pxHex('#a83a26')); } else if (rho < rc * 1.5) cv.set(x + 6, y, pxMix(P, pxHex('#d9552c'), 0.4)); }
+  /* where the streams run, worked out once per distance from the crater */
+  const NR = 256, way = awake ? ART_LAVAWAY.map(([a, w, far, s]) => { const C = new Float32Array(NR), O = new Float32Array(NR); for (let i = 0; i < NR; i++) { const r = i / (NR - 1); C[i] = a + Math.sin(r * 8 + s * 2) * 0.1 + Math.sin(r * 17 + s) * 0.05; O[i] = r > far ? 0 : w * (0.75 + r * 0.55) * (r > far - 0.12 ? Math.max(0.15, (far - r) / 0.12) : 1); } return [C, O]; }) : [], c1 = pxHex('#1a1220'), c2 = pxHex('#c2432a'), c3 = pxHex('#8a3028'), c4 = pxHex('#a83a26'), c5 = pxHex('#d9552c');
+  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const j = zi[y * W + x]; if (j < 0) continue; const u = (x + 0.5 - W / 2) / RX, v = (-RZ + j * dz) / RZ, r2 = u * u + v * v; if (!awake && r2 >= rc * rc) continue; const rho = Math.sqrt(r2), k = f.rr[(y % 96) * 96 + x % 96] - 0.5, at = y * cv.w + x + 6, P = cv.d[at]; if (P >>> 24 < 255) continue;
+    if (rho < rc) { const d = 1 - rho / rc; if (awake) { const c = F[clamp(Math.round(1.6 + d * 5 + k * 1.4), 0, 5)]; cv.d[at] = c; lit.d[at] = c; } else cv.d[at] = pxMix(P, c1, 0.35 + d * 0.5); continue; }
+    const th = Math.atan2(v, u), i = Math.min(NR - 1, Math.round(rho * (NR - 1))); let best = 9, w0 = 1; if (th > -0.3) for (let q = 0; q < way.length; q++) { const ww = way[q][1][i]; if (!ww) continue; const r = Math.abs(th - way[q][0][i]) * rho * RX / ww; if (r < best) { best = r; w0 = ww; } }
+    if (best < 1) { const c = F[clamp(Math.round(4.9 - best * 3.1 - rho * 1.5 + k * 1.5), 0, 5)]; cv.d[at] = c; lit.d[at] = c; } else if (best * w0 < w0 + 7) { const e = 1 - (best * w0 - w0) / 7; cv.d[at] = pxMix(P, e > 0.6 ? c2 : c3, e > 0.6 ? 0.55 : 0.3); if (e > 0.72) lit.d[at] = c4; } else if (rho < rc * 1.5) cv.d[at] = pxMix(P, c5, 0.4); }
   return [cv, ax, ay, lit];
 }
 
@@ -460,11 +481,11 @@ const ART_BARK_COLD = artRamp('#372a3a #564248 #775f5a #997e6d #baa088 #dac6aa')
 
 /* ragged cast shadow on the ground, only where nothing stands yet */
 function artShade(cv, cx, cy, rx, ry, seed = 0, a = 82) {
-  const f = artField(3.6, 2.6, 0.45, 9), W = f.W;
-  for (let y = Math.max(0, Math.floor(cy - ry - 3)); y <= Math.min(cv.h - 1, cy + ry + 3); y++) for (let x = Math.max(0, Math.floor(cx - rx - 4)); x <= Math.min(cv.w - 1, cx + rx + 4); x++) {
-    if (cv.d[y * cv.w + x]) continue; const q = ((y + seed * 29) % W) * W + (x + seed * 41) % W, u = (x + 0.5 + f.dx[q] - cx) / rx, v = (y + 0.5 + f.dy[q] - cy) / ry, s = u * u + v * v + (f.rr[q] - 0.5) * 0.3;
-    if (s < 1) cv.d[y * cv.w + x] = pxAlpha(PX_SHADE, s < 0.55 ? a : a * 0.62 | 0);
-  }
+  const f = artField(3.6, 2.6, 0.45, 9), W = f.W, w = cv.w, d = cv.d, x0 = Math.max(0, Math.floor(cx - rx - 4)), x1 = Math.min(w - 1, cx + rx + 4), c0 = pxAlpha(PX_SHADE, a), c1 = pxAlpha(PX_SHADE, a * 0.62 | 0);
+  for (let y = Math.max(0, Math.floor(cy - ry - 3)), y1 = Math.min(cv.h - 1, cy + ry + 3); y <= y1; y++) { const v0 = (y + 0.5 - cy) / ry; if (v0 * v0 > 6) continue; for (let x = x0, i = y * w + x0, r = ((y + seed * 29) % W) * W, m = (x0 + seed * 41) % W; x <= x1; x++, i++, m = m === W - 1 ? 0 : m + 1) {
+    if (d[i]) continue; const q = r + m, u = (x + 0.5 + f.dx[q] - cx) / rx, v = (y + 0.5 + f.dy[q] - cy) / ry, s = u * u + v * v + (f.rr[q] - 0.5) * 0.3;
+    if (s < 1) d[i] = s < 0.55 ? c0 : c1;
+  } }
 }
 /* roots that grip the soil */
 function artRoots(cv, x, y, w, ramp, n = 3, spread = 1) { const r = w / 2; if (n > 2) artLimb(cv, [[x + 0.5, y - 3], [x + 1, y - 1], [x + 1.6, y + 1.6]], 3, 1.6, ramp, { hi: 3, lo: 1 }); artLimb(cv, [[x + r - 1.6, y - 4], [x + r + 0.6 * spread, y - 1.6], [x + r + 3.4 * spread, y]], 3, 1.6, ramp, { hi: 2, lo: 0 }); artLimb(cv, [[x - r + 1.6, y - 4], [x - r - 0.8 * spread, y - 1.4], [x - r - 3.6 * spread, y + 0.4]], 3, 1.6, ramp, { hi: 4, lo: 2 }); }
@@ -477,11 +498,11 @@ function artBare(cv, blobs, x, yj, yt, ramp, sd, o = {}) {
   lim.sort((p, q) => p[0][1] - q[0][1]); const tw = o.tw || [ramp[1], ramp[2]];
   for (const [b, sy] of lim) {
     const dx = b[0] - x, sx = x + clamp(dx * 0.06, -1.5, 1.5), dark = r() < 0.35 ? 1 : 0, w0 = o.w || 3;
-    const S = artLimb(cv, [[sx, sy], [x + dx * 0.45, sy - (sy - b[1]) * 0.28 - 1], [b[0] - Math.sign(dx) * b[2] * 0.25, b[1] + b[3] * 0.3]], w0, 1.6, ramp, { hi: 3 - dark, lo: 1 - dark, keep: 1 }); mark(S, 2, 0.9);
+    const S = artLimb(cv, [[sx, sy], [x + dx * 0.45, sy - (sy - b[1]) * 0.28 - 1], [b[0] - Math.sign(dx) * b[2] * 0.25, b[1] + b[3] * 0.3]], w0, 1.6, ramp, { hi: 3 - dark, lo: 1 - dark, keep: 1, ret: 1 }); mark(S, 2, 0.9);
     const e = S[S.length - 1], out = Math.atan2(b[1] - cy - 7, dx || 0.1), n = o.twigs || 4;
     for (let k = 0; k < n; k++) {
       const a = out + (k / (n - 1) - 0.5) * 2.5 + (r() - 0.5) * 0.4, L = Math.min(b[2], b[3]) * (0.8 + r() * 0.5), p = S[S.length - 1 - (r() * S.length * 0.3 | 0)] || e, q = [p[0] + Math.cos(a) * L * 1.1, p[1] + Math.sin(a) * L + (o.droop || 0) * L * 0.5], m = [(p[0] + q[0]) / 2 + (r() - 0.5) * 2, (p[1] + q[1]) / 2 - 1];
-      const c = tw[r() < 0.5 ? 0 : 1], T = artLimb(cv, [p, m, q], 1, 1, [c, c, c, c]); mark(T, 1, 0.55);
+      const c = tw[r() < 0.5 ? 0 : 1], T = artLimb(cv, [p, m, q], 1, 1, [c, c, c, c], { ret: 1 }); mark(T, 1, 0.55);
       for (let j = 0; j < 2; j++) { if (r() < 0.3) continue; const g = T[(T.length * (0.4 + r() * 0.45)) | 0], h = a + (j ? 0.8 : -0.8) + (r() - 0.5) * 0.4, l = 2 + r() * 2.6; artLimb(cv, [g, [g[0] + Math.cos(h) * l, g[1] + Math.sin(h) * l + (o.droop || 0) * 2]], 1, 1, [c, c, c, c]); }
     }
   }
@@ -577,7 +598,7 @@ function artFrond(cv, x, y, deg, L, g, ramp, back) {
 }
 function artPalm(v) {
   const cv = new PxCanvas(80, 84), O = ART_PALM[v], R = artRamp(ART_LEAF.palm[0]), P = O.p.map(p => [p[0] + 7, p[1]]), top = P[3];
-  const S = artLimb(cv, P, 5.6, 3.4, ART_BARK_PALM, { hi: 4, lo: 1 }); for (let i = 4; i < S.length; i += 6) { const [x, y] = S[i], w = 5.6 - 2.2 * i / S.length; for (let k = -Math.ceil(w / 2); k <= w / 2; k++) if (cv.get(Math.floor(x + k), Math.floor(y))) cv.set(Math.floor(x + k), Math.floor(y), ART_BARK_PALM[k < -w * 0.2 ? 2 : k < w * 0.2 ? 1 : 0]); }
+  const S = artLimb(cv, P, 5.6, 3.4, ART_BARK_PALM, { hi: 4, lo: 1, ret: 1 }); for (let i = 4; i < S.length; i += 6) { const [x, y] = S[i], w = 5.6 - 2.2 * i / S.length; for (let k = -Math.ceil(w / 2); k <= w / 2; k++) if (cv.get(Math.floor(x + k), Math.floor(y))) cv.set(Math.floor(x + k), Math.floor(y), ART_BARK_PALM[k < -w * 0.2 ? 2 : k < w * 0.2 ? 1 : 0]); }
   artRoots(cv, P[0][0], P[0][1], 6, ART_BARK_PALM, 3, 0.6);
   for (const f of O.f) if (f[3]) artFrond(cv, top[0], top[1], f[0], f[1], f[2], R, 1);
   for (const [dx, dy] of [[-3, 3], [2.6, 3], [0, 5]]) cv.ell(top[0] + dx, top[1] + dy, 2.2, 2.2, (x, y, a, b) => pxHex(a + b < -0.4 ? '#c08a58' : a + b > 0.5 ? '#3a2430' : '#7d5542'));
@@ -627,7 +648,7 @@ function artWillow(v, s) {
   artTrunk(cv, 32, yb, s === 3 ? 34 : 24, 10, 8, B, { seed: v + 3, lean: [1, -1.5, 1.5][v], bend: [-1.5, 1.5, -1][v], shade: s === 3 ? 0 : 22, flare: 0.3 }); artRoots(cv, 32, yb, 11, B, 3, 1.1); cv.ell(33, 54, 1.6, 2.4, B[0]);
   if (s === 3) {
     const tw = artRamp('#5d4c4a #7d6a58 #9a855f #b39d6c'), str = (x, y0, y1, c, ph) => { for (let y = y0; y <= y1; y++) { const X = Math.round(x + Math.sin((y - y0) * 0.13 + ph) * 0.9); if (!cv.get(X, y)) cv.set(X, y, c); } };
-    for (const [x, y, w] of [[12, 27, 2.6], [20, 17, 3], [30, 12, 2.6], [41, 14, 3], [52, 25, 2.6], [26, 21, 2.2], [46, 22, 2.2]]) { const S = artLimb(cv, [[32, 40], [32 + (x - 32) * 0.35, y + 11], [x, y]], w + 0.8, 1.4, B, { hi: x < 32 ? 4 : 3, lo: 1, keep: 1, thin: 2 }); S.forEach(([X, Y], i) => { if (i < 5) return; const q = Math.floor(X), p = Math.floor(Y - 1.7 + i / S.length); if (!bald && !cv.get(q, p) && cv.get(q, p + 1)) cv.set(q, p, ART_SNOW[4]); }); }
+    for (const [x, y, w] of [[12, 27, 2.6], [20, 17, 3], [30, 12, 2.6], [41, 14, 3], [52, 25, 2.6], [26, 21, 2.2], [46, 22, 2.2]]) { const S = artLimb(cv, [[32, 40], [32 + (x - 32) * 0.35, y + 11], [x, y]], w + 0.8, 1.4, B, { hi: x < 32 ? 4 : 3, lo: 1, keep: 1, thin: 2, ret: 1 }); S.forEach(([X, Y], i) => { if (i < 5) return; const q = Math.floor(X), p = Math.floor(Y - 1.7 + i / S.length); if (!bald && !cv.get(q, p) && cv.get(q, p + 1)) cv.set(q, p, ART_SNOW[4]); }); }
     for (let i = 0; i < 34; i++) { const x = 32 + (i / 33 - 0.5) * 46 + (r() - 0.5) * 1.6, m = Math.abs(x - 32), y0 = Math.max(12, domeY(x) + 1 + (i % 3) * 4), y1 = (m < 9 ? 30 + r() * 8 : O.lo - 2 - r() * 16); if (y0 > 45) continue; str(x, y0 | 0, y1 | 0, tw[clamp((r() * 2 | 0) + (x < 30 ? 1 : 0) + (i % 3 ? 0 : 1), 0, 3)], r() * 6); if ((i % 3 === 0 || r() < 0.4) && !bald) { cv.set(Math.round(x), (y0 | 0) - 1, ART_SNOW[4]); cv.set(Math.round(x) + 1, y0 | 0, ART_SNOW[3]); } }
     if (!bald) artSnowFoot(cv, 29, yb + 1, 7, v + 5);
   } else {

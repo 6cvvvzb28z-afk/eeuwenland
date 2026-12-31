@@ -7,12 +7,39 @@ const GL = { ok: false, gl: null, atlas: null, detail: null };
 const VS_FULL = `#version 300 es
 precision highp float; layout(location=0) in vec2 aPos; void main(){ gl_Position=vec4(aPos,0.999,1.); }`;
 
+/* The shape of mountains: a sheet of 64 x 64 tiles, 8 samples per tile, that repeats without a seam. Overlapping pyramids with a few flat faces each, large, middle
+   and small on top of each other, so there are real summits, ridges and valleys. On high land it is added to the height of the tiles (G.elev). */
+const PK = { n: 512, r: 8, px: null };
+function buildPeaks() {
+  const n = PK.n, r = PK.r, P = n / r, N2 = n * n, H = new Float32Array(N2), wx = new Float32Array(N2), wy = new Float32Array(N2); let sd = 77003; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  // a gentle seamless warp, so ridges are never ruler-straight
+  for (const w of [wx, wy]) for (const [c, amp] of [[16, 0.62], [40, 0.26], [96, 0.09]]) { const g = new Float32Array(c * c).map(() => (rn() - 0.5) * 2 * amp); for (let y = 0, i = 0; y < n; y++) { const fy = y / n * c, y0 = fy | 0, y1 = (y0 + 1) % c, v0 = fy - y0, v = v0 * v0 * (3 - 2 * v0); for (let x = 0; x < n; x++, i++) { const fx = x / n * c, x0 = fx | 0, x1 = (x0 + 1) % c, u0 = fx - x0, u = u0 * u0 * (3 - 2 * u0); w[i] += (g[y0 * c + x0] * (1 - u) + g[y0 * c + x1] * u) * (1 - v) + (g[y1 * c + x0] * (1 - u) + g[y1 * c + x1] * u) * v; } } }
+  const layer = (cells, rad0, rad1, share) => {
+    const L = new Float32Array(N2), st = P / cells; for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
+      const h = 0.42 + 0.58 * rn(), px = (cx + 0.5 + (rn() - 0.5) * 0.9) * st, py = (cy + 0.5 + (rn() - 0.5) * 0.9) * st, R = rad0 + (rad1 - rad0) * h, k = 5 + (rn() * 3 | 0), a0 = rn() * 6.283, F = []; for (let q = 0; q < k; q++) { const a = a0 + (q + (rn() - 0.5) * 0.6) / k * 6.283, rq = R * (0.72 + rn() * 0.5); F.push(Math.cos(a) / rq, Math.sin(a) / rq); }
+      const m = Math.ceil((R * 1.35 + 0.9) * r), X = Math.round(px * r), Y = Math.round(py * r); for (let dy = -m; dy <= m; dy++) for (let dx = -m; dx <= m; dx++) { const i = (((Y + dy) % n + n) % n) * n + ((X + dx) % n + n) % n, ex = dx / r + wx[i], ey = dy / r + wy[i]; let d = -9; for (let q = 0; q < F.length; q += 2) { const z = ex * F[q] + ey * F[q + 1]; if (z > d) d = z; } const v = h * (1 - d); if (v > L[i]) L[i] = v; }
+    }
+    for (let i = 0; i < N2; i++) H[i] += L[i] * share;
+  };
+  layer(11, 1.6, 5.4, 0.70); layer(24, 0.7, 2.3, 0.22); layer(52, 0.35, 1.0, 0.08); const px = PK.px = new Uint8Array(N2); for (let i = 0; i < N2; i++) px[i] = Math.min(255, H[i] * 255); return px;
+}
+/* real height of any spot, summits included (the same sum as HGT in the shaders) */
+function reliefAt(x, y) {
+  const e = landHeight(x, y); if (e <= Rel.e0) return e; if (!PK.px) buildPeaks(); const n = PK.n, a = clamp((e - Rel.e0) / Rel.ramp, 0, 1), am = a * a * (3 - 2 * a) * Rel.amp, fx = x * PK.r - 0.5, fy = y * PK.r - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0, X0 = (x0 % n + n) % n, X1 = (X0 + 1) % n, Y0 = ((y0 % n + n) % n) * n, Y1 = ((y0 + 1) % n + n) % n * n, q = PK.px;
+  return e + am * (((q[Y0 + X0] * (1 - u) + q[Y0 + X1] * u) * (1 - v) + (q[Y1 + X0] * (1 - u) + q[Y1 + X1] * u) * v) / 255 - 0.12);
+}
+/* uRel = height where the land starts to stand up, tiles of lift per height unit, highest lift; uPk2 = how much the summits add, over how much height that grows */
+const HGT = `
+uniform sampler2D uE,uPk; uniform vec3 uRel; uniform vec2 uPk2;
+float hgt(vec2 q){ float e=textureLod(uE,q/uWorld,0.).r*255.; if(e>uRel.x) e+=smoothstep(0.,1.,(e-uRel.x)/uPk2.y)*uPk2.x*(textureLod(uPk,q/64.,0.).r-.12); return e; }
+float lift(vec2 q){ return max(0.,hgt(q)-uRel.x)*uRel.y; }`;
+
 /* The ground. Every art pixel looks at the four nearest tiles and lets them vote, so borders are round and ragged instead of square. */
 const FS_GROUND = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
 uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines;
-uniform sampler2D uA,uB,uC,uE,uRv,uPal,uL; uniform sampler2DArray uDet;
-out vec4 o;
+uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx,uAur;
+out vec4 o;${HGT}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 vec4 A(ivec2 c){ return texelFetch(uA,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
@@ -22,6 +49,9 @@ bool wat(float t){ return t<4.5&&!(t>2.5&&t<3.5); }
 uniform float uDetS; vec3 det(vec2 p,float t){ return texture(uDet,vec3(p*uDetS,t)).rgb; }
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), wp=uCam+(px-uRes*.5)/uS, p=(floor(wp/uQ)+.5)*uQ;
+  // High land stands up. We look at the world from the south at a slant, so a mountain rises on the screen and hides what lies behind it:
+  // walk from the south towards this spot and take the first piece of land that is seen here. Only where high land is near (uEm).
+  float zd=.9995; { float mx=texture(uEm,p/uWorld).r*uRel.z; if(mx>.04){ float yy=p.y+mx, dy=mx/22., gy=p.y; for(int i=0;i<22;i++){ float y2=yy-dy; if(y2-p.y-lift(vec2(p.x,y2))<=0.){ float lo=y2,hi=yy; for(int j=0;j<4;j++){ float m=(lo+hi)*.5; if(m-p.y-lift(vec2(p.x,m))<=0.) lo=m; else hi=m; } gy=(lo+hi)*.5; break; } yy=y2; } if(gy>p.y+.002) p.y=(floor(gy/uQ)+.5)*uQ; zd=clamp(.92-1.84*(gy-.7-uY0)/(uY1-uY0),-.98,.98)*.5+.5; } }
   vec2 f=p-.5; ivec2 b=ivec2(floor(f)); vec2 r=fract(f);
   float n1=vn(p*2.3), n2=vn(p*2.3+41.7), n3=vn(p*6.1+9.3); r=clamp(r+(vec2(n1,n2)-.5)*.62+(n3-.5)*.16,0.,1.);
   vec4 a0=A(b),a1=A(b+ivec2(1,0)),a2=A(b+ivec2(0,1)),a3=A(b+ivec2(1,1));
@@ -49,14 +79,26 @@ void main(){
     if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
-    float ice=smoothstep(.10,.0,temp-uWinter*.24+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
+    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
     if(bt>5.5&&bt<9.5) col*=mix(vec3(1.),uGrass,.85); else if(bt>9.5&&bt<10.5) col*=mix(vec3(1.),uGrass,.4);
     col*=mix(vec3(1.05,1.02,.92),vec3(.96,1.,.98),clamp(moist,0.,1.));
     // light on slopes
-    vec2 d1=vec2(1.1)/uWorld; float sl=(texture(uE,uv+d1).r-texture(uE,uv-d1).r)*255.; sl=clamp(sl*.028,-.30,.24); sl=floor(sl*14.+.5+(h21(floor(p*32.)+5.)-.5)*.5)/14.; shade+=sl;
+    // every spot has its own height. On high land the summits, faces and ridges come from the mountain sheet; light falls in from the west
+    float hh0=e, steep=0., rg=smoothstep(uRel.x-1.,uRel.x+10.,e); vec2 sg;
+    if(e>uRel.x-6.){ float dd=max(.10,uQ*.75); hh0=hgt(p); sg=vec2(hgt(p+vec2(dd,0.))-hgt(p-vec2(dd,0.)),hgt(p+vec2(0.,dd))-hgt(p-vec2(0.,dd)))*uRel.y/(2.*dd); steep=length(sg); sg*=1.25; }
+    else sg=vec2(texture(uE,(p+vec2(.6,0.))/uWorld).r-texture(uE,(p-vec2(.6,0.))/uWorld).r,texture(uE,(p+vec2(0.,.6))/uWorld).r-texture(uE,(p-vec2(0.,.6))/uWorld).r)*(255./1.2*.075);
+    if(bt>15.5&&bt<17.5){ // bare rock: grey-brown, red in hot dry land, in layers on the steep faces
+      vec3 rk=det(p,16.); float lu=dot(rk,vec3(.30,.59,.11)); float dry=smoothstep(.66,.76,temp)*smoothstep(.56,.44,moist); rk=mix(vec3(lu)*vec3(1.04,1.,.95),vec3(lu)*vec3(1.52,.98,.66),dry); rk=mix(rk,vec3(.60,.585,.57)*mix(vec3(1.),vec3(1.36,.92,.66),dry),.45);
+      float pk=textureLod(uPk,p/64.,0.).r; rk*=mix(.80,1.12,smoothstep(.02,.62,pk)); if(uS>7.){ float ly=fract(hh0*.062+vn(p*.9)*.8), lw=smoothstep(.42,.75,vn(p*vec2(.55,1.1)+5.))*smoothstep(.35,.8,steep); rk*=1.-.15*lw*step(ly,.42)+.05*lw*step(.86,ly); if(uS>14.) rk*=.96+.08*step(.5,h21(floor(p*16.)+2.)); } col=rk*(1.+tone);
+      float gl=smoothstep(26.,4.,hh0-uRel.x-9.)*smoothstep(.62,.30,steep)*(1.-dry); if(gl>.45+(n3-.5)*.5) col=det(p,15.)*mix(vec3(1.),uGrass,.6); }
+    if(rg>.4&&bt<15.6&&steep>.75){ float lu=dot(det(p,16.),vec3(.30,.59,.11)); col=mix(col,vec3(lu)*vec3(1.04,1.,.93),smoothstep(.75,1.15,steep+(n3-.5)*.5)); }
+    float ndl=dot(normalize(vec3(-sg,1.)),vec3(-.60,.26,.756))/.756-1.;
+    // long shadows of the mountains, on the side away from the sun
+    float shd=0.; { float tl=.55+abs(uSx)*.35; for(int i=1;i<=5;i++){ float d=float(i)*float(i)*(.24+.22*n1); float hb=textureLod(uE,(p-vec2(sign(uSx+.001)*d,0.))/uWorld,0.).r*255.; if(hb>uRel.x) hb=hgt(p-vec2(sign(uSx+.001)*d,-d*.22)); shd=max(shd,smoothstep(1.,9.,hb-hh0-d*tl/uRel.y)); } shd*=uSun; }
+    float sl=clamp(ndl,-.52,.36); sl=floor(sl*(rg>.5?7.:12.)+.5+(h21(floor(p*32.)+5.)-.5)*(rg>.5?.16:.6))/(rg>.5?7.:12.); shade+=sl; shade*=1.-.30*shd;
     // the bank just above water is dark, sand just beside it is wet
     if(W>.33) col*=mix(1.,.86,smoothstep(.33,.5,W)); if(rm>.30&&dot(rv,vec4(1.))>.5) col=mix(col,col*vec3(.74,.72,.70),smoothstep(.34,.48,rm));
     vec4 b0=B(b),b1=B(b+ivec2(1,0)),b2=B(b+ivec2(0,1)),b3=B(b+ivec2(1,1));
@@ -69,7 +111,7 @@ void main(){
     ivec2 tc=ivec2(floor(p)); vec4 bc=B(tc);
     if(bc.b>.5){
       float kk[9]; float hh[9]; vec2 cc[9]; vec2 q2=p+(vec2(n1,n2)-.5)*.16;
-      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
+      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS)+uThin*1.2*step(.5,wc); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
       float best=9.,bk=0.,bl=0.,bw3=.1;
       for(int j=0;j<9;j++){ if(kk[j]<.5) continue; float d=length(q2-cc[j]); if(d-hh[j]<best){ best=d-hh[j]; bk=kk[j]; bl=d; bw3=hh[j]; } int cx=j%3, cy=j/3;
         for(int z=0;z<4;z++){ int n=-1; if(z==0&&cx<2) n=j+1; else if(z==1&&cy<2) n=j+3; else if(z==2&&cx<2&&cy<2){ if(kk[j+1]<.5&&kk[j+3]<.5) n=j+4; } else if(z==3&&cx>0&&cy<2){ if(kk[j-1]<.5&&kk[j+3]<.5) n=j+2; } if(n<0||kk[n]<.5) continue;
@@ -85,10 +127,10 @@ void main(){
     }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
-    float cold=uWinter*.60+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(bt>16.5&&bt<17.5) cold+=.45; if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); }
+    float cold=uWinter*.60+max(0.,uWinter-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); }
     // grass seen from high up: calmer, less bright green
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
-    col*=shade;
+    if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*rg); col*=shade;
   }
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
@@ -109,15 +151,17 @@ void main(){
   float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
   vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
   
+  // the Long Night: northern lights move over the snow
+  if(uAur>.01){ float ax=wp.x*.045+vn(vec2(wp.x*.03,uTime*.03))*2.2+wp.y*.012, a1=vn(vec2(ax*2.2+uTime*.035,wp.y*.018-uTime*.02)), a2=vn(vec2(ax*5.+uTime*.05,wp.y*.03+9.)); float au=smoothstep(.52,.86,a1)*(.55+.45*a2); col+=mix(vec3(.05,.56,.20),vec3(.32,.12,.44),smoothstep(.35,.75,vn(vec2(ax*1.1-uTime*.02,wp.y*.05+3.))))*au*uAur*(wet?.55:.40); }
   col=mix(col,vec3(.80,.84,.86)*uAmb,uFog*(.42+.25*vn(p*.12+uTime*.05)));
-  o=vec4(col,1.);
+  o=vec4(col,1.); gl_FragDepth=zd;
 }`;
 
 /* Sprites. mode 0 = picture, 1 = colour-coded person, 2 = glows by itself, 3 = flat colour */
 const VS_SPRITE = `#version 300 es
-precision highp float;
+precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in float aR; layout(location=3) in vec4 aRect; layout(location=4) in vec2 aAn; layout(location=5) in vec4 aF; layout(location=6) in vec4 c0; layout(location=7) in vec4 c1; layout(location=8) in vec4 c2; layout(location=9) in vec4 c3; layout(location=10) in vec4 aX;
-uniform vec2 uCam,uRes,uAtlas; uniform float uS,uTime,uY0,uY1,uWind; uniform vec4 uShadow; // xy = direction, z = on
+uniform vec2 uCam,uRes,uAtlas,uWorld; uniform float uS,uTime,uY0,uY1,uWind; uniform vec4 uShadow; // xy = direction, z = on; whatever stands on high land is lifted with it${HGT}
 out vec2 vUV; flat out vec4 vF; flat out vec4 v0,v1,v2,v3,vX; out float vH;
 void main(){
   vec2 wh=aRect.zw, lp=aC*wh-aAn; if(aF.y>.5) lp.x=-lp.x; lp*=aP.w; float up=max(0.,-lp.y);
@@ -125,6 +169,7 @@ void main(){
   lp.x+=sin(uTime*1.7+aP.x*1.3+aP.y*2.1)*aF.z*uWind*up*.0009;
   vec2 w=aP.xy+lp/32.; w.y-=aP.z;
   if(uShadow.z>0.){ float h=max(0.,-lp.y)/32.+aP.z; w=vec2(aP.x+lp.x/32.+h*uShadow.x, aP.y+max(lp.y,0.)/32.-h*uShadow.y); }
+  w.y-=lift(aP.xy);
   vec2 sc=(w-uCam)*uS/(uRes*.5); float d=.92-1.84*(aP.y+aX.y*8.-4.-uY0)/(uY1-uY0);
   gl_Position=vec4(sc.x,-sc.y,clamp(d,-.98,.98),1.); vUV=(aRect.xy+aC*wh)/uAtlas; vF=aF; v0=c0; v1=c1; v2=c2; v3=c3; vX=aX; vH=1.-aC.y;
 }`;
@@ -144,8 +189,8 @@ void main(){
 }`;
 /* soft round lights, added together in a small picture */
 const VS_LIGHT = `#version 300 es
-precision highp float; layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in vec4 aK; uniform vec2 uCam,uRes; uniform float uS; out vec2 vC; flat out vec4 vK;
-void main(){ vC=aC*2.-1.; vec2 w=aP.xy+vC*aP.z; vec2 s=(w-uCam)*uS/(uRes*.5); gl_Position=vec4(s.x,-s.y,0.,1.); vK=aK; }`;
+precision highp float; precision highp sampler2D; layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in vec4 aK; uniform vec2 uCam,uRes,uWorld; uniform float uS; out vec2 vC; flat out vec4 vK;${HGT}
+void main(){ vC=aC*2.-1.; vec2 w=aP.xy+vC*aP.z; w.y-=lift(aP.xy); vec2 s=(w-uCam)*uS/(uRes*.5); gl_Position=vec4(s.x,-s.y,0.,1.); vK=aK; }`;
 const FS_LIGHT = `#version 300 es
 precision mediump float; in vec2 vC; flat in vec4 vK; out vec4 o; void main(){ float d=dot(vC,vC); if(d>1.) discard; float a=(1.-d); a*=a; o=vec4(vK.rgb*a*vK.a,0.); }`;
 
@@ -181,7 +226,7 @@ function glInit(canvas) {
   GL.tAtlas = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, GL.tAtlas); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, at.W, at.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, pm); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const d = GL.detail; GL.tDet = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, GL.tDet); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, d.size, d.size, d.layers, 0, gl.RGBA, gl.UNSIGNED_BYTE, d.px); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
   const mk = (flt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, flt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-  GL.tA = mk(gl.NEAREST); GL.tB = mk(gl.NEAREST); GL.tC = mk(gl.NEAREST); GL.tE = mk(gl.LINEAR); GL.tRv = mk(gl.LINEAR); GL.tPal = mk(gl.NEAREST); GL.tL = mk(gl.LINEAR); GL.fbo = gl.createFramebuffer(); GL.lw = 0; GL.chunks = null; GL.ok = true; return true;
+  GL.tA = mk(gl.NEAREST); GL.tB = mk(gl.NEAREST); GL.tC = mk(gl.NEAREST); GL.tE = mk(gl.LINEAR); GL.tEm = mk(gl.NEAREST); if (!PK.px) buildPeaks(); GL.tPk = mk(gl.LINEAR); gl.bindTexture(gl.TEXTURE_2D, GL.tPk); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, PK.n, PK.n, 0, gl.RED, gl.UNSIGNED_BYTE, PK.px); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); GL.tRv = mk(gl.LINEAR); GL.tPal = mk(gl.NEAREST); GL.tL = mk(gl.LINEAR); GL.fbo = gl.createFramebuffer(); GL.lw = 0; GL.chunks = null; GL.ok = true; return true;
 }
 function glBatchVAO(gl) { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, GL.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); spriteAttribs(gl); gl.bindVertexArray(null); return { v, b, n: 0, cap: 0 }; }
 function glUploadBatch(o, batch, usage) { const gl = GL.gl; o.n = batch.n; o.nf = batch.nf || 0; if (!batch.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const sz = batch.n * SW * 4; if (sz > o.cap) { o.cap = usage === gl.STATIC_DRAW ? sz : Math.ceil(sz * 1.5); gl.bufferData(gl.ARRAY_BUFFER, o.cap, usage); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.f, 0, batch.n * SW); }

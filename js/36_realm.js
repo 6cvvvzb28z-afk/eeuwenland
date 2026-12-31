@@ -43,8 +43,8 @@ function relReasons(A1, B1) {
   if (r.trade > 0.5) add('handel', Math.min(26, r.trade * 2.2));
   if (r.ally) add('bondgenoten', 16); if (r.foe) add('gezamenlijke vijand', 14);
   const pa = A1.pop, pb = B1.pop; if (Math.max(pa, pb) > 2.4 * Math.min(pa, pb) + 20) add(`angst voor de macht van ${rN(pa > pb ? A1 : B1)}`, -Math.min(20, 6 + Math.max(pa, pb) / 40));
-  const ra = S.pById.get(A1.ruler), rb = S.pById.get(B1.ruler); if (ra && rb) { const h = hash2(ra.id * 7 + rb.id * 7, 3) * 20 - 9 + (has(ra, 'charm') ? 4 : 0) + (has(rb, 'charm') ? 4 : 0) + (has(ra, 'wreed') ? -6 : 0) + (has(rb, 'wreed') ? -6 : 0); if (Math.abs(h) > 3) add(h > 0 ? 'leiders kunnen het goed vinden' : 'leiders mogen elkaar niet', h); }
-  if (r.trib) add('schatplicht', -9); if (pol(A1, 'handel') || pol(B1, 'handel')) add('open grenzen', 6); if (pol(A1, 'dicht') || pol(B1, 'dicht')) add('gesloten grenzen', -6);
+  const ra = S.pById.get(A1.ruler), rb = S.pById.get(B1.ruler); if (ra && rb) { const h = (hash2(ra.id * 7 + rb.id * 7, 3) * 20 - 9) * (A1.race === B1.race ? 1.7 : 1) + (has(ra, 'charm') ? 4 : 0) + (has(rb, 'charm') ? 4 : 0) + (has(ra, 'wreed') ? -6 : 0) + (has(rb, 'wreed') ? -6 : 0); if (Math.abs(h) > 3) add(h > 0 ? 'leiders kunnen het goed vinden' : 'leiders mogen elkaar niet', h); }
+  if (r.tide) add(r.tide > 0 ? 'oude vriendschap' : 'oud zeer', r.tide); if (r.trib) add('schatplicht', -9); if (pol(A1, 'handel') || pol(B1, 'handel')) add('open grenzen', 6); if (pol(A1, 'dicht') || pol(B1, 'dicht')) add('gesloten grenzen', -6);
   for (const m of r.mods) add(m.n, m.v); return o;
 }
 const relState = r => r.war ? 'oorlog' : r.ally ? 'bondgenoten' : r.v < -45 ? 'vijandig' : r.v < -15 ? 'gespannen' : r.v < 15 ? 'neutraal' : r.v < 45 ? 'vriendelijk' : 'hecht';
@@ -54,7 +54,7 @@ function realmDay(r) {
   r.day = dayNow(); const ts = townsOf(r); if (!ts.length) return checkRealm(r);
   r.pop = 0; r.adults = 0; r.sold = 0; r.arms = 0; for (const t of ts) { r.arms += t.arms; for (const p of t.people) { r.pop++; if (isAdult(p) && !isOld(p)) { r.adults++; if (p.job === 'soldaat') r.sold++; } } } r.peak = Math.max(r.peak, r.pop);
   if (!r.ruler || !S.pById.has(r.ruler)) { r.ruler = 0; succession(r, null); } if (!S.tById.has(r.cap) || S.tById.get(r.cap).realm !== r.id) { const b = ts.slice().sort((a, c) => c.people.length - a.people.length)[0]; r.cap = b.id; if (!r.mini) addLog('kroon', `${b.name} is de nieuwe hoofdstad van ${rN(r)}`, b.x, b.y, 2); }
-  if (r.mini) return; const cap = S.tById.get(r.cap);
+  r.tn = ts.length; if (r.mini) return; if (joinIn(r, ts)) return; const cap = seatOf(r, ts); { let e = 0; for (const t of ts) if (t !== cap) e += t.eat; r.load = e ? clamp(cap.eat * 0.55 / e, 0, 0.8) : 0; }      // load: how much extra the villages grow for the city
   // knowledge and eras
   let sch = 0; for (const t of ts) if (doneB(t, 'school')) sch++; r.know += (Math.pow(r.adults, 0.42) * 0.11 * (1 + sch * 0.12) + (ts.length > 1 ? 0.1 : 0)) * gov(r, 'know') * (pol(r, 'school') ? 1.7 : 1);
   if (r.era < ERAS.length - 1 && r.know >= ERAS[r.era + 1].k) { r.era++; for (const t of ts) t.era = r.era; const first = !S.inv['e' + r.era]; if (first) S.inv['e' + r.era] = { t: S.time, r: r.name }; addLog('boek', first ? `${RN(r)} betreedt de ${ERAS[r.era].n}, als eerste van alle volken` : `${RN(r)} betreedt de ${ERAS[r.era].n}`, cap.x, cap.y, first ? BIG(6) : 2); }
@@ -64,8 +64,13 @@ function realmDay(r) {
   if (pol(r, 'belasting')) { let g = 0; for (const t of ts) { const q = t.people.length * 0.03; t.loyal = Math.max(0, t.loyal - 0.5); g += q; } cap.gold = Math.min(maxOf(cap, 'gold') * 1.5, cap.gold + g); }
   rulerMind(r, ts, cap);
   // spread out when the villages get crowded; when the ruler is unloved a group may go its own way
-  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.55 : 1, c = ts.filter(t => t.people.length > (34 + Math.min(26, ts.length * 3)) * eager && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length - a.people.length)[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (7 + ts.length * 1.6) * eager : 5); }
+  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
   if (typeof govDay === 'function') govDay(r);
+}
+/* the ruler lives in the capital; when another town has become far larger the court moves there */
+function seatOf(r, ts) {
+  const cap = S.tById.get(r.cap); if (ts.length < 2 || r.war || S.time < (r.seatT || 0)) return cap; let b = cap; for (const t of ts) if (t.people.length > b.people.length) b = t; if (b === cap || b.people.length < cap.people.length * 1.5 + 12 || b.loyal < 40 || b.race !== r.race) return cap;
+  r.seatT = S.time + YEAR * 40; r.cap = b.id; const k = S.pById.get(r.ruler); if (k && k.town === cap.id && !k.army && !k.trip) for (const q of famOf(k, cap)) moveTo(q, cap, b, ''); addLog('kroon', `${k ? cap1(jobName(k)) + ' ' + k.name : opZin(r.name)} maakt ${b.name} de nieuwe hoofdstad van ${rN(r)}`, b.x, b.y, BIG(3.8), k ? k.id : 0); return b;
 }
 /* rulers change the faith of the realm rarely, and only when the people already lean that way */
 function courtFaith(r, cap) {
@@ -91,6 +96,7 @@ function pairDay(r, o, ts) {
   if (!L.known) { if (md < 42 + r.era * 9 && (L.reach || md < 26)) { L.known = 1; L.since = S.time; const v = relReasons(r, o).reduce((s, q) => s + q.v, 0); L.v = clamp(v * 0.5, -40, 40); addLog('hand', `${RN(r)} ontmoet ${rN(o)}`, B1.x, B1.y, 2); } else return; }
   const grudge = Math.max(CULT[r.race].grudge, CULT[o.race].grudge); L.border = clamp((A1.rad + B1.rad + 7 - md) / 14, 0, 1); L.trade *= 0.965; for (const m of L.mods) m.v *= m.v < 0 && grudge > 1 ? 1 - (1 - m.d) / grudge : m.d; L.mods = L.mods.filter(m => Math.abs(m.v) > 1);
   L.foe = S.wars.some(w => { const ea = w.a === r.id ? w.b : w.b === r.id ? w.a : 0; return ea && ea !== o.id && S.wars.some(z => (z.a === o.id && z.b === ea) || (z.b === o.id && z.a === ea)); }) ? 1 : 0;
+  L.tide = clamp((L.tide || 0) * 0.992 + gauss() * (r.race === o.race ? 3.4 : 1.8), -48, 48);      // friendship and rancour come and go in the course of a generation
   const goal = clamp(relReasons(r, o).reduce((s, q) => s + q.v, 0), -100, 100); L.v = clamp(L.v + (goal - L.v) * 0.12, -100, 100); const R1 = S.pById.get(r.ruler), R2 = S.pById.get(o.ruler);
   if (L.war) { const w = S.wars.find(z => z.id === L.war); if (!w) L.war = 0; else warDay(w); return; } tributeDay(L, r, o);
   // small events keep things moving
@@ -134,16 +140,31 @@ function checkRealm(r) {
 }
 
 /* ------------------------------------------------------------------ unrest and independence */
+/* how many realms a world of this size wants to have; with fewer, settlers and rebels go their own way more easily */
+const realmWish = () => clamp(2 + S.people.length / 330, 2.5, 12), realmsNow = () => { let n = 0; for (const r of S.realms) if (!r.mini) n++; return n; };
+const roomForRealm = () => clamp(1.7 - realmsNow() / realmWish(), 0.1, 1.3);
+/* a country of a single village may ask a strong and friendly neighbour of the same people to take it in */
+function joinIn(r, ts) {
+  if (ts.length > 1 || r.pop > 100 || r.war || S.time - r.founded < YEAR * 22 || !chance(0.0016 * clamp(realmsNow() / realmWish(), 0.2, 3))) return false; const t = ts[0]; let b = null, bv = 6;
+  for (const o of S.realms) { if (o === r || o.mini || !o.alive || o.race !== r.race || o.war > 1 || o.pop < r.pop * 1.5) continue; const L = relIf(r.id, o.id); if (!L || !L.known || !L.reach || L.war || !(L.dist < 60)) continue; const v = L.v - L.dist * 0.4 + Math.min(16, o.pop / 20) + (o.faith === r.faith ? 5 : 0); if (v > bv) { bv = v; b = o; } } if (!b) return false;
+  const k = S.pById.get(r.ruler); r.ruler = 0; if (k && k.town === t.id) { k.job = isOld(k) ? 'oud' : 'leider'; k.sched = null; t.leader = k.id; life(k, `gaf de macht uit handen en bracht ${t.name} bij ${rN(b)}`); }
+  addLog('hand', `${RN(r)} sluit zich vrijwillig aan bij ${rN(b)}`, t.x, t.y, BIG(3.2), k ? k.id : 0); t.realm = b.id; t.orig = b.id; t.loyal = 74; t.gr = 0; t.captured = 0; t.era = b.era; G.dirtyC = true; checkRealm(r); return true;
+}
+/* now and then a village has a reason to be angry with the capital; it wears off in some years */
+const GRIEVE = ['mort over de karren graan die naar {c} moeten', 'is boos over een oneerlijk vonnis van het hof', 'wacht al jaren op een beloofde weg', 'voelt zich vergeten door {c}', 'ruziet met {c} over de waterrechten', 'mort over een verdwenen lading graan', 'vindt dat {c} te veel jongeren weglokt'];
+function grievance(t, R, c, far, n) {
+  t.gr = (t.gr || 0) * 0.972; if (n < 3 || !c || t.people.length < 16 || !chance(0.0034 * (0.6 + far / 45 + Math.max(0, n - 4) * 0.08) * roomForRealm())) return; t.gr += 28 + rnd() * 34; if (fresh('mor' + t.id, 6)) addLog('ruzie', `${t.name} ${pick(GRIEVE).replace('{c}', c.name)}`, t.x, t.y, 1);
+}
 function loyalty(t, R) {
-  if (!R || R.mini) return; const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, t.x, t.y) : 30, m = t.mood === undefined ? 50 : t.mood, k = S.pById.get(R.ruler), n = townsOf(R).length, forced = t.faith && R.faith && t.faith !== R.faith && pol(R, 'dwang');
-  const goal = t.id === R.cap ? 88 : 48 + (m - 55) * 0.6 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 9 : -7) : 0) - far * 0.3 - Math.max(0, n - 3) * 2 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 14 : 0) - (t.orig && t.orig !== R.id ? 9 : 0) - (forced ? 16 : 0) - (pol(R, 'belasting') ? 8 : 0) + (pol(R, 'vrij') ? 4 : 0) + (pol(R, 'dicht') ? 2 : 0) + gov(R, 'loyal');
-  t.loyal = clamp(t.loyal + (goal - t.loyal) * 0.08, 0, 100); if (t.id === R.cap || t.siege || t.loyal > 22 || t.people.length < 14 || R.war > 1 || S.time - (S.said.opstand || -1e9) < YEAR * 4 || !chance(0.07)) return; S.said.opstand = S.time; revolt(t, R);
+  if (!R || R.mini) return; const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, t.x, t.y) : 30, m = t.mood === undefined ? 50 : t.mood, k = S.pById.get(R.ruler), n = R.tn || 1, forced = t.faith && R.faith && t.faith !== R.faith && pol(R, 'dwang'); if (t.id !== R.cap) grievance(t, R, c, far, n);
+  const goal = t.id === R.cap ? 88 : 48 + (m - 55) * 0.6 + (R.race === t.race ? 14 : -10) + (R.faith && t.faith ? (R.faith === t.faith ? 9 : -7) : 0) - far * 0.3 - Math.max(0, n - 3) * 2 + (k ? k.cha * 14 - 5 : -8) + (R.war ? 4 : 0) + (doneB(t, 'tower') ? 3 : 0) - (t.captured > S.time ? 14 : 0) - (t.orig && t.orig !== R.id ? 9 : 0) - (forced ? 16 : 0) - (pol(R, 'belasting') ? 8 : 0) + (pol(R, 'vrij') ? 4 : 0) + (pol(R, 'dicht') ? 2 : 0) + gov(R, 'loyal') - (t.gr || 0);
+  t.loyal = clamp(t.loyal + (goal - t.loyal) * 0.08, 0, 100); if (t.id === R.cap || t.siege || t.loyal > 30 || t.people.length < 14 || R.war > 1 || S.time - (S.said.opstand || -1e9) < YEAR * 4 || !chance(0.07)) return; S.said.opstand = S.time; revolt(t, R);
 }
 function revolt(t, R) {
   const o = t.orig && t.orig !== R.id && S.rById.get(t.orig); if (o && o.alive) { t.realm = o.id; t.loyal = 65; t.captured = 0; addLog('vlag', `${t.name} komt in opstand en keert terug naar ${rN(o)}`, t.x, t.y, BIG(3.6)); addMod(o.id, R.id, 'opstand', -18); G.dirtyC = true; checkRealm(R); return; }
-  let c = null; for (const p of t.people) if (isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.prophet && (!c || p.cha + p.brave > c.cha + c.brave)) c = p; if (!c) return; const lost = S.oldRealms.find(q => q.id === t.orig), old = R.name, r = newRealm(t.race, t, c, lost && !S.realms.some(q => q.name === lost.name) ? lost.name : ''); if (lost) { r.color = S.realms.some(q => q !== r && q.color === lost.color) ? r.color : lost.color; r.flag = lost.flag; } r.era = R.era; r.know = Math.max(ERAS[R.era].k, R.know * 0.92); r.faith = c.faith || 0; r.faithT = S.time; t.loyal = 82; t.orig = r.id; t.captured = 0;
-  for (const q of townsOf(R)) if (q.id !== R.cap && q.loyal < 30 && dist2(q.x, q.y, t.x, t.y) < 1600 && chance(0.5)) { q.realm = r.id; q.loyal = 70; q.orig = r.id; } r.pop = realmPop(r); const L = addMod(r.id, R.id, 'afscheiding', -26); L.known = 1; L.v = -26; L.truce = S.time + YEAR * 3; G.dirtyC = true;
-  addLog('vlag', lost ? `Opstand! ${t.name} werpt het juk van ${inZin(old)} af. ${RN(r)} herrijst onder leiding van ${fullName(c)}` : `Opstand! ${t.name} scheidt zich af van ${inZin(old)} onder leiding van ${fullName(c)}`, t.x, t.y, BIG(4.4), c.id); if (R.adults > 16 && !R.war && chance(R.aggro * 0.5)) declareWar(R, r, 'de opstand neerslaan');
+  let c = null; for (const p of t.people) if (isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.prophet && (!c || p.cha + p.brave > c.cha + c.brave)) c = p; if (!c) return; const lost = S.oldRealms.find(q => q.id === t.orig), old = R.name, r = newRealm(t.race, t, c, lost && !S.realms.some(q => q.name === lost.name) ? lost.name : ''); if (lost) { r.color = S.realms.some(q => q !== r && q.color === lost.color) ? r.color : lost.color; r.flag = lost.flag; } r.era = R.era; r.know = Math.max(ERAS[R.era].k, R.know * 0.92); r.faith = c.faith || 0; r.faithT = S.time; t.loyal = 82; t.orig = r.id; t.captured = 0; t.gr = 0; const more = [], far2 = (q, R) => { const c = S.tById.get(R.cap); return c ? dist2(q.x, q.y, c.x, c.y) * 1.3 : 1e9; };
+  for (const q of townsOf(R)) if (q.id !== R.cap && q.id !== t.id && q.loyal < 62 && dist2(q.x, q.y, t.x, t.y) < 2500 && dist2(q.x, q.y, t.x, t.y) < far2(q, R) && chance(0.6)) { q.realm = r.id; q.loyal = 72; q.orig = r.id; q.gr = 0; more.push(q.name); } r.pop = realmPop(r); addMod(r.id, R.id, 'aanspraak op het oude land', -20, 0.995); const L = addMod(r.id, R.id, 'afscheiding', -26); L.known = 1; L.v = -26; L.truce = S.time + YEAR * 3; G.dirtyC = true;
+  addLog('vlag', lost ? `Opstand! ${t.name} werpt het juk van ${inZin(old)} af. ${RN(r)} herrijst onder leiding van ${fullName(c)}` : `Opstand! ${lijst([t.name].concat(more))} ${more.length ? 'scheiden' : 'scheidt'} zich af van ${inZin(old)} onder leiding van ${fullName(c)}`, t.x, t.y, BIG(4.4), c.id); if (R.adults > 16 && !R.war && chance(0.2 + R.aggro * 0.5)) declareWar(R, r, 'de opstand neerslaan');
 }
 
 /* ------------------------------------------------------------------ trade between villages, each people in its own manner */
@@ -165,6 +186,13 @@ function tradeArrive(p) {
   a.trades++; b.trades++; S.trades = (S.trades || 0) + 1; learnBy(p, 0.04); fx('coin', p.x, p.y); carryFever(a, b); if (way === 'snoep' || CULT[b.race].deal === 'snoep') { near(b.x, b.y, 7, false, q => { q.mood = Math.min(100, q.mood + 2.5); }); if (L) L.v = Math.min(100, L.v + 0.8); }
   if (L) { const A1 = S.rById.get(a.realm), B1 = S.rById.get(b.realm); if (A1 && B1) { L.trade = Math.min(14, L.trade + 1.1 * (gov(A1, 'trade') + gov(B1, 'trade')) / 2 * (way === 'gift' ? 1.5 : 1) * (pol(A1, 'handel') || pol(B1, 'handel') ? 1.5 : 1)); L.trades++; if (L.trades === 1) addLog('munt', `Eerste handel tussen ${rN(A1)} en ${rN(B1)}: ${RES[k.good]} voor ${bk ? RES[bk] : 'een glimlach'}`, b.x, b.y, 2, p.id); const m = Math.max(A1.know, B1.know); A1.know += (m - A1.know) * 0.012; B1.know += (m - B1.know) * 0.012; } }
   if (p.faith) near(p.x, p.y, 4, false, q => { if (q.town === b.id) sway(q, p.faith, 0.04); }); else if (b.faith && chance(0.12)) sway(p, b.faith, 0.5); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
+}
+/* a cart arrives: the city pays with tools, weapons and cloth */
+function cartArrive(p, k, a, b) {
+  k.back = 1; give(b, k.good, k.amt); a.trades++; b.trades++; S.carts = (S.carts || 0) + 1; carryFever(a, b); learnBy(p, 0.03); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
+  if (k.k === 'aid') { b.loyal = Math.min(100, b.loyal + 3); if (fresh('hulp' + b.id, 12)) addLog('hand', `${a.name} stuurt karren vol ${RES[k.good]} naar het hongerige ${b.name}`, b.x, b.y, 2, p.id); if (chance(0.3)) life(p, `bracht eten naar het hongerige ${b.name}`); return; }
+  if (needArms(a) && b.arms > 6) k.good2 = 'arms'; else if (b.tools > b.people.length * 0.18 && a.tools < a.people.length * 0.6) k.good2 = 'tools'; if (k.good2) { k.n2 = Math.max(1, Math.floor(Math.min(4, b[k.good2] * 0.2))); b[k.good2] -= k.n2; }
+  if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
 }
 const needArms = t => { const R = realmOf2(t); return R && (R.war || R.sold > R.arms || pol(R, 'leger')) && t.arms < 30; };
 /* explorers look around far from home and bring knowledge back */

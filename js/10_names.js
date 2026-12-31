@@ -7,13 +7,13 @@ const RACE_HUMAN = 0, RACE_ELF = 1, RACE_DWARF = 2, RACE_ORC = 3, RACE_GNOME = 4
 const RACES = [
   { key: 'mens', one: 'mens', many: 'Mensen', adj: 'menselijke', life: 72, adult: 15, fert: 1.0, speed: 1.0, str: 10, hp: 30, aggro: 0.45, grow: 1.0,
     skins: ['#f1c9a3', '#e6b48a', '#c98f62', '#a06a42', '#7a4b2c'], hairs: ['#3a2a1e', '#6b4526', '#a9722f', '#d9b25a', '#8c3b1f', '#1f1a18'], likes: 'gras' },
-  { key: 'elf', one: 'elf', many: 'Elfen', adj: 'elfen-', life: 210, adult: 24, fert: 0.62, speed: 1.12, str: 11, hp: 28, aggro: 0.25, grow: 0.8,
+  { key: 'elf', one: 'elf', many: 'Elfen', adj: 'elfen-', life: 210, adult: 24, fert: 0.84, speed: 1.12, str: 11, hp: 28, aggro: 0.25, grow: 0.8,
     skins: ['#f6dcc4', '#eccfae', '#d9b48f'], hairs: ['#f0e2a0', '#e9e4da', '#c9d9a0', '#b98a4a', '#8fb9b0'], likes: 'bos' },
-  { key: 'dwerg', one: 'dwerg', many: 'Dwergen', adj: 'dwergen-', life: 130, adult: 20, fert: 0.78, speed: 0.88, str: 14, hp: 42, aggro: 0.4, grow: 0.9,
+  { key: 'dwerg', one: 'dwerg', many: 'Dwergen', adj: 'dwergen-', life: 130, adult: 20, fert: 0.92, speed: 0.88, str: 14, hp: 42, aggro: 0.4, grow: 0.9,
     skins: ['#eebd94', '#dba377', '#c4875c'], hairs: ['#b5451c', '#d98a2b', '#5a3a22', '#8a8480', '#2b2320'], likes: 'berg' },
-  { key: 'ork', one: 'ork', many: 'Orks', adj: 'orkse', life: 48, adult: 11, fert: 0.98, speed: 1.02, str: 15, hp: 38, aggro: 0.85, grow: 1.1,
+  { key: 'ork', one: 'ork', many: 'Orks', adj: 'orkse', life: 48, adult: 11, fert: 0.86, speed: 1.02, str: 15, hp: 38, aggro: 0.85, grow: 1.1,
     skins: ['#7fa043', '#688f3a', '#5b7d3c', '#8f9f4c'], hairs: ['#1c1a17', '#2f2620', '#4a2418'], likes: 'dor' },
-  { key: 'kabouter', one: 'kabouter', many: 'Kabouters', adj: 'kabouter-', life: 160, adult: 20, fert: 0.95, speed: 0.92, str: 6, hp: 20, aggro: 0.1, grow: 0.95,
+  { key: 'kabouter', one: 'kabouter', many: 'Kabouters', adj: 'kabouter-', life: 160, adult: 20, fert: 1.05, speed: 0.92, str: 6, hp: 20, aggro: 0.1, grow: 0.95,
     skins: ['#f5cda9', '#e8b78d', '#d39a70'], hairs: ['#f4f1ea', '#dcd6c8', '#c98a3c', '#a4502a'], likes: 'bos' },
 ];
 
