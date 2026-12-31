@@ -29,7 +29,7 @@ PRAAT.raad = { k: 'raad', fam: 'doen', w: 0, als: ['nooit'], n: {}, vraag: [], g
   const q = yield* kiesUit(C, all.filter(q => RAADG[G1[j]].includes(q.k)), praatPool(C, 'raad_meer') || 'Zeg het maar.', 'raad_meer'); return q ? yield* raadGeef(C, q) : laatMaar(C);
 } };
 function* raadGeef(C, q) {
-  const { r, k, s, M } = C.x, o = q.arg && (S.rById.get(q.arg) || S.fById.get(q.arg)); s.arg = o ? (S.rById.has(q.arg) ? kortN(o) : rN(o)) : ''; const base = Audience.chance1(r, k, q.k, q.arg), T4 = toonKeus(C, RAADZEG);
+  const { r, k, s, M } = C.x, o = q.arg && (S.rById.get(q.arg) || S.fById.get(q.arg)); s.arg = o ? (S.rById.has(q.arg) ? kortN(o) : rN(o)) : (S.tById.get(q.arg) || { name: '' }).name; const base = Audience.chance1(r, k, q.k, q.arg), T4 = toonKeus(C, RAADZEG);
   const i = yield slag(C, praatPool(C, base > 0.52 ? 'raad_graag' : base > 0.27 ? 'raad_aarzel' : 'raad_tegen') || 'Hm.', T4, 'Laat maar'); if (i < 0) return laatMaar(C); const toon = T4[i].toon; praatToon(C, toon); let c = base + raadToon(C, toon, q.k) + (M.v - 50) / 280;
   if (praatKans(clamp(c, 0.03, 0.97))) { praatMeet(C, 'g', 2); C.uit.houding = praatEen(['knikt', 'knikt', 'juicht']); const t = praatPool(C, 'ja_' + q.k) || praatPool(C, 'raad_ja'); praatGevolg(C, Audience.effect(r, k, q.k, q.arg)); return t || 'Het zal gebeuren.'; }
   C.uit.houding = 'schudt'; const n = yield slag(C, praatPool(C, 'nee_' + q.k) || praatPool(C, 'raad_nee') || 'Nee.', [knop(C, 'Waarom niet?|Leg dat eens uit|En wat is er mis mee?', 'vraag'), knop(C, 'En met twintig goud erbij?|Goud maakt veel goed|Ik leg er goud bij', 'geef', 'munt'), knop(C, 'Dan dwing ik je|Dan wordt het een bevel|Dan praten we anders', 'streng'), knop(C, 'Het is jouw rijk|Goed, jij beslist|Dan niet. Even goede vrienden', 'mild')], 'Laat maar');
@@ -64,7 +64,7 @@ PRAAT.eis = { k: 'eis', fam: 'doen', w: 0, als: ['nooit'], n: {}, vraag: [], gen
   const L = Audience.demands(C.x.id).filter(q => RAAD[q.k]).map((q, i) => Object.assign({ t: raadT(q), ic: RAADIC[q.k], z: Math.random() * 5 - i * 0.5 + (q.k === 'kniel' ? 1 : 0) }, q)).sort((a, b) => b.z - a.z).filter((q, i, A1) => A1.findIndex(z => z.t === q.t) === i), q = yield* kiesUit(C, L, praatPool(C, 'eis_vraag') || 'Een eis?', 'eis_meer', 8); return q ? yield* eisStraf(C, q) : laatMaar(C);
 } };
 function* eisStraf(C, q) {
-  const x = C.x, o = q.arg && S.rById.get(q.arg); x.s.arg = o ? kortN(o) : ''; const P = Audience.puns(x.id).map(p => ({ k: p.k, t: p.n, ic: PUNS[p.k].tool, v: Math.random() - (PUNS[p.k].w > 0.9 ? 0.6 : 0) })).sort((a, b) => b.v - a.v), p = yield* kiesUit(C, P, praatPool(C, 'eis_en') || 'En zo niet?', 'eis_meer', 6); if (!p) return laatMaar(C);
+  const x = C.x, o = q.arg && S.rById.get(q.arg); x.s.arg = o ? kortN(o) : (S.tById.get(q.arg) || { name: '' }).name; const P = Audience.puns(x.id).map(p => ({ k: p.k, t: p.n, ic: PUNS[p.k].tool, v: Math.random() - (PUNS[p.k].w > 0.9 ? 0.6 : 0) })).sort((a, b) => b.v - a.v), p = yield* kiesUit(C, P, praatPool(C, 'eis_en') || 'En zo niet?', 'eis_meer', 6); if (!p) return laatMaar(C);
   const a = Audience.dreig(x.id, q.k, q.arg, p.k); praatMeet(C, 'v', -7); C.uit.da += 6; const T1 = threatOf(x.id), jaar = () => { if (T1) T1.end = S.time + YEAR; };
   if (a.st === 'buigt') { C.uit.houding = 'knielt'; C.uit.gevoel = 'bang'; praatGevolg(C, a.effect); return praatPool(C, 'dreig_buigt') || a.text; }
   a.text = praatPool(C, 'dreig_' + a.st) || a.text;

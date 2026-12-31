@@ -193,7 +193,7 @@ function built(b, t, p) {
 function findDock(b) { return nearestTile(b.x + 0.5, b.y + 0.5, 5, i => G.region[i] < 0 && G.waterSize[-G.region[i]] > 260); }
 /* too many houses or fields for the people who are left: the emptiest house falls into decay, the farthest field goes back to nature */
 function shrink(t) {
-  const pop = t.people.length; if (t.day % 2) return; if (t.beds > pop * 1.7 + 12) { let b = null; for (const q of t.blds) if (q.type === 'house' && q.prog >= 1 && !q.res.length && (!b || q.tier < b.tier || (q.tier === b.tier && dist2(q.x, q.y, t.x, t.y) > dist2(b.x, b.y, t.x, t.y)))) b = q; if (b) removeBuilding(b, true, true); }
+  const pop = t.people.length; if (t.day % 2) return; if (t.beds > pop * 1.7 + 12 && !(t.past && S.time - t.past.t < YEAR * 8)) { let b = null; for (const q of t.blds) if (q.type === 'house' && q.prog >= 1 && !q.res.length && (!b || q.tier < b.tier || (q.tier === b.tier && dist2(q.x, q.y, t.x, t.y) > dist2(b.x, b.y, t.x, t.y)))) b = q; if (b) removeBuilding(b, true, true); }
   const want = wantFields(t), f = t.blds.filter(b => b.type === 'field'); if (f.length > want * 1.45 + 3) { const b = f.sort((p, q) => dist2(q.x, q.y, t.x, t.y) - dist2(p.x, p.y, t.x, t.y))[0]; if (b.st !== 2) removeBuilding(b, false, true); }
 }
 
@@ -260,6 +260,8 @@ function stranger(t, p) {
 }
 
 /* the heart of a country: the seat of the ruler, once there is a country around it */
+/* two villages that parted in anger: t.feud = { id: the other one, v: below 0 = they still want nothing to do with each other } */
+const oldSore = (a, b) => { const f = a.feud && a.feud.id === b.id ? a.feud : b.feud && b.feud.id === a.id ? b.feud : null; return f ? f.v : 0; };
 const isHeart = t => { const R = t && S.rById.get(t.realm); return !!R && !R.mini && R.cap === t.id && (R.tn > 1 || t.people.length > 55); };
 /* a comfortable size for a village; what grows beyond it looks for work in the city */
 const comfort = t => 32 + 5 * t.era;
@@ -356,7 +358,7 @@ function carryFever(a, b) { if (a.fever > S.time && b.fever < S.time && chance(0
 
 /* when a village is empty its houses fall to ruin */
 function dropTown(t) {
-  const R = S.rById.get(t.realm), fled = t.leftT === S.time && t.leftN > 3 && S.time - t.founded > YEAR; if (fled) { if (!S.razed) S.razed = []; S.razed.push({ name: t.name, race: t.race, x: t.x, y: t.y, t: S.time, era: t.era, know: R ? R.know * 0.9 : 0, faith: t.faith }); if (S.razed.length > 12) S.razed.shift(); } if (!(R && R.mini)) addLog('ruine', fled ? `${t.name} is van de kaart geveegd. ${t.leftN} overlevenden trekken weg` : `${t.name} is verlaten`, t.x, t.y, fled ? BIG(4.5) : 2); for (const b of t.blds.slice()) removeBuilding(b, chance(0.7), true); const i = S.towns.indexOf(t); if (i >= 0) S.towns.splice(i, 1); S.tById.delete(t.id); for (const a of S.animals) if (a.own === t.id) a.own = 0;
+  const R = S.rById.get(t.realm), fled = t.leftT === S.time && t.leftN > 3 && S.time - t.founded > YEAR; if (fled) { if (!S.razed) S.razed = []; S.razed.push({ name: t.name, race: t.race, x: t.x, y: t.y, t: S.time, era: t.era, know: R ? R.know * 0.9 : 0, faith: t.faith }); if (S.razed.length > 12) S.razed.shift(); } if (!(R && R.mini) && !t.brand) addLog('ruine', fled ? `${t.name} is van de kaart geveegd. ${t.leftN} overlevenden trekken weg` : `${t.name} is verlaten`, t.x, t.y, fled ? BIG(4.5) : 2); for (const b of t.blds.slice()) removeBuilding(b, chance(0.7), true); const i = S.towns.indexOf(t); if (i >= 0) S.towns.splice(i, 1); S.tById.delete(t.id); for (const a of S.animals) if (a.own === t.id) a.own = 0;
   for (let k = 0; k < G.N; k++) if (G.own[k] === t.id) G.own[k] = 0; G.dirtyC = true; if (R) checkRealm(R);
 }
 /* a bridge lies across the water: land on two opposite sides, at most three tiles apart. Returns all tiles of the crossing, or null */

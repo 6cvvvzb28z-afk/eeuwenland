@@ -136,7 +136,7 @@ const ringOf = (t, w) => w === t.wall || t.vs && w === t.vs.w ? t.vs : w.vs;
 /* every ring of a town, also when there is only a bank of earth so far */
 const ringsOf = t => t.vs && t.vs.w ? [t.vs.w, ...wallsOf(t)] : wallsOf(t);
 /* all tiles of walls, banks and moats where no road can go through: the gates are left out */
-let _rtl = null; function ringTiles() { const k = (S.time / DAY * 2) | 0; if (_rtl && _rtl.s === S && _rtl.k === k) return _rtl; const s = new Set(); for (const t of S.towns) { for (const w of ringsOf(t)) if (w.v === 2) w.i.forEach((i, z) => { if (!'HGVWg'.includes(w.k[z])) s.add(i); }); for (const v of vestsOf(t)) for (const L of [v.b, v.m]) for (const i of L) s.add(i); } s.s = S; s.k = k; return _rtl = s; }
+let _rtl = null; function ringTiles() { const k = (S.time / DAY * 2) | 0; if (_rtl && _rtl.s === S && _rtl.k === k) return _rtl; const s = new Set(); for (const t of S.towns) { for (const w of ringsOf(t)) if (w.v === 2) w.i.forEach((i, z) => { if (!'HGVWg'.includes(w.k[z])) s.add(i); }); for (const v of vestsOf(t)) for (const L of [v.b, v.m]) for (const i of L) s.add(i); } for (const f of S.forts || []) for (const L of [f.in, f.w.i, f.vs ? f.vs.b : [], f.vs ? f.vs.m : []]) for (const i of L) s.add(i); s.s = S; s.k = k; return _rtl = s; }
 /* a new gate in a round ring, as close as possible to (x, y) and not farther than far tiles. In a straight piece two tiles become the gate; in a slanting piece the wall is bent a little,
    so that it has two straight tiles there. Dry land outside, room inside. The loop runs clockwise, so outside lies on the left hand. True when there is a gate now */
 function vestGate(t, w, x, y, far = 7) {

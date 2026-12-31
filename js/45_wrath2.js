@@ -47,7 +47,10 @@ function madGrow(f) {
   }
 }
 /* the animals that stay: some die, others get a strange colour, or grow twice as large */
-function madBeast(a) { if (a.k === 'draak' || a.mut) return; a.mut = 1 + rint(4); a.big = chance(0.6) ? 1.4 + rnd() * 0.8 : 1; if (a.mhp) { a.mhp *= a.big; a.hp *= a.big; } }
+function madBeast(a) { if (a.k === 'draak' || a.mut) return; a.mut = 1 + rint(4); a.big = chance(0.6) ? 1.4 + rnd() * 0.8 : 1; if (a.mhp) { a.mhp *= a.big; a.hp *= a.big; }
+  const s = SPEC[a.k]; if (a.big < 1.5 || a.own || s.sea) return; let t = null, bd = 14400; for (const q of S.towns) { const d = dist2(q.x, q.y, a.x, a.y); if (d < bd && q.people.length > 6) { bd = d; t = q; } } if (t && fresh('reuzendier', 20)) addLog('poot', `Jagers uit ${t.name} zien een ${s.n} zo groot als een schuur. In het donker geeft het licht`, a.x, a.y, BIG(3));
+}
+{ const f = Beast.prototype.toJSON; Beast.prototype.toJSON = function () { const o = f.call(this); if (this.mut) { o.mut = this.mut; if (this.big > 1) o.big = r2n(this.big); } return o; }; }          /* and it is written down with them */
 
 /* ------------------------------------------------------------------ the scar: a name, a stone, a silent day, and slowly grass, flowers and trees */
 const SCARN = ['de Glazen Vallei', 'de Stille Kom', 'het Dal zonder Vogels', 'het Oog van de Nacht', 'de Zwarte Schaal', 'het Verboden Dal', 'de Asvlakte', 'de Schaduwkom', 'het Dal van de Tweede Zon'];

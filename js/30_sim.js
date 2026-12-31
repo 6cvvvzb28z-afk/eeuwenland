@@ -41,7 +41,7 @@ const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold:
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
 /* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
 const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'], HALLNAME2 = ['burcht', 'kroonpaleis', 'troonvesting', 'krijgsburcht', 'reuzenstronk'];
-const bName = b => b.type === 'wonder' ? WONDER[b.race].n : b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+const bName = b => b.type === 'wonder' ? WONDER[b.race].n : b.type === 'fort' ? fortNm(b) : b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
 const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
@@ -87,7 +87,7 @@ const CULT = [
     doe: { sow: ['trippelt naar de moestuin', 'zaait radijsjes'], tend: ['trippelt naar de moestuin', 'geeft de groente water'], reap: ['trippelt naar de moestuin', 'trekt wortels uit de grond'], gather: ['zoekt honing en bessen', 'verzamelt honing en bessen'], hide: ['kruipt weg in een holletje', 'houdt zich muisstil verstopt'], plaza: ['trippelt naar het pleintje', 'kletst honderduit op het pleintje'], inn: ['trippelt naar de herberg', 'drinkt bessensap in de herberg'] } },
 ];
 /* the words for what someone does, per people: [on the way, busy] */
-const doingOf = p => CULT[p.race].doe[p.g] || DOING[p.g];
+const doingOf = p => p.g === 'trek' && (S.kById.get(p.trek) || 0).vlucht ? DOING.vlucht : CULT[p.race].doe[p.g] || DOING[p.g];
 
 /* ---- jobs, traits, actions ---- */
 const JOBS = {
@@ -150,7 +150,7 @@ const DOING = {
   train: ['loopt naar het oefenveld', 'oefent met wapens'], patrol: ['loopt wacht', 'houdt de wacht'], play: ['rent achter vriendjes aan', 'speelt'], learn: ['loopt naar de les', 'zit in de les'], teach: ['loopt naar de school', 'geeft les'], rest: ['schuifelt naar het plein', 'zit te rusten'],
   trade: ['is met koopwaar op weg naar {o}', 'handelt op de markt van {o}'], tradeBack: ['keert terug naar huis', 'pakt de reiszak uit'], smithy: ['loopt naar de smederij', 'smeedt aan het vuur'], rule: ['loopt naar het raadhuis', 'bestuurt het rijk'], inspect: ['inspecteert het dorp', 'bekijkt de vorderingen'],
   dance: ['gaat naar het feest', 'danst op het plein'], flee: ['vlucht!', 'verstopt zich'], hide: ['rent naar huis om te schuilen', 'schuilt binnen'], found: ['zoekt een plek voor een nieuw dorp', 'sticht een nederzetting'], join: ['is op weg naar {o}', 'sluit zich aan bij het dorp'], wander: ['kijkt rond in het nieuwe land', 'overlegt waar het goed wonen is'], follow: ['volgt {o} naar een goede plek', 'wacht op de anderen'],
-  trek: ['trekt naar nieuw land', 'slaat het kamp op'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt bij een graf'],
+  trek: ['trekt naar nieuw land', 'slaat het kamp op'], vlucht: ['vlucht voor de oorlog', 'rust uit langs de weg'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt bij een graf'],
   serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
   mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
   explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tend2: ['loopt naar de stal', 'verzorgt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],

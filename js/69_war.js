@@ -47,7 +47,14 @@ function fieldsDraw(B, FL, X0, X1, Y0, Y1, s) {
 /* names of the armies, for labelsPick (65_scene.js): put(key, thing with x and y, tiles to the right, px below it, text, class, colour) */
 function warLabels(put, v, s) { if (s > 30) return; for (const t of S.towns) { const a = t.siege && S.aById.get(t.siege), R = a && S.rById.get(a.realm); if (R) { const q = siegeInfo(t); put('s' + t.id, t, 0.5, 34, q && (S.time / 9 | 0) & 1 ? q.line : 'belegerd door ' + rN(R), 'tn', realmHex(R)); } }
   for (const a of S.armies) { const R = S.rById.get(a.realm), src = S.tById.get(a.src); if (R && a.n) put('a' + a.id, a._v || a, 0, armyUp, `${a.bat ? standing(a) : a.n} uit ${src ? src.name : R.name}`, 'tn', realmHex(R)); }
+  for (const t of S.towns) if (t.brand) put('s' + t.id, t, 0.5, 34, t.name + ' brandt', 'tn cap', '#c0392b'); if (S.burnt && s > 6.5) for (const q of S.burnt) if (!q.her && S.time - q.t > DAY * 2 && S.time - q.t < YEAR * 60) put('q' + q.id, q, 0, [22, 38], 'resten van ' + q.n, 'tn', '#8a7a68'); for (const q of refugees()) put('r' + q.id, q, 0, z => -1.5 * z - 14, `${q.n} vluchtelingen uit ${q.v}`, 'tn', '#8a7a68');
   if (S.battles) for (const b of S.battles) put('v' + b.id, b, 0, [z => -7.2 * z, z => 6.6 * z, z => -5 * z], b.name, 'tn cap', '#c0392b'); if (S.fields && s > 6.5) for (const f of S.fields) if (S.time - f.t < YEAR * 40 && f.n > 2) put('v' + Math.round(f.t), f, 0, [22, 38], f.name, 'tn', '#8a7a68'); }
+/* the groups that are on the run, seen a few times in a second: [{id, x, y, n, v village they left}] */
+const Refu = { t: -9, S: null, L: [] };
+function refugees() {
+  if (Refu.S === S && Math.abs(S.time - Refu.t) < 0.3) return Refu.L; Refu.S = S; Refu.t = S.time; const M = new Map(); for (const k of S.treks) if (k.vlucht) M.set(k.id, { id: k.id, x: 0, y: 0, n: 0, v: k.vlucht }); if (!M.size) return Refu.L = [];
+  for (const p of S.people) { const q = p.trek && M.get(p.trek); if (q) { q.x += p.x; q.y += p.y; q.n++; } } Refu.L = [...M.values()].filter(q => q.n > 3); for (const q of Refu.L) { q.x /= q.n; q.y /= q.n; } return Refu.L;
+}
 const standing = a => { let n = 0; for (const id of a.ppl) { const p = S.pById.get(id); if (p && !(p.bt && p.bt.st)) n++; } return n; };
 const armyUp = z => -Math.max(1.5 * z, 46) * 1.25 - 6;
 

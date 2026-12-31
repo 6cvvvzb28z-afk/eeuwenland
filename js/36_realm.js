@@ -96,7 +96,7 @@ function pairDay(r, o, ts) {
   if (!L.known) { if (md < 46 + r.era * 18 && (L.reach || md < 26)) { L.known = 1; L.since = S.time; const v = relReasons(r, o).reduce((s, q) => s + q.v, 0); L.v = clamp(v * 0.5, -40, 40); addLog('hand', `${RN(r)} ontmoet ${rN(o)}`, B1.x, B1.y, 2); } else return; }
   const grudge = Math.max(CULT[r.race].grudge, CULT[o.race].grudge); L.border = clamp((A1.rad + B1.rad + 7 - md) / 14, 0, 1); L.trade *= 0.965; for (const m of L.mods) m.v *= m.v < 0 && grudge > 1 ? 1 - (1 - m.d) / grudge : m.d; L.mods = L.mods.filter(m => Math.abs(m.v) > 1);
   L.foe = S.wars.some(w => { const ea = w.a === r.id ? w.b : w.b === r.id ? w.a : 0; return ea && ea !== o.id && S.wars.some(z => (z.a === o.id && z.b === ea) || (z.b === o.id && z.a === ea)); }) ? 1 : 0;
-  L.tide = clamp((L.tide || 0) * 0.992 + gauss() * (r.race === o.race ? 3.4 : 1.8), -48, 48);      // friendship and rancour come and go in the course of a generation
+  L.tide = clamp((L.tide || 0) * 0.992 + gauss() * (r.race === o.race ? 3.4 : 2.5), -48, 48);      // friendship and rancour come and go in the course of a generation
   const goal = clamp(relReasons(r, o).reduce((s, q) => s + q.v, 0), -100, 100); L.v = clamp(L.v + (goal - L.v) * 0.12, -100, 100); const R1 = S.pById.get(r.ruler), R2 = S.pById.get(o.ruler);
   if (L.war) { const w = S.wars.find(z => z.id === L.war); if (!w) L.war = 0; else warDay(w); return; } tributeDay(L, r, o);
   // small events keep things moving
@@ -106,8 +106,8 @@ function pairDay(r, o, ts) {
   if (!L.ally && L.v > 46 && chance(0.055 * Math.min(CULT[r.race].ally, CULT[o.race].ally))) { L.ally = 1; addLog('hand', `${RN(r)} en ${rN(o)} sluiten een bondgenootschap`, A1.x, A1.y, BIG(2.6)); } if (L.ally && L.v < 10 && chance(0.12)) { L.ally = 0; L.truce = S.time + YEAR * 2; addLog('ruzie', `Het bondgenootschap tussen ${rN(r)} en ${rN(o)} is verbroken`, A1.x, A1.y, 2); }
   // war?
   if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 100 + Math.max(r.era, o.era) * 35 && CN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
-    if (x.adults < 11 || x.war || S.time - x.lastWar < YEAR * 9 || pol(x, 'rust')) continue; const f = S.fById.get(x.faith), str = power(x) / Math.max(4, power(y)); if (str < 0.85 - x.aggro * 0.25) continue;
-    const shame = y.race === RACE_GNOME && x.race !== RACE_ORC ? 0.12 : 1, pr = 0.034 * CULT[x.race].start * (0.35 + x.aggro) * (-L.v / 45) * clamp(str, 0.4, 1.8) * (1 + (f ? f.ten.strijd * 0.6 : 0)) * gov(x, 'war') * shame; if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
+    if (x.adults < 11 || x.war || S.time - x.lastWar < YEAR * 9 || pol(x, 'rust')) continue; const f = S.fById.get(x.faith), str = power(x) / Math.max(4, power(y) + behind(x, y)); if (str < 0.85 - x.aggro * 0.25) continue;
+    const shame = y.race === RACE_GNOME && x.race !== RACE_ORC ? 0.12 : 1, pr = 0.034 * CULT[x.race].start * (0.35 + x.aggro) * (-L.v / 45) * (str > 2.4 ? 0.7 : clamp(str, 0.4, 1.8)) * (1 + (f ? f.ten.strijd * 0.6 : 0)) * gov(x, 'war') * shame; if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
   }
 }
 const power = r => (r.sold || 0) * (1 + r.era * 0.2) * 1.5 + (r.adults || 0) * 0.4 * RACES[r.race].str / 10 + (r.arms || 0) * 0.3;
@@ -240,8 +240,9 @@ function endWar(w, tell) {
   }
 }
 /* who goes along: soldiers first, then the brave */
+/* a town that was conquered not long ago does not have to fight for its new lord */
 function levy(r, src, n) {
-  const c = []; for (const t of townsOf(r)) { if (t !== src && (dist2(t.x, t.y, src.x, src.y) > 2500 || t.siege)) continue; for (const p of t.people) { if (!isAdult(p) || isOld(p) || p.army || p.trip || p.preg || p.sick || p.prophet || p.held || p.foe || p.hp < p.mhp * 0.6 || p.job === 'priest' || p.job === 'leider' || p.job === 'genees' || p.job === 'waard') continue; if (p.job === 'vorst' && !(p.brave > 0.6 || has(p, 'ambitie'))) continue; const v = (p.job === 'soldaat' ? 4 : 0) + p.brave + p.skill * 0.5 + (has(p, 'sterk') ? 0.6 : 0) - (has(p, 'vrede') ? 1.5 : 0) + (p.male ? 0.25 : 0) + (p.job === 'vorst' ? 3 : 0) - (!p.male && p.kids.length ? 0.4 : 0); if (v > 0.5) c.push([v, p]); } }
+  const c = []; for (const t of townsOf(r)) { if (t !== src && (dist2(t.x, t.y, src.x, src.y) > 2500 || t.siege)) continue; const P = t.past, wary = P && P.k !== 'thuis' && !P.end && S.time - P.t < YEAR * 14; for (const p of t.people) { if (wary && p.race !== r.race || !isAdult(p) || isOld(p) || p.army || p.trip || p.preg || p.sick || p.prophet || p.held || p.foe || p.hp < p.mhp * 0.6 || p.job === 'priest' || p.job === 'leider' || p.job === 'genees' || p.job === 'waard') continue; if (p.job === 'vorst' && !(p.brave > 0.6 || has(p, 'ambitie'))) continue; const v = (p.job === 'soldaat' ? 4 : 0) + p.brave + p.skill * 0.5 + (has(p, 'sterk') ? 0.6 : 0) - (has(p, 'vrede') ? 1.5 : 0) + (p.male ? 0.25 : 0) + (p.job === 'vorst' ? 3 : 0) - (!p.male && p.kids.length ? 0.4 : 0); if (v > 0.5) c.push([v, p]); } }
   return c.sort((a, b) => b[0] - a[0]).slice(0, n).map(q => q[1]);
 }
 function mkArmy(r, foe, w, k, src, tgt, men, path) {
@@ -258,6 +259,8 @@ function raiseArmy(r, foe, w, o = {}) {
   const main = o.mid && S.aById.get(o.mid), path = routeOf(src, main && S.tById.get(main.src) || tgt); if (!path || path.length < 4) { const L = rel(r.id, foe.id); L.reach = false; return null; }
   addLog('zwaard', o.k === 'mee' ? `${men.length} strijders van ${rN(r)} trekken mee op tegen ${tgt.name}` : o.k === 'hulp' ? `${RN(r)} stuurt ${men.length} strijders om ${tgt.name} te ontzetten` : o.k === 'ontzet' ? `${men.length} strijders uit ${src.name} trekken op om ${tgt.name} te redden` : `Een leger van ${men.length} uit ${src.name} trekt op tegen ${tgt.name}`, src.x, src.y, 1); const a = mkArmy(r, foe, w, o.k || 'leger', src, tgt, men, path.slice()); if (o.mid) a.mid = o.mid; return a;
 }
+/* before he starts a war a ruler also reckons with the friends of the other: the hot-headed count them for little */
+function behind(x, y) { let v = 0; for (const q of S.realms) { if (q === x || q === y || q.mini || !q.alive) continue; const L = relIf(q.id, y.id), M = relIf(q.id, x.id); if (L && L.ally && !(M && M.ally)) v += power(q); } return v * (0.45 - x.aggro * 0.25); }
 /* who may come to the rescue: everybody who can fight in the other villages of this realm within two days */
 function friendsNear(t, r) { let v = 0; for (const s of townsOf(r)) if (s !== t && !s.siege && dist2(s.x, s.y, t.x, t.y) < 5000) v += homeMight(s); return v; }
 /* a small party that grabs what it can and goes home again */
@@ -353,7 +356,7 @@ function capture(t, R, a, w, how) {
   if (last && old && w && how !== 'overgave' && (R.race !== old.race ? chance(0.62) : chance(0.35))) { const L = rel(R.id, old.id); L.trib = { to: R.id, from: old.id, until: S.time + YEAR * (12 + rnd() * 14) }; endWar(w, 0); addLog('vlag', `${RN(old)} onderwerpt zich aan ${rN(R)} en betaalt voortaan schatting`, t.x, t.y, BIG(4)); if (a) armyTurn(a); return; }
   t.realm = R.id; t.captured = S.time + DAY * 10; t.loyal = 30 + soft[0] + (R.race === t.race ? 12 : 0) + (R.faith && R.faith === t.faith ? 10 : 0); addLog('vlag', `${RN(R)} verovert ${t.name}${old ? ' op ' + rN(old) : ''}`, t.x, t.y, BIG(4.5));
   for (const p of t.people.slice()) { if (p.army) continue; if (p.job === 'vorst') { life(p, `werd van de troon gestoten door ${rN(R)}`); if (old && old.ruler === p.id) old.ruler = 0; p.job = ''; p.sched = null; const s = !last && old && S.towns.find(q => q.realm === old.id && q !== t && G.region[q.y * G.W + q.x] === G.region[t.y * G.W + t.x]); if (s) { life(p, `vluchtte uit ${t.name}`); joinTown(p, s, true); } } else if (isAdult(p) && chance(0.4)) life(p, `leefde voortaan onder ${rN(R)}`); }
-  t.leader = 0; G.dirtyC = true; if (a) { const stay = a.ppl.map(id => S.pById.get(id)).filter(p => p && p.job === 'soldaat' && !p.spouse).slice(0, 3); for (const p of stay) { p.army = 0; p.armed = 0; p.foe = 0; dropGoal(p); joinTown(p, t, true); p.job = 'soldaat'; life(p, `bleef als bezetter achter in ${t.name}`); } a.ppl = a.ppl.filter(id => !stay.some(p => p.id === id)); armyTurn(a); }
+  t.leader = 0; G.dirtyC = true; if (a) { const stay = a.ppl.map(id => S.pById.get(id)).filter(p => p && p.job === 'soldaat' && !p.spouse).slice(0, 3); for (const p of stay) { p.army = 0; p.armed = 0; p.foe = 0; dropGoal(p); joinTown(p, t, true); p.job = 'soldaat'; life(p, `bleef als bezetter achter in ${t.name}`); } a.ppl = a.ppl.filter(id => !stay.some(p => p.id === id)); aftermath(t, old, R, a, w, how); armyTurn(a); } else aftermath(t, old, R, null, w, how);
   if (old) { if (old.cap === t.id) { const b = townsOf(old).sort((x, y) => y.people.length - x.people.length)[0]; if (b) { old.cap = b.id; if (!old.ruler) succession(old, null); } } checkRealm(old); }
 }
 

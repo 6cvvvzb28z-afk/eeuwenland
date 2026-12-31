@@ -17,7 +17,7 @@ const polderShoal = i => (G.terr[i] === T.SHALLOW || G.terr[i] === T.SEA || G.te
 function polderSite(t) {
   const g = G, W = g.W, R = 38, x0 = Math.max(4, t.x - R), y0 = Math.max(4, t.y - R), w = Math.min(W - 5, t.x + R) - x0 + 1, h = Math.min(g.H - 5, t.y + R) - y0 + 1, w1 = w + 1, reg = regOf(t), A = new Int32Array(w1 * (h + 1)), B = new Int32Array(w1 * (h + 1)), D = new Int32Array(w1 * (h + 1)), V = new Int32Array(w1 * (h + 1)), no = new Uint8Array(w * h);
   const block = (X, Y, r) => { for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { const x = X + u - x0, y = Y + v - y0; if (x >= 0 && y >= 0 && x < w && y < h) no[y * w + x] = 1; } };
-  for (const q of S.towns) { if (Math.abs(q.x - t.x) > 90 || Math.abs(q.y - t.y) > 90) continue; if (q.hv && q.hv.b) { const b = q.hv.b, m = q.hv.st > 2 || q.hv.w ? 7 : 5; for (let y = b[1] - m; y <= b[3] + m; y++) for (let x = b[0] - m; x <= b[2] + m; x++) { const X = x - x0, Y = y - y0; if (X >= 0 && Y >= 0 && X < w && Y < h) no[Y * w + X] = 1; } } for (const b of q.blds) if (b.type === 'port' || b.type === 'fish') block(b.x, b.y, b.type === 'port' ? 6 : 3); for (const v of vestsOf(q)) for (const i of v.m || []) block(i % W, (i / W) | 0, 2); }
+  for (const q of S.towns) { if (Math.abs(q.x - t.x) > 90 || Math.abs(q.y - t.y) > 90) continue; for (const hq of havens(q)) { const b = hq.b, m = hq.st > 2 || hq.w ? 7 : 5; for (let y = b[1] - m; y <= b[3] + m; y++) for (let x = b[0] - m; x <= b[2] + m; x++) { const X = x - x0, Y = y - y0; if (X >= 0 && Y >= 0 && X < w && Y < h) no[Y * w + X] = 1; } } for (const b of q.blds) if (b.type === 'port' || b.type === 'fish') block(b.x, b.y, b.type === 'port' ? 6 : 3); for (const v of vestsOf(q)) for (const i of v.m || []) block(i % W, (i / W) | 0, 2); }
   for (const p of S.polder || []) for (const i of p.d) block(i % W, (i / W) | 0, 2);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * W + x + x0; if (g.terr[i] === T.RIVER) block(x + x0, y + y0, 2); else if (g.kad && g.kad[i] || g.pit[i] && isWater(g.terr[i]) || isWater(g.terr[i]) && g.own[i] && g.own[i] !== t.id) no[y * w + x] = 1; }
   for (let y = 0; y < h; y++) { let a = 0, b = 0, d = 0, e = 0; for (let x = 0; x < w; x++) { const i = (y + y0) * W + x + x0, z = polderShoal(i), l = !isWater(g.terr[i]); if (z) a++; else if (!l) d++; else if (g.region[i] !== reg || g.own[i] && g.own[i] !== t.id) e++; if (no[y * w + x] && z) b++; const k = (y + 1) * w1 + x + 1; A[k] = A[k - w1] + a; B[k] = B[k - w1] + b; D[k] = D[k - w1] + d; V[k] = V[k - w1] + e; } }
@@ -107,7 +107,7 @@ function polderDay(p, t) {
 }
 /* who begins a polder: a town of people at the sea that is well fed and at peace, and not more than one for every ninety mouths */
 function polderWish(t) {
-  if (t.race !== RACE_HUMAN || (t.era || 0) < 2 || t.people.length < 64 || t.siege || hardNow() || CN === 3 || t.hunger > 0 || t.food < t.eat * 1.6 || (t.pono || 0) > S.time || worksOf(t).length || t.hv && t.hv.w) return false; const R = S.rById.get(t.realm); if (R && R.war) return false;
+  if (t.race !== RACE_HUMAN || (t.era || 0) < 2 || t.people.length < 64 || t.siege || hardNow() || CN === 3 || t.hunger > 0 || t.food < t.eat * 1.6 || (t.pono || 0) > S.time || worksOf(t).length || havens(t).some(h => h.w)) return false; const R = S.rById.get(t.realm); if (R && R.war) return false;
   const L = poldersOf(t); return L.length < 1 + (t.people.length / 90 | 0) && L.every(p => p.st === 2) && L.length < 4;
 }
 { const f = townDay; townDay = function (t) {
