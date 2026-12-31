@@ -36,10 +36,10 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Eerst modderpaden, later grind en steen | Klaar |
 | Geloofwaardige dorpen, per volk anders aangelegd | Klaar, steden worden nog mooier |
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
-| Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Gepland voor 0.7.0: muren en poorten zijn er al |
+| Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Klaar (0.6.1) |
 | Handel met boten | Klaar (0.6.1): vissersboten en handelsschepen met naam, kapitein en lading |
 | Grote handelssteden met flinke havens | Gepland, voor 0.9.0 |
-| Volken bewerken zelf het land: kanalen graven, rivieren verleggen, de kust aanpassen voor een haven | Gepland voor 0.7.0 |
+| Volken bewerken zelf het land: kanalen graven, rivieren verleggen, de kust aanpassen voor een haven | Gepland, voor 0.9.0 |
 | Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
 | Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |
@@ -60,7 +60,6 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
 | Een koning bedreigen met je goddelijke krachten | Klaar (0.6.1): hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
-| Steden met een binnenstad, een muur en een gegraven gracht, en daarbuiten groeit de stad verder | Klaar (0.6.1) |
 
 ## Oorlog
 
@@ -73,7 +72,6 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Gepland, voor 0.8.0 |
 | Soms brandt een dorp wel af, naar de haat en het soort oorlog | Gepland, voor 0.8.0 |
 | Zeeslagen | Gepland, voor 0.9.0 |
-| Handelssteden met grote havens, kanalen, omgelegde rivieren | Gepland, voor 0.9.0 |
 | Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig, voor 0.7.0 en 0.8.0 |
 
 ## Goddelijke krachten
