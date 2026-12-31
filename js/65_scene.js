@@ -220,7 +220,7 @@ function labelsUpdate(now) {
 function labelZones(now) {
   if (Lab.zones && now - Lab.zt < 420) return Lab.zones; Lab.zt = now; const L = []; for (const e of document.querySelectorAll('#ui .tile, #ui .bar, #ui .tray, #ui .sheet, #ui .tb, #ui .nw, #ui .toast, #ui .laypop')) { if (e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; L.push([r.left - 3, r.top - 3, r.right + 3, r.bottom + 3]); }
   /* the round corners of the glass and the camera are no place for a name either */
-  const w = View.w, h = View.h, q = window.UI && UI.safe ? UI.safe() : { t: 0, l: 0, r: 0, b: 0 }, c = Math.max(q.t, q.l, q.r) > 20 ? 24 : 0; if (c) { L.push([-99, -99, c, c], [w - c, -99, w + 99, c], [-99, h - c, c, h + 99], [w - c, h - c, w + 99, h + 99]); if (w > h) L.push([-99, h / 2 - 70, 46, h / 2 + 70], [w - 46, h / 2 - 70, w + 99, h / 2 + 70]); else L.push([w / 2 - 70, -99, w / 2 + 70, 50]); } return Lab.zones = L;
+  const w = View.w, h = View.h, q = window.UI && UI.safe ? UI.safe() : { t: 0, l: 0, r: 0, b: 0 }, c = Math.max(q.t, q.l, q.r) > 20 ? 42 : 0; if (c) { L.push([-99, -99, c, c], [w - c, -99, w + 99, c], [-99, h - c, c, h + 99], [w - c, h - c, w + 99, h + 99]); if (w > h) L.push([-99, h / 2 - 70, 46, h / 2 + 70], [w - 46, h / 2 - 70, w + 99, h / 2 + 70]); else L.push([w / 2 - 70, -99, w / 2 + 70, 50]); } return Lab.zones = L;
 }
 const LABICON = { kroon: 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)', ster: 'polygon(50% 0,62% 34%,98% 36%,69% 58%,80% 93%,50% 72%,20% 93%,31% 58%,2% 36%,38% 34%)' };
 function labelsPick() {
