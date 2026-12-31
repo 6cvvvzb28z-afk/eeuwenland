@@ -55,6 +55,7 @@ function artNames() {
   /* the long winter and the long night */
   for (let v = 0; v < 3; v++) { n('ice_floe_' + v, 28, 16, '#e3f2fa'); n('fx_plume_' + v, 16, 30, '#ebf0f4'); } n('ice_crack_0', 30, 12, '#3f6f9a', 15, 6); n('ice_crack_1', 30, 12, '#3f6f9a', 15, 6); n('ice_hole_0', 22, 12, '#122c48');
   n('ice_hole_1', 40, 28, '#122c48'); n('ice_stool_0', 12, 8, '#8a5a34'); n('t_torch', 6, 14, '#8a5a34', 1, 11);
+  for (let r = 1; r < 5; r++) { n('bench_' + r, 18, 10, '#a67851'); n('signpost_' + r, 26, 34, '#a67851'); for (let v = 0; v < 3; v++) n('tub_' + r + '_' + v, 13, v > 1 ? 30 : 13, '#7ab14f'); }
   for (const p of ['w0', 'w1', 'w2', 'w3', 'g0', 'z0']) { n('a_vorstgeest_' + p, 40, 42, '#5c9bc9'); n('a_vorstgeest_' + p + '_w', 40, 42, '#7fe9ff'); }
   return o;
 }

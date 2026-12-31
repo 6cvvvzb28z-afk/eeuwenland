@@ -59,3 +59,8 @@ Plaatje: shots/art_winter.png
 De tekening staat klaar, hij moet nog tot leven komen in het spel.
 Nu bezig: huizen voor grote orkensteden die meer van elkaar verschillen, en daarna bankjes, bloembakken en wegwijzers per volk.
 Plaatje: shots/art_vorstgeest.png
+
+**31 dec, 04:45** – Klaar: twee nieuwe huizen voor grote orkensteden, zodat ze niet meer op elkaar lijken: een dubbele tent van aan elkaar geregen koepels met slagtanden bij de deur, en een open toren met een grote oorlogstrommel onder een dak van huiden. Ook klaar: elk volk heeft nu zijn eigen bankjes, bloembakken en wegwijzers. Bij de kabouters staan tulpen in een klomp, madeliefjes in een theekop en een zonnebloem in een emmer; bij de orks groeit een doornstruik uit een schedel.
+De nieuwe orkenhuizen staan meteen in het spel. De bankjes, bakken en wegwijzers per volk moeten nog gekoppeld worden.
+Nu bezig: sneeuw op de daken in de Lange Winter.
+Plaatje: shots/art_straten.png

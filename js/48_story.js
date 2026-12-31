@@ -223,6 +223,8 @@ const story = (() => {
     [/^Een regen van bliksems treft (.+)$/, 'ramp', 5, m => ({ one: ['een regen van bliksems', 'trof', m[1]] })],
     [/^Wervelwinden razen (door .+|over het land)$/, 'ramp', 5, m => ({ one: ['wervelwinden', 'raasden', `${m[1]} en namen mee wat los zat`] })],
     [/^Boven (.+) sluit de hemel zich: een lange droogte begint$/, 'ramp', 5, m => ({ one: ['boven ' + m[1], 'sloot', 'de hemel zich. Er viel geen druppel meer en de beken werden stil'] })],
+    [/^(.+) legt een nieuw plein aan, naast de krater$/, 'herstel', 2.8, m => ({ one: [m[1], 'legde', 'een nieuw plein aan, naast de krater'] })],
+    [/^In de nieuwe kloof bij (.+) ligt het erts zo voor het oprapen$/, 'kloof', 2.6, m => ({ one: ['in de nieuwe kloof bij ' + m[1], 'lag', 'het erts zo voor het oprapen'] })],
     [/^Een straal uit de hemel snijdt een brandende geul door (.+)$/, 'ramp', 7, m => ({ one: ['een straal van vuur', 'sneed', `uit de hemel een brandende geul door ${m[1]}`] })],
     [/^De verbrande geul bij (.+) is een beek geworden\. Er zwemmen al vissen in$/, 'geulbeek', 2.4, m => ({ one: ['de verbrande geul bij ' + m[1], 'werd', 'een beek. Al gauw zwommen er vissen in'] })],
     [/^(?:Boven (.+) opent zich een zwart gat\. Alles wat los zit, vliegt erheen|Een zwart gat opent zich boven het land)$/, 'ramp', 8, m => ({ one: ['er', 'opende', `zich een zwart gat boven ${m[1] || 'het land'}. Alles wat los zat, vloog erheen`] })],

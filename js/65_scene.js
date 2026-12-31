@@ -40,7 +40,7 @@ function personSprites(p, B, F, now, s) {
 }
 
 function buildScene(now, dt) {
-  const v = View, s = v.s, hw = v.w / 2 / s + 2.5, hh = v.h / 2 / s, oy = v.cy / s, X0 = v.x - hw, X1 = v.x + hw, Y0 = v.y - oy - hh - 1.5, Y1 = v.y - oy + hh + 5 + Rel.max, B = Bf.main, FL = Bf.flat, F = Bf.fx, L = Bf.lights; B.n = FL.n = F.n = 0; L.length = 0;
+  const v = View, s = v.s, hw = v.w / 2 / s + 2.5, hh = v.h / 2 / s, ox = v.cx / s, oy = v.cy / s, X0 = v.x - ox - hw, X1 = v.x - ox + hw, Y0 = v.y - oy - hh - 1.5, Y1 = v.y - oy + hh + 5 + Rel.max, B = Bf.main, FL = Bf.flat, F = Bf.fx, L = Bf.lights; B.n = FL.n = F.n = 0; L.length = 0;
   const night = Lit.night, far = s < 6.5, acts = SHOW.acts = {}; let inview = 0, fight = 0, built = 0; SHOW.anim = {};
   // who is awake indoors: their windows are lit
   const lit = Bf.lit; lit.clear(); if (s > 2.4) for (const p of S.people) if (p.inside && p.act !== A.SLEEP) lit.add(p.inside);
@@ -143,7 +143,7 @@ function drawFrame(now, dt) {
   const wn = Bf.wn = (Bf.wn === undefined ? now : Bf.wn) + (App.paused ? 0 : dt), wdt = App.paused ? 0 : dt;
   chunksUpdate(App.speed > 10 ? 9 : 16); fxTake(); buildScene(wn, wdt);
   glUploadBatch(GL.dyn, Bf.main, gl.DYNAMIC_DRAW); glUploadBatch(GL.dynFlat, Bf.flat, gl.DYNAMIC_DRAW); glUploadBatch(GL.dynFx, Bf.fx, gl.DYNAMIC_DRAW);
-  const sh = shake > 0.01 ? shake : 0; shake *= Math.pow(0.04, dt); flash *= Math.pow(0.004, dt); const camX = v.x + (sh ? (Math.random() - 0.5) * sh * 10 / v.s : 0), camY = v.y - v.cy / v.s + (sh ? (Math.random() - 0.5) * sh * 8 / v.s : 0), y0 = camY - v.h / 2 / v.s - 6, y1 = camY + v.h / 2 / v.s + 8;
+  const sh = shake > 0.01 ? shake : 0; shake *= Math.pow(0.04, dt); flash *= Math.pow(0.004, dt); const camX = v.x - v.cx / v.s + (sh ? (Math.random() - 0.5) * sh * 10 / v.s : 0), camY = v.y - v.cy / v.s + (sh ? (Math.random() - 0.5) * sh * 8 / v.s : 0), y0 = camY - v.h / 2 / v.s - 6, y1 = camY + v.h / 2 / v.s + 8;
   const vis = visChunks(), P = GL.sprite, bind = (u, t, tg = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(tg, t); };
   const amb = [Lit.r + flash, Lit.g + flash, Lit.b + flash * 1.1], wind = 0.5 + S.weather.wind + S.weather.rain * 1.5 + (S.weather.k === 'storm' ? 2 : 0);
   bind(4, GL.tE); bind(8, GL.tEm); gl.useProgram(GL.light.p); const relU = q => { gl.uniform1i(q.uE, 4); gl.uniform1i(q.uPk, 9); gl.uniform2f(q.uWorld, g.W, g.H); gl.uniform3f(q.uRel, Rel.e0, Rel.k, Rel.max); gl.uniform2f(q.uPk2, Rel.amp, Rel.ramp); }; bind(9, GL.tPk); relU(GL.light.u);

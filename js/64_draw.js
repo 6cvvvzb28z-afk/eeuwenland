@@ -3,11 +3,11 @@
 
 /* ------------------------------------------------------------------ camera */
 const View = {
-  x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cy: 0,       // s = css px per tile, cy = shift for covered screen parts
+  x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cx: 0, cy: 0,       // s = css px per tile, cx and cy = shift for covered screen parts
   fly(x, y, s) { this.f = { x0: this.x, y0: this.y, s0: this.s, x1: x + 0.5, y1: y + 0.5 - liftAt(x + 0.5, y + 0.5), s1: clamp(s || Math.max(this.s, 16), this.min, this.max), t: 0, d: clamp(0.35 + dist(this.x, this.y, x, y) * 0.004, 0.4, 0.9) }; this.vx = this.vy = 0; },
   fit() { this.min = Math.min(this.w / G.W, this.h / G.H) * 0.96; this.s = Math.max(this.w / G.W, Math.min(this.h / G.H, this.w / G.W * 1.35)); this.x = G.W / 2; this.y = G.H / 2; },
-  sx(x) { return (x - this.x) * this.s + this.w / 2; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
-  wx(px) { return (px - this.w / 2) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },       // flat map position
+  sx(x) { return (x - this.x) * this.s + this.w / 2 + this.cx; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
+  wx(px) { return (px - this.w / 2 - this.cx) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },       // flat map position
   gy(px, py) { return groundY(this.wx(px), this.wy(py)); }, ly(x, y) { return this.sy(y - liftAt(x, y)); },                        // gy: the land really seen at a point of the screen; ly: where on the screen a spot on the land is drawn
   clampPos() { const mx = this.w / 2 / this.s, my = this.h / 2 / this.s, px = Math.max(0, G.W / 2 - mx), py = Math.max(0, G.H / 2 - my), ex = Math.min(mx * 0.7, 14), ey = Math.min(my * 0.7, 20); this.x = clamp(this.x, G.W / 2 - px - ex, G.W / 2 + px + ex); this.y = clamp(this.y, G.H / 2 - py - ey, G.H / 2 + py + ey); },
 };
@@ -36,7 +36,7 @@ function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while
 /* roads for the shader: green = surface (1 mud, 2 stone, 3 bridge west to east, 4 gravel, 5 footpath, 6 bridge north to south), blue = 1 when a road is near, plus twice the width class */
 function roadWide(i) { const k = G.str ? G.str[i] : 2; return G.road[i] === 5 || k === 1 ? 0 : k === 4 ? 3 : k === 3 ? 2 : 1; }
 function upB(part) {
-  const g = G, W = g.W, H = g.H, N = g.N, gl = GL.gl; if (!Tex.b || Tex.b.length !== N * 4) { Tex.b = new Uint8Array(N * 4); part = false; } let x0 = 0, y0 = 0, x1 = W, y1 = H; if (part) { const v = View, hw = v.w / 2 / v.s + 3, hh = v.h / v.s * 0.75 + 3; x0 = clamp(Math.floor(v.x - hw), 0, W - 1); x1 = clamp(Math.ceil(v.x + hw), x0 + 1, W); y0 = clamp(Math.floor(v.y - hh), 0, H - 1); y1 = clamp(Math.ceil(v.y + hh), y0 + 1, H); }
+  const g = G, W = g.W, H = g.H, N = g.N, gl = GL.gl; if (!Tex.b || Tex.b.length !== N * 4) { Tex.b = new Uint8Array(N * 4); part = false; } let x0 = 0, y0 = 0, x1 = W, y1 = H; if (part) { const v = View, hw = (v.w / 2 + Math.abs(v.cx)) / v.s + 3, hh = v.h / v.s * 0.75 + 3; x0 = clamp(Math.floor(v.x - hw), 0, W - 1); x1 = clamp(Math.ceil(v.x + hw), x0 + 1, W); y0 = clamp(Math.floor(v.y - hh), 0, H - 1); y1 = clamp(Math.ceil(v.y + hh), y0 + 1, H); }
   const a = Tex.b, road = g.road; for (let y = y0; y < y1; y++) for (let i = y * W + x0, o = i * 4, e = y * W + x1; i < e; i++, o += 4) { const r = road[i]; a[o] = g.terr[i] === T.RIVER ? 0 : g.wear[i]; if (r) { a[o + 1] = r === 3 ? bridgeWay(i) : r; a[o + 2] = 1 | roadWide(i) << 1; } else { a[o + 1] = 0; a[o + 2] = 0; } a[o + 3] = g.scorch[i]; }
   for (let y = Math.max(1, y0 - 1), y2 = Math.min(H - 1, y1 + 1); y < y2; y++) for (let i = y * W + Math.max(1, x0 - 1), e = y * W + Math.min(W - 1, x1 + 1); i < e; i++) if (road[i]) { let o = (i - W - 1) * 4 + 2; a[o] |= 1; a[o + 4] |= 1; a[o + 8] |= 1; o += W * 4; a[o] |= 1; a[o + 8] |= 1; o += W * 4; a[o] |= 1; a[o + 4] |= 1; a[o + 8] |= 1; }
   if (!part) { texUp(GL.tB, W, H, a); g.dirtyB = false; return; } gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, GL.tB); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, a, (y0 * W + x0) * 4); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
@@ -130,7 +130,7 @@ function chunksUpdate(max) {
   if (View.s > DECO_S) for (const i of vis) { if (k >= max + 4) break; if (GL.deco[i].key !== key) { buildDeco(i, _cb.B); glUploadBatch(GL.deco[i], _cb.B, gl.STATIC_DRAW); GL.deco[i].key = key; k++; } }
 }
 const DECO_S = 11;
-function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5 + Rel.max) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
+function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, ox = v.cx / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - ox - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x - ox + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5 + Rel.max) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
 
 /* ------------------------------------------------------------------ light of the hour */
 const DAYL = [[0, .30, .36, .64], [4.6, .32, .38, .66], [6, .74, .60, .64], [7.4, 1.0, .90, .80], [9.5, 1.03, 1.0, .96], [16, 1.03, 1.0, .95], [18.2, 1.04, .84, .64], [19.6, .80, .58, .62], [21, .44, .46, .70], [22.5, .32, .38, .66], [24, .30, .36, .64]];
@@ -153,7 +153,7 @@ const Fx = []; let shake = 0, flash = 0;
 function part(o) { if (Fx.length > 900) Fx.shift(); Fx.push(Object.assign({ n: 'fx_dot', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, d: 1, s: 1, s1: null, r: 0, vr: 0, c: WHITE, m: 3, a: 1, fade: 1 }, o)); }
 const rr = (a, b) => a + Math.random() * (b - a);
 function fxTake() {
-  const v = View, near1 = v.s > 6, hw = v.w / 2 / v.s + 3, hh = v.h / 2 / v.s + 3;
+  const v = View, near1 = v.s > 6, hw = (v.w / 2 + Math.abs(v.cx)) / v.s + 3, hh = (v.h / 2 + Math.abs(v.cy)) / v.s + 3;
   for (const [k, x, y, a, b] of FXQ) {
     if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
     if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking

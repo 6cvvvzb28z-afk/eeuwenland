@@ -3,7 +3,7 @@
 
 const Touch = { pts: new Map(), mode: '', sx: 0, sy: 0, t0: 0, moved: 0, hold: 0, pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null };
 
-function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
+function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2 - v.cx) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
 function paintAt(px, py) {
   const t = App.tool, x = View.wx(px), y = View.gy(px, py), r = App.REACH[App.reach].b; App.showReach(x, y, 500); if (Touch.lp) { const d = dist(x, y, Touch.lp[0], Touch.lp[1]); if (d < Math.max(0.6, r * 0.45)) return; const n = Math.min(24, Math.ceil(d / Math.max(0.7, r * 0.6))); for (let i = 1; i <= n; i++) godLand(t.k, lerp(Touch.lp[0], x, i / n), lerp(Touch.lp[1], y, i / n), r); } else godLand(t.k, x, y, r);
   Touch.lp = [x, y]; if (window.Sound && Sound.fx && Math.random() < 0.3) Sound.fx(t.k === 'gum' ? 'erase' : 'paint', 0, 0.5);
