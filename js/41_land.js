@@ -1,7 +1,7 @@
 'use strict';
 /* The land has a real height on every tile: G.elev, 0..255. Sea level is 97, plains lie around 98 to 135, hills, mountains and peaks above that.
-   Here: digging craters (landDig), heaping up land (landRaise), tearing it open (landCrack), and pits that fill with water when it rains.
-   G.pit marks dug ground, S.pits remembers every pit: {x, y, r, f: floor, l: lip, w: water surface (same scale as the height), t}. */
+   Here: digging craters (landDig), heaping up land (landRaise), tearing it open (landCrack), and the water that runs into a hole when a sea, a lake or a river touches it.
+   G.pit marks dug ground, S.pits remembers every pit: {x, y, r, f: floor, l: lip, w: water surface (same scale as the height), t, src: real water feeds it, god: until when poured in water stays}. */
 
 const SEA_LEVEL = 97;
 /* from which height the land counts as hill, mountain and peak in this world: [hill, mountain, peak] */
@@ -35,7 +35,7 @@ function landDig(cx, cy, r, depth, o = {}) {
     const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1) continue; const d = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy); if (d > R) continue;
     const i = Y * W + X, q = d / Math.max(0.5, r) + (r > 1.5 ? (hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * 0.18 * smooth(0.55, 1, d / r) : 0), e0 = g.elev[i], t = g.terr[i]; let dh;
     if (q < 1) dh = -depth * (1 - q * q) - 0.5; else if (rim && q < 1.45) dh = depth * rim * Math.sin((q - 1) / 0.45 * Math.PI); else { if (!isWater(t)) { lip += e0; ln++; } continue; }
-    if (isWater(t) && !(t === T.RIVER && q < 1 && depth > 12)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
+    if (isWater(t) && !((t === T.RIVER || t === T.LAKE && (g.pit[i] || !realWater(i))) && q < 1 && depth > 12)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
     const e = clamp(Math.round(e0 + dh), 24, 255); if (q < 1) {
       if (!o.keep && g.bld[i]) landClear(i, dh < -9); if (g.feat[i] && g.feat[i] !== F.GRAVE) setFeat(i, 0, 0); if (g.road[i]) setRoad(i, 0); g.wear[i] = 0; if (o.burn !== 0) g.scorch[i] = 255;
       g.elev[i] = e; g.pit[i] = 1; if (!g.bld[i]) setTerr(i, e >= bands[2] ? T.PEAK : e >= bands[1] ? T.MOUNTAIN : e >= bands[0] ? T.HILL : floor0); if (e < lo) lo = e; low.push(i); markChunk(i);
@@ -43,11 +43,8 @@ function landDig(cx, cy, r, depth, o = {}) {
     ch++;
   }
   if (!ch) return 0; g.dirtyE = g.dirtyB = true;
-  // water that lies next to the hole runs in at once
-  const wet = []; for (const i of low) { for (let k = 0; k < 4; k++) { const j = i + (k === 0 ? 1 : k === 1 ? -1 : k === 2 ? W : -W), tj = g.terr[j]; if (isWater(tj) && !g.pit[j]) { const lev = tj <= T.SHALLOW ? SEA_LEVEL : g.elev[j] + 1; if (g.elev[i] < lev) { wet.push(i, lev, tj <= T.SHALLOW ? 1 : 0); break; } } } }
-  let flooded = 0, fl = 0; if (o.wet) for (const v of wet) o.wet.push(v);      // o.wet: the caller lets the water in later (inflow in 44_powers.js)
-  if (wet.length && !o.wet) { const seen = new Set(), st = []; for (let k = 0; k < wet.length; k += 3) { st.push(wet[k], wet[k + 1], wet[k + 2]); } while (st.length) { const sea = st.pop(), lev = st.pop(), i = st.pop(); if (seen.has(i) || !g.pit[i] || g.elev[i] >= lev || g.bld[i]) continue; seen.add(i); landShoo(i); setTerr(i, sea && g.elev[i] < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); flooded++; if (lev > fl) fl = lev; st.push(i + 1, lev, sea, i - 1, lev, sea, i + W, lev, sea, i - W, lev, sea); } }
-  if (o.pit !== 0 && low.length && depth >= 5) pitAdd({ x: cx, y: cy, r: r + 0.5, f: lo, l: Math.max(lo + 2, ln ? Math.round(lip / ln) : lo + depth), w: flooded ? fl : lo, t: S.time, src: flooded ? 1 : 0 });
+  if (o.pit !== 0 && low.length && depth >= 5) pitAdd({ x: cx, y: cy, r: r + 0.5, f: lo, l: Math.max(lo + 2, ln ? Math.round(lip / ln) : lo + depth), w: lo, t: S.time, src: 0 });
+  if (low.length) inflow(cx, cy, r, o.flow === undefined ? 0.6 : o.flow, o.hot);          /* water that lies next to the hole runs in */
   return ch;
 }
 /* Heaping up: a dome of the given height. o.ground: what flat land becomes. Peaks and mountains push buildings and people away. */
@@ -70,31 +67,101 @@ function landCrack(xa, ya, xb, yb, w, depth, o = {}) {
   return ch;
 }
 
-/* ---- pits and their water ---- */
+/* ---- pits ---- */
 function pitAdd(p) {
   if (!S.pits) S.pits = []; const L = S.pits;
-  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)); p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: Math.max(q.w > q.f + 0.5 ? q.w : 0, p.w > p.f + 0.5 ? p.w : 0, Math.min(q.f, p.f)), t: p.t, src: q.src || p.src, flow: Math.max(q.flow || 0, p.flow || 0), top: Math.max(q.top || 0, p.top || 0) }; L.splice(k, 1); } }          // digging deeper in a dry pit leaves it dry
-  L.push(p); if (L.length > 260) { let b = 0; for (let k = 1; k < L.length; k++) if (L[k].r < L[b].r) b = k; L.splice(b, 1); } pitWater(p);
+  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)), fed = q.src || p.src ? 1 : 0; p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: fed ? Math.max(q.src ? q.w : 0, p.src ? p.w : 0) : Math.min(q.f, p.f), t: p.t, src: fed, flow: Math.max(q.flow || 0, p.flow || 0) }; L.splice(k, 1); } }          // digging in a pit throws out the rainwater a god poured in
+  L.push(p); if (L.length > 260) { let b = 0; for (let k = 1; k < L.length; k++) if (L[k].r < L[b].r) b = k; L.splice(b, 1); } p.shown = Math.round(p.w); if (!p.src && !(p.flow > S.time)) pitWater(p);
 }
-/* lay the water of one pit on the map: tiles below the surface become water, tiles above it fall dry again */
+/* lay the water of one pit on the map: tiles below the surface become water, tiles above it fall dry again and turn green */
 function pitWater(p) {
   const g = G, W = g.W, R = Math.ceil(p.r + 1), x0 = Math.floor(p.x), y0 = Math.floor(p.y); if (!g.pit) return; let n = 0;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-    const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1 || dx * dx + dy * dy > (p.r + 1) * (p.r + 1)) continue; const i = Y * W + X; if (!g.pit[i]) continue; const t = g.terr[i], e = g.elev[i];
-    if (e < p.w - 0.5 && p.w > p.f + 0.5) { if (!isWater(t) && !g.bld[i] && t !== T.LAVA) { landShoo(i); setTerr(i, T.LAKE); n++; } }
-    else if (t === T.LAKE && e >= p.w + 0.5) { let other = false; for (const q of S.pits) if (q !== p && q.w > e + 0.5 && Math.hypot(q.x - X, q.y - Y) <= q.r + 1) { other = true; break; } if (!other) { setTerr(i, landKind(e, T.ASH)); n++; } }
+    const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1 || dx * dx + dy * dy > (p.r + 1) * (p.r + 1)) continue; const i = Y * W + X; if (g.pit[i] !== 1) continue; const t = g.terr[i], e = g.elev[i];
+    if (e < p.w - 0.5 && p.w > p.f + 0.5) { if (!isWater(t) && !g.bld[i] && t !== T.LAVA) { landShoo(i); wetTile(i, T.LAKE); n++; } }
+    else if (t === T.LAKE && e >= p.w - 0.5) { let other = false; for (const q of S.pits) if (q !== p && q.w > e + 0.5 && Math.hypot(q.x - X, q.y - Y) <= q.r + 1) { other = true; break; } if (!other) { wetTile(i, landKind(e, baseTerr(i))); n++; } }
   }
   p.shown = Math.round(p.w); if (n) g.dirtyB = true; return n;
 }
-/* rain, melting snow and a god's cloud fill the pits; sun and drought empty them slowly */
+/* Rain does not fill a pit: the ground drinks it. Water stays where a sea, a lake or a river feeds it; what a god poured in stays some years and then sinks away in a few days */
 function pitsTick(dt) {
-  const L = S.pits; if (!L || !L.length) return; const w = S.weather, rain = w.rain * 0.36 + (w.snow || 0) * 0.05, dry = S.drought > S.time ? 0.05 : w.k === 'helder' ? 0.006 : 0.002;
-  for (const p of L) { if (p.flow > S.time) continue; const top = Math.min(p.l - 1, p.top || 255); if (p.src) { if (p.w < top) p.w = Math.min(top, p.w + dt * 2.5); } else { let add = rain; if (p.rain > S.time) add += 1.4; p.w = clamp(p.w + (add - (add > 0.02 ? 0 : dry)) * dt, p.f, top); } if (Math.round(p.w) !== p.shown) { pitWater(p); if (!p.told && p.r >= 3 && pitFull(p) > 0.45) { p.told = 1; fx('crater', p.x, p.y); } } }
+  const L = S.pits; if (!L || !L.length) return; if (S.pitV !== 2) pitsOld();
+  if (S.pitD !== DN) { S.pitD = DN; for (const p of L.slice()) if (!p.src && !(p.flow > S.time) && flowSrc(p.x, p.y, p.r).length) inflow(p.x, p.y, p.r, 0.5); }          /* somebody dug a way for the water to an old pit */
+  for (const p of L) {
+    if (p.flow > S.time) continue; if (p.add > 0) { const a = Math.min(p.add, dt * 1.2); p.add = p.add - a < 0.01 ? 0 : p.add - a; if (!p.src) p.w = clamp(Math.max(p.w, p.f) + a, p.f, p.l - 1); }          /* p.add: water that is still pouring in */
+    else if (p.src || !(p.w > p.f + 0.5) || p.god > S.time) continue; else p.w = Math.max(p.f, p.w - dt * Math.max(8, p.l - p.f) / (DAY * (S.drought > S.time ? 1.5 : 2.5)));
+    if (Math.round(p.w) !== p.shown) pitWater(p);
+  }
 }
-/* a power pours water on a place: every pit within reach gets `amount` height units of water */
-function landWet(x, y, r, amount) { let n = 0; if (S.pits) for (const p of S.pits) if (Math.hypot(p.x - x, p.y - y) <= r + p.r) { p.w = clamp(p.w + amount, p.f, p.l - 1); if (Math.round(p.w) !== p.shown) pitWater(p); n++; } return n; }
+/* a power pours water on a place: every pit within reach gets `amount` height units of water, and keeps it for two years */
+function landWet(x, y, r, amount) { let n = 0; if (S.pits) for (const p of S.pits) if (Math.hypot(p.x - x, p.y - y) <= r + p.r) { p.add = Math.min(60, (p.add || 0) + amount); p.god = S.time + YEAR * 2; n++; } return n; }
 /* how full a pit is, 0..1 */
 const pitFull = p => clamp((p.w - p.f) / Math.max(1, p.l - 1 - p.f), 0, 1);
-{ const f = tickClock; let last = -1; tickClock = function () { f(); landSaved(); const dt = S.time - last; last = S.time; if (dt > 0 && dt <= 2) pitsTick(dt); }; }
+
+/* ---- running water ----
+   All water runs on the time of the game and at one pace: its front moves a tile in FLOWT seconds, however large or deep the hole is. First it runs down to the lowest place,
+   then the pool there rises until it stands as high as the water it comes from; POOLT seconds for every tile that the pool gets wider.
+   S.flows {x, y, r: the hole, at: when it breaks in, src: [tile, level, sea or not, ...] where it comes in, q: [tile, second, 1 = sea + 2 = running stream, ...] in the order in which it gets there, k: how far in q, T: its clock, lev: how high it will stand, lv: how high the pool stands now, hot: it steams} */
+const FLOWT = 0.8, POOLT = 5;
+/* is this water a real sea, lake, river, harbour, moat (G.pit = 2) or canal, and not a puddle or the water in a crater? */
+function realWater(j) {
+  const t = G.terr[j]; if (!isWater(t)) return false; if (G.pit[j] === 1) return t === T.RIVER; if (t !== T.LAKE || G.pit[j]) return true; const st = [j], seen = new Set([j]);
+  while (st.length && seen.size < 16) { const i = st.pop(); for (const d of [1, -1, G.W, -G.W]) { const k = i + d, u = G.terr[k]; if (seen.has(k) || G.pit[k] === 1 || !isWater(u)) continue; if (u !== T.LAKE || G.pit[k]) return true; seen.add(k); st.push(k); } } return seen.size >= 16;
+}
+/* how high the water stands on a tile; 0 = there is none, or it is only a puddle. any: count the rainwater of a god in a pit too */
+function waterLevel(j, any) {
+  const t = G.terr[j]; if (!isWater(t)) return 0; if (G.pit[j] === 1 && t !== T.RIVER) { let v = 0, c = 0; for (const p of S.pits || []) if (dist2(p.x, p.y, j % G.W + 0.5, ((j / G.W) | 0) + 0.5) <= (p.r + 1) * (p.r + 1)) { c = 1; if (p.w > v && (p.src || any && p.w > p.f + 0.5)) v = p.w; } return c ? v : G.elev[j] + 1; }
+  return t <= T.SHALLOW ? SEA_LEVEL : any || realWater(j) ? G.elev[j] + 1 : 0;
+}
+/* where water stands beside dug ground that lies lower: [tile, level, sea or not, ...] */
+function flowSrc(x, y, r) { const o = []; if (G.pit) disc(x, y, r + 1.6, i => { if (G.pit[i] !== 1 || isWater(G.terr[i]) || G.bld[i]) return; let l = 0, s = 0; for (const d of [1, -1, G.W, -G.W]) { if (!isWater(G.terr[i + d])) continue; const v = waterLevel(i + d); if (v > l) { l = v; s = G.terr[i + d] <= T.SHALLOW ? 1 : 0; } } if (l > G.elev[i]) o.push(i, l, s); }); return o; }
+/* a hole was dug at (x, y): if there is water at its edge it will run in after `wait` seconds */
+function inflow(x, y, r, wait, hot) {
+  let w = (S.flows || []).find(f => dist(f.x, f.y, x, y) < f.r + r + 1.5);
+  if (w) { const d = dist(w.x, w.y, x, y); if (d + r > w.r) w.r = d + r; w.q = null; if (hot) w.hot = 1; if (!w.on) w.at = Math.max(w.at, S.time + Math.min(wait, 3)); }          /* the hole has changed: think again about where the water goes */
+  else { if (!flowSrc(x, y, r).length) return 0; if (!S.flows) S.flows = []; S.flows.push(w = { x, y, r, at: S.time + wait, T: 0, hot: hot ? 1 : 0 }); }
+  for (const p of S.pits || []) if (dist(p.x, p.y, x, y) < p.r + r) p.flow = S.time + YEAR; return 1;
+}
+/* when will the water be where? */
+function flowPlan(w) {
+  const W = G.W, el = G.elev, D4 = [1, -1, W, -W], src = w.src || (w.src = []), had = new Set(); for (let k = 0; k < src.length; k += 3) had.add(src[k]); const more = flowSrc(w.x, w.y, w.r); for (let k = 0; k < more.length; k += 3) if (!had.has(more[k])) src.push(more[k], more[k + 1], more[k + 2]);
+  // everything that lies lower than the water it is joined to
+  const S3 = []; for (let k = 0; k < src.length; k += 3) S3.push([src[k], src[k + 1], src[k + 2]]); S3.sort((a, b) => b[1] - a[1]); const lev = new Map(), sea = new Set(), st = []; let top = 0;
+  for (const [i0, l, s] of S3) { st.push(i0); while (st.length && lev.size < 9000) { const i = st.pop(); if (lev.has(i) || G.pit[i] !== 1 || el[i] >= l || G.bld[i]) continue; lev.set(i, l); if (l > top) top = l; if (s) sea.add(i); for (const d of D4) st.push(i + d); } st.length = 0; }
+  let left = 0; for (const i of lev.keys()) if (!isWater(G.terr[i])) left++; w.lev = top; w.q = []; w.k = 0; if (!left) return;
+  // down to the lowest place: a few streams, a tile at a time
+  const tm = new Map(), run = new Set(), r1 = Math.sqrt(lev.size / Math.PI), T0 = w.T; let low = 999, tb = 1e9, floor = 999; for (const i of lev.keys()) { if (el[i] < floor) floor = el[i]; if (isWater(G.terr[i])) tm.set(i, T0); }
+  const heads = [], from = new Set(); for (let k = 0; k < src.length; k += 3) from.add(src[k]); for (const i of lev.keys()) if (!tm.has(i)) { let h = from.has(i); for (const d of D4) if (tm.has(i + d) && el[i + d] >= el[i]) h = true; if (h) heads.push(i); } heads.sort((a, b) => el[a] - el[b]); const on = [];
+  for (const h of heads) { if (on.length > 1 + r1 / 5) break; const x = h % W, y = (h / W) | 0; if (on.some(o => dist2(o % W, (o / W) | 0, x, y) < Math.max(9, r1 * r1 * 0.5))) continue; on.push(h); let i = h, t = T0 + (on.length - 1) * 0.35; for (;;) { if (!(tm.get(i) <= t)) { tm.set(i, t); run.add(i); } let b = -1, e = el[i]; for (const d of D4) if (lev.has(i + d) && el[i + d] < e) { e = el[i + d]; b = i + d; } if (b < 0) break; i = b; t += FLOWT; if (tm.get(i) <= t) { t = tm.get(i); break; } } if (el[i] < low || el[i] === low && t < tb) { low = el[i]; tb = t; } }
+  // and then the pool rises, everywhere at the same pace; it never runs faster than the front of a stream
+  if (low > 998) { low = floor; tb = T0; } const span = Math.max(1, top - low), z0 = w.lv > low ? Math.sqrt(Math.min(1, (w.lv - low) / span)) : 0, when = e => e <= low ? tb : Math.max(tb, tb + POOLT * r1 * (Math.sqrt((e - low) / span) - z0)), B = [];
+  const put = (i, t) => { const b = Math.max(0, Math.floor((t - T0) * 4)); (B[b] = B[b] || []).push(i, t); }; for (const [i, t] of tm) put(i, t); const done = new Set();
+  for (let b = 0; b < B.length; b++) { const L = B[b]; if (L) for (let k = 0; k < L.length; k += 2) { const i = L[k], t = L[k + 1]; if (done.has(i) || t > tm.get(i) + 1e-6) continue; done.add(i); if (!isWater(G.terr[i])) w.q.push(i, Math.round(t * 100) / 100, (sea.has(i) ? 1 : 0) + (run.has(i) ? 2 : 0)); for (const d of D4) { const j = i + d; if (!lev.has(j) || done.has(j)) continue; const u = Math.max(t + FLOWT, when(el[j])); if (!(tm.get(j) <= u)) { tm.set(j, u); put(j, u); } } } }
+}
+/* a tile that gets wet or dry: only that piece of the map goes to the screen again (43_works.js) */
+const wetTile = (i, t) => typeof terrBox === 'function' ? terrBox(i, t) : setTerr(i, t);
+function flowsTick(dt) {
+  const L = S.flows; if (!L || !L.length) return; const clean = !G.regionDirty; let ch = 0;
+  for (const w of L) {
+    if (w.T === undefined) { w.T = 0; w.q = null; w.src = null; w.on = 0; }          /* from an older world */
+    if (S.time < w.at) continue; if (!w.q) flowPlan(w);
+    if (!w.on && w.q.length) { w.on = 1; near(w.x, w.y, w.r + 1, false, p => { p.inside = 0; runFrom(p, w.x, w.y, w.r + 9); }); near(w.x, w.y, w.r + 1, true, a => scare(a, w.x, w.y)); if (w.r > 2.5) fx('inflow', w.q[0] % G.W + 0.5, ((w.q[0] / G.W) | 0) + 0.5, w.r); }
+    w.T += dt; while (w.k < w.q.length && w.q[w.k + 1] <= w.T) { const i = w.q[w.k], how = w.q[w.k + 2], sea = how & 1; w.k += 3; if (G.pit[i] !== 1 || isWater(G.terr[i]) || G.bld[i]) continue; if (how < 2 && !(w.lv >= G.elev[i])) w.lv = G.elev[i]; landShoo(i); if (G.feat[i]) setFeat(i, 0, 0); G.scorch[i] = 0; wetTile(i, sea && G.elev[i] < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); ch = 1; if (chance(w.hot ? 0.4 : 0.1)) fx(w.hot ? 'steam' : 'splash', i % G.W + 0.5, ((i / G.W) | 0) + 0.5); }
+    if (w.k < w.q.length) continue; w.end = 1; for (const p of S.pits || []) if (dist(p.x, p.y, w.x, w.y) < p.r + w.r + 1) { p.flow = 0; let on = 0; disc(p.x, p.y, p.r + 0.5, i => { if (G.pit[i] === 1 && isWater(G.terr[i])) on++; }); if (on && w.lev) { p.src = 1; p.w = Math.max(p.src ? p.w : 0, w.lev); p.shown = Math.round(p.w); } } if (w.on) G.regionDirty = true;
+  }
+  if (ch && clean && !L.some(w => w.end)) G.regionDirty = false;          /* a lake in a hole changes no road: which land hangs together is worked out again once, when the water stands still */
+  if (L.some(w => w.end)) S.flows = L.filter(w => !w.end);
+}
+/* worlds from before this: whatever rain filled falls dry in a few days, what touches a sea, a lake or a river keeps its water */
+function pitsOld() {
+  S.pitV = 2; const g = G, W = g.W, N = g.N, seen = new Uint8Array(N); if (!g.pit || !S.pits) return;
+  for (let s = W; s < N - W; s++) {
+    if (seen[s] || g.pit[s] !== 1 || !isWater(g.terr[s])) continue; const L = [s]; seen[s] = 1; let fed = 0, f = 255, l = 0; for (let k = 0; k < L.length; k++) { const i = L[k]; if (g.elev[i] < f) f = g.elev[i]; if (g.elev[i] > l) l = g.elev[i]; for (const d of [1, -1, W, -W]) { const j = i + d; if (j < 0 || j >= N || !isWater(g.terr[j])) continue; if (g.pit[j] !== 1) { if (!fed && realWater(j)) fed = 1; } else if (!seen[j]) { seen[j] = 1; L.push(j); } } }
+    let any = 0, sx = 0, sy = 0; for (const i of L) { sx += i % W + 0.5; sy += ((i / W) | 0) + 0.5; } sx /= L.length; sy /= L.length; const has = (p, i) => dist2(p.x, p.y, i % W + 0.5, ((i / W) | 0) + 0.5) <= (p.r + 1) * (p.r + 1); for (const p of S.pits) { let c = 0; for (const i of L) if (has(p, i)) c++; if (!c) continue; any += c; p.src = fed; if (fed) p.w = Math.max(p.w, l + 1); } if (fed || any >= L.length) continue;
+    let r = 0; for (const i of L) r = Math.max(r, Math.hypot(i % W + 0.5 - sx, ((i / W) | 0) + 0.5 - sy)); S.pits.push({ x: sx, y: sy, r: r + 0.5, f, l: l + 2, w: l + 1, t: S.time, src: 0 });
+  }
+  for (const p of S.pits) { p.shown = Math.round(p.w); p.flow = 0; }
+}
+{ const f = tickClock; let last = -1; tickClock = function () { f(); landSaved(); const dt = S.time - last; last = S.time; if (dt > 0 && dt <= 2) { pitsTick(dt); flowsTick(dt); } }; }
 /* the list of saved map layers is made in 46_step.js, after this file: add ours as soon as the game starts */
 function landSaved() { if (typeof ARRS !== 'undefined' && !ARRS.includes('pit')) ARRS.push('pit'); }

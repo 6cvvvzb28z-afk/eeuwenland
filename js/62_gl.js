@@ -74,6 +74,19 @@ vec3 madeFront(float k,vec2 p,float v,float h,float n3){
   else { vec2 cp=vec2(p.x*1.6,v*7.); cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float s=h21(floor(cp)); c=mix(vec3(.38,.40,.44),vec3(.52,.54,.57),s); if(cf.x<.05||cf.y<.12) c*=.62; if(v<.09) c=vec3(.68,.69,.71)*(.95+.1*gr); else if(v<.12) c*=.6; }
   float g=smoothstep(h*.50,h,v+(n3-.5)*.10); c=mix(c,vec3(.17,.25,.15),g*.72); c*=1.-.30*smoothstep(h-.07,h,v); return c;
 }
+/* the sea: its floor shines through. Red light is lost first, then green; from about 70 deep nothing is left but blue. d = depth in the units of G.elev, W = share of water here */
+vec3 seaCol(vec2 p,float d,float temp,float n1,float n3,float lake,out float lt){
+  // the shape of the floor in the light from the west, as on land
+  vec2 o=vec2(.8,0.), q=p+(vec2(n1,n3)-.5)*.5; vec2 sg=vec2(texture(uE,(q+o.xy)/uWorld).r-texture(uE,(q-o.xy)/uWorld).r,texture(uE,(q+o.yx)/uWorld).r-texture(uE,(q-o.yx)/uWorld).r)*(255./1.6*.115)*smoothstep(1.,9.,d);
+  float li=clamp(dot(normalize(vec3(-sg,1.)),vec3(-.60,.26,.756))/.756-1.,-.55,.40), gr=h21(floor(p*32.)+5.); li=floor(li*8.+.5+(gr-.5)*.7)/8.; lt=li;
+  // what lies there: sand, fields of sea grass, rocks, and coral where the water is warm
+  vec2 w=p+vec2(sin(p.y*3.1+uTime*1.1),sin(p.x*2.7-uTime*.9))*.03*smoothstep(8.,18.,uS); float nr=smoothstep(3.5,10.,uS); vec3 fl=mix(det(w,5.),vec3(.84,.92,.90),.50)*mix(vec3(1.),vec3(.80,.86,.84),lake)*mix(vec3(1.),vec3(.66,.74,.82),smoothstep(12.,46.,d));
+  float a=vn(p*.42+17.)*.66+vn(p*1.7+5.)*.34, ga=smoothstep(.60,.66,a+(gr-.5)*.07)*smoothstep(3.5,6.,d)*smoothstep(40.,24.,d); fl=mix(fl,vec3(.20,.46,.33)*(.74+.5*h21(floor(w*vec2(16.,9.)))),ga*mix(.36,.72,nr)*(1.-lake*.55));
+  float b=vn(p*.9+51.)*.6+vn(p*3.1+9.)*.4, ra=smoothstep(.71,.74,b)*smoothstep(1.5,3.5,d)*mix(.3,1.,nr); fl=mix(fl,det(w,16.)*vec3(.74,.80,.88),ra*.85);
+  float c=vn(p*1.05+80.)*.55+vn(p*3.7+3.)*.45, ca=smoothstep(.62,.66,c)*smoothstep(.60,.70,temp)*smoothstep(3.,5.,d)*smoothstep(30.,18.,d)*(1.-ra)*(1.-lake)*mix(.4,1.,nr); if(ca>.01){ float h=vn(w*1.9+4.); fl=mix(fl,(h<.42?vec3(.97,.50,.50):h<.60?vec3(.98,.70,.38):vec3(.96,.90,.66))*(.80+.30*h21(floor(w*32.)+3.)),ca*step(.55,vn(w*6.3+11.))); }
+  float d2=max(0.,floor(d/3.+(gr-.5)*.8+.5)*3.); vec3 tr=exp(-d2*vec3(.150,.042,.023)), wc=mix(mix(vec3(.12,.65,.82),vec3(.17,.51,.83),lake),vec3(.060,.215,.455),smoothstep(4.,70.,d2));
+  return fl*(1.+li*.95)*tr+wc*(1.-tr)*(1.+li*.62*exp(-d2*.011));
+}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), wp=uCam+(px-uRes*.5)/uS, p=(floor(wp/uQ)+.5)*uQ;
   // High land stands up. We look at the world from the south at a slant, so a mountain rises on the screen and hides what lies behind it:
@@ -109,10 +122,20 @@ void main(){
     if(river){ deep=clamp((rm-.5)*1.3,0.,1.)*.55; sh=vec3(.36,.66,.80); md=vec3(.24,.54,.76); }
     else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(kn+kw>.5&&max(kn,kw)<5.5) deep=max(deep,.30); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
     float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
+    float dm=0.,lt=0.,lake=step(3.5,bt); bool sea=false; if(!river){ ivec2 m0=ivec2(0),m1=ivec2(uWorld)-1; vec4 e4=vec4(texelFetch(uE,clamp(b,m0,m1),0).r,texelFetch(uE,clamp(b+ivec2(1,0),m0,m1),0).r,texelFetch(uE,clamp(b+ivec2(0,1),m0,m1),0).r,texelFetch(uE,clamp(b+ivec2(1,1),m0,m1),0).r)*255., wi=w*iw; dm=96.-dot(e4,wi)/max(.001,dot(wi,vec4(1.))); sea=lake<.5||dm>.5; }   /* the depth of the water tiles alone; a pond high up in the land keeps the simple look */
+    if(sea){ float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); dm=max(max(0.,dm)+(vn(p*1.3)-.5)*2.6,smoothstep(9.,-3.,edge+(vn(p*.13)-.5)*10.)*76.); dm*=1.-smoothstep(.10,.5,1.-W-dot(w,rv))*.8; dm=mix(dm,dm*1.55+8.,lake); if(kn+kw>.5&&max(kn,kw)<5.5) dm=max(dm,22.); col=seaCol(p,max(dm,1.2),temp,n1,n3,lake,lt); dd=clamp(dm/66.,0.,1.); }
     // moving glints
     vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); col+=(wv-.25)*.05;
     // drawn waves: two copies of a sheet slide past each other, their light and dark lie over the colour of the depth
-    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
+    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); if(sea) st*=mix(.45,.9,max(lake*.8,smoothstep(8.,40.,dm))); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
+    if(sea){
+      // the swell of the open sea: long bands of light that wander with the wind
+      float sw=vn(vec2(dot(p,vec2(.50,.87))*.62-uTime*.24,dot(p,vec2(-.87,.50))*.15))*.65+vn(vec2(dot(p,vec2(.62,.78))*1.5-uTime*.42,dot(p,vec2(-.78,.62))*.4)+9.)*.35; col*=1.+(floor(sw*7.+.5)/7.-.5)*.17*smoothstep(9.,34.,dm)*smoothstep(1.4,4.,uS);
+      // crests: here and there a wave lifts its head, runs on for a while and sinks away again
+      if(uS>5.5&&dm>9.){ vec2 cs=vec2(3.3,2.05), q=p/cs+vec2(step(1.,mod(floor(p.y/2.05),2.))*.5,0.), ci=floor(q); float t=uTime*.15+h21(ci+3.7)*9., n=floor(t), ph=fract(t); vec2 rd=vec2(h21(ci+n*1.7),h21(ci+n*2.3+8.)); if(h21(ci+n*3.1+5.)<mix(.62,.34,lake)*smoothstep(9.,22.,dm+lake*8.)){ vec2 c=vec2(.31+.38*rd.y+(ph-.5)*.10,.20+.56*fract(rd.x*7.3+rd.y*3.1)+(ph-.5)*.12), e2=(fract(q)-c)*cs; float wd=(.42+.52*rd.x)*mix(1.,.7,lake), u=e2.x/wd, y=e2.y-(.09+.17*rd.y)*(u+rd.x*.5-.25)*(u+rd.x*.5-.25), up=sin(ph*3.1416), fw=1.-u*u/max(.01,up*up); if(abs(u)<up){ float k=smoothstep(5.5,9.,uS); if(y>0.&&y<.065) col=mix(col,vec3(.88,.96,.98),.78*k*step(h21(floor(p*32.)+n),.25+fw)); else if(y>=.065&&y<.065+.15*fw) col*=1.-.20*k; else if(y<=0.&&y>-.14*fw) col=mix(col,col*1.22+.02,k); } } }
+      // rollers: lines of foam that come in over the flat shelf, break up and run out on the beach
+      if(uS>4.&&kn+kw<.5&&lake<.5){ float dc=texture(uE,uv).g*15.94, ph=dc*.46+uTime*.17+vn(p*.33)*1.1, id=floor(ph), cr=fract(ph), near1=smoothstep(6.5,.8,dc), br=vn(p*1.15+id*7.3)*.7+vn(p*4.3+id*3.1)*.3, on=step(.60-near1*.20,br); float tl=.10+.10*near1, ln=step(cr,tl)*step(dc,6.5)*step(h21(floor(p*32.)+id),1.25-cr/tl*1.15); col=mix(col,vec3(.93,.985,.985),ln*on*mix(.55,1.,step(cr,tl*.28))*(.34+.50*near1)*smoothstep(4.,9.,uS)); col*=1.-.09*on*step(.82,cr)*near1; }
+    }
     // surf along the coast
     if(!river){ float l=max(0.,1.-W-dot(w,rv)); /* a river mouth is no coast */ float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));

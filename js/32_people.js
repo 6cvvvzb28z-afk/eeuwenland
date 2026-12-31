@@ -5,7 +5,7 @@
 const blankPerson = () => ({
   id: 0, race: 0, male: 0, name: '', fam: '', born: 0, life: 0, x: 0, y: 0, ox: 0, oy: 0, dir: 1, ph: 0, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: '', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: null, kids: null, hp: 1, mhp: 1, sat: 78, satT: 0, mood: 60, luck: 0, cha: 0, brave: 0, skill: 0, tr: null,
   act: 0, t: 0, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1, army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: 0, ha: 0, hs: 0, sched: null, lei: '', hist: null, day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: null, land: 0, wait: 0,
-  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, ln: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0, u: '',
+  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, ln: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0, u: '', bt: null, spare: 0,
 });
 function mkPerson(race, male, x, y, age, o = {}) {
   const R = RACES[race];
@@ -150,6 +150,7 @@ function eatMeal(p, t) { const late = t.feed < 1 && feedRank(p) > t.feed ? 0.3 :
 
 function stepPerson(p, dt) {
   if (p.held) return; if (S.time - p.satT > 7 && !needs(p)) return;
+  if (p.bt) return battleStep(p, dt);       /* he stands in a battle (35_battle.js) */
   if (p.foe || p.foeA) { fightStep(p, dt); return; }
   if (p.path) { if (moveP(p, dt)) return; p.path = null; const g = GOALS[p.g]; if (!g) { p.g = ''; return; }
     { const i = (p.y | 0) * G.W + (p.x | 0); if (G.bld[i] && !p.inside && hearth(i)) { const j = asideOf(p, p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } if (G.cost[i] > 25 && G.terr[i] === T.RIVER && p.g !== 'pave' && p.g !== 'nap') { const j = dryNear(p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } }     // one more step to the bank

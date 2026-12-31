@@ -279,7 +279,7 @@ function removeBuilding(b, ruin, gone) {
   G.dirtyB = true;
 }
 /* the tile in front of the door */
-const DOORRY = { a: [1, -1], w: [-1, 1], o: [2, 1] };      /* houses in a row that do not look to the south (43_stad.js) */
+const DOORRY = { a: [1, -1], n: [1, -1], w: [-1, 1], o: [2, 1] };      /* houses in a row that do not look to the south (43_stad.js) */
 const doorX = b => b.x + (b.ry && DOORRY[b.ry] ? DOORRY[b.ry][0] : b.w >> 1), doorY = b => b.y + (b.ry && DOORRY[b.ry] ? DOORRY[b.ry][1] : b.h);
 const DOORS = [[-1, 9], [9, 9], [0, 9], [-1, 8], [9, 8], [-1, 0], [9, 0], [0, -1], [1, -1], [-1, -1], [9, -1], [1, 9], [2, 9], [2, -1]];   // 9 = just outside, 8 = last row
 function doorOf(b) {

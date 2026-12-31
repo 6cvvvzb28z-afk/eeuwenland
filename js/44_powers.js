@@ -31,7 +31,7 @@ function lowerLand(cx, cy, R) {
   for (let k = 0; k < old.length; k += 5) { const i = old[k], t = old[k + 1], f = old[k + 2]; if (isWater(G.terr[i])) continue; if (!isWater(t) && t < T.HILL || t === T.ASH) { if (G.terr[i] !== t) setTerr(i, t); } else if (G.terr[i] === T.GRASS && t !== T.GRASS) setTerr(i, baseTerr(i)); if (f && !G.feat[i] && !G.bld[i]) setFeat(i, f, old[k + 3]); if (old[k + 4] && !G.road[i] && !G.bld[i]) setRoad(i, old[k + 4]); } sinkHouses(cx, cy, R + 3); return n;
 }
 /* the surface of the water next to a dug tile, or 0 when it is dry all around */
-function waterBeside(i) { let m = 0; for (const d of [1, -1, G.W, -G.W]) { const j = i + d, t = G.terr[j]; if (!isWater(t)) continue; let v = t <= T.SHALLOW ? SEA_LEVEL : G.elev[j] + 1; if (t === T.LAKE && G.pit[j]) for (const p of S.pits || []) if (p.w > v && dist2(p.x, p.y, j % G.W + 0.5, ((j / G.W) | 0) + 0.5) <= (p.r + 1) * (p.r + 1)) v = p.w; if (v > m) m = v; } return m; }
+function waterBeside(i) { let m = 0; for (const d of [1, -1, G.W, -G.W]) if (isWater(G.terr[i + d])) { const v = waterLevel(i + d, 1); if (v > m) m = v; } return m; }
 /* a building whose ground lies under water does not stay afloat: it goes down with a splash. The village moves its square to dry land, or everybody flees */
 function sinkHouses(x, y, r) {
   if (!G.pit) return 0; const W = G.W, hearts = [], tiles = []; let n = 0;
@@ -85,19 +85,13 @@ function discRing(cx, cy, r, f, r0) {
   for (let y = y0; y <= y1; y++) { const dy = y + 0.5 - cy, q = a - dy * dy; if (q < 0) continue; const xo = Math.sqrt(q), p = b - dy * dy, xi = p > 0 ? Math.sqrt(p) : 0, two = xi > 2.5;
     for (let h = 0; h < (two ? 2 : 1); h++) { const xa = two ? h ? cx + xi - 1 : cx - xo - 1 : cx - xo - 1, xb = two ? h ? cx + xo + 1 : cx - xi + 1 : cx + xo + 1; for (let x = Math.max(1, Math.floor(xa)), e = Math.min(W - 2, Math.ceil(xb)); x <= e; x++) { const dx = x + 0.5 - cx, d = dx * dx + dy * dy; if (d <= a && d >= b) f(y * W + x, x, y, Math.sqrt(d)); } } }
 }
-/* what the player must be able to follow with the eyes (a falling bomb, a beam) takes equally long at every speed */
-const tempo = () => typeof App !== 'undefined' && App.started && !App.busy ? clamp(App.speed, 1, 100) : 1;
-/* the ground itself is changed by js/41_land.js */
-const dig = (x, y, r, d, o) => { if (typeof landDig === 'function') { if (!o || !o.flow) return landDig(x, y, r, d, o); const wet = [], c = landDig(x, y, r, d, Object.assign({}, o, { wet })); inflow(x, y, r, wet, o.flow, o.hot); return c; } let n = 0; disc(x, y, r, (i, X, Y, q) => { const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'fire') removeBuilding(b, true); if (G.bld[i] || isWater(G.terr[i])) return; if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, T.ASH); G.elev[i] = Math.max(98, G.elev[i] - d * (1 - q * q / (r * r))); G.scorch[i] = 255; n++; }); G.dirtyE = G.dirtyB = true; return n; };
-const heap = (x, y, r, h, o) => typeof landRaise === 'function' ? landRaise(x, y, r, h, o) : 0;
-const crack = (a, b, c, d, w, h, o) => { if (typeof landCrack !== 'function') return 0; if (!o || !o.flow) return landCrack(a, b, c, d, w, h, o); const wet = [], n = landCrack(a, b, c, d, w, h, Object.assign({}, o, { wet })); inflow((a + c) / 2, (b + d) / 2, dist(a, b, c, d) / 2 + w, wet, o.flow, o.hot); return n; };
-/* Water that breaks into a fresh hole: not at once, but some seconds later (o.flow), first down to the deepest point and then rising tile by tile.
-   S.flows {x, y, r, at, q: [tile, level, sea or not, ...], n, m: tiles filled, lev, hot: it steams} */
-function inflow(x, y, r, wet, wait, hot) {
-  disc(x, y, r + 1, i => { if (!G.pit[i] || G.terr[i] !== T.LAKE) return; for (const d of [1, -1, G.W, -G.W]) if (G.pit[i + d] && !isWater(G.terr[i + d]) && G.elev[i + d] <= G.elev[i]) wet.push(i + d, G.elev[i] + 1, 0); });      /* a new furrow that joins one with water in it */
-  if (!S.flows) S.flows = []; let w = S.flows.find(f => dist(f.x, f.y, x, y) < f.r + r + 1); if (!wet.length && !w) return; if (!w) S.flows.push(w = { x, y, r, at: S.time + wait * tempo(), q: [], n: 0, m: 0, lev: 0, hot: hot || 0 }); else { const d = dist(w.x, w.y, x, y); if (d + r > w.r) w.r = d + r; }
-  for (const v of wet) w.q.push(v); for (const p of S.pits || []) if (dist(p.x, p.y, x, y) < p.r + r) p.flow = w.at + 90 * tempo();
-}
+/* Everything a god does runs on the time of the game: at 3x a blow is three times as fast, at 0.5x it is slow motion and in a pause it stands still.
+   Only above six times the normal speed it is held back, so that there is still something to see. Water never is: see js/41_land.js */
+const tempo = () => typeof App !== 'undefined' && App.started && !App.busy ? Math.max(1, App.speed / 6) : 1;
+/* how many seconds of the game pass in one real second, at least 1: for what may not happen too often per real second */
+const paceNow = () => typeof App !== 'undefined' && App.started && !App.busy ? Math.max(1, App.speed) : 1;
+/* the ground itself is changed by js/41_land.js; o.flow = after how many seconds water at the edge breaks in, o.hot = it steams */
+const dig = (x, y, r, d, o) => landDig(x, y, r, d, o), heap = (x, y, r, h, o) => landRaise(x, y, r, h, o), crack = (a, b, c, d, w, h, o) => landCrack(a, b, c, d, w, h, o);
 
 /* ---- what the interface shows: n = name, uitleg = one short line, reach = does the circle matter; tel = what is counted [one, many], leeg = nobody here, nee = why not */
 const POWER_INFO = {
@@ -143,28 +137,20 @@ const powerRing = (k, R) => POWER_RING[k] ? POWER_RING[k](R) : POWER_INFO[k] && 
 /* the reach that belongs to a call without one, for the buttons on the cards of a person or a village */
 const POWER_R = { bliksem: 0, pijl: 0, held: 0, vuur: 1.5, meteoor: 7, laser: 0 };
 /* While time stands still the player can go on placing things. What needs time to happen waits in S.pending as 'straks' and starts when time runs again. */
-const HOLD = { bliksem: 1, vuur: 1, vulkaan: 1, beving: 1, vloed: 1, eclips: 1, laser: 1, zwartgat: 1, zinkgat: 1, rolsteen: 1, beek: 1, zweef: 1 };
+const HOLD = { bliksem: 1, vuur: 1, vulkaan: 1, beving: 1, vloed: 1, eclips: 1, laser: 1, zwartgat: 1, zinkgat: 1, rolsteen: 1, beek: 1 };
+/* what cannot happen at a place is said at once, also in a pause: nothing is put ready that will never start */
+const CAN = { vloed: (x, y) => nearestTile(x, y, 30, i => G.region[i] < 0 && G.waterSize[-G.region[i]] > 120) >= 0 ? 1 : 0, beek: (x, y) => isWater(G.terr[clampY(y) * G.W + clampX(x)]) ? -1 : 1, rolsteen: (x, y, R) => isWater(G.terr[clampY(y) * G.W + clampX(x)]) && R < 10 ? -1 : 1 };
 const stillTime = () => typeof App !== 'undefined' && App.started && App.paused && !App.busy;
 function godAct(k, x, y, R = POWER_R[k] === undefined ? 7 : POWER_R[k]) {
-  if (!POWER[k]) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++; if (!HOLD[k] || !stillTime()) return godDo(k, x, y, R);
+  if (!POWER[k]) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++; if (!HOLD[k] || !stillTime()) return godDo(k, x, y, R); if (CAN[k]) { const c = CAN[k](x, y, R); if (c <= 0) return c; }
   let at = S.time; if (k === 'laser') for (const q of S.pending) if (q.k === 'straks' && q.p === k && q.at >= at) at = q.at + 0.035; S.pending.push({ k: 'straks', p: k, x, y, R, at }); fx('mark', x, y); return 1;
 }
 function godDo(k, x, y, R) { if (typeof threatDeed === 'function') threatDeed(k, x, y, R); const i = (y | 0) * G.W + (x | 0); return POWER[k](x, y, R, S.tById.get(G.own[i]) || (R > 2 ? townsIn(x, y, R)[0] : null) || null, i); }
 
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
 const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};
-/* the water that is on its way into a fresh hole (see inflow) */
 let dryT = 0;                                       /* whoever still stands in the water of a pit steps out of it */
 TICKS.push(dt => { dryT -= dt; if (dryT > 0) return; dryT = 1.2; if (!G.pit || !S.pits || !S.pits.length) return; for (const b of S.buildings) if (G.pit[b.y * G.W + b.x] || G.pit[(b.y + b.h - 1) * G.W + b.x + b.w - 1]) { sinkHouses(); break; } const wet = o => { const i = (o.y | 0) * G.W + (o.x | 0); return G.pit[i] && isWater(G.terr[i]) && !G.road[i] ? i : -1; }, L = []; for (const p of S.people) if (!p.inside && !p.held) { const i = wet(p); if (i >= 0) L.push(i); } for (const a of S.animals) if (a.k !== 'draak' && !a.held) { const i = wet(a); if (i >= 0) L.push(i); } for (const i of L) landShoo(i); });
-TICKS.push(dt => {
-  const L = S.flows; if (!L || !L.length) return; for (const w of L) {
-    if (S.time < w.at) continue; const q = w.q; if (!w.on) { w.on = 1; near(w.x, w.y, w.r + 1, false, p => { p.inside = 0; runFrom(p, w.x, w.y, w.r + 9); }); near(w.x, w.y, w.r + 1, true, a => scare(a, w.x, w.y)); if (w.r > 2.5) fx('inflow', q.length ? q[0] % G.W + 0.5 : w.x, q.length ? ((q[0] / G.W) | 0) + 0.5 : w.y, w.r); }
-    w.n += dt / tempo() * (9 + w.r * 1.9); while (w.n >= 1 && q.length) {
-      let b = 0, e = 999; for (let k = 0; k < q.length; k += 3) if (G.elev[q[k]] < e) { e = G.elev[q[k]]; b = k; } const [i, lev, sea] = q.splice(b, 3); if (!G.pit || !G.pit[i] || e >= lev || isWater(G.terr[i]) || G.bld[i]) continue;      /* the lowest spot first */
-      w.n--; w.m++; if (lev > w.lev) w.lev = lev; if (sea) w.sea = 1; landShoo(i); if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, sea && e < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); if (chance(w.hot ? 0.4 : 0.07)) fx(w.hot ? 'steam' : 'splash', i % G.W + 0.5, ((i / G.W) | 0) + 0.5); for (const d of [1, -1, G.W, -G.W]) { const j = i + d; if (G.pit[j] && !isWater(G.terr[j]) && G.elev[j] < lev) q.push(j, lev, sea); }
-    } if (q.length) continue; w.end = 1; for (const p of S.pits || []) if (dist(p.x, p.y, w.x, w.y) < p.r + w.r) { p.flow = 0; let on = 0; if (w.m) disc(p.x, p.y, p.r, i => { if (G.pit[i] && isWater(G.terr[i])) on++; }); if (on) { p.src = 1; p.top = Math.max(p.top || 0, w.lev); p.w = Math.max(p.w, Math.min(p.l - 1, w.lev)); } }
-  } S.flows = L.filter(w => !w.end);
-});
 function later(k, days, x, y, o) { if (!S.later) S.later = []; S.later.push(Object.assign({ k, at: S.time + DAY * days, x: x | 0, y: y | 0 }, o)); if (S.later.length > 240) S.later.shift(); }
 function eventsTick(dt) {
   if (S.pending.length) { const now = []; S.pending = S.pending.filter(q => { if (S.time < q.at) return true; now.push(q); return false; }); if (now.length > 1) now.sort((a, b) => a.at - b.at); for (const q of now) if (EVENT[q.k]) EVENT[q.k](q); }
@@ -174,7 +160,7 @@ function eventsTick(dt) {
 
 /* ---- signs from above: who sees it is moved by it, and now and then a faith is born ---- */
 function witness(k, x, y, r, good) {
-  S.miracle = { k, t: S.time, x, y }; let n = 0, best = null, seenF = 0; near(x, y, r, false, p => { if (p.inside || ageOf(p) < 5) return; n++; if (p.faith) seenF = seenF || p.faith; if (!p.prophet && isAdult(p) && !p.army && !p.trip && p.town && (!best || p.cha > best.cha)) best = p; if (good) { p.mood = Math.min(100, p.mood + 14); } else p.mood = Math.max(5, p.mood - 14); });
+  S.miracle = { k, t: S.time, x, y, g: good ? 1 : 0 }; let n = 0, best = null, seenF = 0; near(x, y, r, false, p => { if (p.inside || ageOf(p) < 5) return; n++; if (p.faith) seenF = seenF || p.faith; if (!p.prophet && isAdult(p) && !p.army && !p.trip && p.town && (!best || p.cha > best.cha)) best = p; if (good) { p.mood = Math.min(100, p.mood + 14); } else p.mood = Math.max(5, p.mood - 14); });
   if (!n) return; const t = best && S.tById.get(best.town), fid = (t && t.faith) || seenF, part = n > 40 ? 12 / n : 0.3; near(x, y, r, false, p => { if (p.inside || ageOf(p) < 5) return; if (p.faith) p.dev = Math.min(100, p.dev + (good ? 22 : 12)); else if (fid) sway(p, fid, 0.7); if (chance(part)) life(p, good ? 'was getuige van een wonder' : 'zag de toorn van de hemel'); });
   if (!fid && best && S.faiths.length < 12 && chance(0.75)) { const f = newFaith(best, { divine: 1 }); addLog('geloof', `Na een teken uit de hemel sticht ${fullName(best)} ${rN(f)}`, best.x, best.y, BIG(9), best.id); near(x, y, r, false, p => { if (!p.inside && !p.faith && ageOf(p) > 5) { p.faith = f.id; p.dev = 45; p.sched = null; } }); }
 }
@@ -241,8 +227,9 @@ POWER.regen = (x, y, R) => {
 };
 POWER.storm = (x, y, R) => { const cold = (S.frost || 0) > 0.6, w = shower(cold ? 'sneeuw' : 'storm', x, y, Math.max(3, R), 0.34), a = rnd() * 6.283, v = 0.35 + rnd() * 0.3; w.dx = Math.cos(a) * v; w.dy = Math.sin(a) * v * 0.7; S.blow = { k: 'onweer', t: S.time }; const t = townsIn(x, y, R)[0]; if (t && fresh('onweer' + t.id, 5)) addLog(cold ? 'sneeuw' : 'vuur', cold ? `Een sneeuwstorm raast over ${t.name}` : `Zwaar onweer trekt over ${t.name}`, x, y, 1); return 1; };
 POWER.sneeuw = (x, y, R) => { const w = shower('sneeuw', x, y, R, 0.5); near(x, y, w.r, false, p => { if (ageOf(p) < RACES[p.race].adult) p.mood = Math.min(100, p.mood + 10); }); const t = townsIn(x, y, R)[0]; if (t && CN !== 3 && fresh('sneeuw' + t.id, 8)) addLog('sneeuw', `Er valt sneeuw op ${t.name}, midden in de ${SEASON_NAMES[CN].toLowerCase()}`, x, y, 2); return 1; };
-POWER.zon = (x, y) => { S.weather.k = 'helder'; S.weather.until = S.time + DAY * 0.7; for (const w of S.showers || []) w.until = Math.min(w.until, S.time + 2); if ((S.frost || 0) < 0.6) for (const t of shuffle(S.towns.slice()).slice(0, 12)) later('bloei', 0.4 + rnd() * 0.6, t.x + rint(9) - 4, t.y + rint(9) - 4, { r: 5 }); fx('sun', 0, 0); for (const p of S.people) p.mood = Math.min(100, p.mood + 4); joyNear(x, y, 20, 'zon', 60); return 1; };
-POWER.droogte = (x, y, R) => { const r = POWER_RING.droogte(R); if (!S.dries) S.dries = []; S.dries.push({ x, y, r, t0: S.time, until: S.time + DAY * 4 }); if (S.dries.length > 8) S.dries.shift(); if (R >= 28) S.drought = Math.max(S.drought || 0, S.time + DAY * 3); for (const w of S.showers || []) if (w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < r * r) w.until = S.time; if (S.weather.rain > 0) { S.weather.k = 'helder'; S.weather.until = S.time + DAY; } const t = townsIn(x, y, r)[0]; addLog('vuur', t ? `Boven ${t.name} sluit de hemel zich: een lange droogte begint` : 'De hemel sluit zich: een lange droogte begint', x, y, R > 7 ? BIG(9) : 2); return 1; };
+POWER.zon = (x, y) => { S.weather.k = 'helder'; S.weather.until = S.time + DAY * 0.7; for (const w of S.showers || []) w.until = Math.min(w.until, S.time + 2); if ((S.frost || 0) < 0.6) for (const t of shuffle(S.towns.slice()).slice(0, 12)) later('bloei', 0.4 + rnd() * 0.6, t.x + rint(9) - 4, t.y + rint(9) - 4, { r: 5 }); fx('sun', 0, 0); if (!((S.frost || 0) > 0.6) && DARK < 0.5) fx('sunspot', x, y, 9, 1); for (const p of S.people) p.mood = Math.min(100, p.mood + 4); joyNear(x, y, 20, 'zon', 60); return 1; };
+POWER.droogte = (x, y, R) => { const r = POWER_RING.droogte(R); if (!S.dries) S.dries = []; S.dries.push({ x, y, r, t0: S.time, until: S.time + DAY * 4 }); if (S.dries.length > 8) S.dries.shift(); if (R >= 28) S.drought = Math.max(S.drought || 0, S.time + DAY * 3); for (const w of S.showers || []) if (w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < r * r) w.until = S.time; if (S.weather.rain > 0) { S.weather.k = 'helder'; S.weather.until = S.time + DAY; } disc(x, y, r, (i, X, Y, d) => { const q = 1 - d / r, f = G.feat[i]; if (isWater(G.terr[i])) return; G.moist[i] = Math.max(20, G.moist[i] - 46 * q); if (f === F.FLOWER && chance(0.5 + q * 0.4)) setFeat(i, 0, 0); else if (f === F.REED && chance(0.4)) setFeat(i, 0, 0); if (G.terr[i] === T.MEADOW && chance(0.35 + q * 0.5)) setTerr(i, T.GRASS); }); G.dirtyA = true; fx('dor', x, y, r); near(x, y, r, false, p => { p.mood = Math.max(5, p.mood - 6); if (!p.inside && !p.path && !p.army && !p.foe && chance(0.3)) { p.act = A.IDLE; p.t = 2 + rnd() * 3; p.g = ''; } });
+  const t = townsIn(x, y, r)[0]; addLog('vuur', t ? `Boven ${t.name} sluit de hemel zich: een lange droogte begint` : 'De hemel sluit zich: een lange droogte begint', x, y, R > 7 ? BIG(9) : 2); return 1; };
 TICKS.push(dt => {
   const L = S.showers; if (L && L.length) for (let k = L.length - 1; k >= 0; k--) {
     const w = L[k]; if (S.time > w.until) { L.splice(k, 1); if (w.k !== 'sneeuw') { LATER.bloei({ x: w.x | 0, y: w.y | 0, r: w.r * 0.8 }); if (typeof rainbow === 'function') rainbow(w.x, w.y, clamp(w.r * 1.15, 6, 22)); } continue; } w.x = clamp(w.x + w.dx * dt, 1, G.W - 2); w.y = clamp(w.y + w.dy * dt, 1, G.H - 2); w.n -= dt; if (w.n > 0) continue; w.n = 0.5; const r2 = w.r * w.r, wet = w.k !== 'sneeuw';
