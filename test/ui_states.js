@@ -9,6 +9,8 @@ const V = {
   menu: `UI.menu()`, menu2: `UI.menu(); Sheet.bd.scrollTop=9999`, uitleg: `UI.help()`, nieuw: `UI.newWorld()`, nieuw2: `UI.newWorld(); Sheet.bd.scrollTop=9999`, tijden: `App.setAge('winter',0); UI.times()`, lievelingen: `UI.favs()`, gebed: `${bede}; UI.plea(__b)`, gebeden: `${bede}; UI.pleas()`, bidtegel: `${bede}`,
   /* war: best with WERELD=/tmp/ui/oorlogwereld.json, where an army stands before a wall */
   oorlog: `{const a=S.realms.filter(r=>r.alive&&!r.mini).sort((x,y)=>realmPop(y)-realmPop(x)); window.__w=S.wars.find(w=>!w.of)||godWar(a[0],a[1]); App.select({k:'war',id:__w.id})}`, oorlogkies: `{const a=S.realms.filter(r=>r.alive&&!r.mini).sort((x,y)=>realmPop(y)-realmPop(x)); window.__w=S.wars.find(w=>!w.of)||godWar(a[0],a[1]); App.select({k:'war',id:__w.id}); document.querySelector('.godr .knop').click()}`, leger: `{const a=S.armies.find(a=>a.n>0); if(a) App.select({k:'army',id:a.id})}`, oorlogen: `{const a=S.realms.filter(r=>r.alive&&!r.mini).sort((x,y)=>realmPop(y)-realmPop(x)); if(!S.wars.length) godWar(a[0],a[1]); UI.wars()}`,
+  /* whole countries against each other: empty, and with one country on each side */
+  kanten: `UI.sides('oorlog')`, kanten2: `{const L=S.realms.filter(r=>r.alive!==false&&!r.mini).sort((a,b)=>realmPop(b)-realmPop(a)); UI.sides('oorlog', L[0].id); UI.pickSide(L[1].id)}`,
   nieuws: `UI.log({k:'oorlog',imp:4,text:'Het Koninkrijk Eikenland verklaart de oorlog aan de Horde van Grom. De klokken luiden.',x:40,y:40})`, tip: `UI.toast('Tik op iemand en je ziet wie het is.',5000,'oog')`, kaal: `UI.clean(true)`,
 };
 /* back to an empty screen, then the screen that is asked for */

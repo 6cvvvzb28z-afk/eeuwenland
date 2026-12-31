@@ -9,9 +9,9 @@
 const { spawnSync } = require('child_process'), A = process.argv.slice(2), sizes = A.filter(a => /^\d+x\d+k?$/.test(a)), only = A.filter(a => !/^\d+x\d+k?$/.test(a));
 if (!process.env.DUIM) { let bad = 0; for (const s of sizes.length ? sizes : ['874x402', '402x874']) { const [w, h] = s.replace('k', '').split('x'); const r = spawnSync(process.execPath, [__filename, ...only], { env: Object.assign({}, process.env, { DUIM: '1', W: w, H: h, SAFE: '1', STROOK: s.endsWith('k') ? '1' : '', DPR: '1', TRAAG: '25', JAREN: process.env.JAREN || '61' }), encoding: 'utf8', maxBuffer: 1 << 26 }); console.log(`== ${s}\n${r.stdout.split('\n').filter(l => l && !/sprite/.test(l)).join('\n')}${r.stderr ? '\n' + r.stderr.slice(0, 1500) : ''}`); if (r.status) bad++; } process.exit(bad ? 1 : 0); }
 const { open, W, H } = require('./ui_shot.js'), { V, put, big } = require('./ui_states.js');
-const LIST = ['lopend', 'tempo', 'lagen', 'rijklaag', 'leven', 'zegen', 'volgt', 'lief', 'persoon', 'persoonvol', 'tweede', 'dorp', 'rijk', 'wezens', 'verhaal', 'kroniek', 'menu', 'nieuw', 'tijden', 'gebed', 'gebeden', 'bidtegel', 'nieuws', 'tip', 'kaal', 'oorlog', 'oorlogkies', 'leger', 'oorlogen', 'menu2', 'nieuw2'];
+const LIST = ['lopend', 'tempo', 'lagen', 'rijklaag', 'leven', 'zegen', 'volgt', 'lief', 'persoon', 'persoonvol', 'tweede', 'dorp', 'rijk', 'wezens', 'verhaal', 'kroniek', 'menu', 'nieuw', 'tijden', 'gebed', 'gebeden', 'bidtegel', 'nieuws', 'tip', 'kaal', 'oorlog', 'oorlogkies', 'leger', 'oorlogen', 'kanten', 'kanten2', 'menu2', 'nieuw2'];
 /* screens that keep a choice of their own while they are open (drawing them anew would wipe it), or that take seconds to draw: there f only refreshes */
-const LOCAL = ['oorlogkies', 'nieuw', 'nieuw2'];
+const LOCAL = ['oorlogkies', 'kanten', 'kanten2', 'nieuw', 'nieuw2'];
 /* before the game loads: whatever a button does when it is clicked is counted, and held back while the count runs */
 const INIT = `(() => { const add = EventTarget.prototype.addEventListener, seen = new WeakSet(); window.__hits = []; window.__dry = false;
   EventTarget.prototype.addEventListener = function (type, fn, opt) { if (type !== 'click' || typeof fn !== 'function' || !(this instanceof Element) || !(this.tagName === 'BUTTON' || this.getAttribute('role') === 'button')) return add.call(this, type, fn, opt);

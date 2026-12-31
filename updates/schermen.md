@@ -12,3 +12,8 @@ Plaatje: shots/ui_kaart0.jpg
 Getest met slordige duimen: liggend 1066 tikken op 174 knoppen, en elke knop ging precies één keer af. Dat is gemeten in een testbrowser, nog niet op een echte iPhone.
 Nu bezig: een kaart die laat zien wie tegen wie vecht. Daarna: het formulier voor een nieuwe wereld passend maken als je de telefoon rechtop houdt.
 Plaatje: shots/ui_rl_lopend.png
+
+**31 dec, 16:50** – Klaar: een kaart voor elke oorlog. Twee schilden tegenover elkaar, een balk die laat zien wie sterker is, wie er wint en waarom, waar nu gevochten wordt met een knop "Ga kijken", en onderaan wat jij kunt doen: zegenen, straffen of vrede afdwingen. Er is ook een lijst van alle oorlogen.
+Ook klaar: landen tegenover elkaar zetten. Je tikt een land aan op de kaart of in de lijst, dan het andere, en drukt op één knop die zegt wat er gaat gebeuren ("Oorlog: Hooigouw tegen Korenhout"). Meerdere landen per kant kan ook.
+Het formulier voor een nieuwe wereld past nu liggend in één scherm. Alles is met tikken getest in een testbrowser, nog niet op een echte iPhone.
+Plaatje: shots/ui_l_kant3.png
