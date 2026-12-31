@@ -187,6 +187,7 @@ void main(){
   if(vF.x>.5&&vF.x<1.5){ vec2 a=dFdx(vUV)*.25, b=dFdy(vUV)*.25, ts=vec2(textureSize(uT,0))*4.; if(max(length(a*ts),length(b*ts))>1.06){ c=(man(vUV+a+b)+man(vUV+a-b)+man(vUV-a+b)+man(vUV-a-b))*.25; if(c.a<.3) discard; } /* seen small: the average colour of four spots, so nothing flickers */ else { c=man(vUV); if(c.a<.5) discard; } }
   else if(vF.x>2.5){ c=vec4(v0.rgb,1.); }
   else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb;
+    if(vX.w>0.&&c.a>.985&&c.a<.9985){ float q=vX.w*2.-1.; c.rgb*=vec3(1.+q*.13,1.+q*.015,1.-q*.09)*(1.04-.20*fract(vX.w*7.3)); } /* every roof has its own age: redder or browner, lighter or darker */
     if(vX.z>0.&&c.a>.985&&c.a<.9985){ float r=(1.-c.a)*255., k=clamp(vX.z*3.4-r+.4,0.,1.)*min(r,1.)*.94, l=dot(c.rgb,vec3(.30,.55,.15)); c.rgb=mix(c.rgb,mix(vec3(.60,.70,.88),vec3(.96,.98,1.),smoothstep(.10,.50,l)),k); } } /* snow on roofs: the depth of a roof pixel is in its alpha, 254 near the top, 252 at the eaves */
   if(vX.x>0.&&vH>vX.x) discard;
   if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
@@ -213,7 +214,7 @@ class Batch {
     f[o] = x; f[o + 1] = y; f[o + 2] = z; f[o + 3] = sc; f[o + 4] = rot; u[o + 5] = s[0] | s[1] << 16; u[o + 6] = s[2] | s[3] << 16; u[o + 7] = (s[4] & 0xffff) | s[5] << 16; u[o + 8] = mode | (flip ? 256 : 0) | sway << 16 | alpha << 24; u[o + 9] = c0; u[o + 10] = c1; u[o + 11] = c2; u[o + 12] = c3; u[o + 13] = clip | bias << 8;
   }
 }
-const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer; add roofSnow(tile) << 8 for a building with snow on its roof
+const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer; add roofSnow(tile) << 8 for a building with snow on its roof, and 1 .. 255 << 16 for a tint of its own on the roof
 function spriteAttribs(gl) {
   const st = SW * 4, a = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, st, o); gl.vertexAttribDivisor(l, 1); };
   a(1, 4, gl.FLOAT, false, 0); a(2, 1, gl.FLOAT, false, 16); a(3, 4, gl.UNSIGNED_SHORT, false, 20); a(4, 2, gl.SHORT, false, 28); a(5, 4, gl.UNSIGNED_BYTE, false, 32); a(6, 4, gl.UNSIGNED_BYTE, true, 36); a(7, 4, gl.UNSIGNED_BYTE, true, 40); a(8, 4, gl.UNSIGNED_BYTE, true, 44); a(9, 4, gl.UNSIGNED_BYTE, true, 48); a(10, 4, gl.UNSIGNED_BYTE, true, 52);
