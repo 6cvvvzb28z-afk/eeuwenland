@@ -11,6 +11,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Een landschap waarin elke plek een eigen hoogte heeft, bergen als deel van de kaart | Klaar |
 | Kraters die blijven en vollopen als het regent | Klaar |
 | Lange tijden zoals jaren van dag, jaren van nacht en jaren van sneeuw | Klaar |
+| Iets dat komt in de Lange Nacht, zoals in Game of Thrones | Klaar (0.6.1): vorstgeesten die vuur en licht vrezen |
 | Als god kiezen welke tijd begint | Klaar |
 | Alles vult het hele scherm, niets afgesneden door de ronde hoeken | Klaar, wacht op jouw oordeel |
 | Belangrijke dingen blijven zichtbaar als je ver uitzoomt | Klaar |
@@ -125,7 +126,6 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 ## Ideeën voor later
 
 - Eilanden ontdekken en kolonies over zee (vissen en handelen met schepen kan al sinds 0.6.1)
-- Vorstgeesten in de Lange Nacht
 - Vetes tussen families die generaties duren
 - Wereldkaarten delen met vrienden
 - App in de App Store of via TestFlight (kost 99 dollar per jaar bij Apple)
