@@ -2,7 +2,7 @@
 /* The heartbeat: one simulation step, statistics, a fresh world, saving and loading. */
 
 function newGame(o) {
-  S = null; genWorld(o); seedRnd((o.seed * 2654435761) | 0); S = newState(o.seed); S.opt = o; S.pending = []; S.twisters = []; S.cap = o.cap || Math.min(4400, Math.round(1300 * G.N / 71680)); S.title = o.title || ''; GR.t = -1; GR.head = null; RT.clear(); RTV++; WADE.clear(); tickClock(); for (let i = 0; i < G.N; i++) calcCost(i); seedAnimals(); animalsDaily(); S.nextHist = S.time; S.lastSeason = DN; return S;
+  S = null; genWorld(o); seedRnd((o.seed * 2654435761) | 0); S = newState(o.seed); S.opt = o; S.pending = []; S.twisters = []; S.cap = o.cap || Math.min(G.N > 1e6 ? 6000 : 4400, Math.round(1300 * G.N / 71680));       /* how many people the world can carry; a Giga world a little more */ S.title = o.title || ''; GR.t = -1; GR.head = null; RT.clear(); RTV++; WADE.clear(); tickClock(); for (let i = 0; i < G.N; i++) calcCost(i); seedAnimals(); animalsDaily(); S.nextHist = S.time; S.lastSeason = DN; return S;
 }
 let _fieldT = 0;
 function simStep(dt) {

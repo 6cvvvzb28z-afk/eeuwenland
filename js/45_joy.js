@@ -6,7 +6,7 @@ Object.assign(DOING, {
   reidans: ['rent naar de kring', 'danst hand in hand in het rond'], juich: ['rent joelend rond', 'springt van plezier'], omhels: ['rent op {o} af', 'valt {o} in de armen'], vertel: ['rent om het aan {o} te vertellen', 'vertelt {o} wat er net gebeurde'],
   munt: ['rent achter een gouden munt aan', 'raapt een gouden munt op'], warmte: ['loopt naar een warme plek', 'warmt zich waar de sneeuw is gesmolten'], sneeuwpret: ['rent naar de sneeuw', 'gooit sneeuwballen'], boogvoet: ['rent naar het einde van de regenboog', 'zoekt de pot met goud'],
 });
-Object.assign(OWNTIME, { reidans: 1, juich: 1, omhels: 1, vertel: 1, munt: 1, warmte: 1, sneeuwpret: 1, boogvoet: 1 });          // nobody looks at the clock now
+Object.assign(OWNTIME, { reidans: 1, juich: 1, omhels: 1, vertel: 1, munt: 1, warmte: 1, sneeuwpret: 1, boogvoet: 1 });          /* nobody looks at the clock now */
 /* ring = how many dance in the ring; then the shares of the others: cheer, kneel, embrace, sit, talk; tell = who runs off to tell it; doe = the line in somebody's life */
 const JOY = {
   licht: { ring: 14, w: [4, 4, 2, 0, 1], tell: 0.4, doe: 'danste in een warm licht uit de hemel' }, beter: { ring: 0, w: [3, 2, 6, 0, 1], tell: 0.5, doe: 'zag zieken zomaar opstaan' }, regen: { ring: 10, w: [6, 1, 1, 0, 2], tell: 0.15, doe: 'danste in de regen' },
@@ -22,7 +22,7 @@ function danceSpot(x, y, r) {
 /* L = who saw it, k = what (JOY), (x, y) = where; returns how many react */
 function rejoice(L, k, x, y, max = 110) {
   const J = JOY[k] || JOY.licht, v = clamp(tempo(), 1, 8), ring = []; if (!S.glee) S.glee = []; let n = 0;
-  L = shuffle(L.slice()); if (J.ring && x !== undefined) L.sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y));          // who stands nearest joins the ring
+  L = shuffle(L.slice()); if (J.ring && x !== undefined) L.sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y));          /* who stands nearest joins the ring */
   for (const p of L) { if (n >= max || S.glee.length > 460) break; if (p.dead || p.army || p.trek || p.foe || p.foeA || p.held || ageOf(p) < 1.2 || S.time - (p.gl || -999) < 5 * v || p.act === A.SLEEP && chance(0.35)) continue; p.gl = S.time; n++; const q = { id: p.id, at: S.time + (0.15 + rnd() * 1.4) * v, k, z: 0 }; if (ring.length < J.ring && !p.trip && ageOf(p) > RACES[p.race].adult * 0.45 && !(p.g && p.path && p.g === 'flee')) { q.r = ring.length; ring.push(q); } S.glee.push(q); }
   const r = clamp(ring.length * 0.15, 1.05, 2.4), c = ring.length > 3 && x !== undefined ? danceSpot(x, y, r) : null; if (c) { if (!S.rings) S.rings = []; const w = { id: S.nid++, x: c[0], y: c[1], r, t0: S.time, until: S.time + (19 + rnd() * 6) * v, ids: ring.map(q => q.id), w: chance(0.5) ? 1 : -1, k }; S.rings.push(w); if (S.rings.length > 24) S.rings.shift(); for (const q of ring) { q.c = w.id; q.n = ring.length; } } else for (const q of ring) delete q.r;
   return n;

@@ -3,23 +3,24 @@
    The other way round a snow cloud in summer makes the land white for a while.
    S.warms {x, y, r, p: strength 1..127, below 0 = cold, t0, until, k}; G.heat = the sum for every tile, -127 ice cold .. 127 warm. It is worked out again from S.warms, so it is not saved. */
 const isCold = () => (S.frost || 0) > 0.6, deepCold = () => S.frost > 1;
-let _heatAt = 0, _heatG = null, _heatQ = null;
+let _heatAt = 0, _heatG = null, _heatQ = null, _heatE = null;
 /* the winter as it feels on this tile: w = how deep the winter is everywhere */
 function localWinter(i, w) { const h = G.heat ? G.heat[i] : 0; if (!h) return w; const q = h / 127; return q > 0 ? w * (1 - q) - 0.55 * q : Math.max(w, -q * 1.5); }
 { const f = iceAt; iceAt = function (i) { if (!G.heat || !G.heat[i]) return f(i); const w = localWinter(i, S.frost || 0); return G.temp[i] / 255 - w * 0.24 - Math.max(0, w - 1) * 2.6 < 0.03; }; }
 /* make a place warm (p > 0) or cold (p < 0) for some days; places of the same kind that lie on top of each other grow together */
 function warm(x, y, r, p, days, k) {
-  if (!S.warms) S.warms = []; const L = S.warms, until = S.time + DAY * days, i = clampY(y) * G.W + clampX(x); if (p > 0 && (S.frost || 0) < 0.12 && G.temp[i] > 60 && G.terr[i] !== T.SNOW) return null;          // in a warm land nothing melts
-  for (const w of L) if (w.k === k && (w.p > 0) === (p > 0) && dist(w.x, w.y, x, y) < r * 0.42 && Math.abs(w.r - r) < r * 0.5) { w.t0 = Math.min(w.t0, S.time); w.until = Math.max(w.until, until); if (Math.abs(p) > Math.abs(w.p)) w.p = p; if (r > w.r) w.r = r; _heatAt = 0; return w; }
+  if (!S.warms) S.warms = []; const L = S.warms, until = S.time + DAY * days, i = clampY(y) * G.W + clampX(x); if (p > 0 && (S.frost || 0) < 0.12 && G.temp[i] > 60 && G.terr[i] !== T.SNOW) return null;          /* in a warm land nothing melts */
+  for (const w of L) if (w.k === k && (w.p > 0) === (p > 0) && dist(w.x, w.y, x, y) < r * 0.42 && Math.abs(w.r - r) < r * 0.5) { if (S.time >= w.until) { w.t0 = S.time; w.until = until; w.p = p; w.r = r; } w.until = Math.max(w.until, until); if (Math.abs(p) > Math.abs(w.p)) w.p = p; if (r > w.r) w.r = r; _heatAt = 0; return w; }
   const w = { x, y, r, p, t0: S.time, until, k }; L.push(w); if (L.length > 260) { let b = 0; for (let q = 1; q < L.length; q++) if (L[q].until < L[b].until) b = q; L.splice(b, 1); } _heatAt = 0; return w;
 }
 function heatLay() {
-  const g = G, N = g.N, L = S.warms || []; if (_heatG !== g || !g.heat || g.heat.length !== N) { g.heat = new Int8Array(N); _heatQ = new Int8Array(N); _heatG = g; } const H = new Int16Array(N), keep = [];
-  for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / (w.until - w.t0) * 1.9, 0, 1); disc(w.x, w.y, w.r * 1.12, (i, x, y, d) => { const q = d / w.r * (1 + (wave2(x + 7, y + 3, 4.2) - 0.5) * 0.42 + (wave2(x, y, 1.9) - 0.5) * 0.22); if (q < 1) H[i] += s * clamp((1 - q) * 2 + (hash2(x, y) - 0.5) * 0.16, 0, 1); }); }          // a ragged edge, as real thaw has S.warms = keep;
+  const g = G, N = g.N, L = S.warms || []; if (_heatG !== g || !g.heat || g.heat.length !== N) { g.heat = new Int8Array(N); _heatQ = new Int8Array(N); _heatE = new Float32Array(N); _heatG = g; } const E0 = _heatE; const H = new Int16Array(N), keep = [];
+  for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / Math.min(DAY * 0.7, (w.until - w.t0) * 0.5), 0, 1);          /* it fades out over the last part of a day, however often it was renewed */ disc(w.x, w.y, w.r * 1.12, (i, x, y, d) => { let e = E0[i]; if (!e) e = E0[i] = 1 + (wave2(x + 7, y + 3, 4.2) - 0.5) * 0.42 + (wave2(x, y, 1.9) - 0.5) * 0.22; const q = d / w.r * e; if (q < 1) H[i] += s * clamp((1 - q) * 2 + (hash2(x, y) - 0.5) * 0.16, 0, 1); }); }          /* a ragged edge, as real thaw has */
+  S.warms = keep;
   const h = g.heat, q = _heatQ; let ch = 0; for (let i = 0; i < N; i++) { const v = H[i], c = v > 127 ? 127 : v < -127 ? -127 : v; if (h[i] !== c) { h[i] = c; ch = 1; } if (q[i] !== c >> 4 && (q[i] !== 0 || c > 15 || c < 0)) { q[i] = c >> 4; markChunk(i); if (g.terr[i] === T.RIVER) calcCost(i); } } if (ch) g.dirtyA = true;
   for (const t of S.towns) { let m = 0; if (keep.length) { for (let k = 0; k < 44; k++) { const a = k * 2.4, d = Math.sqrt((k + 0.5) / 44) * Math.min(11, (t.rad || 8) * 0.8); m += h[clampY(t.y + Math.sin(a) * d) * g.W + clampX(t.x + Math.cos(a) * d)]; } m /= 44; } t.heat = m > 6 ? Math.round(m * 1.25) : 0; if (t.heat > 60 && t.cold) t.cold = 0; }
 }
-TICKS.push(() => { const L = S.warms; if (_heatG === G && _heatAt > 0 && S.time < _heatAt && _heatAt - S.time < DAY) return; if ((!L || !L.length) && _heatG === G && !G.heatOn) { _heatAt = S.time + 3; return; } G.heatOn = L && L.length ? 1 : 0; heatLay(); _heatAt = S.time + 0.9 * clamp(tempo(), 1, 25); });
+TICKS.push(() => { const L = S.warms; if (_heatG === G && _heatAt > 0 && S.time < _heatAt && _heatAt - S.time < DAY) return; if ((!L || !L.length) && _heatG === G && !G.heatOn) { _heatAt = S.time + 3; return; } heatLay(); G.heatOn = S.warms.length ? 1 : 0; _heatAt = S.time + 0.9 * clamp(tempo(), 1, 25); });
 /* a burning wood melts the snow around it */
 let _fireT = 0;
 TICKS.push(dt => { _fireT -= dt; if (_fireT > 0) return; _fireT = 2 * clamp(tempo(), 1, 20); if (!isCold() || !S.fires.length) return; const on = new Set(); for (const f of S.fires) { const c = (f.x >> 2) + (f.y >> 2) * 512; if (on.has(c)) continue; on.add(c); if (on.size > 60) break; warm((f.x >> 2) * 4 + 2, (f.y >> 2) * 4 + 2, 4.6, 104, 0.9, 'brand'); } });
@@ -39,7 +40,7 @@ LATER.dooi = q => {
 };
 /* a volcano is a stove: in a Long Winter the villages that suffer most send people to it */
 DAILY.push(() => {
-  for (const v of S.volcs || []) if (v.warm > S.time) warm(v.x + 0.5, v.y + 0.5, 7 + 15 * (v.k || 1), 127, 1.4, 'berg' + v.id);
+  for (const v of S.volcs || []) if (v.warm > S.time) warm(v.x + 0.5, v.y + 0.5, 7 + 15 * (v.k || 1), 127, 2.2, 'berg' + v.id);          /* longer than a day and its fading, so the mountain never cools between two renewals */
   if (!deepCold() || !S.win || S.time - S.win.t < DAY * 1.5) return; for (const v of S.volcs || []) { if (!(v.warm > S.time) || v.t > 0 || v.went === S.win.n && (v.wentN || 0) > 1) continue; if (seekWarmth(v)) { v.wentN = v.went === S.win.n ? (v.wentN || 0) + 1 : 1; v.went = S.win.n; } }
 });
 function seekWarmth(v) {

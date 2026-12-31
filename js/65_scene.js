@@ -137,7 +137,7 @@ function weatherDraw(F, now, dt, X0, X1, Y0, Y1, s) {
     if (d.z <= 0 || d.x < X0 - 2 || d.x > X1 + 2 || d.y < Y0 - 2 || d.y > Y1 + 2) { if (d.z <= 0 && !sn && s > 9 && Math.random() < 0.3) part({ x: d.x, y: d.y, vx: rr(-0.4, 0.4), vz: rr(0.5, 1), g: 6, d: 0.2, s: Math.max(0.3, 5 / s), c: 0xfff0dcc0, a: 0.7 }); d.x = rr(X0 - (sn ? 0 : H * slant), X1); d.y = rr(Y0, Y1); d.z = rr(H * 0.35, H); }
     const q = sn ? Spr['fx_snow_' + ((d.k * 4) | 0)] || Spr.fx_flake : Spr['fx_rain_' + ((d.k * 3) | 0)] || Spr.fx_drop; if (!q) continue; const long = q === Spr.fx_drop ? 11 : sn ? 7 + d.k * 5 : 26 + d.k * 12; F.add(q, d.x, d.y, d.z, clamp(long / q[3] * 32 / s, 0.2, 9), q === Spr.fx_drop ? -slant : 0, 0, 0, 0, sn ? 235 : 185, WHITE, 0, 0, 0, 0, BIAS0);
   }
-  if (Lit.night < 0.4 && s > 3 && s < 40 && Birds.length < 9 && Math.random() < dt * 0.05) { const left = Math.random() < 0.5, y = rr(Y0, Y1), n = 2 + (Math.random() * 5 | 0); for (let i = 0; i < n; i++) Birds.push({ x: (left ? X0 : X1) + (left ? -1 : 1) * i * rr(0.6, 1.1), y: y + rr(-1.4, 1.4), v: (left ? 1 : -1) * rr(2.4, 3), p: Math.random() * 9 }); }
+  if (Lit.night < 0.4 && s > 3 && s < 40 && Birds.length < 9 && falloutAt(View.x, View.y) < 0.15 && Math.random() < dt * 0.05) { const left = Math.random() < 0.5, y = rr(Y0, Y1), n = 2 + (Math.random() * 5 | 0); for (let i = 0; i < n; i++) Birds.push({ x: (left ? X0 : X1) + (left ? -1 : 1) * i * rr(0.6, 1.1), y: y + rr(-1.4, 1.4), v: (left ? 1 : -1) * rr(2.4, 3), p: Math.random() * 9 }); }
   for (let i = Birds.length - 1; i >= 0; i--) { const b = Birds[i]; b.x += b.v * dt; if (b.x < X0 - 9 || b.x > X1 + 9) { Birds.splice(i, 1); continue; } const q = sp2('bird_', ((now * 6 + b.p) | 0) & 1); if (q) F.add(q, b.x, b.y, 2.4, clamp(14 / s, 0.7, 2.4), 0, 0, b.v < 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
 }
 
@@ -167,7 +167,7 @@ let _tUpBw = -9, _tUpB = 0, _tUpC = 0, _lf = new Float32Array(4096);
 function drawFrame(now, dt) {
   const gl = GL.gl, v = View, cw = gl.canvas.width, ch = gl.canvas.height, px = cw / v.w, uS = v.s * px, g = G; if (!Bf.main) { Bf.main = new Batch(4096); Bf.flat = new Batch(1024); Bf.fx = new Batch(2048); Bf.lights = []; Bf.lit = new Set(); }
   Spr = GL.atlas.R; SprM = GL.atlas.M; SHOW.fire = 0; if (S.eclipse && S.time > S.eclipse) S.eclipse = 0; Bf.w = winterNow(); lightNow();
-  if (g.dirtyA) { upA(); } if (g.dirtyE) upE(); if (g.dirtyR) upRiver(); if (g.dirtyB && now - _tUpB > 0.16) { _tUpB = now; const whole = now - _tUpBw > 3 || now < _tUpBw; if (whole) _tUpBw = now; upB(!whole); } if (g.dirtyC && now - _tUpC > 0.3) { _tUpC = now; upC(); }
+  if (g.dirtyA) { upA(); } if (g.dirtyE) upE(); if (g.dirtyR) upRiver(); if (g.dirtyB && now - _tUpB > 0.16) { _tUpB = now; const whole = now - _tUpBw > (g.N > 1e6 ? 8 : 3) || now < _tUpBw; if (whole) _tUpBw = now; upB(!whole); } if (g.dirtyC && now - _tUpC > 0.3) { _tUpC = now; upC(); }
   /* the world's own clock for everything that moves on screen: it stands still while the time is paused, so what the player places then stands still as well */
   const wn = Bf.wn = (Bf.wn === undefined ? now : Bf.wn) + (App.paused ? 0 : dt), wdt = App.paused ? 0 : dt;
   chunksUpdate(App.speed > 10 ? 9 : 16); fxTake(); buildScene(wn, wdt);

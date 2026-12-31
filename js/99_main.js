@@ -102,7 +102,7 @@ function frame(ms) {
   try {
     if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); if (Film.on) filmTick(now, dt); camera(dt); if (!App.busy) { drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); } } /* while a world catches up the map is hidden: all power goes to the years */
     if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
-    if (now - Loop.sav > (S && S.people.length > 1200 ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
+    if (now - Loop.sav > (S && (S.people.length > 1200 || G.N > 1e6) ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
   } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }
   // picture quality follows what the phone can handle
   Loop.cpu = lerp(Loop.cpu, performance.now() - c0, 0.05); Loop.ft = lerp(Loop.ft, raw * 1000, 0.04); if (Loop.frames % 90 === 0) { const v = View, mx = Math.min(devicePixelRatio || 1, App.set.hq ? 2.5 : 1.5); if (Loop.ft > 27 && Loop.cpu < 14 && v.dpr > 1.25) { v.dpr = Math.max(1.25, v.dpr - 0.25); Loop.bad++; resize(); } else if (Loop.ft < 17.6 && v.dpr < mx - 0.01 && Loop.bad < 2) { v.dpr = Math.min(mx, v.dpr + 0.25); resize(); } }

@@ -28,7 +28,18 @@ function shapeLand(tool, cx, cy, r) {
 }
 function lowerLand(cx, cy, R) {
   const old = []; disc(cx, cy, R + 1, i => old.push(i, G.terr[i], G.feat[i], G.grow[i], G.road[i])); const n = landDig(cx, cy, R, 8, { rim: 0, burn: 0, keep: 1, ground: T.GRASS });
-  for (let k = 0; k < old.length; k += 5) { const i = old[k], t = old[k + 1], f = old[k + 2]; if (isWater(G.terr[i])) continue; if (!isWater(t) && t < T.HILL || t === T.ASH) { if (G.terr[i] !== t) setTerr(i, t); } else if (G.terr[i] === T.GRASS && t !== T.GRASS) setTerr(i, baseTerr(i)); if (f && !G.feat[i] && !G.bld[i]) setFeat(i, f, old[k + 3]); if (old[k + 4] && !G.road[i] && !G.bld[i]) setRoad(i, old[k + 4]); } return n;
+  for (let k = 0; k < old.length; k += 5) { const i = old[k], t = old[k + 1], f = old[k + 2]; if (isWater(G.terr[i])) continue; if (!isWater(t) && t < T.HILL || t === T.ASH) { if (G.terr[i] !== t) setTerr(i, t); } else if (G.terr[i] === T.GRASS && t !== T.GRASS) setTerr(i, baseTerr(i)); if (f && !G.feat[i] && !G.bld[i]) setFeat(i, f, old[k + 3]); if (old[k + 4] && !G.road[i] && !G.bld[i]) setRoad(i, old[k + 4]); } sinkHouses(cx, cy, R + 3); return n;
+}
+/* the surface of the water next to a dug tile, or 0 when it is dry all around */
+function waterBeside(i) { let m = 0; for (const d of [1, -1, G.W, -G.W]) { const j = i + d, t = G.terr[j]; if (!isWater(t)) continue; let v = t <= T.SHALLOW ? SEA_LEVEL : G.elev[j] + 1; if (t === T.LAKE && G.pit[j]) for (const p of S.pits || []) if (p.w > v && dist2(p.x, p.y, j % G.W + 0.5, ((j / G.W) | 0) + 0.5) <= (p.r + 1) * (p.r + 1)) v = p.w; if (v > m) m = v; } return m; }
+/* a building whose ground lies under water does not stay afloat: it goes down with a splash. The village moves its square to dry land, or everybody flees */
+function sinkHouses(x, y, r) {
+  if (!G.pit) return 0; const W = G.W, hearts = [], tiles = []; let n = 0;
+  for (let round = 0; round < 6; round++) { let c = 0; for (const b of S.buildings.slice()) {
+    if (x !== undefined && (Math.abs(b.x - x) > r + 3 || Math.abs(b.y - y) > r + 3) || hearts.includes(b)) continue; let wet = 0; for (let v = 0; v < b.h && !wet; v++) for (let u = 0; u < b.w; u++) { const i = (b.y + v) * W + b.x + u; if (G.pit[i] && G.elev[i] < waterBeside(i)) { wet = 1; break; } } if (!wet) continue; c++; n++; if (b.type === 'fire') { hearts.push(b); continue; }
+    const X = b.x + b.w / 2, Y = b.y + b.h / 2; if (n < 40) fx('plons', X, Y, Math.min(1.1, b.w * 0.35)); for (const p of S.people) if (p.inside === b.id) { p.inside = 0; p.hp = Math.max(1, p.hp * 0.75); p.x = X; p.y = Y; } removeBuilding(b, b.type !== 'field'); tiles.length = 0; for (let v = 0; v < b.h; v++) for (let u = 0; u < b.w; u++) tiles.push((b.y + v) * W + b.x + u);
+    for (const i of tiles) { const l = waterBeside(i); G.scorch[i] = 0; if (G.elev[i] < l) { if (G.feat[i]) setFeat(i, 0, 0); landShoo(i); setTerr(i, l <= SEA_LEVEL && G.elev[i] < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); } } } if (!c) break; }
+  for (const b of hearts) { const t = S.tById.get(b.town), i = b.y * W + b.x, l = waterBeside(i); if (!t) continue; if (!moveHeart(t, b.x + 0.5, b.y + 0.5, 1.4, 'water')) { addLog('golf', `${t.name} verdwijnt onder water`, t.x, t.y, BIG(6)); lostTown(t, t.x + 0.5, t.y + 0.5); } if (!G.bld[i] && l) { if (G.feat[i]) setFeat(i, 0, 0); landShoo(i); setTerr(i, T.LAKE); } } if (n) { G.dirtyA = G.dirtyB = true; S.blow = { k: 'water', t: S.time }; } return n;
 }
 function godLand(tool, cx, cy, r) {
   if ((tool === 'hoger' || tool === 'lager' || tool === 'berg') && typeof landRaise === 'function') return shapeLand(tool, cx, cy, r);
@@ -77,7 +88,7 @@ const crack = (a, b, c, d, w, h, o) => { if (typeof landCrack !== 'function') re
 /* Water that breaks into a fresh hole: not at once, but some seconds later (o.flow), first down to the deepest point and then rising tile by tile.
    S.flows {x, y, r, at, q: [tile, level, sea or not, ...], n, m: tiles filled, lev, hot: it steams} */
 function inflow(x, y, r, wet, wait, hot) {
-  disc(x, y, r + 1, i => { if (!G.pit[i] || G.terr[i] !== T.LAKE) return; for (const d of [1, -1, G.W, -G.W]) if (G.pit[i + d] && !isWater(G.terr[i + d]) && G.elev[i + d] <= G.elev[i]) wet.push(i + d, G.elev[i] + 1, 0); });      // a new furrow that joins one with water in it
+  disc(x, y, r + 1, i => { if (!G.pit[i] || G.terr[i] !== T.LAKE) return; for (const d of [1, -1, G.W, -G.W]) if (G.pit[i + d] && !isWater(G.terr[i + d]) && G.elev[i + d] <= G.elev[i]) wet.push(i + d, G.elev[i] + 1, 0); });      /* a new furrow that joins one with water in it */
   if (!S.flows) S.flows = []; let w = S.flows.find(f => dist(f.x, f.y, x, y) < f.r + r + 1); if (!wet.length && !w) return; if (!w) S.flows.push(w = { x, y, r, at: S.time + wait * tempo(), q: [], n: 0, m: 0, lev: 0, hot: hot || 0 }); else { const d = dist(w.x, w.y, x, y); if (d + r > w.r) w.r = d + r; }
   for (const v of wet) w.q.push(v); for (const p of S.pits || []) if (dist(p.x, p.y, x, y) < p.r + r) p.flow = w.at + 90 * tempo();
 }
@@ -137,13 +148,13 @@ function godDo(k, x, y, R) { const i = (y | 0) * G.W + (x | 0); return POWER[k](
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
 const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};
 /* the water that is on its way into a fresh hole (see inflow) */
-let dryT = 0;                                       // whoever still stands in the water of a pit steps out of it
-TICKS.push(dt => { dryT -= dt; if (dryT > 0) return; dryT = 1.2; if (!G.pit || !S.pits || !S.pits.length) return; const wet = o => { const i = (o.y | 0) * G.W + (o.x | 0); return G.pit[i] && isWater(G.terr[i]) && !G.road[i] ? i : -1; }, L = []; for (const p of S.people) if (!p.inside && !p.held) { const i = wet(p); if (i >= 0) L.push(i); } for (const a of S.animals) if (a.k !== 'draak' && !a.held) { const i = wet(a); if (i >= 0) L.push(i); } for (const i of L) landShoo(i); });
+let dryT = 0;                                       /* whoever still stands in the water of a pit steps out of it */
+TICKS.push(dt => { dryT -= dt; if (dryT > 0) return; dryT = 1.2; if (!G.pit || !S.pits || !S.pits.length) return; for (const b of S.buildings) if (G.pit[b.y * G.W + b.x] || G.pit[(b.y + b.h - 1) * G.W + b.x + b.w - 1]) { sinkHouses(); break; } const wet = o => { const i = (o.y | 0) * G.W + (o.x | 0); return G.pit[i] && isWater(G.terr[i]) && !G.road[i] ? i : -1; }, L = []; for (const p of S.people) if (!p.inside && !p.held) { const i = wet(p); if (i >= 0) L.push(i); } for (const a of S.animals) if (a.k !== 'draak' && !a.held) { const i = wet(a); if (i >= 0) L.push(i); } for (const i of L) landShoo(i); });
 TICKS.push(dt => {
   const L = S.flows; if (!L || !L.length) return; for (const w of L) {
     if (S.time < w.at) continue; const q = w.q; if (!w.on) { w.on = 1; near(w.x, w.y, w.r + 1, false, p => { p.inside = 0; runFrom(p, w.x, w.y, w.r + 9); }); near(w.x, w.y, w.r + 1, true, a => scare(a, w.x, w.y)); if (w.r > 2.5) fx('inflow', q.length ? q[0] % G.W + 0.5 : w.x, q.length ? ((q[0] / G.W) | 0) + 0.5 : w.y, w.r); }
     w.n += dt / tempo() * (9 + w.r * 1.9); while (w.n >= 1 && q.length) {
-      let b = 0, e = 999; for (let k = 0; k < q.length; k += 3) if (G.elev[q[k]] < e) { e = G.elev[q[k]]; b = k; } const [i, lev, sea] = q.splice(b, 3); if (!G.pit || !G.pit[i] || e >= lev || isWater(G.terr[i]) || G.bld[i]) continue;      // the lowest spot first
+      let b = 0, e = 999; for (let k = 0; k < q.length; k += 3) if (G.elev[q[k]] < e) { e = G.elev[q[k]]; b = k; } const [i, lev, sea] = q.splice(b, 3); if (!G.pit || !G.pit[i] || e >= lev || isWater(G.terr[i]) || G.bld[i]) continue;      /* the lowest spot first */
       w.n--; w.m++; if (lev > w.lev) w.lev = lev; if (sea) w.sea = 1; landShoo(i); if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, sea && e < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); if (chance(w.hot ? 0.4 : 0.07)) fx(w.hot ? 'steam' : 'splash', i % G.W + 0.5, ((i / G.W) | 0) + 0.5); for (const d of [1, -1, G.W, -G.W]) { const j = i + d; if (G.pit[j] && !isWater(G.terr[j]) && G.elev[j] < lev) q.push(j, lev, sea); }
     } if (q.length) continue; w.end = 1; for (const p of S.pits || []) if (dist(p.x, p.y, w.x, w.y) < p.r + w.r) { p.flow = 0; let on = 0; if (w.m) disc(p.x, p.y, p.r, i => { if (G.pit[i] && isWater(G.terr[i])) on++; }); if (on) { p.src = 1; p.top = Math.max(p.top || 0, w.lev); p.w = Math.max(p.w, Math.min(p.l - 1, w.lev)); } }
   } S.flows = L.filter(w => !w.end);
@@ -184,7 +195,7 @@ POWER.zegen = (x, y, R, t) => {
 POWER.genees = (x, y, R, t) => {
   const r = Math.max(1.2, R), L = touched(x, y, R, p => p.sick || p.hp < p.mhp * 0.95); fx('heal', x, y, r); for (const p of L) { p.sick = 0; p.hp = p.mhp; p.imm = Math.max(p.imm, S.time + YEAR * 3); p.mood = Math.min(100, p.mood + 12); if (L.length < 14) life(p, 'werd op slag beter en weet niet waarom'); } rejoice(L, 'beter', x, y, 60); if (L.length > 1) joyNear(x, y, Math.max(4, R), 'beter', 40);
   let n = 0; for (const q of townsIn(x, y, R)) if (q.fever > S.time && (R >= 7 || R > 0 && q.people.length < 14)) { q.fever = S.time; q.fdead = 0; for (const p of q.people) if (p.sick) { p.sick = 0; p.hp = Math.max(p.hp, p.mhp * 0.7); p.imm = S.time + YEAR * 3; n++; } addLog('zegen', `De koorts verlaat ${q.name} als bij toverslag`, q.x, q.y, 2); }
-  for (const f of S.fallout || []) if (R > 3 && dist2(f.x, f.y, x, y) < (f.r + R) * (f.r + R)) f.until -= DAY * 2;      // the sick land heals a little faster too
+  for (const f of S.fallout || []) if (R > 3 && dist2(f.x, f.y, x, y) < (f.r + R) * (f.r + R)) f.until -= DAY * 2;      /* the sick land heals a little faster too */
   if (L.length + n > 2) { witness('zegen', x, y, r + 2, true); if (t) later('dank', 1.2 + rnd(), t.x, t.y, { id: t.id, w: 'genezing' }); if (R > 2) later('bron', 1.6 + rnd(), x, y, {}); } return L.length + n;
 };
 POWER.vrucht = (x, y, R, t) => {
@@ -216,7 +227,7 @@ LATER.mager = q => { const t = S.tById.get(q.id); if (!t || t.food > t.eat * 1.5
 function shower(k, x, y, R, days) { const r = POWER_RING.regen(R); if (!S.showers) S.showers = []; if (S.showers.length > 11) S.showers.shift(); const w = { k, x, y, r, t0: S.time, until: S.time + DAY * days, dx: 0, dy: 0, n: 0 }; S.showers.push(w); return w; }
 const inRain = (x, y) => (S.showers || []).some(w => w.k !== 'sneeuw' && dist2(w.x, w.y, x, y) < w.r * w.r);
 POWER.regen = (x, y, R) => {
-  if ((S.frost || 0) > 0.6) return POWER.sneeuw(x, y, R);          // in the Long Winter it can only snow
+  if ((S.frost || 0) > 0.6) return POWER.sneeuw(x, y, R);          /* in the Long Winter it can only snow */
   // by day the rain stops while the sun is still up: then there is a rainbow. A short shower is a heavier one (w.f)
   const h = hourNow(), long = DARK < 0.2 && h > 5 && h < 18 && !(longNow() && S.sky > 0.5) ? clamp((16 - h) / 24, 0.13, 0.45) : 0.45, w = shower('regen', x, y, R, long), ts = townsIn(x, y, R); let dry = S.drought > S.time; if (S.drought > S.time) S.drought = R >= 14 ? 0 : S.drought - DAY * 0.5;
   w.f = 0.45 / long; for (const d of (S.dries || []).slice()) if (dist2(d.x, d.y, x, y) < (d.r + w.r) * (d.r + w.r)) { dry = true; if (w.r > d.r * 0.5) d.until = Math.min(d.until, S.time + DAY * 0.2); }
@@ -244,7 +255,7 @@ function godProphet(p, o) {
   if (!p || p.dead) return null; const kid = !isAdult(p), baby = ageOf(p) < RACES[p.race].adult * 0.1, title = p.job === 'vorst' ? jobName(p) + ' ' : ''; let t = p.town ? S.tById.get(p.town) : null; p.inside = 0; p.foe = p.foeA = 0; p.nap = null; p.sick = 0; p.hp = p.mhp; p.grief = 0;
   if (p.army) { const a = S.aById.get(p.army); p.army = 0; p.armed = 0; p.fled = 0; if (a) { a.ppl = a.ppl.filter(id => id !== p.id); if (!a.ppl.length) disband(a); } life(p, 'legde de wapens neer en liep weg uit het leger'); if (!t) p.town = 0; }
   const k = p.trip; if (k && !k.back && { trade: 1, visit: 1, pilgrim: 1, envoy: 1 }[k.k] && S.tById.has(k.to) && k.x === undefined) { const a = S.tById.get(k.from); if (a && k.good) give(a, k.good, k.amt || 0); if (p.g === k.k) p.g = 'mission'; k.k = 'mission'; k.good = ''; k.n = 5; }
-  const f = newFaith(p, Object.assign({ divine: 1 }, o)); if (kid) p.job = t ? 'kind' : 'nomad'; else if (!t && p.job !== 'vorst') p.job = 'nomad'; p.sched = null; p.wait = Math.min(p.wait, S.time + 8);      // newFaith makes a priest of everyone
+  const f = newFaith(p, Object.assign({ divine: 1 }, o)); if (kid) p.job = t ? 'kind' : 'nomad'; else if (!t && p.job !== 'vorst') p.job = 'nomad'; p.sched = null; p.wait = Math.min(p.wait, S.time + 8);      /* newFaith makes a priest of everyone */
   for (const id of [p.spouse, p.ma, p.pa, ...p.kids.map(q => q.id)]) { const q = id && S.pById.get(id); if (q && !q.prophet && ageOf(q) > 2) { q.faith = f.id; q.dev = 70; q.sched = null; } } near(p.x, p.y, 7, false, q => { if (q.id !== p.id && !q.prophet && ageOf(q) > 5 && chance(0.55)) { q.faith = f.id; q.dev = 45; q.sched = null; } });
   // the preaching starts at once, and whoever is near comes to listen
   if (!p.trip && !p.trek && !p.held && !baby) { dropGoal(p); if (t) goPlaza(p, t, 'preach'); if (!p.path) GOALS[p.g = kid ? 'kinderpreek' : 'preach'].at(p); } gather(p, 12); fx('bless', p.x, p.y, 3);
@@ -263,7 +274,9 @@ LATER.leerlingen = q => { const p = S.pById.get(q.id), f = S.fById.get(q.f); if 
 { const f = thinkNomad; thinkNomad = function (p) { if (p.prophet && HN > 6 && HN < 21 && chance(0.4) && nearest(p.x, p.y, 7, false, q => q !== p && q.faith !== p.faith && !q.prophet && !q.inside && ageOf(q) > 5)) { p.g = isAdult(p) ? 'preach' : 'kinderpreek'; GOALS[p.g].at(p); return; } return f(p); }; }
 function godTenet(f, k, v) { const old = f.ten[k]; f.ten[k] = v; if (Math.abs(old - v) > 0.7) { let n = 0; for (const p of S.people) if (p.faith === f.id && !p.prophet && has(p, 'twijfel')) { p.dev -= 25; n++; } } f.hist.push({ t: S.time, k, v }); S.gods++; }
 function godRelation(a, b, d) { const L = addMod(a.id, b.id, d > 0 ? 'hemelse verzoening' : 'hemelse tweedracht', d, 0.985); L.known = 1; L.v = clamp(L.v + d * 0.8, -100, 100); S.gods++; return L; }
-function godPeace(a, b) { const L = relIf(a.id, b.id); if (!L) return; const w = L.war && S.wars.find(q => q.id === L.war); if (w) { endWar(w, 0); addLog('duif', `De hemel dwingt ${rN(a)} en ${rN(b)} tot vrede`, S.tById.get(a.cap).x, S.tById.get(a.cap).y, 3); } S.gods++; }
+/* where the news of a realm comes from; its capital may be gone since this morning */
+const newsAt = r => S.tById.get(r.cap) || townsOf(r)[0] || { x: 0, y: 0 };
+function godPeace(a, b) { const L = relIf(a.id, b.id); if (!L) return; const w = L.war && S.wars.find(q => q.id === L.war); if (w) { endWar(w, 0); addLog('duif', `De hemel dwingt ${rN(a)} en ${rN(b)} tot vrede`, newsAt(a).x, newsAt(a).y, 3); } S.gods++; }
 function godWar(a, b) { const L = rel(a.id, b.id); L.known = 1; L.truce = 0; L.v = Math.min(L.v, -45); S.gods++; return declareWar(a, b, 'een teken uit de hemel'); }
-function godAlly(a, b) { const L = rel(a.id, b.id); if (L.war) godPeace(a, b); L.known = 1; L.ally = 1; addMod(a.id, b.id, 'hemels verbond', 40, 0.99); L.v = Math.max(L.v, 50); addLog('hand', `Onder het oog van de hemel sluiten ${rN(a)} en ${rN(b)} een verbond`, S.tById.get(a.cap).x, S.tById.get(a.cap).y, 3); S.gods++; }
+function godAlly(a, b) { const L = rel(a.id, b.id); if (L.war) godPeace(a, b); L.known = 1; L.ally = 1; addMod(a.id, b.id, 'hemels verbond', 40, 0.99); L.v = Math.max(L.v, 50); addLog('hand', `Onder het oog van de hemel sluiten ${rN(a)} en ${rN(b)} een verbond`, newsAt(a).x, newsAt(a).y, 3); S.gods++; }
 function godCrown(p) { const r = realmOf(p); if (!r) return false; const o = r.ruler && S.pById.get(r.ruler); if (o && o !== p) { o.job = ''; o.sched = null; life(o, `werd afgezet als ${jobName(Object.assign({}, o, { job: 'vorst' }))}`); } const c = S.tById.get(r.cap); if (c && p.town !== c.id) joinTown(p, c, true); r.dyn = p.fam; crown(r, p); addLog('kroon', `Door de hemel aangewezen: ${fullName(p)} is de nieuwe ${jobName(p)} van ${rN(r)}`, p.x, p.y, BIG(9), p.id); S.gods++; return true; }

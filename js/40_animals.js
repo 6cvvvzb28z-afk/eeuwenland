@@ -195,12 +195,16 @@ function stepTo(a, tx, ty, d) {
 }
 /* land of a village where wild animals do not like to come */
 const settled = (x, y) => G.own[(y | 0) * G.W + (x | 0)] > 0;
+/* a place where a land animal does not stop: the fire or fountain in the middle of a village, and open water for whoever does not live in it */
+const noStop = (s, j) => (G.terr[j] === T.RIVER && !s.hab[T.RIVER] && !s.amph && !iceAt(j)) || (G.bld[j] > 0 && isHearth(j)), isHearth = j => { const b = S.bById.get(G.bld[j]); return !!b && b.type === 'fire'; };
 /* start walking (or swimming) in a straight line towards x, y at f times the own speed. The line is checked now, so the steps themselves cost nothing;
    where the way is blocked the walk ends earlier. False when not even one step is possible. */
 function walkTo(a, s, x, y, f) {
   const g = G, W = g.W, dx = x - a.x, dy = y - a.y, d = Math.sqrt(dx * dx + dy * dy); if (!(d > 0.08)) return false; const n = Math.ceil(d * 1.2), ux = dx / n, uy = dy / n, sea = s.sea, am = s.amph; let ok = 0;
   for (let k = 1; k <= n; k++) { const X = a.x + ux * k, Y = a.y + uy * k; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1) break; const j = (Y | 0) * W + (X | 0), t = g.terr[j]; if (sea ? t > T.LAKE || t === T.RIVER : g.cost[j] === 0 && !(am && t <= T.LAKE)) break; ok = k; }
-  if (!ok) return false; const q = ok / n, c = g.cost[(a.y | 0) * W + (a.x | 0)], v = s.sp * f * (sea ? 1 : c ? SPD[c & 31] : am ? 1.5 : 0.6), T1 = d * q / v;
+  if (!ok) return false;
+  if (!sea) { const at = k => ((a.y + uy * k) | 0) * W + ((a.x + ux * k) | 0); if (noStop(s, at(ok))) { let e = ok; while (e > 0 && noStop(s, at(e))) e--; if (!e) for (let k = ok + 1; k < ok + 10; k++) { const X = a.x + ux * k, Y = a.y + uy * k; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1 || !g.cost[at(k)]) break; if (!noStop(s, at(k))) { e = k; break; } } if (e) ok = e; } }       // stop before the water or the fire, or on the other side of it
+  const q = ok / n, c = g.cost[(a.y | 0) * W + (a.x | 0)], v = s.sp * f * (sea ? 1 : c ? SPD[c & 31] : am ? 1.5 : 0.6), T1 = d * q / v;
   a.tx = a.x + dx * q; a.ty = a.y + dy * q; a.vx = dx * q / T1; a.vy = dy * q / T1; a.t0 = S.time; a.w = S.time + T1; if (dx > 0.03) a.dir = 1; else if (dx < -0.03) a.dir = -1; a.act = 1; return true;
 }
 /* is the straight line free for an animal that walks on land? */
@@ -269,6 +273,7 @@ function beastThink(a, s) {
   const i = y * W + x;
   if (!beastOn(s, i)) { const j = nearestTile(a.x, a.y, 6, q => beastOn(s, q)); if (j < 0) return killAnimal(a, true, s.sea ? 'droog' : 'verdronken'); a.x = j % W + 0.5; a.y = ((j / W) | 0) + 0.5; a.w = S.time + 0.5; a.act = s.sea ? 6 : 0; return; }      // the ground under it has become water, rock or a house (or the water has gone)
   if (g.burn[i]) { if (fleeTo(a, s, rnd() * 6.283, 7)) { a.run = 1; a.st = 0; return; } }
+  if (!s.sea && a.st !== 3 && noStop(s, i)) { const j = nearestTile(a.x, a.y, 7, q => g.cost[q] > 0 && !noStop(s, q)); if (j >= 0 && walkTo(a, s, j % W + 0.5, ((j / W) | 0) + 0.5, 0.8)) return; }       // out of the river, away from the fire
   if (s.sea) return seaThink(a, s);
   if (a.own) return tameThink(a, s);
   if (a.mom) return youngThink(a, s);
@@ -355,6 +360,11 @@ function mayMaul(a, s, q) {
   if (S.time < (S.maulT || 0) || !easyPrey(q) || q.trek) return false; const night = _dark; if (!(a.food < 10 || (night && a.food < 45))) return false; if (!chance(night ? 0.2 : 0.08) || !alone(q)) return false;
   S.maulT = S.time + YEAR * clamp(260 / Math.max(60, S.people.length), 0.25, 4) * (night ? 0.5 : 1); return true;
 }
+/* somebody has been bitten: fight or run home, and others come to help */
+function bitten(a, q) {
+  if (!q.foe && !q.foeA && isAdult(q) && (q.brave > 0.4 || q.job === 'soldaat' || q.job === 'jacht')) { dropGoal(q); q.foeA = a.id; } else if (!q.foeA && q.g !== 'hide') { const t = q.town && S.tById.get(q.town); if (!q.trip && !q.army) dropGoal(q); if (t && !q.trip && !q.army) goHome(q, t, 'hide'); }
+  near(q.x, q.y, 9, false, z => { if (z !== q && !z.foeA && !z.foe && !z.inside && isAdult(z) && !z.army && z.act !== A.SLEEP && (z.job === 'soldaat' || z.job === 'jacht' || z.brave > 0.5)) { dropGoal(z); z.foeA = a.id; } });       // others come to help
+}
 /* a hunt, followed step by step */
 function chaseStep(a, dt) {
   const s = a._s, q = a.foeA ? S.nById.get(a.foeA) : S.pById.get(a.foe); if (!q || q.dead || q.inside || S.time > a.w || q.held || q.st === 3) return chaseEnd(a, s, 3);
@@ -369,8 +379,7 @@ function chaseStep(a, dt) {
   }
   a.cd -= dt; if (a.cd > 0) return; a.cd = 1; q.hp -= s.dmg * rrange(0.6, 1.3); fx('hit', q.x, q.y);
   if (a.foe) {
-    if (!q.foe && !q.foeA && isAdult(q) && (q.brave > 0.4 || q.job === 'soldaat' || q.job === 'jacht')) { dropGoal(q); q.foeA = a.id; } else if (!q.foeA && q.g !== 'hide') { const t = q.town && S.tById.get(q.town); if (!q.trip && !q.army) dropGoal(q); if (t && !q.trip && !q.army) goHome(q, t, 'hide'); }
-    near(q.x, q.y, 9, false, z => { if (z !== q && !z.foeA && !z.foe && !z.inside && isAdult(z) && !z.army && z.act !== A.SLEEP && (z.job === 'soldaat' || z.job === 'jacht' || z.brave > 0.5)) { dropGoal(z); z.foeA = a.id; } });       // others come to help
+    bitten(a, q);
     if (q.hp <= 0) { die(q, 'dier'); addLog('poot', `${fullName(q)} werd gedood door een ${s.n}`, a.x, a.y, 1); a.food = 100; chaseEnd(a, s, 6); a.fail = 0; } else if (chance(0.3)) { chaseEnd(a, s, 1); scare(a, q.x, q.y); }       // most animals let go after a bite or two
     return;
   }
@@ -508,6 +517,7 @@ function leadDay(a, s) {
   }
   if (s.sea) { if (chance(0.3)) { const x = a.hx + rrange(-14, 14), y = a.hy + rrange(-14, 14); if (x > 3 && y > 3 && x < W - 4 && y < G.H - 4 && s.hab[G.terr[(y | 0) * W + (x | 0)]]) { a.hx = x; a.hy = y; } } return; }
   if (s.town) { if (s.town === 1 && !G.bld[(a.hy | 0) * W + (a.hx | 0)]) nestAgain(a); return; }
+  if (G.own[clampY(a.hy) * W + clampX(a.hx)] && a.st !== 1 && !s.fly && disperse(a, s, 12, 34)) return;       // people have come to live here
   const hc = cellAt(a.hx, a.hy), deep = snowOf(FG.temp[hc]), long = (S.frost || 0) > 0.95, far = Math.abs(a.sx - a.hx) + Math.abs(a.sy - a.hy) > 3;
   if (s.mig === 1 && deep > (s.fur > 0.7 ? 0.8 : 0.5)) return s.fly ? birdTrek(a, s) : trekSouth(a, s, hc, deep);       // snowed in
   if (long && s.fur > 0.7 && s.pred && chance(0.35)) return trekSouth(a, s, hc, deep);       // the hunters of the north come down behind the herds
@@ -637,8 +647,9 @@ function onWay(a, s, t, f, to) {
 function tameThink(a, s) {
   const t = S.tById.get(a.own), now = S.time; if (!t) { a.own = 0; a.g = 0; a.st = 0; a.hx = a.sx = a.x; a.hy = a.sy = a.y; a.w = now + 1; return; }       // the village is gone: it runs wild
   if (a.mom) return youngThink(a, s); a.g = 0; if (s.k === 'hond' && dogGuard(a, s)) return; if (a._p && a.st !== 3 && leadOn(a, s)) return;
-  const W = G.W, h = HN + (a.id % 7) * 0.12 - 0.36, night = h < 5.9 || h > 20.1, dusk = h > 17.9, cold = snowOf(t.temp) > 0.55, elf = t.race === RACE_ELF, yard = YARD[a.k] === 1 || (elf && a.id % 3 === 0 && !night && !dusk), F = elf || a.k === 'wolf' || (a.k === 'kip' && t.race === RACE_HUMAN) ? NOB : farmsOf(t), f = F.length ? F[a.id % F.length] : null, home = night || dusk || cold;
-  if (f && (home || yard)) {       // to the farm
+  const W = G.W, h = HN + (a.id % 7) * 0.12 - 0.36, night = h < 5.9 || h > 20.1, dusk = h > 17.9, cold = snowOf(t.temp) > 0.55, elf = t.race === RACE_ELF, yard = YARD[a.k] === 1 || (elf && a.id % 3 === 0 && !night && !dusk), F = elf || a.k === 'wolf' || (a.k === 'kip' && t.race === RACE_HUMAN) ? NOB : farmsOf(t), gz = F.length && !yard && !((a.k === 'schaap' || a.k === 'geit') && hash2(a.id, 9) < 0.25) && typeof grazeOf === 'function' ? grazeOf(a, t) : null, home = night || dusk || cold;
+  let f = null; if (gz) for (const q of F) if (inPen(q, gz[0], gz[1])) f = q; const stay = !!f; if (!f && F.length) f = F[a.id % F.length];       // stay: this one grazes inside the fence all day, the others go out to the pasture
+  if (f && (home || yard || stay)) {       // to the farm
     const ox = f.out % W + 0.5, oy = ((f.out / W) | 0) + 0.6, ins = inPen(f, a.x, a.y);
     if (cold) {       // snow: into the barn, day and night
       const dx = f.door % W + 0.5, dy = ((f.door / W) | 0) + 0.3; if (a.st === 3 || dist2(a.x, a.y, dx, dy) < 1.1) { a.x = dx; a.y = dy; a.st = 3; a.act = 2; a.w = now + DAY * (0.2 + rnd() * 0.2); return; }
@@ -665,7 +676,7 @@ function tameThink(a, s) {
 /* an animal that keeps getting stuck, or that is far too far away, is fetched by its owner */
 function lost(a, t, x, y) {
   if (a.fail > 1 && !a._p && a.fail < 9) { const p = findPath(a.x, a.y, x, y, 2200, 1); if (p && p.length > 1) { a._p = bends(a.x, a.y, p); a._pi = 0; a.fail = Math.max(3, a.fail + 1); a.tx = -1; if (leadOn(a, a._s)) return; } }
-  if (a.tx >= 0) { const d = dist2(a.x, a.y, x, y); if (dist2(a.tx, a.ty, x, y) > d * 0.98) a.fail++; else if (a.fail > 0) a.fail--; } if (a.fail > 9 || dist2(a.x, a.y, t.x, t.y) > 3600) { const j = (y | 0) * G.W + (x | 0); if (G.cost[j]) { a.x = x; a.y = y; a.tx = -1; a.act = 0; a.w = S.time + 1; } a.fail = 0; a._p = null; }
+  if (a.tx >= 0) { const d = dist2(a.x, a.y, x, y); if (dist2(a.tx, a.ty, x, y) > d * 0.98) a.fail++; else if (a.fail > 0) a.fail--; } if (a.fail > 9 || dist2(a.x, a.y, t.x, t.y) > 3600) { const j = (y | 0) * G.W + (x | 0); if (G.cost[j] && !noStop(a._s, j)) { a.x = x; a.y = y; a.tx = -1; a.act = 0; a.w = S.time + 1; } a.fail = 0; a._p = null; }
 }
 
 /* the herd grazes the land around the pasture (3 x 3 cells) and takes most where most grows. Returns how full they got, 0 .. 1 */

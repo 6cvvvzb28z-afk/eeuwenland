@@ -276,6 +276,8 @@ const story = (() => {
     [/^De (.+) stroomt nu langs (.+)$/, 'beek', 2.8, m => ({ one: ['de ' + m[1], 'stroomde', `voortaan langs ${m[2]}`] })],
     [/^De (.+) heeft (de zee|een meer|een rivier) gevonden$/, 'beek', 2, m => ({ one: ['de ' + m[1], 'vond', m[2]] })],
     [/^(?:Heel (.+) zweeft een tel boven de daken|In (.+) zweven (\d+) mensen een tel boven de daken)$/, 'hemel', 4, m => ({ one: ['in ' + (m[1] || m[2]), 'zweefde', m[1] ? 'iedereen een tel boven de daken' : 'een handvol mensen een tel boven de daken'] })],
+    [/^(.+) legt een nieuw plein aan, op het droge$/, 'herstel', 2.8, m => ({ one: [m[1], 'legde', 'een nieuw plein aan, op het droge'] })],
+    [/^(.+) verdwijnt onder water$/, 'ramp', 7, m => ({ one: [m[1], 'verdween', 'onder water. Wie kon, vluchtte naar het droge'] })],
     [/^Een straal uit de hemel snijdt een brandende geul door (.+)$/, 'ramp', 7, m => ({ one: ['een straal van vuur', 'sneed', `uit de hemel een brandende geul door ${m[1]}`] })],
     [/^De verbrande geul bij (.+) is een beek geworden\. Er zwemmen al vissen in$/, 'geulbeek', 2.4, m => ({ one: ['de verbrande geul bij ' + m[1], 'werd', 'een beek. Al gauw zwommen er vissen in'] })],
     [/^(?:Boven (.+) opent zich een zwart gat\. Alles wat los zit, vliegt erheen|Een zwart gat opent zich boven het land)$/, 'ramp', 8, m => ({ one: ['er', 'opende', `zich een zwart gat boven ${m[1] || 'het land'}. Alles wat los zat, vloog erheen`] })],
