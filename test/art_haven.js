@@ -36,4 +36,4 @@ function scene(o) {
     for (const [n, x, y, q] of I) if (SP[n + '_w']) put(n + '_w', x, y, q); }
   L.writePNG(path.join(L.ROOT, 'shots', out), +zoom > 1 ? L.zoom(im, +zoom) : im); console.log(out, im.w * zoom, im.h * zoom);
 }
-const SC = require(STAD ? './art_stad_kaarten.js' : './art_haven_kaarten.js'); scene(SC[name](+volk));
+const SC = require(STAD ? './art_stad_kaarten.js' : './art_haven_kaarten.js'); scene(SC[name](+volk, SP));

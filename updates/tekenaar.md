@@ -120,3 +120,10 @@ Ook klaar: waterpoorten voor alle volken, dijken, aarden wallen met palen, en ee
 De plaatjes zijn proefopstellingen die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas klaar is met het graven en de kades.
 Nu bezig: nakijken hoe het in het echte spel staat, en daarna het rijtje dat nog op me wacht (oorlogsmachines, forten, lege tuinbedden).
 Plaatjes: shots/art_haven_speler_elfen.png, shots/art_haven_speler_orks.png en shots/art_haven_speler_kabouters.png
+
+**31 dec, 17:08** – Klaar: hoe een stad eruit moet gaan zien, met alle stukken om hem voor de mensen te bouwen.
+De huizen staan nu dicht tegen elkaar in lange rijen langs straten die een beetje buigen. Er zijn winkels met luifels, trapgevels, hoekhuizen met een torentje en een poortje onder een huis door. Achter de huizen liggen tuintjes met een put, waslijnen, schuurtjes, fruitbomen en zelfs een wc-huisje. Op de markt staan kramen, een kruis en een grote linde.
+De stadsmuur kan nu echt rond lopen, met torens op de bochten, een ophaalbrug aan kettingen voor de poort en een gracht die mooi meebuigt. In de winter ligt overal sneeuw op de daken.
+Het plaatje is een proefopstelling die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas zijn steden zo laat bouwen; de regels daarvoor liggen al voor hem klaar.
+Nu bezig: dezelfde stukken voor de dwergen, en daarna voor de elfen, orks en kabouters.
+Plaatjes: shots/art_stad_speler.png en shots/art_stad_sneeuw.png

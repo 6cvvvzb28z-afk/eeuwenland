@@ -4,8 +4,10 @@ E.rij = () => { const I = [], R = (y, L) => { let x = 0.5; for (const n of L) { 
 
 /* a piece of a human town seen from far enough away to see its shape: 55 x 26 tiles, for a picture of 1748 x 804 at zoom 1.
    Streets first (gently bent lines), then rows of houses along them, then everything behind the houses. */
-E.stad = () => {
-  const W = 55, H = 26, I = [], F = [], rng = (() => { let a = 7; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })(), pick = L => L[(rng() * L.length) | 0], put = (n, x, y, q) => I.push([n, x, y, q || {}]);
+const EIGEN = { 2: { hof_put: 'hof_2_put', hof_schuur_0: 'hof_2_schuur', hof_schuur_1: 'hof_2_schuur', hof_gemak: 'hof_2_oven', hof_prieel: 'hof_2_tafel', hof_mest: 'hof_2_erts', hof_was_0: 'hof_2_tafel', hof_was_1: 'hof_2_tafel', laundry_0: 'hof_2_bak', marktkruis_0: 'marktkruis_2', marktlinde_1: 'b_fire_2_0', kraam_0_0: 'stall_2_0', kraam_0_1: 'stall_2_1', kraam_0_2: 'stall_2_0', kraam_0_3: 'stall_2_1', kraam_0_4: 'stall_2_0', heg_h: 'muurtje_2_h', fence_h: 'muurtje_2_h', hof_boom_0_1: 'hof_boom_4_1', hof_boom_1_1: 'hof_boom_4_1', hof_boom_2_1: 'hof_boom_4_1', hof_boom_0_0: 'hof_boom_4_1', hof_boom_2_0: 'hof_boom_4_1', hof_boom_3_1: 'hof_boom_4_1', tuin_0_1: 'hof_2_bak', muurtje_h: 'muurtje_2_h', tree_eik_0_1: 'tree_den_0_1', tree_eik_1_1: 'tree_den_1_1', tree_eik_2_1: 'tree_den_2_1', tree_berk_0_1: 'tree_den_0_1', a_tamkoe_g0: 'a_geit_g0', a_tamkoe_w0: 'a_geit_w0' } };
+E.stad = (r = 0, SP = {}) => {
+  const volk = n => { const m = (EIGEN[r] || {})[n] || n, q = r ? m.replace(/^(rij|muur|wall|gate|poort|b_[a-z]+|kraam|stall|field|p)_0_/, `$1_${r}_`).replace(/^cart_\d$/, 'cart_' + r) : m; if (SP[q]) return q; const z = q.replace(/_[bc]$/, ''); if (SP[z]) return z; const g = q.replace('poort_', 'gate_'); return SP[g] ? g : SP[m] ? m : n; };
+  const W = 55, H = 26, I = [], F = [], rng = (() => { let a = 7; return () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; }; })(), pick = L => L[(rng() * L.length) | 0], put = (n, x, y, q) => I.push([volk(n), x, y, q || {}]);
   /* the wall: only steps there are pieces for */
   const P = [[37, -6], [37, 9], [36, 11], [35, 13], [34, 14], [33, 15], [32, 16], [30, 17], [28, 18], [26, 19], [24, 20], [22, 21], [13, 21], [11, 20], [9, 19], [7, 18], [5, 17], [4, 16], [3, 15], [2, 14], [1, 12], [0, 10], [-1, 8], [-1, -6]];
   const inside = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
@@ -56,7 +58,7 @@ E.stad = () => {
   /* people: on the market, in the streets, through the gates */
   const kind = () => pick(['m', 'f', 'm', 'f', 'mb', 'fb']) + '_' + pick(['a0', 'a0', 'w0', 'w2', 'w1', 'w3']), man = (x, y) => put('p_0_' + kind(), x, y, { k: (rng() * 5) | 0, f: rng() < 0.5 });
   for (let i = 0; i < 26; i++) man(12.8 + rng() * 10.6, 12 + rng() * 3.5); for (let i = 0; i < 26; i++) { const x = rng() * 36; man(x, s1(x) + (rng() - 0.35) * 0.9); } for (let i = 0; i < 20; i++) { const x = rng() * 36; man(x, s2(x) + (rng() - 0.35) * 0.9); } for (let i = 0; i < 12; i++) man(17 + rng() * 1.6, 15.5 + rng() * 9); for (let i = 0; i < 9; i++) man(38 + rng() * 15, 5.3 + rng() * 0.9); for (let i = 0; i < 8; i++) man(6 + rng() * 20, 18.6 + rng() * 0.8);
-  return { m: 0, map, items: I, flat: F };
+  return { m: 0, map, items: I, flat: F.map(a => [volk(a[0]), ...a.slice(1)]) };
 };
 
 E.los = () => { const I = [], W = 30, map = Array.from({ length: 20 }, (_, y) => (y % 5 < 2 ? '-' : y > 16 ? '~' : '.').repeat(W)); let x = 1;
@@ -66,3 +68,8 @@ E.los = () => { const I = [], W = 30, map = Array.from({ length: 20 }, (_, y) =>
   for (let i = 0; i < 4; i++) I.push(['muurtje_' + (i === 2 ? 'p' : 'h'), 1.5 + i, 12.6]); I.push(['muurtje_v', 1.1, 13.6], ['muurtje_v', 1.1, 14.6], ['muurtje_v', 4.9, 13.6], ['muurtje_v', 4.9, 14.6]); for (let i = 0; i < 4; i++) I.push(['heg_h', 6.5 + i, 12.6]); I.push(['heg_v', 6.1, 13.6], ['heg_v', 6.1, 14.6], ['heg_c', 9.9, 14]);
   I.push(['poort_0_v_n', 12, 14.4], ['poort_0_v_s', 12, 16.4], ['toren_0', 15, 16], ['toren_2', 17, 16], ['stadsbrug_v_0', 20, 15.6], ['stadsbrug_v_1', 20, 16.6], ['stadsbrug_v_2', 20, 17.6], ['stadsbrug_h_0', 23, 17], ['stadsbrug_h_1', 24, 17], ['stadsbrug_h_2', 25, 17], ['stadsbrug_h_0_f', 23, 17], ['stadsbrug_h_1_f', 24, 17], ['stadsbrug_h_2_f', 25, 17], ['ophaal_z', 28, 15.4], ['ophaal_o', 27.5, 19], ['ophaal_w', 29, 19]);
   return { m: 0, map, items: I }; };
+
+/* all row houses of one people in rows, then the side streets, then the small things */
+E.volk = r => { const I = [], W = 24, map = Array.from({ length: 24 }, (_, y) => (y < 2 ? '.' : '-').repeat(W)); let x = 1; const R = `rij_${r}_`; for (const n of ['h2_1', '1_0', '1_1', '1_2', '1_3', '1_4', '1_5', '2_0', '2_1', '2_2', '2_3', 'h2_0']) { const w = +n.replace(/^h/, '')[0]; I.push([R + n, x + w / 2, 4.2]); x += w; } x = 1; for (const n of ['3_0', '3_1', '1_1', 'p1', '1_3', 'a1_0', 'a1_1', 'a1_2', 'a2_0', 'a2_1']) { const w = +n.replace(/^[ap]/, '')[0]; I.push([R + n, x + w / 2 + (n[0] === 'a' && !I.some(q => q[0] === R + 'a1_0') ? 0 : 0), 8.4]); x += w; }
+  for (let v = 0; v < 4; v++) for (const [k, dx] of [['zo_', 0], ['zw_', 3.6]]) I.push([R + k + v, 2.2 + (v & 1) * 7.6 + dx, 12.2 + (v >> 1) * 2 ]); [`hof_${r}_oven`, `hof_${r}_erts`, `hof_${r}_bak`, `hof_${r}_tafel`, `hof_${r}_put`, `hof_${r}_schuur`].forEach((n, i) => I.push([n, 16.2 + (i % 3) * 2.4, 11.8 + (i / 3 | 0) * 2.3])); for (let i = 0; i < 4; i++) I.push([`muurtje_${r}_` + (i === 2 ? 'p' : 'h'), 2.5 + i, 16.4]); I.push([`muurtje_${r}_v`, 2.1, 17.4], [`muurtje_${r}_v`, 5.9, 17.4], [`muurtje_${r}_c`, 8, 17]);
+  return { m: r, map: map.slice(0, 19), items: I }; };

@@ -2,8 +2,10 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'); const root = path.join(__dirname, '..'), out = path.join(root, 'dist');
 const ver = require('../package.json').version; if (!fs.readFileSync(path.join(root, 'js/60_app.js'), 'utf8').includes(`version: '${ver}'`)) { console.error('versie in package.json en js/60_app.js is niet gelijk'); process.exit(1); }
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'js'), { recursive: true }); fs.mkdirSync(path.join(out, 'css'), { recursive: true });
+const art = require('./art.js')(out);   /* all pictures, drawn here instead of on the phone; first, because it writes their fingerprint into js/50_art.js */
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const js = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]); const files = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png']; const h = crypto.createHash('sha1');
 for (const f of [...js, 'css/style.css']) { const s = fs.readFileSync(path.join(root, f)); h.update(s); fs.writeFileSync(path.join(out, f), s); if (f.startsWith('js/')) files.push('./' + f); }
+files.push('./' + art); html = html.replace('<!--app-->', `<!--app-->\n<script>window.ART_FILE = '${art}'</script>`);
 html = html.replace('<!--app-->', '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" href="icon-192.png">');   /* no see-through status bar: since iOS 26 that gives a haze over the top of the game and a lost strip at the bottom (WebKit bugs 313800, 317153) */
 html = html.replace('</body>', `<script>${fs.readFileSync(path.join(__dirname, 'update.js'), 'utf8').replace(/^\/\*[^]*?\*\/\s*/, '').trim()}</script>\n</body>`); h.update(html); const v = h.digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(out, 'index.html'), html); for (const f of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-mask-512.png']) fs.copyFileSync(path.join(__dirname, f), path.join(out, f)); fs.writeFileSync(path.join(out, '.nojekyll'), '');

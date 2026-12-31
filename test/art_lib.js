@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = req
 const ROOT = path.join(__dirname, '..');
 
 function load(over = {}) {
-  const names = ['00_core.js', '10_names.js', '50_art.js', '51_buildings.js', '52_beings.js', '53_harbour.js', '54_city.js'];
+  const names = ['00_core.js', '10_names.js', '50_art.js', '51_buildings.js', '52_beings.js', '53_harbour.js', '54_city.js', '55_blasts.js'];
   const dev = process.env.ART_DEV;   // directory with work-in-progress copies
   const src = names.map(n => over[n] || (dev && fs.existsSync(path.join(dev, n)) ? path.join(dev, n) : path.join(ROOT, 'js', n))).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8').replace(/^'use strict';/, '')).join('\n;\n');
   const ctx = vm.createContext({ console, performance });
