@@ -10,6 +10,14 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 - Alles in het spel is Nederlands, kort en zonder vakwoorden. Geen emoji, eigen pixeliconen.
 - Geen AI en geen vrije invoer in het spel. Alles moet zonder internet op een iPhone werken.
 
+## De weg vinden in de code
+
+De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus niet met `grep` door hele regels, maar zo:
+
+- `node test/wie.js planSite` : waar staat het, wie omhult het, wie gebruikt het (over alle bestanden, volledig), en wat gebruikt het zelf. `node test/wie.js .polder` doet hetzelfde voor een veld: wie schrijft het, wie leest het. `--kort` geeft alleen de aantallen.
+- `node test/sim_names.js js`, `sim_fields.js js`, `sim_undef.js` : botsende namen, velden met twee betekenissen, namen die niet bestaan.
+- Graphify (gekoppeld aan de GitHub-map, kent alleen wat op `main` is gepusht): goed voor "waar wordt dit geregeld?" in gewone taal (`graphify_rank_files`, `query_graph`), om iets op naam te vinden (`graphify_find`) en voor aanroepen binnen één bestand. Aanroepen tussen bestanden mist hij bijna allemaal, omdat het spel geen imports heeft; gebruik daarvoor `wie.js`.
+
 ## Bestanden
 
 | Bestand | Inhoud |
