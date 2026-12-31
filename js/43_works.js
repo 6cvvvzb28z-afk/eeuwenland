@@ -19,7 +19,7 @@ let _kadOwn = 0; function terrBox(i, t) { const a = G.dirtyA; _kadOwn = 1; setTe
 { const f = setTerr; setTerr = function (i, t) { if (_kadOwn || !G.kad || !G.kad[i] || G.terr[i] === t || !isWater(t) && t !== T.LAVA && t !== T.ASH && t !== T.MOUNTAIN && t !== T.PEAK) return f(i, t); f(i, t); if (G.str[i] === 4) G.str[i] = 0; kadSet(i, 0); }; }
 { const f = dropTown; dropTown = function (t) { if (S.works) for (const w of S.works) if (w.town === t.id) { for (const i of w.c) { if (G.kad && (G.kad[i] === KD.put || G.kad[i] === KD.diep)) { kadSet(i, 0); if (G.pit[i] === 2) G.pit[i] = 0; calcCost(i); } else if (w.k === 'wal' && G.pit[i] === 2) { G.pit[i] = 0; calcCost(i); } } w.st = 3; } if (S.works) S.works = S.works.filter(w => w.st === 1); f(t); }; }
 const quayT = i => { const k = G.kad ? G.kad[i] : 0; return k === 1 || k === 2 || k === 5; };
-const worksOf = t => (S.works || []).filter(w => w.town === t.id && w.st === 1);
+const worksOf = t => (S.works || []).filter(w => w.town === t.id && w.st === 1 && !w.fort);      // a fort far away has its own people (43_fort.js)
 /* begin a work. cut and fill: [[tile, height, what it becomes], ...]. When more is dug than is needed the rest becomes a hill; when there is too little the bottom of the sea is dredged */
 function workStart(t, k, cut, fill, o = {}) {
   const w = { id: S.nid++, k, town: t.id, t0: S.time, st: 1, c: [], ce: [], ck: [], cs: [], f: [], fe: [], fk: [], fs: [], uit: 0, inn: 0, hp: 0 }; let V = 0, F0 = 0;
@@ -72,17 +72,27 @@ GOALS.spit = { at(p) { act(p, A.DIG, 6); }, end(p) {
 GOALS.stort = { at(p) { act(p, A.LOAD, 1); }, end(p) { const w = workById(p.dig), t = S.tById.get(p.town); if (w && p.earth) { workTip(w, Math.max(0, w.f.indexOf(p.gi)), p.earth); fx('dust', p.x, p.y); } p.earth = 0; if (w && t && w.st === 1 && workLeft(p) > 0.6) digWork(p, t); } };
 { const f = work; work = function (p, t) { return p.dig && digWork(p, t) || f(p, t); }; }
 /* ---- every day: who digs today, which tiles are ready, and is it time to let the water in? */
+/* ready tiles become quay, breakwater or dyke; all changes of one day go to the screen together */
+function workDone(w) { for (let z = 0; z < w.f.length; z++) if (w.fs[z] === 1) { w.fs[z] = 2; madeGround1(w.f[z], w.fk[z]); } if (w.ch) { w.ch = 0; G.dirtyE = true; } }
+/* a work with people of its own: only the bookkeeping of the day */
+function workStep(w, t) {
+  let n = 0; for (const p of t.people) if (p.dig === w.id) { n++; if (p.earth && p.g !== 'stort') { workTip(w, 0, p.earth); p.earth = 0; } } let lack = n && w.s0 !== undefined && w.uit + w.inn - w.s0 < 6 && !t.siege ? n * 22 : 0, e = 0; for (let z = 0; z < w.c.length && lack > 0; z++) if (!w.cs[z]) { const m = workDig(w, z, lack); lack -= m; e += m; } if (e) workTip(w, Math.max(0, w.fs.findIndex(q => !q)), e); w.s0 = w.uit + w.inn; workDone(w); workRest(w, t);
+}
 function worksDay(t) {
-  const L = worksOf(t); if (!L.length) return; const w = L[0], W = G.W; for (const p of t.people) { if (p.earth && p.g !== 'stort') { workTip(w, 0, p.earth); p.earth = 0; } if (p.dig && p.dig !== w.id) p.dig = 0; }
-  // ready tiles become quay, breakwater or dyke; all changes of one day go to the screen together
-  for (let z = 0; z < w.f.length; z++) if (w.fs[z] === 1) { w.fs[z] = 2; madeGround1(w.f[z], w.fk[z]); } if (w.ch) { w.ch = 0; G.dirtyE = true; }
+  const L = worksOf(t); if (!L.length) return; const w = L[0], W = G.W; for (const p of t.people) { if (p.post) continue; if (p.earth && p.g !== 'stort') { workTip(w, 0, p.earth); p.earth = 0; } if (p.dig && p.dig !== w.id) p.dig = 0; }
+  workDone(w);
   // a tenth of the grown-ups dig, fewer when there is little to eat; never the people who bring in the food
-  const can = t.people.filter(p => isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.preg && ({ ambacht: 1, bouw: 1, hout: 1, zoek: 1, mijn: 1 })[p.job]), ad = t.people.filter(p => isAdult(p)).length, want = Math.min(can.length, clamp(Math.round(ad * (t.food < t.eat ? 0.03 : t.food < t.eat * 2 ? 0.07 : 0.13)), 2, 20)); let n = 0; for (const p of can) if (p.dig && n < want) n++; else p.dig = 0;
+  const can = t.people.filter(p => isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.post && !p.preg && ({ ambacht: 1, bouw: 1, hout: 1, zoek: 1, mijn: 1 })[p.job]), ad = t.people.filter(p => isAdult(p)).length, want = Math.min(can.length, clamp(Math.round(ad * (t.food < t.eat ? 0.03 : t.food < t.eat * 2 ? 0.07 : 0.13)), 2, 20)); let n = 0; for (const p of can) if (p.dig && n < want) n++; else p.dig = 0;
   for (const g of [1, 0]) for (const p of can) if (!p.dig && n < want && (!g || p.job === 'bouw' || p.job === 'ambacht')) { p.dig = w.id; n++; }
   // a work never stands still for years. What the diggers did not manage today (a wall in between, too far out in the sea) is done by men with ropes and boats whom you do not see
   { const did = w.uit + w.inn, goal = Math.max(2, n) * 26; let lack = w.s0 === undefined ? 0 : goal - (did - w.s0); if (lack > 0 && !t.siege && t.hunger < 2 && !hardNow()) { let e = 0; for (let z = 0; z < w.c.length && lack > 0; z++) if (!w.cs[z]) { const m = workDig(w, z, lack); lack -= m; e += m; } if (e) workTip(w, Math.max(0, w.fs.findIndex(q => !q)), e); } w.s0 = w.uit + w.inn; }
+  workRest(w, t);
+}
+/* the second half of a day at a work: is there earth enough, and is it ready? */
+function workRest(w, t) {
+  const W = G.W;
   // everything is dug, but the quay or the breakwater is not high enough yet: dredge on, and then stones from the store
-  if (w.cs.every(q => q) && !w.fs.every(q => q) && !t.people.some(p => p.earth)) {
+  if (w.cs.every(q => q) && !w.fs.every(q => q) && !t.people.some(p => p.earth && p.dig === w.id)) {
     let lack = 0; for (let z = 0; z < w.f.length; z++) if (!w.fs[z]) lack += Math.max(0, w.fe[z] - G.elev[w.f[z]]); const m = w.c.length; if (lack > 0) moreEarth(t, w, lack); else for (let z = 0; z < w.f.length; z++) if (!w.fs[z]) w.fs[z] = 1;
     if (w.c.length === m && lack > 0) { const k = Math.min(Math.ceil(lack / 9), Math.max(0, Math.floor((t.stone - 12) * 0.5))); if (k > 0) { t.stone -= k; w.uit += k * 9; workTip(w, 0, k * 9); } }
   }

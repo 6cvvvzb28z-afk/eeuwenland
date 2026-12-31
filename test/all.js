@@ -23,6 +23,8 @@ const T = [
   ['belegeringen', 'sim_siege.js', []],
   ['veroverde steden', 'sim_spoils.js', []],
   ['polders', 'polder.js', ['5']],
+  ['handelssteden', 'hanze.js', []],
+  ['burchten', 'burcht.js', ['5']],
   ['de zee', 'zee.js', ['12', '5', '0.5', '320', '448', 'eilanden', 'kort']],
 ];
 if (beeld) T.push(['snelle tweede start', 'start_snel.js', []], ['wereld als bestand', 'export.js', []], ['opslaan', 'save.js', []], ['tekensnelheid', 'perf.js', []], ['zoomen', 'zoom.js', ['14', '5']]);

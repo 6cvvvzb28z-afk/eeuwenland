@@ -38,7 +38,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
 | Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Klaar (0.6.1) |
 | Handel met boten | Klaar (0.6.1): vissersboten en handelsschepen met naam, kapitein en lading |
-| Mooie havens met kade, kranen en pakhuizen; grote handelssteden | Klaar (0.8.0); grotere handelshavens later |
+| Mooie havens met kade, kranen en pakhuizen; grote handelssteden | Klaar: havens (0.8.0), handelssteden met een tweede haven, vreemde handelshuizen en een verbond (0.11.0) |
 | Volken bewerken zelf het land: haven graven, kust aanpassen, dijken en wallen, kanalen, rivieren verleggen | Haven en kust klaar (0.8.0), wallen, grachten en dijken klaar (0.9.0); kanalen en rivieren daarna |
 | Grond die ze verplaatsen komt geloofwaardig ergens anders terecht, universeel | Klaar voor havens, grachten, wallen en dijken (0.9.0); ook voor kanalen straks |
 | Steden die van boven op een echte middeleeuwse stad lijken | Klaar: mensen en dwergen (0.8.0), elfen, orks en kabouters in hun eigen vorm (0.9.0) |
@@ -78,10 +78,10 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Duidelijk landen kiezen en tegen elkaar laten vechten, ook alliantie tegen alliantie | Klaar (0.7.0) |
 | Een land dat je als land herkent, niet als losse dorpen | Klaar (0.7.0): grenzen langs rivieren en bergen |
 | Belegeringen van steden met meer afloop: overgave, verraad, opstand in de stad | Klaar voor steden (0.10.0); forten volgen |
-| Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Gepland, voor 0.8.0 |
-| Soms brandt een dorp wel af, naar de haat en het soort oorlog | Gepland, voor 0.8.0 |
-| Zeeslagen | Gepland, voor 0.9.0 |
-| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig: oorlogskaart, troepen en veldslagen in linies klaar (0.9.0); belegeringen klaar (0.10.0); veroverde steden volgen |
+| Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Klaar (0.11.0) |
+| Soms brandt een dorp wel af, naar de haat en het soort oorlog | Klaar (0.11.0) |
+| Zeeslagen, en legers die over zee landen | Bezig (Sietske) |
+| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig: oorlogskaart, troepen en veldslagen in linies klaar (0.9.0); belegeringen klaar (0.10.0); veroverde steden klaar (0.11.0); forten en zeeslagen volgen |
 
 ## Goddelijke krachten
 
@@ -127,8 +127,8 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Bommen, explosies en stromend water lopen mee met de tijdsnelheid | Klaar (0.9.0) |
 | Gewone bommen | Klaar (0.9.0) |
 | Tsarbomba: tien keer de atoombom, met gekke fallout | Klaar (0.10.0) |
-| Kraters worden na 20 tot 30 jaar weer groen en bos, met een eigen verhaal | Eerste versie (0.10.0), wordt nog nagelopen |
-| Mensen reageren echt op een atoombom | Eerste versie (0.10.0), wordt nog nagelopen |
+| Kraters worden na 20 tot 30 jaar weer groen en bos, met een eigen verhaal | Klaar (0.10.0) |
+| Mensen reageren echt op een atoombom | Klaar (0.10.0) |
 | Geen water in kraters zonder reden | Klaar (0.9.0) |
 | De zeebodem zien: vlak en licht bij de kust, dieper en donkerder verderop, met golven | Klaar (0.9.0) |
 | Donker thema | Klaar (0.9.0): licht, donker of wat de telefoon doet |

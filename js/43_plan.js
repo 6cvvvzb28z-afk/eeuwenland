@@ -43,7 +43,7 @@ function addStr(P, i) { const s = strSet(P); if (!s.has(i)) { s.add(i); P.str.pu
 let _ya = null;
 function yards() {
   if (_ya && _ya.s === S) return _ya; const s = _ya = new Set(), W = G.W; s.s = S; for (const t of S.towns) { const P = t.pl; if (!P) continue; if (P.gy) for (const p of [...(P.oy || []), P.gy]) for (let y = -1; y < 5; y++) for (let x = -1; x < 8; x++) s.add((p.y + y) * W + p.x + x); for (const f of P.farm || []) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) s.add((f.Y + y) * W + f.X + x); portYard(t, s); if (typeof vestYard === 'function') vestYard(t, s);
-    for (const w of wallsOf(t)) if (w.m) for (const i of w.m.i) s.add(i); const v = P.won; if (v) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) s.add((v.Y + y) * W + v.X + x); const w = P.work; if (w) for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) s.add((w.Y + y) * W + w.X + x); } return s;
+    for (const w of wallsOf(t)) if (w.m) for (const i of w.m.i) s.add(i); const v = P.won; if (v) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) s.add((v.Y + y) * W + v.X + x); const w = P.work; if (w) for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) s.add((w.Y + y) * W + w.X + x); } if (typeof fortYard === 'function') fortYard(s); return s;
 }
 
 /* the forecourt between a harbour building and its jetty (a harbour with a real quay needs none) */
@@ -521,12 +521,12 @@ const wallsOf = t => !t.wall ? [] : !t.wall2 ? [t.wall] : !t.wall3 ? [t.wall, t.
 const wallRace = (t, w) => w.r === undefined ? t.race : w.r, wallStone = (t, w) => { const r = wallRace(t, w); return r === RACE_HUMAN || r === RACE_DWARF ? 'stone' : 'wood'; };
 function wallBox(w) { const W = G.W; let a = 1e9, b = 1e9, c = 0, d = 0; for (const i of w.i) { const x = i % W, y = (i / W) | 0; if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; }
 /* tile -> [village, place in its wall], made again when a wall changes */
-let _wat = null; const wallAt = i => { if (!_wat || _wat.s !== S) { _wat = new Map(); _wat.s = S; for (const t of S.towns) for (const w of wallsOf(t)) w.i.forEach((j, z) => _wat.set(j, [t, z, w])); } return _wat.get(i); };
+let _wat = null; const wallAt = i => { if (!_wat || _wat.s !== S) { _wat = new Map(); _wat.s = S; for (const t of S.towns) for (const w of wallsOf(t)) w.i.forEach((j, z) => _wat.set(j, [t, z, w])); for (const f of S.forts || []) { const t = S.tById.get(f.town); if (t) f.w.i.forEach((j, z) => _wat.set(j, [t, z, f.w])); } } return _wat.get(i); };
 /* one piece is finished: from now on nobody walks through it, except through the gates */
 function wallPiece(i) {
   const v = wallAt(i); if (!v) return; const [t, z, w] = v, k = w.k[z], gate = 'HGVWg'.includes(k); if (w.d[z]) return; const c = k === 'c' ? 4 : gate ? 3 : 2, m = wallStone(t, w); t[m] = Math.max(0, t[m] - c); w.d[z] = 1; if (w.bres) delete w.bres[z]; w.n++;
   if (gate) { const q = wallAt('HVW'.includes(k) ? i + (k === 'H' ? 1 : G.W) : i - (k === 'G' ? 1 : G.W)); if (q && !w.d[q[1]]) { w.d[q[1]] = 1; w.n++; } } else { G.str[i] = 5; if (G.road[i] && G.road[i] !== 3) setRoad(i, 0); G.wear[i] = 0; } if (G.feat[i]) setFeat(i, 0, 0); calcCost(i); G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9);
-  if (w.n >= w.i.length && !w.ok) { w.ok = 1; wallCheck(t); addLog('toren', `De ${w !== t.wall ? 'buitenmuur' : WALLNAME[wallRace(t, w)]} van ${t.name} is klaar`, t.x, t.y, 2); }
+  if (w.n >= w.i.length && !w.ok && !w.fort) { w.ok = 1; wallCheck(t); addLog('toren', `De ${w !== t.wall ? 'buitenmuur' : WALLNAME[wallRace(t, w)]} van ${t.name} is klaar`, t.x, t.y, 2); }
 }
 /* nobody may be locked in or out: when the wall is the reason that a house cannot be reached any more, it is opened at that place. A house that is shut in by something else does not count */
 function wallCheck(t) {
@@ -538,7 +538,7 @@ function wallCheck(t) {
   }
 }
 /* take one tile out of the wall */
-function wallCut(t, z, w = t.wall) { const i = w.i[z]; if (w.d[z]) w.n--; w.i.splice(z, 1); w.d.splice(z, 1); if (w.o) w.o.splice(z, 1); w.k = w.k.slice(0, z) + w.k.slice(z + 1); w._b = null; _wat = null; return w.x = i; }
+function wallCut(t, z, w = t.wall) { const i = w.i[z]; if (w.bres) delete w.bres; if (w.d[z]) w.n--; w.i.splice(z, 1); w.d.splice(z, 1); if (w.o) w.o.splice(z, 1); w.k = w.k.slice(0, z) + w.k.slice(z + 1); w._b = null; _wat = null; return w.x = i; }
 /* one more gate in a wall that is there or is being built, on the way from (x, y) to the square. True when there was a good place for it */
 function openGate(t, x, y, w = t.wall) {
   const W = G.W; if (!w) return false; const n = w.i.length; let bz = -1, bs = 1e9;

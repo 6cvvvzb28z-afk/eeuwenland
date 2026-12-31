@@ -257,7 +257,7 @@ function labelsPick() {
   if (App.set.names && !App.picks) {
     for (const p of Lab.holy.slice(0, 14)) if (!p.fav) rank(p, ...(titled(p) || ['Profeet', '#f2b01e', 'ster']));
     if (s >= 6.5) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (p && !p.fav) rank(p, cap1(jobName(p)), realmHex(r), 'kroon'); }
-    if (typeof warLabels === 'function') warLabels(put, v, s);
+    if (typeof warLabels === 'function') warLabels(put, v, s); if (typeof fortLabels === 'function') fortLabels(put, v, s);
     if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, b, 3, z => 4 * z + 21, WONDER[b.race].n, 'tn', '#f2b01e'); }
     if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav && !keep.has('k' + p.id)) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
   }

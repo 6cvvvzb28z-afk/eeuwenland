@@ -127,3 +127,11 @@ De stadsmuur kan nu echt rond lopen, met torens op de bochten, een ophaalbrug aa
 Het plaatje is een proefopstelling die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas zijn steden zo laat bouwen; de regels daarvoor liggen al voor hem klaar.
 Nu bezig: dezelfde stukken voor de dwergen, en daarna voor de elfen, orks en kabouters.
 Plaatjes: shots/art_stad_speler.png en shots/art_stad_sneeuw.png
+
+**31 dec, 23:10** – Klaar: de steden van de dwergen, elfen, orks en kabouters. De dwergen en kabouters wonen in dichte rijen, net als de mensen. De elfen en orks bouwen een ring: de huizen van de elfen staan om een grote bloesemboom, die van de orks om een vuur zo groot als een huis.
+Ook klaar: voor elk volk een burcht die je heel en kapotgeschoten kunt zien, en oorlogsmachines die bij het volk passen. Mensen komen met een ram en een katapult, dwergen met een stoomboor en een kanon, orks met een trol die een boom als knuppel gebruikt, elfen met een boom die loopt, en kabouters met een slak met een vingerhoed. In de muren kunnen nu gaten komen met puin ervoor.
+En voor de handelssteden: elk volk heeft een eigen handelshuis dat het in een vreemde haven kan bouwen, en een waag met een grote weegschaal. Het verbond van handelssteden heeft een eigen vlag, een blauw schip onder een gouden ster, en op de kade liggen stapels laken, vaten, kruiken en bont.
+Foutje van mij, hersteld: het grote vuur van de orks had 's nachts een donkerblauw hart. Dat zat ook in versie 0.10.0; het is weg zodra de volgende versie uitkomt.
+De plaatjes zijn proefopstellingen die ik zelf heb neergezet. De bressen in de muren en de handelswaar op de kade zie je pas in het spel als de anderen ze hebben aangesloten.
+Nu bezig: de steden van de andere vier volken bij nacht bekijken.
+Plaatjes in shots/voor_florim: Een haven van het verbond.png, Een haven van het verbond in de nacht.png, Burchten van alle volken.png, Oorlogsmachines van alle volken.png en Een beleg met een bres in de muur.png

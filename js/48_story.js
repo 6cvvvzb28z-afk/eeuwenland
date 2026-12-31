@@ -411,6 +411,7 @@ const story = (() => {
     [/^In (.+) staan de wiegen op een rij: (\d+) kinderen in korte tijd$/, 'wiegen', 2.6, m => ({ one: ['in ' + m[1], 'stonden', `de wiegen op een rij. ${cap1(tel(+m[2]))} kinderen kwamen er in korte tijd bij`] })],
     [new RegExp(`^(.+?) van ((?:${RIJKT}) .+?) (${Object.keys(BELEID).join('|')})$`), 'beleid', 0.9, m => ({ one: [`${lc(m[1])} van ${m[2]}`, ...split(BELEID[m[3]])] })],
     ...(typeof SEA_TELL === 'undefined' ? [] : SEA_TELL),      // the sea (37_sea.js)
+    ...(typeof HANZE_TELL === 'undefined' ? [] : HANZE_TELL),      // trading cities and their league (45_hanze.js)
     [/^(.+) wordt (.+)$/, 'omslag', 3, m => ({ one: [m[1], 'werd', m[2]] })],      // very general, so it comes last
   ];
   /* how each people founds a village: (who, name, woman) => choices of [who, verb, rest] */

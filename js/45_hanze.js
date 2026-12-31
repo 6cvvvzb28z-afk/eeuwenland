@@ -106,7 +106,7 @@ const WAARVOLK = ['de mensen', 'de elfen', 'de dwergen', 'de orks', 'de kabouter
    t.hv2.via = the points from the water at the first quay to the middle of the second basin; looked up again whenever the coast has changed (this floods the water, so never inside another search) */
 function hv2Way(t) {
   const q = t.hv2, h = q && q.st > 2 && harbour(t); if (!h || q.viaV === SEAV || SF.t > S.time - 0.5 && SF.t <= S.time) return; const [X, Y, X1, Y1] = q.b, c = ((Y + Y1) >> 1) * G.W + ((X + X1) >> 1); q.viaV = SEAV; q.via = null; if (!shipWater(c)) return;
-  seaFlood(h.i, 90); const T1 = seaTrace(c); if (T1) q.via = seaPull(T1); h.bv = 0;
+  seaFlood(h.i, 120); const T1 = seaTrace(c); if (T1) q.via = seaPull(T1); h.bv = 0;
 }
 /* places for ships that need more than one straight line from the quay: the second basin first, then the roads outside the breakwater */
 function ligFar(t, h) {
@@ -152,3 +152,21 @@ function handelInfo(t) {
   const far = Object.keys(t.lux || {}).filter(c => t.lux[c] > 1).sort((a, b) => t.lux[b] - t.lux[a]).map(c => waarT(+c)[2]), B = bondOf(t); let own = 0, guest = 0; for (const b of S.boats || []) { if (b.k !== 'koopman' || b.st === 'bouw') continue; if (b.home === t.id) own++; else if (b.to === t.id && !b.back && (b.st === 'lost' || b.st === 'ligt')) guest++; }
   return { stad: t.hstad ? yearOf(t.hstad) : 0, maakt: waarT(waarOf(t))[2], ver: far, schepen: own, gast: guest, huizen: t.blds.filter(b => b.type === 'kantoor' && b.prog >= 1).map(b => ({ id: b.id, race: b.race, n: b.res.length, van: S.tById.get(b.van) ? S.tById.get(b.van).name : '' })), bond: B ? { n: B.n, sinds: yearOf(B.t0), leden: B.m.filter(id => S.tById.has(id)) } : null };
 }
+/* how the storyteller tells it (js/48_story.js puts these lines with its own) */
+const HANZE_TELL = [
+  [/^Eerste handel tussen (.+) en (.+): (\S+) uit (.+)$/, 'handel', 1.3, m => ({ one: [`${inZin(m[1])} en ${inZin(m[2])}`, 'dreven', `voor het eerst handel, met ${m[3]} uit ${m[4]}`] })],
+  [/^(.+) is een handelsstad geworden\. Schepen uit alle streken leggen er aan$/, 'handelsstad', 3.6, m => ({ one: [m[1], 'groeide', 'uit tot een handelsstad. Schepen uit alle streken legden er aan'] })],
+  [/^(.+) is een handelsstad geworden\. Alle wegen komen er samen op de markt$/, 'handelsstad', 3.4, m => ({ one: [m[1], 'groeide', 'uit tot een handelsstad, waar alle wegen samenkwamen op de markt'] })],
+  [/^Het wordt stil op de markt van (.+)\. De kooplieden gaan voortaan ergens anders heen$/, 'marktstil', 2, m => ({ one: ['de kooplieden', 'lieten', `${m[1]} links liggen, en het werd stil op de markt`] })],
+  [/^De haven van (.+) ligt vol schepen\. Er komt een tweede kom naast$/, 'haven2', 1.4, m => ({ one: [m[1], 'groef', 'een tweede haven, want de eerste lag vol schepen'] })],
+  [/^De tweede haven van (.+) is open\. Er is weer plaats voor schepen uit alle streken$/, 'haven2', 2.6, m => ({ one: [m[1], 'opende', 'een tweede haven'] })],
+  [/^Kooplieden uit (.+) bouwen een eigen handelshuis in (.+)$/, 'kantoor', 1.8, m => ({ one: [`kooplieden uit ${m[1]}`, 'bouwden', `een eigen handelshuis in ${m[2]}`] })],
+  [/^(.+) uit (.+) vaart niet meer naar huis, maar blijft als koopman in (.+)$/, 'kantoor', 1.2, m => ({ one: [`${m[1]} uit ${m[2]}`, 'bleef', `als koopman in ${m[3]} en voer nooit meer naar huis`] })],
+  [/^(.+) en (.+) sluiten (.+)\. Hun schepen helpen elkaar, wat hun vorsten ook doen$/, 'verbond', 4.8, m => ({ one: [`${m[1]} en ${m[2]}`, 'sloten', `${m[3]}. Hun schepen hielpen elkaar, wat hun vorsten ook deden`] })],
+  [/^(.+) sluit zich aan bij (.+)\. (.+) steden varen nu onder één vlag$/, 'verbond', 1.8, m => ({ one: [m[1], 'sloot', `zich aan bij ${m[2]}`] })],
+  [/^(.+) belegert (.+)\. (.+) sluit al zijn havens voor dat rijk$/, 'boycot', 3, m => ({ one: [m[3][0].toLowerCase() + m[3].slice(1), 'sloot', `al zijn havens voor ${inZin(m[1])}, dat ${m[2]} belegerde`] })],
+  [/^(.+) uit (.+) breekt door naar (.+) met een ruim vol brood$/, 'broodschip', 2.4, m => ({ one: [`het schip ${m[1]} uit ${m[2]}`, 'brak', `door naar het belegerde ${m[3]} met een ruim vol brood`] })],
+  [/^De steden van (.+) komen bijeen in (.+)\. Op de kade wordt gedanst$/, 'bondsdag', 1.2, m => ({ one: [`de steden van ${m[1]}`, 'kwamen', `bijeen in ${m[2]}, en op de kade werd gedanst`] })],
+  [/^(.+) is te klein geworden en verlaat ((?:het|de) .+)$/, 'verbond', 0.8, m => ({ one: [m[1], 'verliet', m[2]] })],
+  [/^((?:Het|De) (?:Verbond|Bond|Zilveren|Gouden).*) valt uiteen$/, 'verbond', 2.6, m => ({ one: [m[1][0].toLowerCase() + m[1].slice(1), 'viel', 'uiteen'] })],
+];
