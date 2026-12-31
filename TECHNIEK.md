@@ -22,17 +22,19 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `32_people.js` | bewoners: behoeften, dagritme, werk, reizen, liefde |
 | `34_town.js` | dorpen: bouwen, voorraden, akkers, wegen, bruggen |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
+| `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
 | `41_land.js` | land met hoogte: graven, ophogen, scheuren, kuilen die vollopen |
 | `42_nature.js` | seizoenen, weer, brand, bosgroei |
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
-| `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
+| `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
 | `47_audience.js` | gesprekken met vorsten, beleid |
 | `48_story.js` | teller en het geschreven verhaal |
 | `49_favs.js` | lievelingen |
+| `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
 | `50_art.js`, `51_buildings.js`, `52_beings.js` | alle tekeningen, door code gemaakt |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
@@ -59,12 +61,21 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 ## Lange tijden
 
 - `S.age` zegt in welke tijd de wereld leeft. `SN` blijft het kwart van het kalenderjaar; `CN` is het seizoen van het land, `DARK` hoe donker het is, `S.frost` hoe diep de winter is.
-- `AGES_LIVE` staat uit zolang de volken er nog niet mee om kunnen gaan. Dan heeft elke wereld gewone jaren, tenzij een god een tijd begint.
+- `AGES_LIVE` staat aan sinds 0.5.0. Een wereld met optie `ages: 0` houdt gewone jaren, tenzij een god een tijd begint.
+- `coldAt(i, winterNow())` zegt hoeveel sneeuw er op een plek ligt, `iceAt(i)` of het water er bevroren is, `roofSnow(i)` hoe dik de sneeuw op een dak daar is.
 
 ## Scherm op de iPhone
 
 - Een app op het beginscherm krijgt van iOS 26 en 27 soms minder hoogte dan het scherm heeft. `App.screen()` geeft de maat waarop echt getekend kan worden, `App.band` zegt wat er ontbreekt. Gebruik nooit `innerHeight` of `100vh` voor de opmaak.
 - De app vraagt geen doorzichtige statusbalk: iOS legt daar een waas overheen die geen pagina kan uitzetten.
+
+## Tekenen, kleine afspraken
+
+- Een plaatje komt in een `Batch` met `add(sprite, x, y, z, schaal, draaiing, soort, spiegelen, wuiven, doorzicht, c0, c1, c2, c3, afsnijden, bias)`. Bias is `BIAS0`; met `| roofSnow(tegel) << 8` erbij krijgt een gebouw sneeuw op het dak.
+- Dakpunten dragen hun plek in het doorzicht: 254 boven op het dak, 253 lager, 252 aan de rand. Alleen de tekenaar zet die waarden. Verder is alles 255 of half doorzichtig.
+- Mensen zijn getekend in codes (soort 1): huid, haar, kleren en rand krijgen hun kleur pas bij het tekenen. Van een afstand neemt het tekenprogramma vier punten per beeldpunt.
+- Bruggen zijn plaatjes in stukken (`brug_<hout of steen>_<richting>_<begin, midden, eind>`). `findBridges()` zoekt de rijtjes brugvakken op zodra `G.roadN` verandert.
+- `View.cx` en `View.cy` schuiven het beeld als een kaart een deel van het scherm bedekt. Wie zelf uitrekent wat er te zien is, telt ze mee.
 
 ## Starten
 

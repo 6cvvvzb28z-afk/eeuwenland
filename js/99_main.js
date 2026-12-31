@@ -64,6 +64,8 @@ const Loop = { last: 0, acc: 0, ui: 0, snd: 0, sav: 0, ft: 16, bad: 0, cpu: 0, f
    repair that, so we measure honestly, keep everything inside what is really there, and tell the player the one thing that helps.
    App.band: {k: '' | 'onder' (lost strip below, upright) | 'draai' (short while lying down), px}. */
 App.band = { k: '', px: 0 };
+/* one line about how the game runs on this phone, for the menu: the player can read it out or send a picture of it */
+App.tech = () => { const n = (x, d) => x.toFixed(d === undefined ? 0 : d).replace('.', ','); return `Versie ${App.version} · ${n(Math.min(120, 1000 / Math.max(1, Loop.ft)))} beelden per seconde · scherpte ${n(View.dpr, 1)} · rekentijd ${n(Loop.cpu, 1)} ms · scherm ${Math.round(View.w)} × ${Math.round(View.h)}, strook ${Math.round(App.band.px || 0)}`; };
 App.screen = function () {
   const w = innerWidth, h = innerHeight, b = App.band; b.k = ''; b.px = 0;
   if (navigator.standalone === true && window.screen && w && h) {
