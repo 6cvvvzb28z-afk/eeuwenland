@@ -98,7 +98,7 @@ function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); con
 function winterNow() { return S.frost === undefined ? yearFrost() : S.frost; }       // ordinary winters and the long ones: see 31_ages.js
 /* how thick the snow lies on a roof, 0 .. 255: a little in an ordinary winter, thick in the Long Winter, everything white in the Long Night */
 function roofSnow(i) { const c = coldAt(i, winterNow()); return c <= -0.04 ? 0 : (clamp((c + 0.04) * 2.7, 0, 0.5) + clamp((c - 0.15) * 0.9, 0, 0.5)) * 255 | 0; }
-function coldAt(i, w) { return w * 0.60 + Math.max(0, w - 1) * 1.7 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
+function coldAt(i, w) { return snowAt(i, w); }       /* above 0 there is snow: in an ordinary winter up to the middle of the world, in a Long Winter all but the warmest south, in the Long Night everywhere */
 const RELIEF = true;      // mountains are real land with a height, drawn by the ground itself; the old loose mountain pictures are no longer placed
 function buildChunk(ci, B) {
   const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(), [s, pr] = seasonLook(); B.n = 0;

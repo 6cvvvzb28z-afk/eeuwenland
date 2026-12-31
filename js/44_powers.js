@@ -79,6 +79,12 @@ function townsIn(x, y, R) { const o = [], t = S.tById.get(G.own[(y | 0) * G.W + 
 function fieldsIn(x, y, R) { if (R > 0) return S.buildings.filter(b => b.type === 'field' && b.prog >= 1 && dist2(b.x + b.w / 2, b.y + b.h / 2, x, y) <= (R + 0.6) * (R + 0.6)); const b = tapHouse(x, y, 0.8, q => q.type === 'field' && q.prog >= 1); return b ? [b] : []; }
 /* f(i, x, y, d) for every tile whose middle lies between r0 and r from (cx, cy); also for circles larger than RING */
 function disc(cx, cy, r, f, r0 = 0) { const W = G.W, x0 = Math.max(1, Math.floor(cx - r)), x1 = Math.min(W - 2, Math.ceil(cx + r)), y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(G.H - 2, Math.ceil(cy + r)), a = r * r, b = r0 * r0; for (let y = y0; y <= y1; y++) { const dy = y + 0.5 - cy; for (let x = x0; x <= x1; x++) { const dx = x + 0.5 - cx, d = dx * dx + dy * dy; if (d <= a && d >= b) f(y * W + x, x, y, Math.sqrt(d)); } } }
+/* the same as disc for the thin edge of a large circle: only the tiles between r0 and r are visited, row by row */
+function discRing(cx, cy, r, f, r0) {
+  const W = G.W, a = r * r, b = r0 * r0, y0 = Math.max(1, Math.floor(cy - r)), y1 = Math.min(G.H - 2, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) { const dy = y + 0.5 - cy, q = a - dy * dy; if (q < 0) continue; const xo = Math.sqrt(q), p = b - dy * dy, xi = p > 0 ? Math.sqrt(p) : 0, two = xi > 2.5;
+    for (let h = 0; h < (two ? 2 : 1); h++) { const xa = two ? h ? cx + xi - 1 : cx - xo - 1 : cx - xo - 1, xb = two ? h ? cx + xo + 1 : cx - xi + 1 : cx + xo + 1; for (let x = Math.max(1, Math.floor(xa)), e = Math.min(W - 2, Math.ceil(xb)); x <= e; x++) { const dx = x + 0.5 - cx, d = dx * dx + dy * dy; if (d <= a && d >= b) f(y * W + x, x, y, Math.sqrt(d)); } } }
+}
 /* what the player must be able to follow with the eyes (a falling bomb, a beam) takes equally long at every speed */
 const tempo = () => typeof App !== 'undefined' && App.started && !App.busy ? clamp(App.speed, 1, 100) : 1;
 /* the ground itself is changed by js/41_land.js */

@@ -19,9 +19,10 @@ function detonate(q) {
 /* the shock wave: a ring that runs outward and throws everything over; s = how strong it still is, 1 at the crater and 0 at the end */
 function shockTick(w, dt) {
   const { x, y, r } = w, a = w.a, b = Math.min(w.to, a + w.v * dt), S0 = d => clamp(1 - (d - r) / (w.to - r), 0, 1), s = S0((a + b) / 2); w.a = b;
-  batter(x, y, a, b, d => 18 + 240 * Math.pow(S0(d), 1.35), { why: 'kernbom', fire: 0.5 * s, kill: 0.5 + s * 0.6 });
-  for (const q of S.buildings.slice()) if (q.type === 'field') { const d = dist(q.x + q.w / 2, q.y + q.h / 2, x, y); if (d >= a && d < b && S0(d) > 0.52) removeBuilding(q, false); }
-  disc(x, y, b, (i, X, Y, d) => {
+  /* the buildings in the order in which the wave reaches them: looked up once, not at every step (_bl is not saved) */
+  if (!w._bl) { w._bl = []; for (const q of S.buildings) { const d = dist(q.x + q.w / 2, q.y + q.h / 2, x, y); if (d >= a && d < w.to + 1 && q.type !== 'fire') w._bl.push([d, q]); } w._bl.sort((p, q) => p[0] - q[0]); w._bi = 0; } const list = []; while (w._bi < w._bl.length && w._bl[w._bi][0] < b) list.push(w._bl[w._bi++][1]);
+  for (const q of list) if (q.type === 'field' && S.bById.has(q.id) && S0(dist(q.x + q.w / 2, q.y + q.h / 2, x, y)) > 0.52) removeBuilding(q, false); if (list.length) batter(x, y, a, b, d => 18 + 240 * Math.pow(S0(d), 1.35), { why: 'kernbom', fire: 0.5 * s, kill: 0.5 + s * 0.6, list });
+  discRing(x, y, b, (i, X, Y, d) => {
     const t = G.terr[i], f = G.feat[i], z = S0(d); if (isWater(t)) { if (chance(0.03)) fx('steam', X + 0.5, Y + 0.5); return; } if (isTree(f)) { if (rnd() < 0.18 + z * 1.1) { if (w.fire < 110 && rnd() < 0.10 + z * 0.25) { ignite(i, true); w.fire++; } else setFeat(i, G.grow[i] > 70 && rnd() < 0.62 ? F.BURNT : F.STUMP, 0); if (chance(0.05)) fx('leaf', X + 0.5, Y + 0.5); } }
     else if (f === F.FLOWER || f === F.BUSH || f === F.REED || f === F.MUSH) { if (rnd() < z * 1.6) setFeat(i, 0, 0); } const sc = z > 0.25 ? 255 * Math.min(1, z * 1.5) * (0.55 + rnd() * 0.45) : z * 400 * rnd(); if (sc > G.scorch[i]) G.scorch[i] = sc; if (z > 0.45 && (t < T.HILL) && !G.bld[i] && !G.road[i] && rnd() < (z - 0.45) * 2.4) setTerr(i, T.ASH);
   }, a); G.dirtyB = true;

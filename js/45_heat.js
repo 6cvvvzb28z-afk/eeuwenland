@@ -3,7 +3,7 @@
    The other way round a snow cloud in summer makes the land white for a while.
    S.warms {x, y, r, p: strength 1..127, below 0 = cold, t0, until, k}; G.heat = the sum for every tile, -127 ice cold .. 127 warm. It is worked out again from S.warms, so it is not saved. */
 const isCold = () => (S.frost || 0) > 0.6, deepCold = () => S.frost > 1;
-let _heatAt = 0, _heatG = null, _heatQ = null, _heatE = null;
+let _heatAt = 0, _heatG = null, _heatQ = null, _heatE = null, _heatH = null, _heatB = null;
 /* the winter as it feels on this tile: w = how deep the winter is everywhere */
 function localWinter(i, w) { const h = G.heat ? G.heat[i] : 0; if (!h) return w; const q = h / 127; return q > 0 ? w * (1 - q) - 0.55 * q : Math.max(w, -q * 1.5); }
 { const f = iceAt; iceAt = function (i) { if (!G.heat || !G.heat[i]) return f(i); const w = localWinter(i, S.frost || 0); return G.temp[i] / 255 - w * 0.24 - Math.max(0, w - 1) * 2.6 < 0.03; }; }
@@ -14,10 +14,15 @@ function warm(x, y, r, p, days, k) {
   const w = { x, y, r, p, t0: S.time, until, k }; L.push(w); if (L.length > 260) { let b = 0; for (let q = 1; q < L.length; q++) if (L[q].until < L[b].until) b = q; L.splice(b, 1); } _heatAt = 0; return w;
 }
 function heatLay() {
-  const g = G, N = g.N, L = S.warms || []; if (_heatG !== g || !g.heat || g.heat.length !== N) { g.heat = new Int8Array(N); _heatQ = new Int8Array(N); _heatE = new Float32Array(N); _heatG = g; } const E0 = _heatE; const H = new Int16Array(N), keep = [];
-  for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / Math.min(DAY * 0.7, (w.until - w.t0) * 0.5), 0, 1);          /* it fades out over the last part of a day, however often it was renewed */ disc(w.x, w.y, w.r * 1.12, (i, x, y, d) => { let e = E0[i]; if (!e) e = E0[i] = 1 + (wave2(x + 7, y + 3, 4.2) - 0.5) * 0.42 + (wave2(x, y, 1.9) - 0.5) * 0.22; const q = d / w.r * e; if (q < 1) H[i] += s * clamp((1 - q) * 2 + (hash2(x, y) - 0.5) * 0.16, 0, 1); }); }          /* a ragged edge, as real thaw has */
-  S.warms = keep;
-  const h = g.heat, q = _heatQ; let ch = 0; for (let i = 0; i < N; i++) { const v = H[i], c = v > 127 ? 127 : v < -127 ? -127 : v; if (h[i] !== c) { h[i] = c; ch = 1; } if (q[i] !== c >> 4 && (q[i] !== 0 || c > 15 || c < 0)) { q[i] = c >> 4; markChunk(i); if (g.terr[i] === T.RIVER) calcCost(i); } } if (ch) g.dirtyA = true;
+  const g = G, N = g.N, W = g.W, L = S.warms || []; if (_heatG !== g || !g.heat || g.heat.length !== N) { g.heat = new Int8Array(N); _heatQ = new Int8Array(N); _heatE = new Float32Array(N); _heatH = new Int16Array(N); _heatB = null; _heatG = g; } const E0 = _heatE, H = _heatH, keep = [];
+  /* only the part of the map where something is warm or cold now, or was the last time, is worked out again */
+  let x0 = W, y0 = g.H, x1 = -1, y1 = -1; for (const w of L) { if (S.time >= w.until) continue; keep.push(w); const R = w.r * 1.12 + 1.5; x0 = Math.min(x0, Math.floor(w.x - R)); y0 = Math.min(y0, Math.floor(w.y - R)); x1 = Math.max(x1, Math.ceil(w.x + R)); y1 = Math.max(y1, Math.ceil(w.y + R)); }
+  S.warms = keep; const now = keep.length ? [Math.max(0, x0), Math.max(0, y0), Math.min(W - 1, x1), Math.min(g.H - 1, y1)] : null, old = _heatB; _heatB = now; if (now || old) {
+    const ux0 = now && old ? Math.min(now[0], old[0]) : (now || old)[0], uy0 = now && old ? Math.min(now[1], old[1]) : (now || old)[1], ux1 = now && old ? Math.max(now[2], old[2]) : (now || old)[2], uy1 = now && old ? Math.max(now[3], old[3]) : (now || old)[3]; for (let y = uy0; y <= uy1; y++) H.fill(0, y * W + ux0, y * W + ux1 + 1);
+    for (const w of keep) { const s = w.p * clamp((S.time - w.t0) / (2.2 * tempo()) + 0.12, 0, 1) * clamp((w.until - S.time) / Math.min(DAY * 0.7, (w.until - w.t0) * 0.5), 0, 1);          /* it fades out over the last part of a day, however often it was renewed */
+      disc(w.x, w.y, w.r * 1.12, (i, x, y, d) => { let e = E0[i]; if (!e) e = E0[i] = 1 + (wave2(x + 7, y + 3, 4.2) - 0.5) * 0.42 + (wave2(x, y, 1.9) - 0.5) * 0.22; const q = d / w.r * e; if (q < 1) H[i] += s * clamp((1 - q) * 2 + (hash2(x, y) - 0.5) * 0.16, 0, 1); }); }          /* a ragged edge, as real thaw has */
+    const h = g.heat, q = _heatQ; let ch = 0; for (let y = uy0; y <= uy1; y++) for (let i = y * W + ux0, e = y * W + ux1; i <= e; i++) { const v = H[i], c = v > 127 ? 127 : v < -127 ? -127 : v; if (h[i] !== c) { h[i] = c; ch = 1; } if (q[i] !== c >> 4 && (q[i] !== 0 || c > 15 || c < 0)) { q[i] = c >> 4; markChunk(i); if (g.terr[i] === T.RIVER) calcCost(i); } } if (ch) g.dirtyA = true; }
+  const h = g.heat;
   for (const t of S.towns) { let m = 0; if (keep.length) { for (let k = 0; k < 44; k++) { const a = k * 2.4, d = Math.sqrt((k + 0.5) / 44) * Math.min(11, (t.rad || 8) * 0.8); m += h[clampY(t.y + Math.sin(a) * d) * g.W + clampX(t.x + Math.cos(a) * d)]; } m /= 44; } t.heat = m > 6 ? Math.round(m * 1.25) : 0; if (t.heat > 60 && t.cold) t.cold = 0; }
 }
 TICKS.push(() => { const L = S.warms; if (_heatG === G && _heatAt > 0 && S.time < _heatAt && _heatAt - S.time < DAY) return; if ((!L || !L.length) && _heatG === G && !G.heatOn) { _heatAt = S.time + 3; return; } heatLay(); G.heatOn = S.warms.length ? 1 : 0; _heatAt = S.time + 0.9 * clamp(tempo(), 1, 25); });

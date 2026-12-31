@@ -13,5 +13,7 @@ const { open } = require('./ui_shot.js');
   await log(2); a = await tel(); eis('en onbelangrijk nieuws blijft weg', a.klein === 1, a.klein); await T.ev(`UI.clearNews(); App.setTool(null); UI.category('kijken')`);
   for (const v of [30, 60]) { await T.ev(`App.speed=${v}; UI.clearNews()`); await log(2); a = await tel(); eis(v + 'x: gewoon nieuws blijft weg', a.groot + a.klein === 0, a); await log(3); a = await tel(); eis(v + 'x: groot nieuws komt door', a.groot === 1, a.groot); }
   eis('lidwoord en achternaam midden in de zin', /over het Regenwoud en Jan van Dam/.test(a.tekst[0]), a.tekst[0]);
+  /* a tile that appears under the finger must not catch the tap: for half a second touches go through it */
+  await T.ev(`App.speed=1; UI.clearNews(); document.querySelector('.toast').hidden=true`); await log(3); const raak = () => T.ev(`(e=>{const r=e.getBoundingClientRect(), h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return !!h&&!!h.closest('.nw')})(document.querySelector('.nw'))`); await T.rest(100); eis('een verse tegel vangt nog geen tik', !(await raak()), await raak()); await T.rest(600); eis('na een halve seconde wel', await raak(), await raak());
   console.log(bad ? bad + ' fout' : 'alles goed'); await T.close();
 })();

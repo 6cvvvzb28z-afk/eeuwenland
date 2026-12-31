@@ -28,7 +28,7 @@ function hurt(x, y, r0, r1, dmg, why, o = {}) {
 }
 /* houses between r0 and r1 lose strength: f(d) = how much; stone holds better than wood */
 function batter(x, y, r0, r1, f, o = {}) {
-  let n = 0; for (const b of S.buildings.slice()) { const d = dist(b.x + b.w / 2, b.y + b.h / 2, x, y); if (d >= r1 || d < r0 || b.type === 'fire') continue; if (b.type === 'field') { if (f(d) > 40) { b.st = 0; b.gr = 0; b.vis = 1; } continue; }
+  let n = 0; for (const b of (o.list || S.buildings.slice())) { if (o.list && !S.bById.has(b.id)) continue; const d = dist(b.x + b.w / 2, b.y + b.h / 2, x, y); if (d >= r1 || d < r0 || b.type === 'fire') continue;          /* o.list: only these buildings, for a wave that passes them one by one */ if (b.type === 'field') { if (f(d) > 40) { b.st = 0; b.gr = 0; b.vis = 1; } continue; }
     b.hp -= f(d) * (b.tier >= 2 || b.race === RACE_DWARF || b.type === 'tower' ? 0.72 : 1); if (b.hp > 0) { b.vis = 1; if (o.fire && chance(o.fire)) ignite(b.y * G.W + b.x); continue; } n++;
     if (n < 90) fx('dust', b.x + b.w / 2, b.y + b.h / 2); for (const p of S.people.slice()) if (p.inside === b.id) { p.inside = 0; p.hp -= p.mhp * rrange(0.15, o.kill || 0.7) * (p.hero ? 0.3 : 1); if (p.hp <= 0) die(p, o.why || 'aardbeving'); } removeBuilding(b, true); if (o.fire && chance(o.fire)) ignite(b.y * G.W + b.x, true); } return n;
 }

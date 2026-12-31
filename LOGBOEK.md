@@ -22,11 +22,13 @@ Wereldwonderen, oorlog die je ziet, bos dat teruggroeit en een camera die zelf m
 - Het begin van een wereld gaat sneller: vijf bewoners zijn na elf jaar met bijna dertig
 - De eerste bewoners beginnen als kampje rond het vuur, met eigen spullen per volk. Pas later wordt het een dorp met straten
 - Zakt een dorp onder water, dan storten de huizen in en zoekt het dorp een nieuw plein op het droge
-- Een zachtere sneeuwgrens, en het sneeuwt vanaf het eerste moment van een Lange Winter
+- In een Lange Winter blijft het warmste zuiden vrij van sneeuw, met een strook dor en berijpt land ertussen. Pas de Lange Nacht maakt alles wit
+- Het sneeuwt vanaf het eerste moment van een Lange Winter, en de eerste Lange Dag van een wereld duurt korter
 - Dorpen met drie soorten huisjes, tuintjes, eigen dakkleuren en lantaarns in de nacht
 - Geluid van de lange tijden, van dieren, van gebeden, van stappen in de sneeuw en van de kathedraal
 - Het verhaal heeft meer afwisseling en vertelt ook over wonderen, vee en dieren
 - In de eerste minuten van een nieuwe wereld gebeurt er steeds iets, en tips komen één voor één
+- Hersteld: vrede stichten vlak na een bom deed niets, een flits bleef in pauze het scherm wit houden, en wie zijn vinger iets langer op iemand liet liggen, kreeg geen kaart
 
 ## 0.5.0 (31 december 2026)
 
