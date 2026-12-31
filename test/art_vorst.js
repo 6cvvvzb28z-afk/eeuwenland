@@ -1,0 +1,17 @@
+// node test/art_vorst.js [out.png] [zoom] : the frost spirit in the Long Night next to people, lit the way the game does it
+const L = require('./art_lib'), path = require('path'); const [, , out = 'art_vorstgeest.png', zoom = 4] = process.argv;
+const E = L.load(), at = E('buildAtlas()'), gr = E('buildGround()'), W = 400, H = 214, im = L.image(W, H), amb = [0.33, 0.39, 0.70], lights = [], items = [], glow = [];
+const n2 = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const l = 14, Z = gr.size, p = (l * Z * Z + (y % Z) * Z + x % Z) * 4, t = (y * W + x) * 4; for (let k = 0; k < 3; k++) im.d[t + k] = gr.px[p + k]; }
+const size = (s, f) => { const w = Math.round(s.w * f), h = Math.round(s.h * f), o = { w, h, d: new Uint8Array(w * h * 4), ax: s.ax * f, ay: s.ay * f }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = ((y / f | 0) * s.w + (x / f | 0)) * 4; for (let k = 0; k < 4; k++) o.d[(y * w + x) * 4 + k] = s.d[p + k]; } return o; };
+const get = (n, o) => { let s = L.cut(at, n, o.k || 0); if (!s) { console.log('mist: ' + n); return null; } if (o.f) s = size(s, o.f); return o.flip ? L.flip(s) : s; };
+const add = (n, x, y, o = {}) => items.push({ n, x, y, ...o }), light = (x, y, r, c, a) => lights.push([x, y, r * 32, c, a * 2]);
+/* somebody with a torch: hand, torch and flame in the places where the game puts them */
+const torchman = (n, x, y, o = {}) => { add(n, x, y, o); const M = at.M[n], q = at.R[n], k = o.flip ? -1 : 1, hx = x + (M.hand[0] - q[4]) * k, up = q[5] - M.hand[1], t = at.R.t_torch; add('t_torch', hx, y + 0.1, { up, flip: o.flip }); glow.push(['fx_flame_1', hx + k, y - up - t[3] * 0.72, { f: 0.34 }]); light(x + k * 10, y - 16, 2.7, [1, 0.64, 0.27], 0.2); };
+const ghost = (p, x, y, o = {}) => { const n = 'a_vorstgeest_' + p; add(n, x, y, o); glow.push([n + '_w', x, y, o]); light(x, y - 24 * (o.f || 1), 2.6 * (o.f || 1), [0.42, 0.86, 1], p === 'z0' ? 0.08 : 0.2); };
+for (let x = 0; x < 14; x++) for (let y = 0; y < 2; y++) { const h = n2(x, y); if (h < 0.18) continue; add(`tree_${h < 0.62 ? 'den' : 'berk'}_${n2(y, x) * 3 | 0}_3`, x * 31 + 6 + (n2(x + 5, y) - 0.5) * 16, 52 + y * 22 + (n2(y + 3, x) - 0.5) * 10); }
+ghost('w1', 128, 122); torchman('p_0_m_a0', 178, 124, { flip: 1 }); add('p_0_f_a0', 200, 118, { flip: 1, k: 1 }); ghost('g0', 262, 146); torchman('p_2_m_w1', 318, 148, { flip: 1, k: 1 }); ghost('w3', 78, 100, { f: 0.62 }); ghost('w0', 48, 174); ghost('z0', 150, 188); add('p_3_m_k0', 196, 190, { flip: 1, k: 0 }); torchman('p_1_f_w2', 356, 190, { flip: 1, k: 2 }); ghost('w2', 292, 200, {});
+items.sort((a, b) => a.y - b.y); for (const i of items) { const s = get(i.n, i); if (s) L.put(im, s, i.x - s.ax, i.y - s.ay - (i.up || 0)); }
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = (y * W + x) * 4, li = amb.slice(); for (const [lx, ly, r, c, a] of lights) { const d = ((x - lx) ** 2 + (y - ly) ** 2) / (r * r); if (d < 1) { const q = (1 - d) * (1 - d) * a; for (let k = 0; k < 3; k++) li[k] += c[k] * q; } } for (let k = 0; k < 3; k++) im.d[t + k] = Math.min(255, im.d[t + k] * Math.max(0.06, li[k] * 0.75 + amb[k] * 0.25)); }
+for (const [n, x, y, o] of glow) { const s = get(n, o); if (s) L.put(im, s, x - s.ax, y - s.ay); }
+L.writePNG(path.join(L.ROOT, 'shots', out), +zoom > 1 ? L.zoom(im, +zoom) : im); console.log(out, W * zoom, H * zoom);

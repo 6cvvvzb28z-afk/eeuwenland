@@ -137,6 +137,8 @@ function godDo(k, x, y, R) { const i = (y | 0) * G.W + (x | 0); return POWER[k](
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
 const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};
 /* the water that is on its way into a fresh hole (see inflow) */
+let dryT = 0;                                       // whoever still stands in the water of a pit steps out of it
+TICKS.push(dt => { dryT -= dt; if (dryT > 0) return; dryT = 1.2; if (!G.pit || !S.pits || !S.pits.length) return; const wet = o => { const i = (o.y | 0) * G.W + (o.x | 0); return G.pit[i] && isWater(G.terr[i]) && !G.road[i] ? i : -1; }, L = []; for (const p of S.people) if (!p.inside && !p.held) { const i = wet(p); if (i >= 0) L.push(i); } for (const a of S.animals) if (a.k !== 'draak' && !a.held) { const i = wet(a); if (i >= 0) L.push(i); } for (const i of L) landShoo(i); });
 TICKS.push(dt => {
   const L = S.flows; if (!L || !L.length) return; for (const w of L) {
     if (S.time < w.at) continue; const q = w.q; if (!w.on) { w.on = 1; near(w.x, w.y, w.r + 1, false, p => { p.inside = 0; runFrom(p, w.x, w.y, w.r + 9); }); near(w.x, w.y, w.r + 1, true, a => scare(a, w.x, w.y)); if (w.r > 2.5) fx('inflow', q.length ? q[0] % G.W + 0.5 : w.x, q.length ? ((q[0] / G.W) | 0) + 0.5 : w.y, w.r); }

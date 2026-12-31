@@ -235,6 +235,10 @@ const story = (() => {
     [/^De sprinkhanen trekken verder\. Van de akkers van (.+) is niets over$/, 'kaal', 2.6, m => ({ one: ['de sprinkhanen', 'trokken', `verder. Van de akkers van ${m[1]} was niets over`] })],
     [/^De eieren van de sprinkhanen komen uit(?: bij (.+))?\. Een jaar later zijn ze er weer$/, 'eieren', 2.4, m => ({ one: ['de eieren van de sprinkhanen', 'kwamen', `uit${m[1] ? ' bij ' + m[1] : ''}. Een jaar later waren ze er weer`] })],
     [/^Een muur van zand rolt (?:op (.+) af|over het land)$/, 'ramp', 5, m => ({ one: ['een muur van zand', 'rolde', m[1] ? `op ${m[1]} af` : 'over het land'] })],
+    // how the peoples came through a long winter
+    [/^(.+) komt bijna ongeschonden door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, m => ({ one: [inZin(m[1]), 'kwam', `bijna ongeschonden door ${m[2]}. Het volk noemde ${m[3]} voortaan ${m[4]}`] })],
+    [/^(.+) trof (.+) zwaar: van de (\d+) bewoners stierven er (\d+)$/, 'winterleed', 3.4, m => ({ one: [inZin(m[1]), 'trof', `${m[2]} zwaar: van de ${m[3]} bewoners stierven er ${m[4]}`] })],
+    [/^(?:De|Het) .+ is voorbij\. In .+ stier(?:f|ven) er .+$/, 'telling', 0, () => ({ in: 1 })],
     // prayers (49_pleas.js)
     [/^De hemel verhoort het gebed van (.+?)(?: uit (.+))?$/, 'verhoord', 0.9, (m, e, t) => ({ w: t.first('verhoord') ? 2.8 : 0.9, one: ['de hemel', 'verhoorde', `het gebed van ${m[1]}${m[2] ? ' uit ' + m[2] : ''}`] })],
     [/^(.+) brak een belofte aan de hemel en werd getroffen door de bliksem$/, 'woordbreuk', 2.6, m => ({ one: [m[1], 'brak', 'een belofte aan de hemel en werd getroffen door de bliksem'] })],
