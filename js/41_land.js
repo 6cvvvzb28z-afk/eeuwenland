@@ -17,7 +17,7 @@ function landHeight(x, y) { const g = G, fx = clamp(x - 0.5, 0, g.W - 1.001), fy
 /* people and animals step aside when their ground turns into water or rock */
 function landShoo(i) {
   const x = i % G.W, y = (i / G.W) | 0; near(x + 0.5, y + 0.5, 0.8, false, p => { const j = nearestTile(x, y, 30, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { p.x = j % G.W + 0.5; p.y = ((j / G.W) | 0) + 0.5; p.path = null; p.g = ''; p.t = 0.2; p.inside = 0; } });
-  near(x + 0.5, y + 0.5, 0.8, true, a => { if (a.k === 'draak') return; const j = nearestTile(x, y, 30, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { a.x = j % G.W + 0.5; a.y = ((j / G.W) | 0) + 0.5; } });
+  near(x + 0.5, y + 0.5, 0.8, true, a => { if (a.k === 'draak' || beastFloats(a)) return; const j = nearestTile(x, y, 30, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { a.x = j % G.W + 0.5; a.y = ((j / G.W) | 0) + 0.5; } });
 }
 /* a building that stands in the way; the heart of a village takes the village with it */
 function landClear(i, hard) {

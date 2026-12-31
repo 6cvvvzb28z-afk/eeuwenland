@@ -54,3 +54,8 @@ Plaatje: shots/art_dieren.png
 De ijsdingen en de dikke rook moeten nog aan het spel gekoppeld worden.
 Nu bezig: de vorstgeest, een nieuw wezen voor de Lange Nacht.
 Plaatje: shots/art_winter.png
+
+**31 dec, 04:37** – Klaar: de vorstgeest voor de Lange Nacht, een eigen bedenksel. Een kromme tak uit het hoge noorden waar de wind ijsschotsen aan geregen heeft. In de bovenste schots zitten twee gaten, nooit even hoog, en daar schijnt koud licht doorheen. Hij heeft geen voeten: hij zweeft op een werveling van sneeuw en laat een spoor van glinsterende stuifsneeuw achter. Als hij aanvalt strekt hij zijn takken uit, en als hij verslagen is smelt hij tot een plas waar nog één hand van twijgen uit steekt.
+De tekening staat klaar, hij moet nog tot leven komen in het spel.
+Nu bezig: huizen voor grote orkensteden die meer van elkaar verschillen, en daarna bankjes, bloembakken en wegwijzers per volk.
+Plaatje: shots/art_vorstgeest.png

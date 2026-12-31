@@ -154,7 +154,7 @@ const ART_THINGS = {
   t_book: [['TrrrrrTT', 'rwwwwrtW', 'rrGrrrtW', 'rGgGrrtW', 'rrGrrrtW', 'rrrrrrtW', 'rwwwwrtW', 'TTTTTTTT', '.WWWWWWv'], 3, 5],
   t_cane: [['.ooo..', 'oq.oq.', 'o..oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...pQ.'], 3, 2],
   /* the flame comes from the game: it starts at 0.72 of the height above the hand, just inside the charred rag */
-  t_torch: [['.xQx.', 'xtcQx', 'xrtQ#', 'jhrtx', 'JjhJ#', '.uUy.', '.oq..', '.oq..', '.op..', '.oq..', '.oq..', '.oq..', '.pq..', '.qQ..'], 1, 11],
+  t_torch: [['.xQ..', 'xtcQ.', 'xrtQ#', 'jhrt#', '.uUy.', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..p..', '..q..'], 2, 10],
   t_mug: [['.wwww..', 'wWwwWW.', 'opopqII', 'opopq.I', 'uuuuU.I', 'opopqII', 'opopqU.', '.qqqQ..'], 2, 4],
   i_wood: [['....OoppQ...', '...OGoqppQ..', '...oogpqpQ..', '....qqppQQ..', '.OoppQOoppQ.', 'OGoqpOGoqppQ', 'oogpqoogpqpQ', '.qqpp.qqppQ.'], 6, 7],
   i_stone: [['...MMm....', '..MMmmz...', '.MMmmmzZ..', '.mmmmzzZMm', 'MMmzzzZMmz', 'MmmzZZMmzZ', 'zzzZZZzzZZ'], 5, 6],
@@ -516,6 +516,72 @@ function artBirds(add) {
     if (A.step) { add(`a_${k}_w1`, ...artBirdSit(k, 3)); add.alias(`a_${k}_w0`, `a_${k}_sit`); add.alias(`a_${k}_w2`, `a_${k}_sit`); add.alias(`a_${k}_w3`, `a_${k}_w1`); } else for (let f = 0; f < 4; f++) add.alias(`a_${k}_w${f}`, `a_${k}_sit`);
     if (A.peck) add(`a_${k}_g0`, ...artBirdSit(k, 2)); else add.alias(`a_${k}_g0`, `a_${k}_sit`); add.alias(`a_${k}_z0`, `a_${k}_sit`); }
 }
+/* ------------------------------------------------------------------ the frost spirit of the Long Night
+   Our own invention: a crooked branch from the far north on which the wind has threaded three upright ice floes, like a
+   chime. In the top floe two holes have melted, never at the same height, and a cold light shines through them. The floes
+   sway each at their own pace; under the lowest one snow whirls, it has no feet, and snow blows off it all the time. */
+const ART_FROST = {
+  /* s snow crust, w lit edge, f..b flat ice, b the thickness of the plate, K k the branch seen through the ice, H h the holes */
+  head: ['..ss.....', '.swds....', '.wddsss..', 'swddbbbs.', 'wddebHHdb', 'fbbdbHHcb', 'bHHdbbhcb', 'bHHbddccb', 'bHHbdkcb.', 'fhHbdcKb.', '.ffddKb..', '...fKb...'],
+  headG: ['..ss.....', '.swds....', '.wddbbbs.', 'swdbHHHbs', 'wddbHHHbb', 'bbbbHHHcb', 'bHHHbbhcb', 'bHHHbdccb', 'bHHHbdkcb', 'bHHHbcKb.', '.bbbddKb.', '...fKb...'],
+  chest: ['.....sss..', '...sswdds.', '.ssswdKddb', 'swddddkKdb', 'wdeddddkKb', 'wddeddckKb', 'fdddeddkKb', '.fddddckcb', '..ffddeKcb', '....ffdkcb', '......ffb.'],
+  low: ['s.........', 'wss.......', '.wddss....', '.fdddwss..', '.fddedkdb.', '..fdddkcb.', '..fddkKb..', '...fdkcb..', '...fdKb...', '....dkb...', '....fcb...', '.....cb...', '.....b....'],
+};
+const ART_FROSTPAL = { s: pxHex('#ffffff'), w: pxHex('#dff5fd'), f: pxHex('#a9d8ef'), e: pxHex('#86c0e2'), d: pxHex('#5c9bc9'), c: pxHex('#3d70a4'), b: pxHex('#204474'), K: pxHex('#1b2340'), k: pxHex('#33496f'), H: pxHex('#e9ffff'), h: pxHex('#7fe6f8') };
+const ART_TWIG = [pxHex('#1f1728'), pxHex('#372a3e'), pxHex('#625b70'), pxHex('#dcecf6')];
+/* a bare branch, pts from root to tip; the first `fat` pieces are two pixels thick; snow lies on it here and there */
+function artTwig(cv, pts, o = {}) {
+  const T = ART_TWIG, C = T[o.far ? 0 : 1]; for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; if ((o.fat || 0) > i) cv.line(x0, y0 + 1, x1, y1 + 1, T[0]); cv.line(x0, y0, x1, y1, C); if (!o.far) cv.set(Math.round(x0 + (x1 - x0) * 0.4), Math.round(y0 + (y1 - y0) * 0.4), T[2]); }
+  if (o.snow) for (const i of o.snow) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], x = Math.round((x0 + x1) / 2), y = Math.round((y0 + y1) / 2) - 1; if (!cv.get(x, y)) cv.set(x, y, T[3]); if (!cv.get(x - 1, y)) cv.set(x - 1, y, T[3]); }
+}
+/* loose snow: ribbons of specks that blow backwards from (x, y); f moves them on, four steps make a round */
+function artDust(cv, x, y, L, f, o = {}) {
+  const W = [pxHex('#ffffff'), pxHex('#cfe4f4'), pxHex('#93b9dc')], rows = o.rows || 3; for (let r = 0; r < rows; r++) for (let i = o.i0 || 0; i < L; i++) { const q = ((i - f * 3 - r * 5) % 12 + 12) % 12, t = i / L; if (q > 7 - r - t * 3) continue; const X = Math.round(x - i), Y = Math.round(y - r * (o.up || 2.2) - Math.sin(i * 0.3 + r * 1.7 - f * Math.PI / 2) * (o.amp || 1.2) - t * (o.lift || 2)); if (cv.get(X, Y) >>> 24 > 150) continue; cv.set(X, Y, pxAlpha(W[(q + r) % 3], Math.round((o.a || 190) * Math.pow(1 - t, 0.7)))); }
+}
+/* pose w0..w3, g0, z0 -> [canvas, foot x, ground y, null, canvas with only the light] */
+function artFrostGhost(pose) {
+  const N = () => new PxCanvas(100, 66), cv = N(), body = N(), back = N(), P = ART_FROSTPAL, X = 50, G = 58, f = pose[0] === 'w' ? +pose[1] : 0, S = v => [v, 0, -v, 0][f], C = v => [0, v, 0, -v][f], g = pose === 'g0', HM = g ? ART_FROST.headG : ART_FROST.head;
+  const hx = X - 3 + (g ? 10 : 0) + C(1), hy = G - 39 + (g ? 6 : 0) + S(1), bx = X - 5 + (g ? 3 : 0), by = G - 26 + (g ? 1 : 0), lx = X - 5 - (g ? 1 : 0) - C(1), ly = G - 16 - (S(1) > 0 ? 1 : 0);
+  const hand = (c, p, F, far) => { for (const [a, b, d, e] of F) artTwig(c, [p, [p[0] + a, p[1] + b], [p[0] + d, p[1] + e]], { far }); };
+  // what is behind the ice: the far arm and the branch itself
+  const far = g ? [[bx + 8, by + 2], [bx + 14, by - 4], [bx + 23, by - 7]] : [[bx + 2, by + 4], [bx - 2, by + 6], [bx - 5, by + 10], [bx - 6 + C(1), by + 15]]; artTwig(back, far, { far: 1, fat: 2 }); hand(back, far[far.length - 1], g ? [[4, -3, 8, -3], [5, 1, 10, 1], [3, 3, 7, 5]] : [[-3, 2, -4, 6], [-1, 4, 0, 7], [2, 2, 3, 5]], 1);
+  artTwig(back, [[lx + 6, ly + 6], [bx + 7, by + 6], [bx + 6, by], [hx + 5, hy + 10], [hx + 3, hy + 2]], { fat: 4 });
+  // the crown of twigs, blown backwards
+  const s1 = S(1), c1 = C(1); artTwig(back, [[hx + 4, hy + 3], [hx + 2, hy - 2], [hx - 3, hy - 4], [hx - 9, hy - 4 + s1]], { fat: 1, snow: [2] }); artTwig(back, [[hx + 2, hy - 2], [hx + 4, hy - 4], [hx + 4, hy - 6 + c1]]); artTwig(back, [[hx - 3, hy - 4], [hx - 5, hy - 7 + s1]]); artTwig(back, [[hx - 6, hy - 4], [hx - 9, hy - 1 + s1]]);
+  artTwig(back, [[bx + 5, by + 3], [bx, by - 2], [bx - 6, by - 5], [bx - 13, by - 5 - c1]], { fat: 1, snow: [1, 2] }); artTwig(back, [[bx - 3, by - 4], [bx - 5, by - 9], [bx - 8, by - 11 - c1]]); artTwig(back, [[bx - 8, by - 5], [bx - 12, by - 9 - c1]]); artTwig(back, [[bx - 7, by - 5], [bx - 11, by - 2 - c1]]);
+  body.map(ART_FROST.low, P, lx, ly); body.map(ART_FROST.chest, P, bx, by); body.map(HM, P, hx, hy); body.outline(0.72, 0.5, pxHex('#1a3a74'));
+  // the near arm lies over the ice
+  const near = g ? [[bx + 6, by + 4], [bx + 13, by + 7], [bx + 21, by + 3]] : [[bx + 7, by + 3], [bx + 11, by + 4], [bx + 14, by + 9], [bx + 14 + C(1), by + 14]]; artTwig(body, near, { fat: 2, snow: [1] }); hand(body, near[near.length - 1], g ? [[5, -3, 10, -4], [6, 1, 12, 1], [4, 4, 9, 7]] : [[3, 2, 4, 6], [0, 4, 1, 8], [-3, 2, -3, 6]]);
+  if (!g) for (const [a, b, n] of [[10, 5, 3], [13, 9, 2]]) for (let k = 0; k < n; k++) body.set(bx + a, by + b + k, k ? P.f : P.w);
+  const ice = new Set([P.e, P.d, P.c, P.b, P.K, P.k]), edge = new Set([P.w, P.f]);
+  artDust(cv, X + 6, G - 1, 44, f, { a: 230, rows: 4 }); cv.blit(back, 0, 0); for (let i = 0; i < body.d.length; i++) { const c = body.d[i]; if (!c) continue; const a = ice.has(c) ? 0.8 : edge.has(c) ? 0.92 : 1, o = cv.d[i]; cv.d[i] = a === 1 ? c : o >>> 24 > 200 ? pxMix(o, c, a) : pxAlpha(c, Math.round(a * 255)); }
+  // snow blows off the crowns of the floes and whirls under the lowest one
+  artDust(cv, hx + 3, hy + 6, 15, f + 1, { a: 170, rows: 1, i0: 3, lift: 3 }); artDust(cv, bx + 1, by + 4, 18, f + 2, { a: 180, rows: 2, i0: 2, lift: 3 });
+  for (let i = 0; i < 26; i++) { const t = (i / 26 + f / 4) % 1, a = t * Math.PI * 2, y = i % 3, r = 4.5 + y * 1.8, x = Math.round(lx + 6 + Math.cos(a) * r), Y = Math.round(G - 1 - y * 2 + Math.sin(a) * 1.3); if (Math.sin(a) < 0 && cv.get(x, Y) >>> 24 > 200) continue; cv.set(x, Y, pxAlpha(i % 3 ? P.s : pxHex('#93b9dc'), 225 - y * 40)); }
+  // the light
+  const li = N(), L1 = pxHex('#7fe9ff'), eyes = []; for (let y = 0; y < HM.length; y++) for (let x = 0; x < HM[y].length; x++) { const c = HM[y][x]; if (c === 'H' || c === 'h') eyes.push([hx + x, hy + y, c]); }
+  for (let y = hy - 6; y < hy + 20; y++) for (let x = hx - 6; x < hx + 17; x++) { let d = 99; for (const e of eyes) d = Math.min(d, Math.hypot(e[0] - x, (e[1] - y) * 1.1)); if (d < 4.6) li.set(x, y, pxAlpha(L1, d < 1.5 ? 118 : d < 2.6 ? 74 : d < 3.6 ? 40 : 20)); }
+  for (const [x, y, c] of eyes) li.set(x, y, c === 'H' ? pxHex('#f1ffff') : pxHex('#93f1ff'));
+  const gl = N(); artDust(gl, X + 5, G - 1, 40, f, { a: 130, rows: 4 }); for (let i = 0; i < gl.d.length; i++) { const c = gl.d[i]; if (c && !li.d[i] && !(body.d[i])) li.d[i] = pxAlpha(pxHex('#a8ecff'), (c >>> 24) * 0.8 | 0); } gl.free();
+  back.free(); body.free(); return [cv, X, G, null, li];
+}
+/* the end: a puddle, the top floe going down in it with its lights nearly out, one hand of twigs still reaching up, a wisp of mist */
+function artFrostMelt() {
+  const cv = new PxCanvas(72, 64), ob = new PxCanvas(72, 64), li = new PxCanvas(72, 64), P = ART_FROSTPAL, X = 36, G = 54, W = artRamp('#1d3b66 #2c5486 #477fb0 #7fb8dc #c9ecf8'), N = pxHex('#1a3a74'), cy = G - 5;
+  const pud = (x, y) => { const u = (x + 0.5 - X) / (18.5 + Math.sin(y * 1.9) * 1.6), v = (y + 0.5 - cy) / 5.4; return u * u + v * v; };
+  for (let y = cy - 7; y < cy + 8; y++) for (let x = 8; x < 64; x++) { const q = pud(x, y); if (q > 1) continue; const e = pud(x, y - 1) > 1 || pud(x - 1, y) > 1, k = pud(x, y + 1) > 1; cv.set(x, y, pxAlpha(k ? W[4] : e ? W[0] : W[(y * 3 + x) % 17 < 5 && y % 2 ? 3 : q < 0.34 ? 1 : 2], 226)); }
+  const m = ART_FROST.head.slice(2, 11).map((r, i) => i === 8 ? r.replace(/[^.]/g, 'f') : r.replace(/h/g, 'b').replace(/HH/g, 'hc')); ob.map(m, P, X - 5, cy - 9); ob.map(['..sss.', '.wddsb', 'wdedcb', 'ffffff'], P, X + 5, cy - 1); ob.map(['.ss..', 'wddb.', 'ffff.'], P, X - 15, cy + 1); ob.outline(0.72, 0.5, N);
+  for (let i = 0; i < ob.d.length; i++) { const c = ob.d[i]; if (c) cv.d[i] = c; }
+  // the branch lies in the water, a hand of twigs still sticks out
+  artTwig(cv, [[X - 16, cy + 1], [X - 8, cy], [X - 2, cy + 2], [X + 8, cy + 1], [X + 14, cy - 3], [X + 16, cy - 9]], { fat: 4 }); for (const [a, b, c, d] of [[-3, -3, -4, -7], [1, -4, 0, -9], [3, -2, 6, -6]]) artTwig(cv, [[X + 16, cy - 9], [X + 16 + a, cy - 9 + b], [X + 16 + c, cy - 9 + d]]);
+  artTwig(cv, [[X - 16, cy + 1], [X - 20, cy - 2], [X - 21, cy - 6]]); artTwig(cv, [[X - 9, cy], [X - 13, cy - 4], [X - 12, cy - 8]]);
+  // the wisp of mist
+  for (let i = 0; i < 26; i++) { const t = i / 26, x = X - 1 + Math.sin(i * 0.36) * (1.5 + t * 4) - t * 3, y = cy - 10 - i, r = 1.2 + Math.sin(t * Math.PI) * 1.9; for (let k = Math.round(x - r); k <= x + r; k++) if (!(cv.get(k, y) >>> 24)) cv.set(k, y, pxAlpha(k < x ? P.s : P.f, Math.round((k < x - r * 0.4 ? 92 : 64) * (1 - t * 0.75)))); }
+  const L1 = pxHex('#7fe9ff'); for (let y = 0; y < cy - 9; y++) for (let x = 0; x < cv.w; x++) { const c = cv.get(x, y), a = c >>> 24; if (a && a < 100) li.set(x, y, pxAlpha(pxHex('#a8ecff'), a * 0.7 | 0)); }
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'h') { const a = X - 5 + x, b = cy - 9 + y; li.set(a, b, pxAlpha(pxHex('#d5fbff'), 200)); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!li.get(a + u, b + v)) li.set(a + u, b + v, pxAlpha(L1, 60)); }
+  for (const [x, y] of [[-6, 2], [-5, 2], [-3, 3], [2, 2], [3, 2]]) li.set(X + x, cy + y, pxAlpha(L1, 90)); ob.free(); return [cv, X, G, null, li];
+}
+function artFrost(add) { for (const p of ['w0', 'w1', 'w2', 'w3', 'g0']) add('a_vorstgeest_' + p, ...artFrostGhost(p)); add('a_vorstgeest_z0', ...artFrostMelt()); }
 /* ------------------------------------------------------------------ pack donkey, boats */
 ART_BEAST.ezel = { ramp: '#473a42 #6e5f60 #93857e #b5a899 #d2c7b6 #ebe2d2', bx: -13, by: -20, body: ['.bccddddddddccb......', 'bccdddddddddddccb....', 'bccddddddddddddccb...', 'bcccdddddddddddccb...', 'bbccddddddddddcccb...', '.bbccccddddddcccb....', '..bbccccffffccbb.....', '...abbbfffffbba......'],
   head: ['...b..b....', '..bcb.cb...', '..bcb.cb...', '..bpc.pc...', '...bc.cb...', '..bcccdc...', '.abcdddddb.', 'abccdd#ddfe', 'abccdddfffe', 'abcc.ddfffn', 'abccc..eee.', 'abcccc.....', '.bcccc.....'], hx: 2, hy: -27, graze: [2, 6], sleep: [0, 5], tail: ['.c..', 'bc..', 'b...', 'b...', 'bb..', 'aa..', 'a...'], tx: -16, ty: -18, legs: [-10, -7, 2, 5], top: -13, lw: 2, leg: ['d', 'c'], hoof: 'n' };
@@ -635,4 +701,4 @@ function artEffects(add) {
   for (let i = 0; i < 2; i++) { c = new PxCanvas(20, 20); artStone(c, 10, 14, 5.4, 5.6, artRamp('#5a1c22 #a53224 #e8602a #ffa23c #ffdf74 #fffbd8'), 91 + i * 3, { sides: 6, tops: 3 }); c.outline(0.35, 0.2, pxHex('#7a1f22')); const r = artRng(i + 3); for (let k = 0; k < 5; k++) c.set(5 + r() * 11 | 0, 3 + r() * 5 | 0, ART_FIRE[3]); add('fx_lavaball_' + i, c, 10, 10); }
   for (const k in ART_FX) { const m = ART_FX[k], w = Math.max(...m.map(r => r.length)), solid = /spark|star|flake|halo/.test(k), a = artThing(m, w >> 1, m.length >> 1, { pal: ART_FXPAL, k: solid ? 0.35 : 0.72, lit: solid ? 0.2 : 0.6, rim: /bfly|flake/.test(k) ? 0 : 1 }); add(k, a[0], a[1], a[2]); }
 }
-function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => artBirds(add), () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }
+function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => { artBirds(add); artFrost(add); }, () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }

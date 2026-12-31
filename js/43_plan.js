@@ -234,13 +234,15 @@ function clearFields(t, X, Y, w, h) { for (let y = 0; y < h; y++) for (let x = 0
 /* how far the houses reach */
 function townSize(t) { const a = []; for (const b of t.blds) if (b.type === 'house') a.push(heartD(t, b.x + 0.5, b.y + 1)); a.sort((p, q) => p - q); return t.pl.rb = a.length ? Math.max(4, a[(a.length * 0.9) | 0]) : 4; }
 
+/* the rows right behind a hall or temple disappear behind it, and nothing should stand in front of its door */
+function beforeHigh(high, X, Y, w, h) { let s = 0; for (const z of high) { if (X >= z.x + z.w || X + w <= z.x) continue; if (z.tier && Y + h <= z.y && Y + h > z.y - (z.tier > 1 ? 4 : 2)) s += 5; const u = Y - z.y - z.h; if (u >= 0 && u < 3) s += 6 - u * 1.5; } return s; }
 /* all places along the streets where this building could stand, best first */
 function sitesFor(t, type, w, h) {
   const g = G, W = g.W, P = t.pl, q = STY[t.race], elf = t.race === RACE_ELF, reg = regOf(t), pop = t.people.length, house = type === 'house', pr = PREF[type], C = [], rb = P.rb; if (!_lv || _lv.length !== g.N) { _lv = new Int32Array(g.N); _lvId = 0; } const id = ++_lvId; freeMap(t, reg, RING.R + 6, pop > 24 ? 1 : 0);
-  const o = { reg, gx: q.gap, eat: pop > 24, sq: 0, solid: BT[type].solid, kind: type, ln: P._ln || (P._ln = shapeLines(t)), far: rb + 8 }, heart = house && (t.race === RACE_HUMAN ? 13 : t.race === RACE_DWARF ? 99 : 0), same = t.blds.filter(b => b.type === type), nth = same.length, want = pr ? (type === 'store' && nth ? rb * 0.8 + 2 : pr[0] * rb + pr[1]) : 0;
+  const o = { reg, gx: q.gap, eat: pop > 24, sq: 0, solid: BT[type].solid, kind: type, ln: P._ln || (P._ln = shapeLines(t)), far: rb + 8 }, heart = house && (t.race === RACE_HUMAN ? 13 : t.race === RACE_DWARF ? 99 : 0), same = t.blds.filter(b => b.type === type), high = t.blds.filter(b => b.type === 'hall' || b.type === 'temple'), nth = same.length, want = pr ? (type === 'store' && nth ? rb * 0.8 + 2 : pr[0] * rb + pr[1]) : 0;
   const add = (X, Y, pen, cls) => {
     const k = Y * W + X; if (X < 3 || Y < 4 || X >= W - 4 || Y >= g.H - 5 || _lv[k] === id) return; _lv[k] = id; if (badIn(X, Y, w, h)) return; const mx = X + w / 2 - 0.5, my = Y + h / 2 - 0.5, dd = heartD(t, mx, my + 0.8); if (Math.abs(mx - t.x) < 1.2 + w / 2 && Math.abs(my - t.y) < 1.2 + h / 2) return;
-    o.gx = dd < heart ? 0 : q.gap; const b = siteFits(t, X, Y, w, h, o); if (b >= 1e9) return; let s = b + pen + hash2(X * 31 + t.id, Y) * (elf ? 2.2 : 1.1) + hidden(X + (w >> 1), Y + h - 1) * 2.4;
+    o.gx = dd < heart ? 0 : q.gap; const b = siteFits(t, X, Y, w, h, o); if (b >= 1e9) return; let s = b + pen + hash2(X * 31 + t.id, Y) * (elf ? 2.2 : 1.1) + hidden(X + (w >> 1), Y + h - 1) * 2.4; s += beforeHigh(high, X, Y, w, h);
     if (pr) for (const z of same) { const q = Math.hypot(z.x - X, z.y - Y); if (q < 13) s += (13 - q) * 1.1; }
     if (pr) s += Math.abs(dd - (same.length && type !== 'store' ? Math.max(want, rb * 0.62) : want)) * 0.85 - (cls === 4 ? pr[2] : cls === 3 ? pr[3] : 0);
     else {
@@ -365,10 +367,10 @@ function farmDay(t) {
 
 /* ------------------------------------------------------------------ mine, harbour, fisherman, mill and watchtower look for rock, water, wind or a wide view */
 function outSite(t, type, reg) {
-  const g = G, W = g.W, d = BT[type], P = t.pl, rb = townSize(t), R = type === 'mine' ? 29 : type === 'port' ? 26 : Math.min(RING.R - 1, rb / 0.8 + 8), n = RING.upto(R), o = { reg, gx: 1, eat: type === 'tower' ? 0 : 1, solid: 1, kind: type }, k0 = type === 'tower' || type === 'mill' ? RING.upto(Math.max(0, rb * 0.6)) : RING.upto(3); let C = [], lim = 1e9; freeMap(t, reg, RING.R + 4, o.eat);
+  const g = G, W = g.W, d = BT[type], P = t.pl, rb = townSize(t), R = type === 'mine' ? 29 : type === 'port' ? 26 : Math.min(RING.R - 1, rb / 0.8 + 8), n = RING.upto(R), o = { reg, gx: 1, eat: type === 'tower' ? 0 : 1, solid: 1, kind: type }, k0 = type === 'tower' || type === 'mill' ? RING.upto(Math.max(0, rb * 0.6)) : RING.upto(3), high = t.blds.filter(b => b.type === 'hall' || b.type === 'temple'); let C = [], lim = 1e9; freeMap(t, reg, RING.R + 4, o.eat);
   for (let k = k0; k < n; k++) {
     const X = t.x + RING.dx[k], Y = t.y + RING.dy[k], dd = heartD(t, X + (d.w >> 1), Y + 1); if (dd < 5 || dd - 9 > lim || badIn(X, Y, d.w, d.h)) continue; const i = Y * W + X; let s = hash2(X * 31 + t.id, Y) * 1.5;
-    if (type === 'tower') { let st = 0; for (let z = 0; z < 8; z++) { const c = g.str[i + DIR8[z][0] + DIR8[z][1] * W]; if (c === 3) st = 2; else if (c === 2 && !st) st = 1; } s += Math.abs(dd - rb - 2) * 1.2 - st * 1.6 - (g.elev[i] - 110) * 0.03; for (const b of t.blds) if (b.type === 'tower') { const q = dist2(b.x, b.y, X, Y); if (q < 170) s += (170 - q) * 0.09; } }
+    if (type === 'tower') { let st = 0; s += beforeHigh(high, X, Y, 1, 1); for (let z = 0; z < 8; z++) { const c = g.str[i + DIR8[z][0] + DIR8[z][1] * W]; if (c === 3) st = 2; else if (c === 2 && !st) st = 1; } s += Math.abs(dd - rb - 2) * 1.2 - st * 1.6 - (g.elev[i] - 110) * 0.03; for (const b of t.blds) if (b.type === 'tower') { const q = dist2(b.x, b.y, X, Y); if (q < 170) s += (170 - q) * 0.09; } }
     else if (type === 'mill') { let c = 0, wet = 0; for (let v = -3; v <= 4; v++) for (let u = -3; u <= 4; u++) { const j = i + u + v * W; if (j < 0 || j >= g.N) continue; if (!freeT(j)) c++; if (isTree(g.feat[j])) c += 0.25; if (g.terr[j] === T.RIVER) wet = 1; } s += Math.abs(dd - rb - 3) * 0.7 + c * 0.35 - wet * 2 - (g.elev[i] - g.elev[t.y * W + t.x]) * 0.05; for (const b of t.blds) if (b.type === 'field' && dist2(b.x, b.y, X, Y) < 40) { s -= 0.25; } }
     else if (type === 'mine') { const q = nearestTile(X, Y, 3, j => g.terr[j] === T.MOUNTAIN); if (q < 0 && g.terr[i] !== T.HILL) continue; s += dd + (q >= 0 ? -7 : 4) + (Y > ((q / W) | 0) && q >= 0 ? -2 : 0); }
     else if (type === 'fish') { if (nearestTile(X + 0.5, Y + 0.5, 2.3, j => isWater(g.terr[j])) < 0) continue; s += dd * 0.9; } else { const q = nearestTile(X + 0.5, Y + 0.5, 2.6, j => g.region[j] < 0 && g.waterSize[-g.region[j]] > 260); if (q < 0) continue; s += dd * 0.9; }
@@ -470,8 +472,27 @@ function wallDay(t) {
   if (w.n < w.i.length) { for (let z = w.i.length - 1; z >= 0; z--) if (!w.d[z] && G.str[w.i[z]] < 5) wallCut(t, z); const m = t.race === RACE_HUMAN || t.race === RACE_DWARF ? 'stone' : 'wood', on = t.pave.filter(i => G.str[i] >= 6).length; if (on > 7 || t[m] < 24) return; let c = 4 + Math.min(6, t.people.length >> 6); for (let z = 0; z < w.i.length && c > 0; z++) if (!w.d[z] && !t.pave.includes(w.i[z]) && !'Gg'.includes(w.k[z])) { t.pave.push(w.i[z]); c--; } return; }
   if ((t.day + t.id) % 12 === 0) { let hs = 0; for (const b of t.blds) if (b.type !== 'field') hs++; let out = 0; for (const b of t.blds) if (b.type === 'house' && wallSide(t, b.x, b.y) < 0) out++; if ((out > 9 && out > hs * 0.3 || hs > w.at * 2.4 || w.full > S.time - YEAR) && t.stone > 60 && S.time - (w.t || 0) > YEAR * 8) { dropWall(t); addLog('toren', `${t.name} is uit zijn ${WALLNAME[t.race]} gegroeid en legt een ruimere aan`, t.x, t.y, 2); planWall(t); } }
 }
-/* the cathedral or castle of a capital is 4 x 3 tiles: may this hall or temple grow that wide? returns the tile of its new top left corner, or -1 */
-function grandSite(t, b) { const W = G.W; for (const X of [b.x, b.x - 1]) { let ok = 1; for (let y = 0; y < 3 && ok; y++) for (let x = 0; x < 4; x++) { const i = (b.y + y) * W + X + x, z = G.bld[i], B = z && S.bById.get(z); if (z === b.id) continue; if (B && B.type !== 'field' || G.str[i] || !TERR[G.terr[i]].build || G.region[i] !== regOf(t)) { ok = 0; break; } } if (ok) return b.y * W + X; } return -1; }
+/* the cathedral or castle of a capital is 4 x 3 tiles: may this hall or temple grow that wide? returns the tile of its new top left corner, or -1.
+   A field, a footpath, or one or two ordinary houses beside it make way for it; a street, a square or another public building does not */
+function grandSite(t, b) {
+  const W = G.W, reg = regOf(t); let best = -1, bc = 26; for (const X of [b.x - 1, b.x]) { let c = X === b.x ? 0.5 : 0; const seen = new Set();
+    for (let y = 0; y < 3 && c < bc; y++) for (let x = 0; x < 4; x++) { const i = (b.y + y) * W + X + x, z = G.bld[i], B = z && S.bById.get(z); if (z === b.id) continue; if (G.str[i] > 1 || !TERR[G.terr[i]].build || G.region[i] !== reg || G.pit[i]) { c = 99; break; } if (G.str[i]) c += 2; if (B && !seen.has(z)) { seen.add(z); c += B.type === 'field' ? 1 : B.type === 'house' ? 8 + B.tier : B.type === 'store' || B.type === 'well' || B.type === 'tower' || B.type === 'statue' || B.type === 'shrine' ? 9 : 99; } }
+    if (c < bc) { bc = c; best = b.y * W + X; } } return best;
+}
+/* The great cathedral and the great castle. makeGrand(t, b) starts the work on a hall or temple that stands finished, and says whether that worked:
+   the building gets its 4 x 3 tiles, fields and trees make way, and the door gets its path. need = what the builders still have to bring */
+const GRAND = { hall: { pop: 150, need: { wood: 60, stone: 130 }, work: 260 }, temple: { pop: 200, need: { wood: 40, stone: 120 }, work: 240 } };
+function makeGrand(t, b) {
+  const D = GRAND[b.type], W = G.W; if (!D || b.tier > 1 || b.prog < 1) return false; const at = grandSite(t, b); if (at < 0) return false; const X = at % W;
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { const i = (b.y + y) * W + X + x, z = G.bld[i] && S.bById.get(G.bld[i]); if (z && z !== b) removeBuilding(z, false, true); if (G.str[i] === 1) G.str[i] = 0; } if (t.pl && t.pl.str) { t.pl.str = t.pl.str.filter(i => G.str[i]); t.pl._s = null; } for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) { const i = (b.y + y) * W + b.x + x; if (G.bld[i] === b.id) G.bld[i] = 0; }
+  b.x = X; b.w = 4; b.h = 3; stepAside(b); for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { const i = (b.y + y) * W + X + x; G.bld[i] = b.id; if (G.feat[i]) { G.feat[i] = 0; G.grow[i] = 0; } G.wear[i] = 0; if (G.road[i] !== 3) G.road[i] = 0; calcCost(i); markChunk(i); } G.dirtyB = true;
+  b.tier = 2; b.up = 1; b.prog = 0.3; b.need = Object.assign({}, D.need); let m = 0; for (const k in b.need) m += b.need[k]; b.tot = Math.round(m / 0.7); b.got = b.tot - m; b.work = D.work; t._i = null; if (t.pl && t.pl.lot) delete t.pl.lot[b.type];
+  const d = (b.y + 3) * W + X + 2; if (t.pl && t.pl.v === 2 && !(G.str[d] >= 1 && G.str[d] < 5)) { keepLots(t); const w = footWay(t, X, b.y, 4, 3); if (w) stampWay(t, w, 2, 1); } return true;
+}
+function grandDay(t) {
+  if ((t.day + t.id) % 4 || (t.era || 0) < 3 || t.siege) return; const pop = t.people.length, R = realmOf2(t); if (pop < 150 || t.stone < 100 || t.wood < 60) return;
+  for (const b of t.blds) { const D = GRAND[b.type]; if (!D || b.tier !== 1 || b.prog < 1 || pop < D.pop || b.type === 'hall' && !(R && R.cap === t.id)) continue; if (b.nog > S.time) continue; if (!makeGrand(t, b)) { b.nog = S.time + YEAR * 5; continue; } addLog(b.type === 'hall' ? 'kroon' : 'huis', b.type === 'hall' ? `${t.name} is de hoofdstad van een groot rijk: ${deB(b)} wordt groter dan ooit` : `In ${t.name} begint de bouw van een reusachtige ${bName(b)}`, t.x, t.y, 2); return; }
+}
 /* how well does the wall protect: 0 = no wall, 1 = closed all around */
 const wallShare = t => t && t.wall ? t.wall.n / t.wall.i.length : 0;
 
@@ -495,6 +516,8 @@ function treadOn(i) {
 
 /* a tree here would hide the front of a house */
 const facade = i => { for (const d of [G.W, G.W * 2]) for (const x of [-1, 0, 1]) { const b = G.bld[i - d + x], B = b && S.bById.get(b); if (B && BT[B.type].solid) return true; } return false; };
+/* a building that has all its materials and is as good as ready gets its last nail. The hammering stops at 99 percent now and then, and then all builders keep standing around it */
+function lastNail(t) { for (const b of t.blds) if (b.prog >= 0.985 && b.prog < 1) { let open = 0; for (const k in b.need) if (b.need[k] > 0) open = 1; if (open) continue; b.prog = 1; b.hp = 100; built(b, t, t.people.find(isAdult) || t.people[0]); } }
 /* ------------------------------------------------------------------ every day: open new streets, clear the plots, move the fields along */
 function planDay(t) {
   const P = t.pl; if (!P || P.v !== 2) { planTown(t); return; } const g = G, W = g.W, pop = t.people.length, q = STY[t.race];
@@ -631,6 +654,6 @@ cityTier = townTier; nextTier = townNext;
 { const f = built; built = function (b, t, p) { f(b, t, p); layWay(t, b); }; }
 { const f = foundTown; foundTown = function (p, x, y, realm) { const t = f(p, x, y, realm); if (t && !t.pl) planTown(t); return t; }; }
 { const f = dropTown; dropTown = function (t) { forgetPlan(t); f(t); }; }
-{ const f = townDay; townDay = function (t) { if (t.people.length) { if (t.pl && t.pl.v === 2) { pitDay(t); farmDay(t); } planDay(t); } f(t); }; }
+{ const f = townDay; townDay = function (t) { if (t.people.length) { lastNail(t); if (t.pl && t.pl.v === 2) { pitDay(t); farmDay(t); grandDay(t); } planDay(t); } f(t); }; }
 { const f = bury; bury = function (p, t) { graveSpot(t); f(p, t); }; }
 { const f = faithDay; faithDay = function () { f(); pitWays(); waysDay(); const d = dayNow(); for (const r of S.realms.slice()) if (r.alive && (d + r.id) % 3 === 0) planWays(r); }; }

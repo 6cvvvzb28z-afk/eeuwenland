@@ -3675,7 +3675,7 @@ const hasIcon = name => ICONS[name] !== undefined || ICON_AS[name] !== undefined
 const iconURL = (() => {
   const memo = new Map(); return (name, pal = 'blauw') => {
     const key = name + '/' + (typeof pal === 'string' ? pal : pal['#'] + pal['-']); let u = memo.get(key); if (u) return u;
-    const P = typeof pal === 'string' ? ICON_PAL[pal] || ICON_PAL.blauw : pal; u = mapURL(iconRows(name), P); memo.set(key, u); return u;
+    const P = typeof pal === 'string' ? ICON_PAL[pal] || ICON_PAL.blauw : pal; u = (!hasIcon(name) && typeof beastURL === 'function' && beastURL(name, P)) || mapURL(iconRows(name), P); memo.set(key, u); return u;
   };
 })();
 function paintRows(x, rows, P, X, Y, k) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const q = P[r[i]]; if (q) { x.fillStyle = q; x.fillRect(X + i * k, Y + j * k, k, k); } } }); }

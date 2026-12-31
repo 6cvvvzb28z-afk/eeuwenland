@@ -1,5 +1,12 @@
 # Dorpen en steden
 
+**31 dec, 04:37.** Een hoofdstad kan nu een echt kasteel krijgen en een heel grote stad een kathedraal, elk volk zijn eigen soort. Op het grote plein staat een fontein, met marktkramen en lantaarns eromheen, en langs de wegen staan wegwijzers.
+Huizen kiezen vlakke grond, en rond een krater zoeken de straten een nieuwe weg. Een kleine kuil tussen de huizen wordt weer dichtgegooid. De kudde graast nu buiten het dorp en niet meer tussen de huizen.
+Er is plek gemaakt voor boerderijen aan de rand van het dorp, met een stal, een wei met hek en een hooiberg. De dieren zelf komen van de boswachter.
+In de winter roken de schoorstenen en hangt er geen was buiten. Ook gevonden: sommige huizen bleven voor altijd bijna af, die worden nu gewoon afgemaakt.
+Nu bezig: kijken of het vlot blijft op de grootste kaart.
+Plaatje: shots/steden_zee.png
+
 **30 dec, 22:58.** Er ontstaan nu echte landen: een grote stad met dorpen eromheen en open land ertussen. In een proefwereld groeide een stad aan zee in 120 jaar uit tot 469 inwoners.
 In het hart van een stad komen hoge stadshuizen met trapgevels, aan de rand staan gewone huizen met moestuin, hek en waslijn. Grote steden bouwen steen voor steen een muur met torens en poorten; orks een palissade, kabouters een haag. Een muur helpt ook in oorlog, en wordt een stad te groot, dan komt er een ruimere.
 Wegen tussen dorpen volgen het makkelijkste pad, komen bij elkaar in kruisingen en worden van modder grind en later steen. Je ziet ze nu ook als je ver uitzoomt.
