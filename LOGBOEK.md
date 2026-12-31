@@ -2,6 +2,18 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.8.0 (31 december 2026)
+
+Echte steden, echte havens, en vorsten met wie je echt kunt praten.
+
+- **Middeleeuwse steden.** Een groot dorp van mensen of dwergen krijgt stadsrechten. Rond de markt met de kerk en het raadhuis komen gesloten huizenblokken: smalle huizen in een rij, straten die een beetje buigen, en achter de huizen tuinen met fruitbomen, was en schuurtjes. Eerst het hart, daarna blok voor blok verder naar buiten, ook buiten de muur. Een heel grote stad bouwt een tweede ring
+- Oude huizen maken een voor een plaats: het nieuwe huis wordt eerst gebouwd, dan verhuist het gezin. Je bestaande steden zijn meteen omgebouwd
+- **Havens die een volk zelf graaft.** Een vissersdorp begint met bootjes op het strand, daarna komt er een houten kade met een kraan, en een stad graaft een havenkom met stenen kades, pakhuizen, een vismarkt, een scheepshelling en een strekdam met een vuurtoren
+- **Grond verdwijnt niet.** Mensen scheppen en dragen elke lading: uit de kom, naar de kade, de dam of een heuvel buiten de stad. Een grote haven duurt een paar jaar
+- **Praten met een vorst.** Je staat nu in zijn zaal, met zijn hofhouding erbij. Hij onthoudt wat je zei en deed, begint soms zelf ergens over, en elk antwoord leidt ergens anders heen. Steeds hooguit vier keuzes, alles past liggend in beeld. Elk volk praat op zijn eigen manier
+- Alle tekeningen komen kant-en-klaar mee: de telefoon hoeft ze niet meer zelf te maken, dus ook de eerste start na een nieuwe versie is snel
+- In rijhuizen woont één gezin, en ze houden elkaar warm: een stad stookt minder hout
+
 ## 0.7.0 (31 december 2026)
 
 Oorlog met eigen troepen, landen met grenzen, en jij bepaalt wie tegen wie vecht.

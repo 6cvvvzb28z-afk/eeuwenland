@@ -38,11 +38,12 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
 | Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Klaar (0.6.1) |
 | Handel met boten | Klaar (0.6.1): vissersboten en handelsschepen met naam, kapitein en lading |
-| Mooie havens met kade, kranen en pakhuizen; grote handelssteden | Bezig |
-| Volken bewerken zelf het land: haven graven, kust aanpassen, dijken en wallen, kanalen, rivieren verleggen | Bezig: haven en grondwerk |
+| Mooie havens met kade, kranen en pakhuizen; grote handelssteden | Klaar (0.8.0); grotere handelshavens later |
+| Volken bewerken zelf het land: haven graven, kust aanpassen, dijken en wallen, kanalen, rivieren verleggen | Haven en kust klaar (0.8.0); wallen en dijken bezig, kanalen en rivieren daarna |
 | Grond die ze verplaatsen komt geloofwaardig ergens anders terecht, universeel | Bezig |
-| Steden die van boven op een echte middeleeuwse stad lijken | Gepland, na de havens |
-| Een realistisch wegennet | Gepland, na de havens |
+| Steden die van boven op een echte middeleeuwse stad lijken | Klaar voor mensen en dwergen (0.8.0); kabouters, elfen en orks volgen in hun eigen vorm |
+| Een stad die verder kan groeien met meerdere ringen | Klaar: tweede muur bij een heel grote stad; ronde muren bezig |
+| Een realistisch wegennet | Bezig |
 | Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
 | Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |
@@ -61,7 +62,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Religies waar je invloed op hebt | Klaar |
 | Regeringsvormen die veranderen, met revoluties en burgeroorlog | Klaar |
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
-| Audiëntie met meer keuzes, vertakkingen en leven, zonder overweldigend te worden | Bezig |
+| Audiëntie met meer keuzes, vertakkingen en leven, zonder overweldigend te worden | Klaar (0.8.0) |
 | Een profeet net zo goed kunnen terugvinden als een koning | Klaar (0.7.0) |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
 | Een koning bedreigen met je goddelijke krachten | Klaar (0.6.1): hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
@@ -116,6 +117,20 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Terugkijken naar de kaart van vroeger | Klaar: "Toen en nu" bij Verhaal |
 | Meekijken: de camera zoekt zelf wat er te zien is (idee van het team) | Klaar |
 | Geluid en muziek zonder auteursrechtproblemen | Klaar, nog te beluisteren op een echte iPhone |
+
+## Van 31 december, 17:25
+
+| Wens | Stand |
+|---|---|
+| Atoombom met een grotere cirkel: meerdere bommen tegelijk | Bezig |
+| Bommen, explosies en stromend water lopen mee met de tijdsnelheid | Bezig |
+| Gewone bommen | Bezig |
+| Tsarbomba: tien keer de atoombom, met gekke fallout | Gepland, direct hierna |
+| Kraters worden na 20 tot 30 jaar weer groen en bos, met een eigen verhaal | Gepland, direct hierna |
+| Mensen reageren echt op een atoombom | Gepland, direct hierna |
+| Geen water in kraters zonder reden | Bezig |
+| De zeebodem zien: vlak en licht bij de kust, dieper en donkerder verderop, met golven | Bezig |
+| Donker thema | Bezig |
 
 ## Als echte app
 

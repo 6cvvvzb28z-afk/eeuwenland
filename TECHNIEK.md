@@ -35,16 +35,18 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
 | `43_works.js` | grondwerk: `S.works` (graven, dragen, storten, boekhouding), `G.kad` (grond door mensen gemaakt: kade, dam, dijk, bouwput), `workStart(t, soort, graven, storten)` |
 | `43_haven.js`, `67_haven.js` | havens in drie stappen: `t.hv`, plek zoeken (`basinSite`), gebouwen en sjouwers op de kade; tekenen met `havenDraw` |
+| `43_stad.js`, `67_stad.js` | de middeleeuwse stad: `t.pl.c` (zaad en open blokken), `cityOf(t)` rekent straten, blokken, kavels en tuinen uit; huizen in een rij hebben `b.ry`; oude werelden via `cityOldWorld()`; tekenen, tuinen en markt in `67_stad.js` |
 | `43_wonder.js` | wereldwonderen: `WONDER`, `S.wonders`, `wonderInfo(b)`; getekend door `wonderDraw` in `65_scene.js` |
 | `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `45_toys.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
-| `47_audience.js` | gesprekken met vorsten, beleid |
+| `47_audience.js` | wat een vorst kan en wil, beleid |
+| `47_talk.js`, `47_talk_doe.js`, `47_talk_zin1` t/m `5.js`, `85_talk.js` | gesprekken: de motor (`Praat`), de gevolgen, het boek met zinnen per volk en karakter, en de zaal op het scherm |
 | `47_threat.js` | een vorst bedreigen: `Audience.demands/puns/threaten/threat`, `S.threats`, `S.strikes` (klappen van de god), `r.fear`, `r.hollow` |
 | `48_story.js` | teller en het geschreven verhaal |
 | `49_favs.js` | lievelingen |
 | `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
-| `50_art.js`, `51_buildings.js`, `52_beings.js` | alle tekeningen, door code gemaakt |
+| `50_art.js` t/m `55_blasts.js` | alle tekeningen, door code gemaakt: gebouwen, wezens, havens (53), stadsstukken (54), grote krachten (55). `pwa/art.js` tekent ze bij het uitbrengen en levert ze kant-en-klaar mee (`window.ART_FILE`) |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `61_film.js` | Meekijken: de camera zoekt zelf wat er te zien is |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
