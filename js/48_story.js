@@ -114,6 +114,16 @@ const story = (() => {
     [/^(.+) geeft vrijwillig macht aan het volk: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gaf', `uit vrije wil de macht aan het volk. ${m[2]} heette voortaan ${m[3]}`] })],
     [/^(.+) verandert alles: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gooide', `alles om. ${m[2]} heette voortaan ${m[3]}`] })],
     [/^(.+) doet afstand van de troon$/, 'omslag', 4, m => ({ one: [lc(m[1]), 'deed', 'afstand van de troon'] })],
+    /* a god who threatens (47_threat.js) */
+    [/^Na (.+) valt (.+) van (.+) op de knieën$/, 'hemel', 5, m => ({ one: [`${m[2]} van ${m[3]}`, 'viel', `na ${m[1]} op de knieën en deed wat de hemel had geëist`] })],
+    [/^(.+) zag hoe (.+) ten onder ging en doet wat de hemel vraagt$/, 'hemel', 5, m => ({ one: [lc(m[1]), 'zag', `hoe ${m[2]} ten onder ging, en deed wat de hemel vroeg`] })],
+    [/^(.+) balt een vuist naar de hemel en geeft niet toe$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'balde', 'een vuist naar de hemel en gaf niet toe'] })],
+    [/^(.+) staat op uit de as en brult naar de hemel$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'stond', 'op uit de as en brulde naar de hemel'] })],
+    [/^(.+) klopt het stof van (zijn|haar) muts en schudt van nee$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'klopte', `het stof van ${m[2]} muts en schudde van nee tegen de hemel`] })],
+    [/^Het jaar is om en (.+) van (.+) houdt woord$/, 'hemel', 4, m => ({ one: [`${m[1]} van ${m[2]}`, 'hield', 'woord en deed wat de hemel had geëist'] })],
+    [/^Het jaar is om, maar (.+) van (.+) heeft niets gedaan$/, 'hemel', 3.4, m => ({ one: [`${m[1]} van ${m[2]}`, 'liet', 'een jaar voorbijgaan en deed niet wat de hemel had geëist'] })],
+    [/^(?:Er gebeurt niets\.|Niks gebeurd!) In (.+?) (maken|zingen|halen|doen|vieren) ze (.+)$/, 'hemel', 2.6, m => ({ one: ['een dreigement uit de hemel', 'bleek', `leeg te zijn. In ${m[1]} ${{ maken: 'maakten', zingen: 'zongen', halen: 'haalden', doen: 'deden', vieren: 'vierden' }[m[2]]} ze ${m[3]}`] })],
+    [/^(.+) knielt, en heel (.+) knielt mee$/, 'hemel', 3.6, m => ({ one: [lc(m[1]), 'knielde', `voor de hemel, en heel ${m[2]} knielde mee`] })],
     [/^De opstand in (.+) is neergeslagen(?:\. (.+) moet vluchten)?$/, 'neer', 4, m => ({ to: m[1], one: [`de opstand in ${m[1]}`, 'werd', `neergeslagen${m[2] ? `. ${m[2]} moest vluchten` : ''}`] })],
     [/^Staatsgreep in (.+)! (.+) omsingelt het raadhuis met soldaten$/, 'opstand', 6, m => ({ one: [m[2], 'omsingelde', `met soldaten het raadhuis van ${m[1]}`] })],
     [/^Priesters en gelovigen keren zich tegen de macht in (.+)$/, 'opstand', 5, m => ({ one: ['priesters en gelovigen', 'keerden', `zich tegen de macht in ${m[1]}`] })],
@@ -292,6 +302,7 @@ const story = (() => {
     [/^Een muur van (zand|sneeuw) rolt (?:op (.+) af|over het land)$/, 'ramp', 5, m => ({ one: ['een muur van ' + m[1], 'rolde', m[2] ? `op ${m[2]} af` : 'over het land'] })],
     // how the peoples came through a long winter
     [/^(.+) komt bijna ongeschonden door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, (m, e, t) => ({ one: t.turn('held', [[inZin(m[1]), 'kwam', `bijna ongeschonden door ${m[2]}. Het volk noemde ${m[3]} voortaan ${m[4]}`], [m[3], 'heette', `voortaan ${m[4]}, want in ${inZin(m[1])} stierf bijna niemand in ${m[2]}`], [inZin(m[1]), 'had', `goed gespaard en verloor bijna niemand. ${cap1(m[3])} werd ${m[4]} genoemd`], [m[3], 'deelde', `het graan eerlijk uit, en ${inZin(m[1])} haalde het einde van ${m[2]}. Sindsdien sprak men van ${m[4]}`]]) })],
+    [/^Voor de (.+) keer leidt (.+?) ((?:het|de) .+|[A-Z].+) door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.4, m => ({ one: [m[5], 'bracht', `${m[3]} voor de ${m[1]} keer door ${m[4]}. Het volk sprak voortaan van ${m[6]}`] })],
     [/^(.+) trof (.+) zwaar: van de (\d+) bewoners stierven er (\d+)$/, 'winterleed', 3.4, m => ({ one: [inZin(m[1]), 'trof', `${m[2]} zwaar: van de ${m[3]} bewoners stierven er ${m[4]}`] })],
     [/^(?:De|Het) .+ is voorbij\. In .+ stier(?:f|ven) er .+$/, 'telling', 0, () => ({ in: 1 })],
     // prayers (49_pleas.js)

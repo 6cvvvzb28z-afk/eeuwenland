@@ -36,6 +36,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
 | `47_audience.js` | gesprekken met vorsten, beleid |
+| `47_threat.js` | een vorst bedreigen: `Audience.demands/puns/threaten/threat`, `S.threats`, `S.strikes` (klappen van de god), `r.fear`, `r.hollow` |
 | `48_story.js` | teller en het geschreven verhaal |
 | `49_favs.js` | lievelingen |
 | `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
@@ -43,7 +44,8 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `61_film.js` | Meekijken: de camera zoekt zelf wat er te zien is |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
-| `66_input.js` | vingers en muis |
+| `66_input.js` | vingers en muis op de kaart. Werkt met de lijst die elke aanraking meestuurt (`targetTouches`), dus geen vinger blijft hangen; `labelAt` maakt naamkaartjes aantikbaar |
+| `79_tap.js` | de tikmotor voor alle knoppen: raak bij loslaten, vergeeft schuiven tot 16 punten en 12 punten ernaast, werkt met een tweede vinger op het glas. `Tap.test()` is de aanraaktest |
 | `70_sound.js` | geluid en muziek, volledig berekend |
 | `80_icons.js`, `82_ui.js`, `84_cards.js`, `86_start.js` | knoppen, kaarten, overzichten, startscherm |
 | `90_cloud.js` | opslaan op de telefoon en, in Claude, ook in de cloud |

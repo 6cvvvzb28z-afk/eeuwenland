@@ -57,6 +57,8 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Regeringsvormen die veranderen, met revoluties en burgeroorlog | Klaar |
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
+| Een koning bedreigen met je goddelijke krachten | Bezig, voor 0.7.0: hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
+| Steden met een binnenstad, een muur en een gegraven gracht, en daarbuiten groeit de stad verder | Klaar (0.6.1) |
 
 ## Oorlog
 
@@ -66,10 +68,11 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Troepen die beter worden naarmate een volk verder is | Bezig, voor 0.7.0 |
 | Elk volk eigen soorten troepen, elk ergens goed in | Bezig, voor 0.7.0 |
 | Belegeringen van steden en forten met meer afloop: overgave, verraad, opstand in de stad | Bezig: bestormen, uitval, ontzet en uithongeren zijn er al |
-| Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Bezig, voor 0.7.0 |
-| Soms brandt een dorp wel af, naar de haat en het soort oorlog | Bezig, voor 0.7.0 |
-| Zeeslagen | Gepland, zodra de schepen varen |
-| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig, voor 0.7.0 |
+| Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Gepland, voor 0.8.0 |
+| Soms brandt een dorp wel af, naar de haat en het soort oorlog | Gepland, voor 0.8.0 |
+| Zeeslagen | Gepland, voor 0.9.0 |
+| Handelssteden met grote havens, kanalen, omgelegde rivieren | Gepland, voor 0.9.0 |
+| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig, voor 0.7.0 en 0.8.0 |
 
 ## Goddelijke krachten
 
@@ -95,7 +98,12 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Tijd stil, langzaam, snel tot 100 keer | Klaar |
 | In pauze staat echt alles stil, ook wat je neerzet | Klaar |
 | Liggend spelen met weinig knoppen in beeld | Klaar |
-| Kruisjes die altijd werken | Klaar |
+| Knoppen, kruisjes en zoomen die altijd in één keer werken, ook liggend | Klaar: eigen tikmotor en vingerherkenning (0.6.1) |
+| Lange tijden makkelijk kunnen kiezen | Klaar: eigen knop naast de klok |
+| Naamkaartjes die vastzitten op de kaart | Klaar |
+| De koning van een rijk makkelijk kiezen | Klaar: kaartje met een kroon |
+| Het voelt als een app, niet als een browser | Bezig |
+| Geluid dat altijd terugkomt | Klaar |
 | Teller van alle levende wezens, per volk | Klaar |
 | Tab "Verhaal": de geschiedenis als verhaal | Klaar |
 | Terugkijken naar de kaart van vroeger | Klaar: "Toen en nu" bij Verhaal |

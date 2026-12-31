@@ -2,6 +2,22 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.6.1 (31 december 2026)
+
+Alles over de bediening, vooral liggend.
+
+- **Knoppen reageren op je vinger zelf.** Eén tik is genoeg, ook als je duim op de rand rust, als je vinger een stukje schuift, als je net naast het kruisje zit of als de kaart zich op dat moment opnieuw tekent. Een knop kleurt meteen als je hem raakt
+- **Schuiven en zoomen blijven niet meer hangen.** Een vinger die de iPhone vergeet af te melden, telt niet meer mee. Laat je na het zoomen één vinger liggen, dan schuif je gewoon verder
+- **Naamkaartjes zitten vast op de kaart.** Ze bewegen elk beeldje mee in plaats van er achteraan te hobbelen
+- **Lange tijden** hebben een eigen knop naast de klok: van Lange Nacht naar Lange Dag in twee tikken
+- **De vorst kiezen.** Elke vorst draagt een kaartje met een kroon, ook als hij binnen zit. Tik erop, of ga er vanaf de kaart van zijn rijk naartoe
+- **Geluid komt altijd terug,** ook na een telefoontje, een andere app, een andere koptelefoon of het vergrendelscherm. In het menu kun je kiezen of je het ook hoort als je iPhone op stil staat
+- Knoppen zijn groter, staan verder uit elkaar en blijven weg van de randen waar iOS zelf meeluistert
+- Een kaart veeg je alleen nog weg met een duidelijke veeg, niet meer per ongeluk
+- In het menu zit een aanraaktest: twaalf rondjes om te laten zien wat je iPhone van je vingers merkt
+- Steden krijgen een binnenstad met muur en een gegraven gracht, en groeien daarbuiten verder
+- Kortere stiltes tussen twee stukken muziek
+
 ## 0.6.0 (31 december 2026)
 
 Wereldwonderen, oorlog die je ziet, bos dat teruggroeit en een camera die zelf meekijkt.

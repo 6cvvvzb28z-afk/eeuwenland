@@ -1,7 +1,7 @@
 'use strict';
 /* Threats: the god tells a ruler what must happen, and what comes down when it does not. The ruler bows, asks for time, offers something else, wants to see a sign first, or laughs.
    What he does depends on his character, his people, his faith, what he has seen the god do before, and on whether earlier threats turned out to be empty.
-   S.threats: {id, r realm, who ruler, k demand, arg, label, pun, t0, end, st 'tijd' | 'teken' | 'nee', hit, hk, hits}; S.deeds: the blows of the last years {k, t, x, y, R}
+   S.threats: {id, r realm, who ruler, k demand, arg, label, pun, t0, end, st 'tijd' | 'teken' | 'nee', hit, hk, hits}; S.strikes: the blows of the last years {k, t, x, y, R}
    r.fear 0..100 how much this people dreads the sky; r.hollow how many empty threats it still remembers */
 
 /* n = name, z = how the god says it, w = how terrible, r = how much each people dreads it [mens, elf, dwerg, ork, kabouter], by = the powers that make it true, tool = what to put in the hand */
@@ -43,12 +43,12 @@ const PUNBY = {}; for (const k in PUNS) for (const p of PUNS[k].by) PUNBY[p] = k
 
 /* every heavy blow is remembered for twenty years, and may answer an open threat */
 function threatDeed(k, x, y, R) {
-  if (!PUNBY[k]) return; const D = S.deeds || (S.deeds = []); if (!D.length || D[D.length - 1].k !== k || S.time - D[D.length - 1].t > 6 || dist2(D[D.length - 1].x, D[D.length - 1].y, x, y) > 100) D.push({ k, t: S.time, x: Math.round(x), y: Math.round(y), R }); if (D.length > 60) D.shift();
+  if (!PUNBY[k]) return; const D = S.strikes || (S.strikes = []); if (!D.length || D[D.length - 1].k !== k || S.time - D[D.length - 1].t > 6 || dist2(D[D.length - 1].x, D[D.length - 1].y, x, y) > 100) D.push({ k, t: S.time, x: Math.round(x), y: Math.round(y), R }); if (D.length > 60) D.shift();
   for (const q of S.threats || []) { if (q.dicht) continue; const r = S.rById.get(q.r); if (!r) continue; if (!threatNear(r, k, x, y, R)) continue; const right = PUNBY[k] === q.pun; if (q.hit && S.time - q.hit < DAY * 0.4) { if (right) q.ok1 = 1; continue; } q.hit = S.time; q.hk = PUNBY[k]; q.ok1 = right ? 1 : 0; q.hits = (q.hits || 0) + 1; r.fear = clamp((r.fear || 0) + 12 + PUNS[q.hk].w * 24, 0, 100); later('dreig', 0.32, x, y, { id: q.id }); }
 }
 /* does a blow at x, y strike this realm? */
 function threatNear(r, k, x, y, R) { if (k === 'eclips') return true; const o = inb(x | 0, y | 0) && S.tById.get(G.own[(y | 0) * G.W + (x | 0)]); if (o && o.realm === r.id) return true; const far = 9 + (R || 0) * 1.3; return townsOf(r).some(t => dist2(t.x, t.y, x, y) < far * far); }
-const threatSeen = (r, pun) => (S.deeds || []).some(d => S.time - d.t < YEAR * 20 && (!pun || PUNBY[d.k] === pun) && threatNear(r, d.k, d.x, d.y, (d.R || 0) + 14));
+const threatSeen = (r, pun) => (S.strikes || []).some(d => S.time - d.t < YEAR * 20 && (!pun || PUNBY[d.k] === pun) && threatNear(r, d.k, d.x, d.y, (d.R || 0) + 14));
 
 /* how much this ruler wants to give in, about 0..1 */
 function threatFear(r, k, what, arg, pun) {
@@ -77,7 +77,7 @@ LATER.dreig = z => {
 };
 /* once a day: promises that are due, and threats that turn out to be empty */
 DAILY.push(() => {
-  for (const r of S.realms) { if (r.fear) r.fear *= 0.988; if (r.hollow && DN % 24 === 0) r.hollow = Math.max(0, r.hollow - 1); } if (S.deeds) while (S.deeds.length && S.time - S.deeds[0].t > YEAR * 20) S.deeds.shift();
+  for (const r of S.realms) { if (r.fear) r.fear *= 0.988; if (r.hollow && DN % 24 === 0) r.hollow = Math.max(0, r.hollow - 1); } if (S.strikes) while (S.strikes.length && S.time - S.strikes[0].t > YEAR * 20) S.strikes.shift();
   for (const q of S.threats || []) {
     if (q.dicht) continue; const r = S.rById.get(q.r); if (!r || r.alive === false || !townsOf(r).length) { threatEnd(q, 'weg'); continue; } if (S.time < q.end) continue; const k = S.pById.get(r.ruler), c = S.tById.get(r.cap); if (!k || !c) { q.end = S.time + DAY; continue; }
     if (q.st === 'tijd') { const x = threatFear(r, k, q.k, q.arg, q.pun); if (rnd() < clamp(0.34 + x * 0.72, 0.2, 0.95)) threatObey(q, r, k, nm => `Het jaar is om en ${nm} van ${rN(r)} houdt woord`); else { q.st = 'nee'; q.end = S.time + YEAR; addLog('kroon', `Het jaar is om, maar ${jobName(k)} ${k.name} van ${rN(r)} heeft niets gedaan`, c.x, c.y, BIG(4), k.id); } continue; }
