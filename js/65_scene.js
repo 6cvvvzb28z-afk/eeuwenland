@@ -42,6 +42,17 @@ function personSprites(p, B, F, now, s) {
 
 /* a world wonder. While the work goes on you see only the part that stands, behind scaffolding that grows with it, with a crane on top; the light of the lighthouse turns at night */
 const _wond = []; function wonderPic(r) { let q = _wond[r]; if (!q) { const n = 'w_' + r + '_0'; if (!Spr[n]) return null; q = _wond[r] = { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} }; } return q; }
+/* a threat hangs in the air: over the hall of a ruler who has not given in yet a dark cloud turns round and grumbles; the nearer the day, the darker */
+function omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now) {
+  for (const q of S.threats) {
+    if (q.dicht && S.time - (q.eind || 0) > 1.6) continue; const r = S.rById.get(q.r), t = r && S.tById.get(r.cap); if (!t || t.x < X0 - 9 || t.x > X1 + 9 || t.y < Y0 - 6 || t.y > Y1 + 18) continue;
+    const u = clamp((S.time - q.t0) / Math.max(1, q.end - q.t0), 0, 1), on = clamp(Math.min((S.time - q.t0) / 1.2 + 0.25, q.dicht ? 1 - (S.time - q.eind) / 1.6 : 1), 0, 1) * (q.st === 'tijd' ? 0.62 : 0.8 + u * 0.2), R = 5.2 + u * 1.8, z0 = clamp(70 / s + 2.6, 4.6, 11), near1 = clamp((s - 16) / 22, 0, 1), al = lerp(250, 120, near1) * on, k = clamp(22 / s, 1, 3.4);
+    if (Spr.fx_glow) FL.add(Spr.fx_glow, t.x, t.y, 0, R * 0.5 * k, 0, 0, 0, 0, 150 * on | 0, rgbA(16, 20, 44), 0, 0, 0, 0, BIAS0);
+    const beat1 = Math.floor(now / 3.1), f = now / 3.1 - beat1, zap = q.st !== 'tijd' && hash2(beat1, q.id) > 0.35 && (f < 0.05 || (f > 0.09 && f < 0.12));
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + now * (0.16 + (i % 3) * 0.05), d = Math.sqrt((i + 0.3) / 9) * R * 0.8, c = Spr['fx_cloud_' + i % 3]; if (c) F.add(c, t.x + Math.cos(a) * d * k, t.y + Math.sin(a) * d * 0.55 * k, z0 + 0.5 + hash2(i, q.id) * 1.4, (0.95 + hash2(i, 7) * 0.5) * k, 0, 0, i & 1, 0, al | 0, zap ? 0xffe8d4c8 : i % 3 ? 0xff5a4438 : 0xff6e5648, 0, 0, 0, 0, BIAS0); }
+    if (zap) { L.push(t.x, t.y, R * 2.2 * k, 0, 0.72, 0.82, 1, 0.8); if (Spr.fx_bolt_0) F.add(Spr.fx_bolt_0, t.x + (hash2(beat1, 5) - 0.5) * R, t.y, z0 - 1.2, 0.5 * k, 0, 2, beat1 & 1, 0, 235, WHITE, 0, 0, 0, 0, BIAS0); }
+  }
+}
 function wonderDraw(b, x, y, big, B, F, L, now, dt, night, s) {
   const q = wonderPic(b.race); if (!q) return; const M = q.m, u = big / 32, h = q.s[3], raw = b.prog < 1 && !b.up, c = raw ? clamp(b.prog, 0.03, 1) : 1, off = pt => [x + (pt[0] - q.s[4]) * u, (q.s[5] - pt[1]) * u], snow = Bf.w > 0.05 ? roofSnow(b.y * G.W + b.x) << 8 : 0;
   B.add(q.s, x, y - 0.04, 0, big, 0, 0, 0, 0, 255, b.hp < 50 ? 0xff9a9aa8 : WHITE, 0, 0, 0, raw ? clamp(c * 250, 8, 250) | 0 : 0, BIAS0 | snow);
@@ -94,6 +105,7 @@ function buildScene(now, dt) {
   }
   if (typeof faunaDraw === 'function') faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt);     // birds in the air, fish, nests (69_fauna.js)
   if (typeof villageDraw === 'function') villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);
+  if (S.threats) omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now);
   if (typeof warDraw === 'function') warDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);     /* rings, banners and roads of armies (69_war.js) */   // walls, yards and lanterns (67_village.js)
   // fires
   for (const f of S.fires) { const x = f.x + 0.5, y = f.y + 0.9; if (x < X0 || x > X1 || y < Y0 || y > Y1) continue; SHOW.fire = (SHOW.fire || 0) + 1; const k = sp2('fx_flame_', ((now * 10 + f.x * 3 + f.y) | 0) % 4 + ''); if (k) F.add(k, x, y, 0, Math.max(1.15, 9 / s), 0, 2, 0, 0, 250, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1600) L.push(x, y - 0.4, 3.6, 0, 1, 0.5, 0.18, 0.13); if (s > 5 && Math.random() < dt * 0.8) part({ n: 'fx_smoke_' + ((Math.random() * 3) | 0), m: 0, c: 0xff777777, x, y, z: 0.8, vz: 0.9, vx: 0.3, d: rr(1.5, 3), s: 0.7, s1: 2, a: 0.5 }); }
