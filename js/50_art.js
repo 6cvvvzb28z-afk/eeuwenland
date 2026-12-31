@@ -114,7 +114,7 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
 /* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
    start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
    changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
-const ART_VERSION = 'a2cf3b999e';
+const ART_VERSION = '3cd6bc23c1';
 const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
 function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 
@@ -297,8 +297,8 @@ const ART_MSNOW = artRamp('#55669a #7a8fc2 #a6bade #cddcee #ebf2f9 #ffffff #ffff
 const ART_MSIZE = [{ w: 48, h: 34, H: 25, D: 7, cell: [3.2, 3.6], rough: 1.5 }, { w: 100, h: 80, H: 61, D: 14, cell: [4, 5], rough: 2.8 }, { w: 160, h: 134, H: 103, D: 23, cell: [4.6, 6], rough: 4 }];
 /* per variant: summit x, then shoulder peaks [x, z, height] (parts of the half width and height) */
 const ART_MPEAK = [{ x: -0.06, s: [[0.5, 0.02, 0.62], [-0.56, 0.12, 0.4]], a: [1.75, 3.0, 0.1, 0.95, 2.45] }, { x: 0.14, s: [[-0.36, 0, 0.7], [0.62, 0.1, 0.38]], a: [1.35, 3.25, 0, 0.7, 2.15] }, { x: -0.2, s: [[0.3, -0.04, 0.83], [0.68, 0.12, 0.42], [-0.66, 0.1, 0.36]], a: [1.6, 3.1, -0.1, 0.8, 2.4] }];
-function artMountGeo(z, v) {
-  const S = ART_MSIZE[z], r = artRng(z * 1000 + v * 77 + 11), ns = new ArtNoise(z * 31 + v * 7 + 3), W = S.w, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, H = S.H, PK = ART_MPEAK[v], seg = [];
+function artMountGeo(z, v, S0, PK0) {   // S0, PK0: a mountain of its own size and shape
+  const S = S0 || ART_MSIZE[z], r = artRng(z * 1000 + v * 77 + 11), ns = new ArtNoise(z * 31 + v * 7 + 3), W = S.w, RX = W / 2 - 1, RZ = RX * 0.8, cx = W / 2, H = S.H, PK = PK0 || ART_MPEAK[v], seg = [];
   const ridge = (x, zz, h, ang, len, bump, bend, lv, n) => {   // one crest line, with side ridges when lv > 0
     let px = x, pz = zz, ph = h, a; for (let i = 1; i <= n; i++) {
       const t = i / n; a = ang + bend * Math.sin(t * 2.6) + (i & 1 ? 0.24 : -0.24) * (r() + 0.4); const l = len / n, nx = px + Math.cos(a) * l, nz = pz + Math.sin(a) * l; let nh = h * Math.pow(1 - t, 0.95) + bump * H * Math.sin(t * Math.PI) * (0.3 + r()); nh = i === n ? 0 : Math.min(nh, ph * 0.99); seg.push([px, pz, ph, nx, nz, nh]);
@@ -323,7 +323,7 @@ function artMountGeo(z, v) {
     if (rho > 1.02) { hm[k] = -9; continue; }
     m += ns.at(X0 * 0.14 + 5, Z0 * 0.14) * S.rough * 0.8;
     /* taper to an uneven foot */
-    const e = 1 - rho * (1 + ns.at(X0 * 0.07 + 11, Z0 * 0.07 + 3) * 0.16); hm[k] = Math.min(m, e <= 0 ? -9 : H * 1.35 * Math.pow(e, 1.12));
+    const e = 1 - rho * (1 + ns.at(X0 * 0.07 + 11, Z0 * 0.07 + 3) * 0.16); hm[k] = Math.min(m, e <= 0 ? -9 : H * (S.tf || 1.35) * Math.pow(e, S.tp || 1.12));
   }
   if (sx2 > 1) for (let j = 0; j < NZ; j++) for (let i = 1; i < W - 1; i += 2) hm[j * W + i] = (hm[j * W + i - 1] + hm[j * W + i + 1]) / 2;
   return { S, W, h: S.h, NZ, dz, hm, H, RZ, RX, ns };
@@ -344,7 +344,7 @@ function artMountLight(z, v, g) {   // per picture point: light, height, steepne
   return g.light = { li, ee, st, gu, rn, ix, jx };
 }
 function artMount(z, v, c, geo) {
-  const { S, W, h, dz, zi, ns } = geo, { li, ee, st, gu, rn, ix, jx } = geo.light || artMountLight(z, v, geo), cv = new PxCanvas(W + 12, h + 6), R = ART_MT[c], tn = new Float32Array(W * h).fill(-9), sn = new Uint8Array(W * h), line = [0.5, 0.5, 0.46][z];
+  const { S, W, h, dz, zi, ns } = geo, { li, ee, st, gu, rn, ix, jx } = geo.light || artMountLight(z, v, geo), cv = new PxCanvas(W + 12, h + 6), R = ART_MT[c], tn = new Float32Array(W * h).fill(-9), sn = new Uint8Array(W * h), line = geo.line || [0.5, 0.5, 0.46][z];
   for (let p = 0, N = W * h; p < N; p++) {
     if (zi[p] < 0) continue; const e = ee[p], l = li[p], rr = rn[p], gully = gu[p]; let T = 2.5 + l * 3.5 + (rr - 0.5) * 0.9 + (e - 0.4) * 0.8 - gully * 0.16;
     if (c === 1) { const s = (e - line) * 7.5 + clamp(gully, -2, 2) * 0.55 - (st[p] - 1.6) * 0.45 + (rr - 0.5) * 1.5; if (s > -1.7) { if (s + ns.at(ix[p] * 0.08, jx[p] * 0.12) * 1.6 > 0) { sn[p] = 1; T = 3 + l * 2.9 + (rr - 0.5) * 0.7 - gully * 0.1; } } }
