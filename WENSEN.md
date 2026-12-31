@@ -57,7 +57,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Regeringsvormen die veranderen, met revoluties en burgeroorlog | Klaar |
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
-| Een koning bedreigen met je goddelijke krachten | Bezig, voor 0.7.0: hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
+| Een koning bedreigen met je goddelijke krachten | Klaar (0.6.1): hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
 | Steden met een binnenstad, een muur en een gegraven gracht, en daarbuiten groeit de stad verder | Klaar (0.6.1) |
 
 ## Oorlog
