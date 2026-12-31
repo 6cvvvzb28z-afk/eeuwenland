@@ -191,7 +191,7 @@ p.nogl { position: fixed; inset: 0; z-index: 99; margin: auto; width: min(330px,
 .smal .ct small { font-size: 12px; } .smal .count .ct { padding-right: 7px; } .smal .tb span { font-size: 12px; letter-spacing: -.3px; } .smal .meter { grid-template-columns: 20px 76px 1fr 104px; } .smal .tabs button { font-size: 12px; letter-spacing: -.3px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .inbegin #labels { visibility: hidden; }
-.stil .wis:nth-child(2) { opacity: .45; }
+.geluiduit .wis:nth-child(2) { opacity: .45; }
 .noot.onder { margin-top: 0; padding-top: 0; }
 .hd small, .hd .sub, .ond, .noot, .leeg, .hint { text-wrap: balance; } .uitlegl p, .tekst { text-wrap: pretty; }
 .vlr { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .vlr small { font-size: 14px; font-weight: 600; color: var(--ink); }

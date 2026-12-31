@@ -112,7 +112,7 @@ const Sheet = {
   dragEnd() {
     const d = this.drag; this.drag = null; if (!d) return; const small = this.view && this.view.size === 'auto', v = this.vis, fast = performance.now() - d.lt < 120 ? d.v : 0; if (d.moved < 5) { this.snap(this.state); return; }
     const L = small ? [['auto', Math.min(d.v0, this.top60)]] : this.view && this.view.size === 'full' ? [['full', this.full]] : [['kijk', Math.min(this.half, this.lowest || 220)], ['half', this.half], ['full', this.full]], low = L[0][1]; let st;
-    if (v < low * 0.7 || (fast > 0.45 && v < low + 12) || (fast > 0.9 && v < low * 1.5)) st = 'dicht'; else if (fast > 0.45) st = (L.filter(q => q[1] < v + 4).pop() || L[0])[0]; else if (fast < -0.45) st = (L.find(q => q[1] > v - 4) || L[L.length - 1])[0]; else st = L.reduce((a, q) => Math.abs(q[1] - v) < Math.abs(a[1] - v) ? q : a)[0];
+    if (v < low * 0.7 || (fast > 0.45 && v < low + 12) || (fast > 0.9 && v < low * 2.2) || (d.moved > this.full * 0.6 && v < low * 1.15)) st = 'dicht'; else if (fast > 0.45) st = (L.filter(q => q[1] < v + 4).pop() || L[0])[0]; else if (fast < -0.45) st = (L.find(q => q[1] > v - 4) || L[L.length - 1])[0]; else st = L.reduce((a, q) => Math.abs(q[1] - v) < Math.abs(a[1] - v) ? q : a)[0];
     if (st === 'dicht') { this.dismiss(); if (this.state !== 'dicht') this.snap('dicht'); } else this.snap(st);
   },
   run(force) { if (this.V && this.state !== 'dicht' && !this.drag) this.V.live.run(force); },
