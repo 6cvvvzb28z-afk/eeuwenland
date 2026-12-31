@@ -16,6 +16,7 @@ Alles over de bediening, vooral liggend. En drie nieuwe dingen: je kunt een vors
 - **Geluid komt altijd terug,** ook na een telefoontje, een andere app, een andere koptelefoon of het vergrendelscherm. In het menu kun je kiezen of je het ook hoort als je iPhone op stil staat
 - Knoppen zijn groter, staan verder uit elkaar en blijven weg van de randen waar iOS zelf meeluistert
 - Een kaart veeg je alleen nog weg met een duidelijke veeg, niet meer per ongeluk
+- Liggend staat er hooguit één melding tegelijk over de kaart, en een verdwijnende melding vangt geen tikken meer
 - In het menu zit een aanraaktest: twaalf rondjes om te laten zien wat je iPhone van je vingers merkt
 - **Schepen.** Vissersboten varen 's ochtends uit met echte dorpelingen en liggen 's avonds weer aan de steiger. Handelsschepen brengen naar een andere haven wat daar ontbreekt, ook tussen rijken. Elk schip heeft een naam, een kapitein en lading aan boord: tik erop. In de Lange Winter liggen ze op het strand
 - **Vorstgeesten.** In de Lange Nacht komen ze uit het noorden: takken van ijs met licht in hun ogen. Ze durven niet bij vuur en lantaarns te komen, dus wie buiten het licht loopt, is in gevaar. Na de Dageraad zijn ze weg
