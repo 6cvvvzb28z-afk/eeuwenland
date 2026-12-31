@@ -51,7 +51,7 @@ function foundTown(p, x, y, realm) {
   p.trek = 0; joinTown(p, t, true); life(p, `stichtte ${name}`); for (const q of with1) joinTown(q, t); const isNew = !realm;
   if (!realm) { realm = newRealm(race, t, p, small ? name : '', small); if (old) { realm.era = t.era = Math.max(realm.era, old.era); realm.know = Math.max(realm.know, old.know); if (old.faith && S.fById.has(old.faith)) realm.faith = old.faith; } } else if (realm.mini) growUp(realm, t); else { t.leader = p.id; if (realm.ruler !== p.id) p.job = 'leider'; } p.sched = null;
   t.food += t.people.length * 3; claim(t); t.shore = findShore(t); t.seaN = t.shore.length ? t.shore.filter(s => isSea(G.terr[s[1]])).length / t.shore.length : 0; t.nice = nicePlaces(t); planJobs(t); t.feast = HN < 19 ? dayNow() : t.feast; G.dirtyC = true;
-  if (old) { addLog('huis', `De overlevenden van ${old.name} stichten ${name}`, x, y, BIG(5), p.id); for (const q of t.people) life(q, `begon opnieuw in ${name}`); } else addLog('huis', `${name} is gesticht door ${fullName(p)}`, x, y, isNew ? BIG(5) : 2, p.id); return t;
+  if (old) { addLog('huis', old.laat ? `Waar eens ${old.name} lag, staat nu ${name}` : `De overlevenden van ${old.name} stichten ${name}`, x, y, BIG(5), p.id); for (const q of t.people) life(q, `begon opnieuw in ${name}`); } else addLog('huis', `${name} is gesticht door ${fullName(p)}`, x, y, isNew ? BIG(5) : 2, p.id); return t;
 }
 /* a homestead that has grown becomes a real village with a chief */
 function growUp(r, t) {

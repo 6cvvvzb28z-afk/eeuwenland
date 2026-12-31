@@ -24,6 +24,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `34_town.js` | dorpen: bouwen, voorraden, akkers, wegen, bruggen |
 | `35_units.js` | soorten soldaten per volk (`UNIT`), wie van wie wint (`BEATS`), wie wat wordt (`drill`) |
 | `35_battle.js` | veldslagen: opstellen, stilte, pijlen, botsing, vlucht (`S.battles`, `battleStep`, `battleInfo`), wie wie tegemoet gaat (`sortie`, `askFriends`) en wat er achterblijft (`S.fields`) |
+| `35_siege.js` | belegeringen: kamp, werktuigen, honger en alle aflopen (`siegeTick`, `siegeTurn`, `siegeInfo`) |
 | `35_war.js`, `69_war.js` | oorlog zoals je hem ziet: `armyInfo`, `warInfo`, ring per soldaat, vaandels, routes, belegerde steden |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |

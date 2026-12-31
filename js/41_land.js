@@ -25,19 +25,23 @@ function landClear(i, hard) {
   removeBuilding(b, true);
 }
 
+/* soft noise between 0 and 1: slopes and ridges instead of loose blocks */
+const landNoise = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (hash2(a, b) * (1 - s) + hash2(a + 1, b) * s) * (1 - t) + (hash2(a, b + 1) * (1 - s) + hash2(a + 1, b + 1) * s) * t; };
 /* A crater: radius r tiles, depth in height units, with a raised rim unless o.rim === 0.
    o.ground: what the floor becomes (default ash), o.burn === 0: no scorch marks, o.keep: leave buildings alone, o.pit === 0: do not remember it as a pit.
    People are not hurt here: that is up to the power that digs. Returns the number of tiles changed. */
 function landDig(cx, cy, r, depth, o = {}) {
   const g = G, W = g.W, x0 = Math.floor(cx), y0 = Math.floor(cy), rim = o.rim === 0 ? 0 : o.rim || 0.2, R = r * (rim ? 1.45 : 1) + 0.6, Ri = Math.ceil(R), floor0 = o.ground === undefined ? T.ASH : o.ground, bands = landBands();
   if (!g.pit) g.pit = new Uint8Array(g.N); let ch = 0, lo = 255, lip = 0, ln = 0; const low = [];
+  /* a great crater is one smooth bowl: the streets and terraces that were there are blown flat, and its edge has ridges that point outward */
+  const great = rim && r > 6, n1 = great ? Math.min(0.18, 5 / depth) : 0.18, p1 = cx * 1.7 + cy, p2 = cy * 2.3 - cx; let mid = 0; if (great) { let a = 0, n = 0; discRing(cx, cy, r * 1.4, i => { if (!isWater(g.terr[i])) { a += g.elev[i]; n++; } }, r * 0.9); if (n > 20) { mid = a / n; depth = Math.min(depth, Math.max(40, mid - 26)); } }          /* never a flat floor: that is where the lake lies round */
   for (let dy = -Ri; dy <= Ri; dy++) for (let dx = -Ri; dx <= Ri; dx++) {
     const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1) continue; const d = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy); if (d > R) continue;
-    const i = Y * W + X, q = d / Math.max(0.5, r) + (r > 1.5 ? (hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * 0.18 * smooth(0.55, 1, d / r) : 0), e0 = g.elev[i], t = g.terr[i]; let dh;
+    const i = Y * W + X, an = great ? Math.atan2(dy, dx) : 0, q = d / Math.max(0.5, r) + (r > 1.5 ? ((hash2(X * 7 + 3, Y * 13 + 1) - 0.5) * n1 + (great ? (landNoise(X / 3.3 + 40, Y / 3.3 + 9) - 0.5) * 0.17 + Math.sin(an * 11 + p1) * Math.sin(an * 5 + p2) * 0.055 : 0)) * smooth(0.55, 1, d / r) : 0), t = g.terr[i]; let e0 = g.elev[i], dh; if (mid && q < 1 && !isWater(t)) e0 += (mid - e0) * 0.8 * (1 - q * q);
     if (q < 1) dh = -depth * (1 - q * q) - 0.5; else if (rim && q < 1.45) dh = depth * rim * Math.sin((q - 1) / 0.45 * Math.PI); else { if (!isWater(t)) { lip += e0; ln++; } continue; }
     if (isWater(t) && !((t === T.RIVER || t === T.LAKE && (g.pit[i] || !realWater(i))) && q < 1 && depth > 12)) { if (dh < 0) { const e = Math.max(22, Math.round(e0 + dh * 0.5)); g.elev[i] = e; if (t === T.SHALLOW && e < 78) setTerr(i, T.SEA); else if (t === T.SEA && e < 50) setTerr(i, T.DEEP); ch++; } continue; }
     const e = clamp(Math.round(e0 + dh), 24, 255); if (q < 1) {
-      if (!o.keep && g.bld[i]) landClear(i, dh < -9); if (g.feat[i] && g.feat[i] !== F.GRAVE) setFeat(i, 0, 0); if (g.road[i]) setRoad(i, 0); g.wear[i] = 0; if (o.burn !== 0) g.scorch[i] = 255;
+      if (!o.keep && g.bld[i]) landClear(i, dh < -9); if (g.feat[i] && (great || g.feat[i] !== F.GRAVE)) { if (g.feat[i] === F.GRAVE) S.graves.delete(i); setFeat(i, 0, 0); } if (g.road[i]) setRoad(i, 0); g.wear[i] = 0; if (o.burn !== 0) g.scorch[i] = 255;
       g.elev[i] = e; g.pit[i] = 1; if (!g.bld[i]) setTerr(i, e >= bands[2] ? T.PEAK : e >= bands[1] ? T.MOUNTAIN : e >= bands[0] ? T.HILL : floor0); if (e < lo) lo = e; low.push(i); markChunk(i);
     } else { g.elev[i] = e; if (t < T.HILL && t !== T.BEACH && e >= bands[0] + 3 && !g.bld[i] && depth > 30) { if (isTree(g.feat[i])) setFeat(i, 0, 0); setTerr(i, T.HILL); } lip += e0; ln++; markChunk(i); }
     ch++;
@@ -102,7 +106,7 @@ const pitFull = p => clamp((p.w - p.f) / Math.max(1, p.l - 1 - p.f), 0, 1);
    All water runs on the time of the game and at one pace: its front moves a tile in FLOWT seconds, however large or deep the hole is. First it runs down to the lowest place,
    then the pool there rises until it stands as high as the water it comes from; POOLT seconds for every tile that the pool gets wider.
    S.flows {x, y, r: the hole, at: when it breaks in, src: [tile, level, sea or not, ...] where it comes in, q: [tile, second, 1 = sea + 2 = running stream, ...] in the order in which it gets there, k: how far in q, T: its clock, lev: how high it will stand, lv: how high the pool stands now, hot: it steams} */
-const FLOWT = 0.8, POOLT = 5;
+const FLOWT = 0.8, POOLT = 5, RIVERPOOL = 130;
 /* is this water a real sea, lake, river, harbour, moat (G.pit = 2) or canal, and not a puddle or the water in a crater? */
 function realWater(j) {
   const t = G.terr[j]; if (!isWater(t)) return false; if (G.pit[j] === 1) return t === T.RIVER; if (t !== T.LAKE || G.pit[j]) return true; const st = [j], seen = new Set([j]);
@@ -130,9 +134,23 @@ function flowPlan(w) {
   for (const [i0, l, s] of S3) { st.push(i0); while (st.length && lev.size < 9000) { const i = st.pop(); if (lev.has(i) || G.pit[i] !== 1 || el[i] >= l || G.bld[i]) continue; lev.set(i, l); if (l > top) top = l; if (s) sea.add(i); for (const d of D4) st.push(i + d); } st.length = 0; }
   let left = 0; for (const i of lev.keys()) if (!isWater(G.terr[i])) left++; w.lev = top; w.q = []; w.k = 0; if (!left) return;
   // down to the lowest place: a few streams, a tile at a time
-  const tm = new Map(), run = new Set(), r1 = Math.sqrt(lev.size / Math.PI), T0 = w.T; let low = 999, tb = 1e9, floor = 999; for (const i of lev.keys()) { if (el[i] < floor) floor = el[i]; if (isWater(G.terr[i])) tm.set(i, T0); }
+  const tm = new Map(), run = new Set(); let r1 = Math.sqrt(lev.size / Math.PI), T0 = w.T, low = 999, tb = 1e9, floor = 999; for (const i of lev.keys()) { if (el[i] < floor) floor = el[i]; if (isWater(G.terr[i])) tm.set(i, T0); }
+  const rich = S3.some(q => { for (const d of D4) { const j = q[0] + d, t = G.terr[j]; if (isWater(t) && G.pit[j] !== 1 && t !== T.RIVER || t !== T.RIVER && G.pit[j] === 1 && isWater(t) && waterLevel(j) >= q[1]) return true; } return false; }), ends = [];
+  /* a stream looks for the way down, with a bend here and there. A small hollow on the way runs full and the stream goes on behind it; a real bowl is the end */
+  const over = i => { const par = new Map([[i, -1]]), Q = [i]; let n = 0; while (Q.length && n++ < 170) { let b = 0; for (let k = 1; k < Q.length; k++) if (el[Q[k]] < el[Q[b]]) b = k; const j = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); if (el[j] - el[i] > 25) return null; if (el[j] < el[i]) { const w = []; for (let z = j; z !== i; z = par.get(z)) w.push(z); return w.reverse(); } for (const d of D4) { const u = j + d; if (lev.has(u) && !par.has(u)) { par.set(u, j); Q.push(u); } } } return null; };
   const heads = [], from = new Set(); for (let k = 0; k < src.length; k += 3) from.add(src[k]); for (const i of lev.keys()) if (!tm.has(i)) { let h = from.has(i); for (const d of D4) if (tm.has(i + d) && el[i + d] >= el[i]) h = true; if (h) heads.push(i); } heads.sort((a, b) => el[a] - el[b]); const on = [];
-  for (const h of heads) { if (on.length > 1 + r1 / 5) break; const x = h % W, y = (h / W) | 0; if (on.some(o => dist2(o % W, (o / W) | 0, x, y) < Math.max(9, r1 * r1 * 0.5))) continue; on.push(h); let i = h, t = T0 + (on.length - 1) * 0.35; for (;;) { if (!(tm.get(i) <= t)) { tm.set(i, t); run.add(i); } let b = -1, e = el[i]; for (const d of D4) if (lev.has(i + d) && el[i + d] < e) { e = el[i + d]; b = i + d; } if (b < 0) break; i = b; t += FLOWT; if (tm.get(i) <= t) { t = tm.get(i); break; } } if (el[i] < low || el[i] === low && t < tb) { low = el[i]; tb = t; } }
+  for (const h of heads) { const x = h % W, y = (h / W) | 0, riv = D4.some(d => G.terr[h + d] === T.RIVER && G.pit[h + d] !== 1); if (on.length > (riv ? 7 : 1 + r1 / 5) || on.some(o => dist2(o % W, (o / W) | 0, x, y) < (riv ? 36 : Math.max(9, r1 * r1 * 0.5)))) continue; on.push(h); let i = h, t = T0 + (on.length - 1) * 0.35; const seen = new Set([h]);
+    for (let go2 = true; go2;) {
+      if (!(tm.get(i) <= t)) { tm.set(i, t); run.add(i); } let b = -1, e = 1e9; for (const d of D4) { const j = i + d; if (!lev.has(j) || seen.has(j) || el[j] > el[i] + 1) continue; const v = el[j] + landNoise((j % W) / 4.3, ((j / W) | 0) / 4.3 + 70) * 17; if (v < e) { e = v; b = j; } }
+      const way = b >= 0 ? [b] : over(i); if (!way) break; for (const j of way) { i = j; seen.add(i); t += FLOWT; if (tm.get(i) <= t) { t = tm.get(i); go2 = false; break; } if (!(tm.get(i) <= t)) { tm.set(i, t); run.add(i); } }
+    } ends.push(i); if (el[i] < low || el[i] === low && t < tb) { low = el[i]; tb = t; } }
+  /* A sea or a lake fills a hole to the brim. A river or a moat cannot keep up with what the ground drinks: it feeds a lake in the deep of a large crater, RIVERPOOL tiles for every place where it comes in */
+  const flows = clamp(on.length, 1, 4); if (!rich && lev.size > RIVERPOOL * flows * 1.25) {
+    const keep = new Set(), Q = ends.length ? ends.slice() : [...lev.keys()].filter(i => el[i] === floor).slice(0, 1), seen = new Set(Q), cap = RIVERPOOL * flows; top = 0;
+    const key = i => el[i] + dist(i % W, (i / W) | 0, w.x, w.y) / 400; while (Q.length && keep.size < cap) { let b = 0, bk = key(Q[0]); for (let k = 1; k < Q.length; k++) { const v = key(Q[k]); if (v < bk) { bk = v; b = k; } } const i = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); keep.add(i); if (el[i] + 1 > top) top = el[i] + 1; for (const d of D4) { const j = i + d; if (lev.has(j) && !seen.has(j)) { seen.add(j); Q.push(j); } } }
+    for (let z = 0; z < 3; z++) for (const i of lev.keys()) if (!keep.has(i)) { let n = 0; for (const d of D4) if (keep.has(i + d)) n++; if (n > 2) keep.add(i); }          /* no loose tiles in the lake */
+    for (const i of [...lev.keys()]) if (!keep.has(i) && !run.has(i) && !isWater(G.terr[i])) lev.delete(i); r1 = Math.sqrt(keep.size / Math.PI); w.lev = top;
+  }
   // and then the pool rises, everywhere at the same pace; it never runs faster than the front of a stream
   if (low > 998) { low = floor; tb = T0; } const span = Math.max(1, top - low), z0 = w.lv > low ? Math.sqrt(Math.min(1, (w.lv - low) / span)) : 0, when = e => e <= low ? tb : Math.max(tb, tb + POOLT * r1 * (Math.sqrt((e - low) / span) - z0)), B = [];
   const put = (i, t) => { const b = Math.max(0, Math.floor((t - T0) * 4)); (B[b] = B[b] || []).push(i, t); }; for (const [i, t] of tm) put(i, t); const done = new Set();

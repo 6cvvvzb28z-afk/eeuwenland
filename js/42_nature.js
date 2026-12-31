@@ -21,7 +21,7 @@ function natureTick(dt) {
       else if (f === F.BUSH || f === F.MUSH) { const w = g.grow[i]; if (cold && w > 90 && (f === F.BUSH || hard)) { g.grow[i] = w - 34; if (w >= 150 && w < 184) markChunk(i); } else if (w < 255 && !(cold && f === F.BUSH)) { g.grow[i] = Math.min(255, w + (cold ? 4 : S.drought > S.time ? 5 : 12) + rain * 6); if (w < 150 && g.grow[i] >= 150) markChunk(i); } }
       else if (f === F.RUIN && rnd() < 0.02) setFeat(i, 0, 0); else if (f === F.GRAVE && !S.graves.has(i)) setFeat(i, 0, 0);
     } else if (!g.bld[i] && !g.road[i] && g.wear[i] < 20 && !cold) {
-      const r = rnd(); if (t === T.FOREST && r < 0.006) setFeat(i, wildTree(t, g.temp[i]), 8); else if (r < 0.0022 && TERR[t].fert > 0.2) setFeat(i, t === T.FOREST && rnd() < 0.4 ? F.MUSH : F.BUSH, 60); else if (t === T.MEADOW && r < 0.03) setFeat(i, F.FLOWER, 255); else if (t === T.ASH && r < 0.1) setTerr(i, T.GRASS);
+      const r = rnd(); if (t === T.FOREST && r < 0.006) setFeat(i, wildTree(t, g.temp[i]), 8); else if (r < 0.0022 && TERR[t].fert > 0.2) setFeat(i, t === T.FOREST && rnd() < 0.4 ? F.MUSH : F.BUSH, 60); else if (t === T.MEADOW && r < 0.03) setFeat(i, F.FLOWER, 255); else if (t === T.ASH && r < 0.1 && !(typeof scarHold === 'function' && scarHold(i))) setTerr(i, T.GRASS);
     }
     const w = g.wear[i]; if (w && g.road[i] < 2) { const nw = Math.max(0, w - 3); g.wear[i] = nw; if (g.road[i] === 1 && nw < 90) setRoad(i, 0); if ((w >> 4) !== (nw >> 4)) g.dirtyB = true; }
     if (g.scorch[i]) { g.scorch[i] = Math.max(0, g.scorch[i] - 14); g.dirtyB = true; }

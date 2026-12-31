@@ -38,6 +38,6 @@ const cr = E(`landCrack(${x - 30},${y + 20},${x - 8},${y + 30},1.2,18)`); ok(cr 
 E(`{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;const s=siteScore(0,x,y);if(s>bs){bs=s;b=i}}godPeople(0,b%G.W,(b/G.W)|0,8)}; for(let k=0;k<9000;k++)simStep(0.5)`);
 const t0 = E(`S.towns.length?[S.towns[0].x,S.towns[0].y,S.towns[0].blds.length,S.people.length]:null`); ok(!!t0, 'dorp gesticht ' + t0);
 if (t0) { E(`landDig(${t0[0]}+3.5,${t0[1]}+2.5,3,25); for(let k=0;k<2000;k++)simStep(0.5)`); ok(E(`S.people.length`) > 0, 'dorp leeft door na een krater ernaast: ' + E(`S.people.length+' mensen, '+S.towns.length+' dorpen'`)); }
-const s = E('saveString()'); E(`loadString(${JSON.stringify(s)})`); ok(E(`S.pits.length>=3&&G.pit[${i0}]===1`), 'opslaan en laden bewaart de kuilen: ' + E('S.pits.length'));
+const nPit = 'G.pit.reduce((a,b)=>a+(b===1?1:0),0)', pit0 = E(nPit); ok(E(`G.pit[${i0}]!==1&&G.elev[${i0}]<${e0}-20`), 'na vele jaren is gegraven grond weer gewone grond, en de kuil blijft in het land staan'); const s = E('saveString()'); E(`loadString(${JSON.stringify(s)})`); ok(E('S.pits.length') >= 3 && pit0 > 20 && E(nPit) === pit0, `opslaan en laden bewaart de kuilen: ${E('S.pits.length')} kuilen, ${pit0} tegels`);
 E(`for(let k=0;k<400;k++)simStep(0.25)`); const p = E('saveParts()'); ok(!!p.a.pit, 'kuilen zitten ook in de snelle opslag');
 console.log(bad ? `${bad} FOUT` : 'alles goed'); process.exit(bad ? 1 : 0);
