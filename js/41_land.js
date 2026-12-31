@@ -81,7 +81,7 @@ function pitWater(p) {
   const g = G, W = g.W, R = Math.ceil(p.r + 1), x0 = Math.floor(p.x), y0 = Math.floor(p.y); if (!g.pit) return; let n = 0;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     const X = x0 + dx, Y = y0 + dy; if (X < 1 || Y < 1 || X >= W - 1 || Y >= g.H - 1 || dx * dx + dy * dy > (p.r + 1) * (p.r + 1)) continue; const i = Y * W + X; if (!g.pit[i]) continue; const t = g.terr[i], e = g.elev[i];
-    if (e < p.w - 0.5) { if (!isWater(t) && !g.bld[i] && t !== T.LAVA) { landShoo(i); setTerr(i, T.LAKE); n++; } }
+    if (e < p.w - 0.5 && p.w > p.f + 0.5) { if (!isWater(t) && !g.bld[i] && t !== T.LAVA) { landShoo(i); setTerr(i, T.LAKE); n++; } }
     else if (t === T.LAKE && e >= p.w + 0.5) { let other = false; for (const q of S.pits) if (q !== p && q.w > e + 0.5 && Math.hypot(q.x - X, q.y - Y) <= q.r + 1) { other = true; break; } if (!other) { setTerr(i, landKind(e, T.ASH)); n++; } }
   }
   p.shown = Math.round(p.w); if (n) g.dirtyB = true; return n;

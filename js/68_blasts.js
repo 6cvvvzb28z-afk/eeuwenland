@@ -37,7 +37,7 @@ const inDisc = (r, q = 1) => { const a = rr(0, 6.283), w = Math.sqrt(Math.random
 const many = (n, f) => { n = Math.round(n * (View.s < 5 ? 0.65 : 1)); for (let i = 0; i < n; i++) f(i, n); };
 /* returns true when the effect was taken care of here */
 function blastFx(k, x, y, a, b) {
-  const v = View, seen = Math.abs(x - v.x) < v.w / 2 / v.s + 8 + (+a || 0) && Math.abs(y - v.y) < v.h / 2 / v.s + 14 + (+a || 0), R = +a || 1, Z = clamp(32 / v.s, 1, 8), Y1 = clamp(17 / v.s, 1, 6), P = part;      // seen from high up everything is drawn larger: Z for sparks and coins, Y1 for smoke and flames
+  const v = View, seen = Math.abs(x - v.x) < (v.w / 2 + Math.abs(v.cx || 0)) / v.s + 8 + (+a || 0) && Math.abs(y - v.y) < (v.h / 2 + Math.abs(v.cy || 0)) / v.s + 14 + (+a || 0), R = +a || 1, Z = clamp(32 / v.s, 1, 8), Y1 = clamp(17 / v.s, 1, 6), P = part;      // seen from high up everything is drawn larger: Z for sparks and coins, Y1 for smoke and flames
   switch (k) {
     case 'nuke': {
       Blasts.push({ k, x, y, r: R, t: 0, wet: b, seed: (Math.random() * 1e6) | 0, p: null }); shake = seen ? 2.4 : 0.8; flash = seen ? 1 : 0.35; Birds.length = 0; blastSnd(k, x, y); many(70, () => { const q = rr(0, 6.28), w = rr(3, 15) * R / 13; P({ x, y, vx: Math.cos(q) * w, vy: Math.sin(q) * w * 0.6, vz: rr(5, 17), g: 9, d: rr(1, 2.8), s: rr(1, 3), c: Math.random() < 0.5 ? 0xff3a8cff : 0xff2a2f3a, t: -rr(0.3, 0.6) }); });
@@ -119,7 +119,7 @@ function mushroom(F, L, b) {
 const Air = { F: null, l: 0, add(s, x, y, z, a, b, c, d, e, f, g, h, i, j, k, m) { this.F.add(s, x, y, z + this.l - liftAt(x, y), a, b, c, d, e, f, g, h, i, j, k, m); } }, VoidAt = { x: 0, y: 0, l: 0 };
 const air = (F, l) => { Air.F = F; Air.l = l; return Air; };
 /* the front of the shock wave: a wall of dust that races over the land, with a thinner trail behind it */
-function shockRing(F, x, y, R, w, al) { const v = View, hw = v.w / 2 / v.s + 4, hh = v.h / 2 / v.s + 5; for (const [q0, qa, qw] of [[0.86, 0.30, 1.5], [0.94, 0.55, 1.25], [1, 1, 1]]) { const n = clamp(Math.round(R * 6.283 / (w * 0.62 * qw)), 24, 150); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + q0, q = R * q0 + Math.sin(i * 5.1) * w * 0.35, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; if (Math.abs(X - v.x) > hw || Math.abs(Y - v.y) > hh) continue; const wet = inb(X | 0, Y | 0) && isWater(G.terr[(Y | 0) * G.W + (X | 0)]); putPuff(F, i, X, Y, 0.2 + (i % 3) * 0.4, w / 2 * qw * (0.8 + (i * 7 % 5) * 0.12), wet ? 0xfffff6ea : i % 3 ? 0xffa9c0d2 : 0xffc6d8e6, al * qa | 0, 0); } } }
+function shockRing(F, x, y, R, w, al) { const v = View, hw = (v.w / 2 + Math.abs(v.cx || 0)) / v.s + 4, hh = (v.h / 2 + Math.abs(v.cy || 0)) / v.s + 5; for (const [q0, qa, qw] of [[0.86, 0.30, 1.5], [0.94, 0.55, 1.25], [1, 1, 1]]) { const n = clamp(Math.round(R * 6.283 / (w * 0.62 * qw)), 24, 150); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + q0, q = R * q0 + Math.sin(i * 5.1) * w * 0.35, X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q; if (Math.abs(X - v.x) > hw || Math.abs(Y - v.y) > hh) continue; const wet = inb(X | 0, Y | 0) && isWater(G.terr[(Y | 0) * G.W + (X | 0)]); putPuff(F, i, X, Y, 0.2 + (i % 3) * 0.4, w / 2 * qw * (0.8 + (i * 7 % 5) * 0.12), wet ? 0xfffff6ea : i % 3 ? 0xffa9c0d2 : 0xffc6d8e6, al * qa | 0, 0); } } }
 
 /* an ordinary explosion: a ball of fire that turns to smoke, and dust that runs off over the ground */
 function burst(F, L, b) {
@@ -151,12 +151,20 @@ function lakeGlow(FL, L, f, s, now) {
 /* a bolt sent by the player: a thick trunk of light that flickers three times */
 function boltDraw(F, L, b, s) {
   const T = b.t; if (T > 0.6) return; const on = T < 0.10 ? 1 : T < 0.16 ? 0.25 : T < 0.27 ? 0.95 : T < 0.32 ? 0.2 : 0.75 * (0.6 - T) / 0.28, g = Spr.fx_glow, d = Spr.fx_dot, H = i => hash2(b.seed + i * 7, i * 13 + 5); if (!g || !d) return;
-  if (!b.p) { const top = Math.max(11, b.y - View.y + View.h / 2 / s + 3), n = 30, A = [[0, 0]]; let x = 0; for (let i = 1; i <= n; i++) { x += (H(i) - 0.5) * top * 0.085 + (i % 7 === 3 ? (H(i + 50) - 0.5) * top * 0.10 : 0); A.push([x, top * i / n]); } b.p = [[A, 1]]; for (let k = 0; k < 5; k++) { let q = 9 + Math.floor(H(k + 90) * 17), [X, Z] = A[q]; const o = H(k + 95) < 0.5 ? -1 : 1, B = [[X, Z]], m = 4 + Math.floor(H(k + 99) * 5); for (let i = 0; i < m; i++) { X += o * top * (0.012 + H(k * 11 + i + 110) * 0.034); Z -= top * (0.018 + H(k * 13 + i + 140) * 0.03); if (Z < 0.4) break; B.push([X, Z]); } b.p.push([B, 0.5]); } }
+  if (!b.p) { const top = Math.max(11, b.y - View.y + (View.h / 2 + Math.abs(View.cy || 0)) / s + 3), n = 30, A = [[0, 0]]; let x = 0; for (let i = 1; i <= n; i++) { x += (H(i) - 0.5) * top * 0.085 + (i % 7 === 3 ? (H(i + 50) - 0.5) * top * 0.10 : 0); A.push([x, top * i / n]); } b.p = [[A, 1]]; for (let k = 0; k < 5; k++) { let q = 9 + Math.floor(H(k + 90) * 17), [X, Z] = A[q]; const o = H(k + 95) < 0.5 ? -1 : 1, B = [[X, Z]], m = 4 + Math.floor(H(k + 99) * 5); for (let i = 0; i < m; i++) { X += o * top * (0.012 + H(k * 11 + i + 110) * 0.034); Z -= top * (0.018 + H(k * 13 + i + 140) * 0.03); if (Z < 0.4) break; B.push([X, Z]); } b.p.push([B, 0.5]); } }
   F = air(F, liftAt(b.x, b.y)); for (const pass of [0, 1]) for (const [A, w] of b.p) for (let i = 1; i < A.length; i++) {
     const [x0, z0] = A[i - 1], [x1, z1] = A[i], l = Math.hypot(x1 - x0, z1 - z0) * s, m = Math.max(1, Math.ceil(l / (pass ? 1.7 * w + 0.6 : 7)));
     for (let k = 0; k < m; k++) { const u = k / m, X = b.x + lerp(x0, x1, u), Z = lerp(z0, z1, u); if (pass) F.add(d, X, b.y, Z, (3.6 * w + 0.6) * 8 / s, 0, 3, 0, 0, 255 * on * (0.45 + 0.55 * w) | 0, 0xffffffff, 0, 0, 0, 0, BIAS0); else F.add(g, X, b.y, Z, (22 * w + 5) / (64 * s / 32), 0, 2, 0, 0, 105 * on | 0, 0xffffb090, 0, 0, 0, 0, BIAS0); }
   }
   const al = 255 * (1 - T / 0.6), k = Math.max(1, 12 / s); F.add(g, b.x, b.y, 0.2, k * 1.3, 0, 2, 0, 0, al * 0.5 | 0, 0xffffc09a, 0, 0, 0, 0, BIAS0); F.add(g, b.x, b.y, 0.1, k * 0.5, 0, 2, 0, 0, al | 0, 0xffffffff, 0, 0, 0, 0, BIAS0); L.push(b.x, b.y, 13, 0, 0.82, 0.88, 1, 2 * on);
+}
+/* A flood is real water on the screen: the ground map gets it for as long as it lasts, while the land below keeps its own nature. */
+const tideWet = (f, fn) => { const n = Math.min(f.k, f.z); for (let k = 0; k < n; k += 2) fn(f.q[k], f.q[k + 1]); };
+{ const f = upA; upA = function () { const L = []; for (const w of S.floods || []) if (w.q) tideWet(w, (i, a) => { if (isWater(G.terr[i])) return; L.push(i, G.terr[i]); G.terr[i] = a < (w.l && w.T > w.l ? w.lev : w.a) * 0.42 - 1 ? T.SEA : T.SHALLOW; }); f(); for (let k = L.length - 2; k >= 0; k -= 2) G.terr[L[k]] = L[k + 1]; }; }
+/* the crest of the wave: foam and spray, first over the sea, then over the land */
+function tideDraw(F, w, s, now, X0, X1, Y0, Y1) {
+  if (!w.q || w.l) return; const W = G.W, th = clamp(9 / s, 1.1, 2.6), H = (i, k) => hash2(i * 7 + k, i % 977), crest = (i, a) => { const x = i % W + 0.5, y = ((i / W) | 0) + 0.5; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 2) return; const u = clamp((w.a - a) / th, 0, 1), up = Math.sin(u * 3.14), k = (0.34 + up * 0.36) * clamp(12 / s, 0.8, 2.2) * (0.8 + H(i, 3) * 0.5); putPuff(F, i, x + (H(i, 5) - 0.5) * 0.7, y + (H(i, 9) - 0.5) * 0.5, up * 0.7 + 0.1 * Math.sin(now * 6 + i), k, u < 0.5 ? 0xffffffff : 0xfff4dcb0, (235 - u * 120) | 0, 0); if (!App.paused && Math.random() < 0.05) part({ n: 'fx_drop', m: 0, x, y, z: 0.4, vx: rr(-0.8, 0.8), vz: rr(1, 3.2), g: 6, d: 0.7, s: 1.2 }); };
+  if (w.a < 1) { for (let k = 0; k < w.sea.length; k += 2) if (w.sea[k + 1] <= w.a && w.sea[k + 1] > w.a - th) crest(w.sea[k], w.sea[k + 1]); } for (let k = w.k - 2; k >= 0 && w.q[k + 1] > w.a - th; k -= 2) crest(w.q[k], w.q[k + 1]);
 }
 /* locusts: hundreds of specks that swirl through each other, with their shadow on the land; close by you see wings */
 function swarmDraw(FL, F, w, s, now) {
@@ -198,6 +206,7 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   if (Embers.length || Eye.on > 0) beamDraw(FL, F, L, s, now, live, Y0);
   for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
   for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
+  for (const w of S.floods || []) tideDraw(F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.showers || []) if (box(w.x, w.y, w.r + 4)) showerDraw(FL, F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.dries || []) if (box(w.x, w.y, w.r) && Spr.fx_glow) FL.add(Spr.fx_glow, w.x, w.y, 0, w.r * 0.6, 0, 0, 0, 0, 70 * clamp(Math.min((S.time - w.t0) / 8 + 0.2, (w.until - S.time) / 20), 0, 1) | 0, rgbA(244, 196, 84), 0, 0, 0, 0, BIAS0);
   for (const q of S.pending) if (q.k === 'meteoor' && box(q.x, q.y, 14)) starDraw(FL, F, L, q, s, live);

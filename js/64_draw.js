@@ -81,6 +81,8 @@ const _miss = new Set();
 function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } return s; }
 /* how wintry it is right now: 0 .. 1 */
 function winterNow() { return S.frost === undefined ? yearFrost() : S.frost; }       // ordinary winters and the long ones: see 31_ages.js
+/* how thick the snow lies on a roof, 0 .. 255: a little in an ordinary winter, thick in the Long Winter, everything white in the Long Night */
+function roofSnow(i) { const c = coldAt(i, winterNow()); return c <= -0.04 ? 0 : (clamp((c + 0.04) * 2.7, 0, 0.5) + clamp((c - 0.15) * 0.9, 0, 0.5)) * 255 | 0; }
 function coldAt(i, w) { return w * 0.60 + Math.max(0, w - 1) * 1.7 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
 const RELIEF = true;      // mountains are real land with a height, drawn by the ground itself; the old loose mountain pictures are no longer placed
 function buildChunk(ci, B) {
@@ -159,7 +161,7 @@ function fxTake() {
     if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking
       const n = AGE_KEYS[a], Z = Math.max(0.35, 13 / v.s), P = { dageraad: ['fx_leaf', 0, 0xffc8a8ff, 1], dag: ['fx_spark', 2, 0xff8fe4ff, 1.2], schemer: ['fx_leaf', 0, 0xff2f7be8, 1.2], winter: ['fx_flake', 0, WHITE, 1.5], nacht: ['fx_star', 2, 0xffffd9b0, 0.8], gewoon: ['fx_spark', 2, WHITE, 0.8] }[n]; if (!P) continue;
       if (window.Sound && Sound.fx) Sound.fx({ dageraad: 'bless', dag: 'bless', schemer: 'gold', winter: 'freeze', nacht: 'eclipse', gewoon: 'bless' }[n], 0, 1); if (n === 'nacht') flash = -0.4;
-      const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
+      const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), px: v.s, vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
     }
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);
     if (k === 'quake') { shake = 1; continue; } if (k === 'bolt') { flash = seen ? 0.5 : 0.15; part({ n: 'fx_bolt_' + ((Math.random() * 3) | 0), x, y, m: 2, d: 0.28, fade: 1, s: 0.9, light: [1.6, 9] }); for (let i = 0; i < 10; i++) part({ x, y, vx: rr(-3, 3), vy: rr(-1.5, 1.5), vz: rr(2, 5), g: 9, d: rr(0.3, 0.8), s: rr(0.5, 1), c: 0xff9ee8ff }); continue; }
@@ -199,6 +201,6 @@ function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h /
 function fxDraw(B, L, dt) {
   for (let i = Fx.length - 1; i >= 0; i--) {
     const p = Fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.d) { Fx[i] = Fx[Fx.length - 1]; Fx.pop(); continue; } const k = p.t / p.d; let x, y, z; if (p.fall) { z = 13 * (1 - k); x = p.x + 8 * (1 - k); y = p.y; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } p.r += p.vr * dt; x = p.x; y = p.y; z = p.z; }
-    const s = Spr[p.n]; if (!s) continue; let a = p.a * (p.fade ? Math.min(1, (1 - k) * 2.2) : 1); if (p.glow) { a *= Math.min(1, k * 5) * (0.55 + 0.45 * Math.sin(p.t * 5)); if (L.length < 1200) L.push(x, y - z, 1.1, 0, 0.75, 1, 0.4, 0.16 * a); } B.add(s, x, y, z, p.s1 === null ? p.s : lerp(p.s, p.s1, k), p.r, p.m, 0, 0, (a * 255) | 0, p.c, 0, 0, 0, 0, BIAS0); if (p.light) L.push(x, y - z * 0.5, p.light[1], 0, 1, 0.86, 0.66, p.light[0] * (1 - k * 0.6));
+    const s = Spr[p.n]; if (!s) continue; let a = p.a * (p.fade ? Math.min(1, (1 - k) * 2.2) : 1); if (p.glow) { a *= Math.min(1, k * 5) * (0.55 + 0.45 * Math.sin(p.t * 5)); if (L.length < 1200) L.push(x, y - z, 1.1, 0, 0.75, 1, 0.4, 0.16 * a); } B.add(s, x, y, z, (p.s1 === null ? p.s : lerp(p.s, p.s1, k)) * (p.px ? Math.min(1, p.px / View.s) : 1), p.r, p.m, 0, 0, (a * 255) | 0, p.c, 0, 0, 0, 0, BIAS0); if (p.light) L.push(x, y - z * 0.5, p.light[1], 0, 1, 0.86, 0.66, p.light[0] * (1 - k * 0.6));
   }
 }

@@ -64,3 +64,7 @@ Plaatje: shots/art_vorstgeest.png
 De nieuwe orkenhuizen staan meteen in het spel. De bankjes, bakken en wegwijzers per volk moeten nog gekoppeld worden.
 Nu bezig: sneeuw op de daken in de Lange Winter.
 Plaatje: shots/art_straten.png
+
+**31 dec, 04:51** – Klaar: sneeuw op alle daken voor de Lange Winter, zonder dat het spel er zwaarder van wordt. Eerst ligt er sneeuw op het bovenste deel van een dak, en hoe dieper de winter, hoe verder hij naar de dakrand kruipt. Het werkt ook op tempels, kastelen, stallen en boomhuizen. Dit moet nog aan het spel gekoppeld worden.
+Ook klaar, en meteen in het spel: een nieuwe beer en een nieuw wild zwijn met borstels op de rug, een oorlogszwijn met zadel voor de orks, en paarden, koeien, geiten, zebra's, kamelen en rendieren die nu echt gaan liggen, met gevouwen poten en het hoofd omhoog.
+Plaatjes: shots/art_sneeuw.png en shots/art_dieren.png

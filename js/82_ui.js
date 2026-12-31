@@ -230,6 +230,9 @@ window.UI = (() => {
     cat = k; sub = null; folded = false; clearTimeout(foldT); const D = TOOLS[k]; tray.hidden = !D; if (D) { fill(); ctl(); } hintKey = ''; refresh(true); trayH = tray.hidden ? 0 : tray.offsetHeight; place();
   }
   /* the tiles in the tray: all of a kind, or the animals of one group with a way back in front */
+  /* where an animal feels at home, best land first */
+  const WAAR = { FOREST: 'in het bos', GRASS: 'op het gras', MEADOW: 'tussen de bloemen', TUNDRA: 'op de toendra', HILL: 'in de heuvels', SAVANNA: 'op de savanne', JUNGLE: 'in het oerwoud', SWAMP: 'in het moeras', SNOW: 'in de sneeuw', MOUNTAIN: 'in de bergen', PEAK: 'op de bergtoppen', DESERT: 'in de woestijn', RIVER: 'langs rivieren', LAKE: 'op meren', BEACH: 'op het strand', SHALLOW: 'in ondiep water', SEA: 'in zee', DEEP: 'in de diepe zee' };
+  function homeOf(k) { const s = SPEC[k]; if (!s || k === 'draak') return ''; if (s.feral) return 'bij een dorp'; if (s.town && !s.dens) return 'op de daken van een dorp'; const a = Object.keys(WAAR).filter(q => s.hab && s.hab[T[q]] >= 0.45).sort((x, y) => s.hab[T[y]] - s.hab[T[x]]).slice(0, 2); return a.map(q => WAAR[q]).join(' en '); }
   let sub = null, subX = 0; const zoek = t => { const D = TOOLS[cat]; return D && t ? D.list.flatMap(q => q.list || [q]).find(q => q.k === t.k && q.cat === t.cat) || null : null; };
   function fill(x = 0) {
     const D = TOOLS[cat], tl = tray.lastChild, act = App.tool; { tl.replaceChildren(); if (sub) tl.append(btn('tt2 naart', () => { leaveTool(); sub = null; fill(subX); ctl(); hintKey = ''; refresh(true); }, icon('terug', 30), el('span', '', 'Terug'))); for (const t of (sub || D).list) { const tijd = t.cat === 'tijd'; if (tijd && !App.agesLive) continue; if (t.gap) tl.append(el('i', 'gap')); const b = btn('tt2 hoek' + ((tijd ? App.age().k === t.k : act && act.k === t.k && act.cat === t.cat) ? ' aan' : ''), () => pickTool(t), icon(t.ic, 40), el('span', '', ...t.n.split('-').flatMap((s, i) => i ? ['\u00ad', s] : [s]))); b._t = t; tl.append(b); if (t.k === 'hand') tl.append(el('i', 'gap')); } tl.scrollLeft = x; }
@@ -257,7 +260,7 @@ window.UI = (() => {
   let sizeT = -1e9, hintKey = ''; function hintText() {
     const t = App.tool, D = TOOLS[cat]; if (!D) return ''; if ((cat === 'land' || (t && t.area)) && performance.now() - sizeT < 1600) { return ['Eén plek of één persoon.', 'Een kleine kring.', 'Een middelgrote kring.', 'Een grote kring.', 'Een reusachtige kring.'][reach()]; }
     if (!t) return sub ? sub.vraag : D.vraag; if (t.cat === 'volken' && App.pick) { const r = S && S.rById.get(App.pick), n = r ? short(r.name) : ''; if (n) return { oorlog: `${n} tegen …? Tik op het andere rijk.`, vrede: `Vrede tussen ${n} en …? Tik op het andere rijk.`, verbond: `Verbond tussen ${n} en …? Tik op het andere rijk.`, twist: `Ruzie tussen ${n} en …? Tik op het andere rijk.` }[t.k] || n; }
-    const d = zoek(t); if (!d) return D.vraag; if (d.t) return d.t; return `Tik op ${d.cat === 'dier' && SPEC[d.k] && SPEC[d.k].sea ? 'zee' : 'het land'} voor ${Kit.plural(count, d.one, d.many)}.`;
+    const d = zoek(t); if (!d) return D.vraag; if (d.t) return d.t; if (d.cat === 'dier') return `Tik voor ${Kit.plural(count, d.one, d.many)}. ${count === 1 ? 'Voelt' : 'Voelen'} zich thuis ${homeOf(d.k)}.`; return `Tik op het land voor ${Kit.plural(count, d.one, d.many)}.`;
   }
   /* bare ground gets a small line instead of a card; a tap on it opens the card */
   function groundLine(sel) { const v = Cards.view(sel); if (!v || !v.line) return; clearTimeout(groundT); const [ic, a, b] = v.line(); ground.replaceChildren(btn('ht', () => { ground.hidden = true; App.select(sel); }, icon(ic, 30), el('span', '', el('b', '', a), el('small', '', b)))); ground.hidden = false; groundT = setTimeout(() => { ground.hidden = true; }, 3400); }
@@ -307,7 +310,7 @@ window.UI = (() => {
 
   /* ------------------------------------------------ for the rest of the game */
   return {
-    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, favNews, clean,
+    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, homeOf, favNews, clean,
     /* a new prayer: the folded hands pulse softly, nothing covers the map */
     pleaNew() { if (!ready || begin) return; refresh(true); pleaB.classList.remove('klopt'); void pleaB.offsetWidth; pleaB.classList.add('klopt'); once('bede', 'bede', 'Iemand bidt tot jou. Tik op de gevouwen handen om te antwoorden.', 400); }, get bare() { return bare; },
     /* open a card. A tap on the map beside an open sheet closes it; on bare ground a small line appears */

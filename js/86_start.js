@@ -203,7 +203,7 @@
   }
   let oldUrl = ''; async function ansicht(t) {
     if (!App.picture) return; /* a village that is out of sight: first go there */
-    if (t && (View.s < 6 || abs(View.sx(t.x) - View.w / 2) > View.w * 0.3 || abs((View.ly ? View.ly(t.x, t.y) : View.sy(t.y)) - View.h / 2 - View.cy) > View.h * 0.22)) { App.follow(0); App.flyTo(t.x, t.y, 15); const e = performance.now() + 2600; do await new Promise(r => setTimeout(r, 60)); while (View.f && performance.now() < e); await raf2(); }
+    if (t && (View.s < 6 || abs(View.sx(t.x) - View.w / 2 - (View.cx || 0)) > View.w * 0.3 || abs((View.ly ? View.ly(t.x, t.y) : View.sy(t.y)) - View.h / 2 - View.cy) > View.h * 0.22)) { App.follow(0); App.flyTo(t.x, t.y, 15); const e = performance.now() + 2600; do await new Promise(r => setTimeout(r, 60)); while (View.f && performance.now() < e); await raf2(); }
     let k = null; try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('700 48px Eeuwen'), new Promise(r => setTimeout(r, 700))]); k = postcard(App.picture(), t); } catch (e) { console.warn(e); } if (!k) { UI.toast('De foto is mislukt. Probeer het nog eens.'); return; }
     const blob = await new Promise(r => { try { k.c.toBlob(r, 'image/png'); } catch (e) { r(null); } }), file = blob && typeof File === 'function' ? new File([blob], `Groeten uit ${k.name}.png`, { type: 'image/png' }) : null; let can = false; try { can = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { /* then by hand */ }
     if (oldUrl) URL.revokeObjectURL(oldUrl); oldUrl = blob ? URL.createObjectURL(blob) : ''; Kit.snd('open'); Sheet.open({ key: 'ansicht' + Date.now(), size: 'full', cls: 'ansicht', make(V) {

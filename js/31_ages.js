@@ -34,7 +34,7 @@ const AGE_NEWS = {
 };
 let CN = 0, DARK = 0, _ageT = -1;
 const ageNow = () => S && S.age ? S.age.k : 'gewoon';
-let AGES_LIVE = false;                                       // switched on when the peoples know how to live through a Long Winter; until then a world keeps ordinary years unless a god asks for a long time
+let AGES_LIVE = true;                                        // the peoples know how to live through a Long Winter (since 0.5.0); a world made with option ages: 0 keeps ordinary years
 const agesOn = () => AGES_LIVE && !(S && S.opt && S.opt.ages === 0);
 /* how wintry an ordinary year is at this moment: 0 .. 1 */
 function yearFrost() { const d = dayNow() % 4 + (S.time % DAY) / DAY; return d < 0.45 ? 1 - d / 0.45 : d > 2.72 ? Math.min(1, (d - 2.72) / 0.5) : 0; }

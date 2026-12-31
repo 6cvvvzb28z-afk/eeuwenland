@@ -62,7 +62,7 @@ function realmDay(r) {
   for (const o of S.realms) { if (o === r || !o.alive || o.id < r.id || o.mini) continue; pairDay(r, o, ts); }
   r.war = 0; for (const w of S.wars) if (w.a === r.id || w.b === r.id) r.war++;
   if (pol(r, 'belasting')) { let g = 0; for (const t of ts) { const q = t.people.length * 0.03; t.loyal = Math.max(0, t.loyal - 0.5); g += q; } cap.gold = Math.min(maxOf(cap, 'gold') * 1.5, cap.gold + g); }
-  rulerMind(r, ts, cap);
+  rulerMind(r, ts, cap); if ((r.day + r.id) % 14 === 0) specialise(r, ts);
   // spread out when the villages get crowded; when the ruler is unloved a group may go its own way
   if (S.time > r.settle && !r.war && CN < 2 && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
   if (typeof govDay === 'function') govDay(r);
@@ -192,7 +192,7 @@ function cartArrive(p, k, a, b) {
   k.back = 1; give(b, k.good, k.amt); a.trades++; b.trades++; S.carts = (S.carts || 0) + 1; carryFever(a, b); learnBy(p, 0.03); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
   if (k.k === 'aid') { if (a.realm !== b.realm) addMod(a.realm, b.realm, 'hulp in nood', 16, 0.993); else b.loyal = Math.min(100, b.loyal + 3); if (fresh('hulp' + b.id, 12)) addLog('hand', `${a.name} stuurt karren vol ${RES[k.good]} naar het hongerige ${b.name}`, b.x, b.y, 2, p.id); if (chance(0.3)) life(p, `bracht eten naar het hongerige ${b.name}`); return; }
   if (needArms(a) && b.arms > 6) k.good2 = 'arms'; else if (b.tools > b.people.length * 0.18 && a.tools < a.people.length * 0.6) k.good2 = 'tools'; if (k.good2) { k.n2 = Math.max(1, Math.floor(Math.min(4, b[k.good2] * 0.2))); b[k.good2] -= k.n2; }
-  if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
+  if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${k.what || RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
 }
 const needArms = t => { const R = realmOf2(t); return R && (R.war || R.sold > R.arms || pol(R, 'leger')) && t.arms < 30; };
 /* explorers look around far from home and bring knowledge back */

@@ -122,8 +122,26 @@ function artLight(cv, gaps = true) {
 }
 /* new building sheet: ground line y = gy, footprint centre x = cx */
 const artSheet = (w = 100, h = 128, cx = 50, gy = 116) => { const c = new PxCanvas(w, h); c.cx = cx; c.gy = gy; c.meta = {}; return c; };
-function artMirror(cv) { const o = artSheet(cv.w, cv.h, cv.w - cv.cx, cv.gy); for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) o.d[y * cv.w + x] = cv.d[y * cv.w + cv.w - 1 - x]; for (const k in cv.meta) o.meta[k] = [cv.w - 1 - cv.meta[k][0], cv.meta[k][1]]; return o; }
+function artMirror(cv) { const o = artSheet(cv.w, cv.h, cv.w - cv.cx, cv.gy); for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) o.d[y * cv.w + x] = cv.d[y * cv.w + cv.w - 1 - x]; for (const k in cv.meta) o.meta[k] = [cv.w - 1 - cv.meta[k][0], cv.meta[k][1]]; if (cv.roof) { o.roof = new Uint32Array(cv.roof.length); for (let y = 0; y < cv.h; y++) for (let x = 0; x < cv.w; x++) o.roof[y * cv.w + x] = cv.roof[y * cv.w + cv.w - 1 - x]; } return o; }
 function artDone(cv, sh, sd = 1, o = {}) { cv.outline(o.k || 0.66, 0.5); const w = sh || 30; if (w > 0) artShade(cv, cv.cx + w * 0.12, cv.gy - (o.sy || 2), w * 1.02, o.sr || 5, sd, 74); return cv; }
+/* ------------------------------------------------------------------ roofs that can carry snow
+   Whatever the roof helpers draw is remembered per canvas. When the picture goes into the atlas the roof is written into the
+   alpha channel: 254 the upper part, 253 the lower part, 252 the ragged edge along the eaves (255 = anything else). You do not
+   see it, it costs no room, and the game can lay snow on those pixels as deep as the winter is. */
+const ART_RBUF = []; let artRDeep = 0;
+const artRoofed = f => function (cv, ...a) {
+  const n = cv.d.length, k = artRDeep++, b = ART_RBUF[k] && ART_RBUF[k].length === n ? ART_RBUF[k] : (ART_RBUF[k] = new Uint32Array(n)); b.set(cv.d); const r = f(cv, ...a); artRDeep--;
+  const m = cv.roof || (cv.roof = new Uint32Array(n)), d = cv.d; for (let i = 0; i < n; i++) if (d[i] !== b[i]) m[i] = d[i]; return r;
+};
+artSlope = artRoofed(artSlope); artThatch = artRoofed(artThatch); artGableRoof = artRoofed(artGableRoof); artCone = artRoofed(artCone); artDome = artRoofed(artDome);
+artFoliage = (f => { const g = artRoofed(f); return (cv, ...a) => cv.meta ? g(cv, ...a) : f(cv, ...a); })(artFoliage);      // the crown of a tree house; real trees have their own winter picture
+const artRoof = (cv, draw) => artRoofed(draw)(cv);                                                                           // for a roof that is drawn by hand
+function artRoofAlpha(cv) {
+  const { w, h, d, roof: m } = cv; for (let x = 0; x < w; x++) { let low = -1; for (let y = h - 1; y >= -1; y--) {
+    const i = y * w + x, on = y >= 0 && m[i] !== 0 && d[i] === m[i]; if (on) { if (low < 0) low = y; continue; } if (low < 0) continue;
+    const L = low - y, e = L > 4 ? 1 + (hash2(x >> 1, low + 7) * 2.6 | 0) : 0, q = e + Math.round(L * (0.2 + 0.22 * hash2((x / 3) | 0, 11))); for (let k = 0; k < L; k++) { const j = (low - k) * w + x; d[j] = ((d[j] & 0xffffff) | (k < e ? 252 : k < q ? 253 : 254) << 24) >>> 0; } low = -1;
+  } }
+}
 /* ------------------------------------------------------------------ humans: timber frame, plaster, thatch and red tiles */
 const ART_H = { straw: artStraw(9, 1), straw2: artStraw(9, 4), tile: artTile(4.4, 4), plaster: artPlain(6, 5, 0.7, 2), stone: artRubble(6, 4.6, 2), plank: artPlank(4, { s: 5 }), brick: artBrick(6, 4, { s: 3, v: 0.8, gap: 1 }) };
 /* half-timbered wall: posts, rails and braces over plaster on a stone foot */
@@ -879,7 +897,7 @@ function artOrcCity2(t) {
   /* drum tower: laid logs, a floor of hides, a fighting deck with spikes, and the drum that calls everyone to war */
   const dk = g - 58; for (const [x, w] of [[-20, 3], [17, 3]]) { cv.rect(cx + x, dk - 32, w, 32, TM[x < 0 ? 4 : 2]); cv.rect(cx + x + w - 1, dk - 32, 1, 32, TM[1]); } cv.rect(cx - 17, dk - 34, 34, 34, D[1]);
   for (const q of [-19, 18]) { artLimb(cv, [[cx + q, dk - 30], [cx + q + (q < 0 ? -3 : 3), dk - 50]], 2.4, 1.6, TM, { hi: q < 0 ? 5 : 4, lo: 1 }); artRag(cv, cx + q + (q < 0 ? -11 : 4), dk - 50, 8, 6, q + 50); }
-  for (let i = -30; i < 30; i++) { const u = (i + 0.5) / 30, a = Math.abs(u), p = Math.min(1, Math.abs(Math.abs(i + 0.5) - 19) / 9), y0 = dk - 44 + Math.round(a * a * 7 + p * 2.2), y1 = dk - 30 + Math.round(a * a * 3 + p * 2.6) - (hash2(i, 11) * 3 | 0); for (let y = y0; y < y1; y++) { const v = (y - y0) / (y1 - y0); cv.set(cx + i, y, (((i + 30) / 12 | 0) & 1 ? H2 : H)[clamp(Math.round(4.3 - v * 1.9 - u * 1.1 + m.hide(i + 80, y) * 0.7 - (y === y1 - 1 ? 1 : 0) - ((i + 30) % 12 === 0 ? 1 : 0)), 0, 5)]); } }   // hide roof that sags between the poles
+  artRoof(cv, () => { for (let i = -30; i < 30; i++) { const u = (i + 0.5) / 30, a = Math.abs(u), p = Math.min(1, Math.abs(Math.abs(i + 0.5) - 19) / 9), y0 = dk - 44 + Math.round(a * a * 7 + p * 2.2), y1 = dk - 30 + Math.round(a * a * 3 + p * 2.6) - (hash2(i, 11) * 3 | 0); for (let y = y0; y < y1; y++) { const v = (y - y0) / (y1 - y0); cv.set(cx + i, y, (((i + 30) / 12 | 0) & 1 ? H2 : H)[clamp(Math.round(4.3 - v * 1.9 - u * 1.1 + m.hide(i + 80, y) * 0.7 - (y === y1 - 1 ? 1 : 0) - ((i + 30) % 12 === 0 ? 1 : 0)), 0, 5)]); } } });   // hide roof that sags between the poles
   /* the drum */
   cv.ell(cx, dk - 12, 11.5, 11, (x, y, u, v) => { const q = u * u + v * v; return q > 0.72 ? ((Math.round(Math.atan2(v, u) * 5) & 1) ? ARB.rust[v < 0 && u < 0.3 ? 4 : 2] : ARB.gold[v < 0 ? 3 : 1]) : q > 0.62 ? D[1] : bo[clamp(Math.round(4.4 - u * 0.8 - v * 1.2 - (hash2(x, y) < 0.12 ? 1 : 0)), 1, 5)]; }); cv.map(['.r...r.', '.r.r.r.', '.r.r.r.', '..rrr..', '...r...'], { r: ARB.rust[2] }, cx - 3, dk - 15);
   for (const q of [-1, 1]) artLimb(cv, [[cx + q * 15, dk], [cx + q * 11, dk - 9]], 2.6, 2, TM, { hi: q < 0 ? 5 : 3, lo: 1 });
@@ -899,7 +917,7 @@ function artOrcCity(t, alt) {
   const cv = artSheet(120, 140, 60, 126), g = cv.gy, cx = cv.cx, m = ART_O, bo = ARB.bone, TM = ARB.timber, D = ARB.dark, H = alt ? ARB.hide2 : ARB.hide, H2 = alt ? ARB.hide : ARB.hide2, M = cv.meta, X = (a, w = 1) => alt ? cx - a - w : cx + a, d = alt ? -1 : 1;
   if (t === 4) {
     const L = 38, top = u => 41 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 3)), 0.6) + 3;   // an upturned ship: ridge from left to right
-    for (let i = -L; i < L; i++) { const u = (i + 0.5) / L, h = Math.round(top(u)), p = Math.floor((i + L) / 15.2); for (let y = g - h; y < g - 4; y++) { const v = (g - y) / h, k = (i + L) % 15.2, bow = Math.sin(clamp(v, 0, 1) * Math.PI * 0.5); let T = 1.6 + bow * 2.4 - u * 1.1 + m.hide(i + 200, y - g + 300) * 0.8 - (k < 1.6 ? 1 : 0) - (k > 13.4 ? 0.4 : 0) + (y < g - h + 2 ? 0.7 : 0); cv.set(cx + i, y, (p & 1 ? H2 : H)[clamp(Math.round(T), 0, 5)]); } }
+    artRoof(cv, () => { for (let i = -L; i < L; i++) { const u = (i + 0.5) / L, h = Math.round(top(u)), p = Math.floor((i + L) / 15.2); for (let y = g - h; y < g - 4; y++) { const v = (g - y) / h, k = (i + L) % 15.2, bow = Math.sin(clamp(v, 0, 1) * Math.PI * 0.5); let T = 1.6 + bow * 2.4 - u * 1.1 + m.hide(i + 200, y - g + 300) * 0.8 - (k < 1.6 ? 1 : 0) - (k > 13.4 ? 0.4 : 0) + (y < g - h + 2 ? 0.7 : 0); cv.set(cx + i, y, (p & 1 ? H2 : H)[clamp(Math.round(T), 0, 5)]); } } });
     for (let i = 4; i < 9; i++) for (let k = 0; k < 3; k++) cv.set(cx - L + 15 * 3 + i, g - 38 + k + (i & 1), k ? ART_GAP2 : D[2]);   // smoke hole
     artWall(cv, cx - L + 1, g - 9, L * 2 - 2, 9, m.log, D, 3.2, { ao: 0 });
     for (let k = 0; k < 6; k++) { const a = -L + k * 15.2, u = clamp(a / L, -0.97, 0.97), h = top(u); artLimb(cv, [[cx + a * 1.03, g + 2], [cx + a * 1.07, g - h * 0.42], [cx + a * 1.0, g - h * 0.84], [cx + a * 0.93, g - h - 3], [cx + a * 0.88, g - h - 8]], 4.2, 1.4, bo, { hi: u < 0.2 ? 5 : 4, lo: u < 0.2 ? 3 : 2, thin: 5 }); }
@@ -1383,7 +1401,7 @@ function artFieldOrc(st) {
   rail(1, -3, 32, -1); rail(32, -2, 62, -4); rail(1, 2, 62, 2); for (const [x, h, l] of [[0, 12, -1], [15, 11, 1], [31, 13, 0], [46, 11, -1], [61, 12, 1]]) post(x, 4, h, l); rail(1, 2, 1, 58); rail(62, 2, 62, 58);
   /* trough and bones */
   artP(cv, ['OooooooooooO', 'q' + (sn ? 'wwwwwwwwww' : 'sSasSsaSas') + 'Q', 'opppppppppqQ', '.QQQQQQQQQQ.', '.q........q.'], x0 + 41, y0 + 17); artP(cv, ['w......w', 'WwwwwwwW', 'w......w'], x0 + 7, y0 + 42); artP(cv, ['.www.', 'w0w0w', '.wWw.'], x0 + 52, y0 + 58);
-  const hogs = [[], [[30, 40, 0.6, 'g0']], [[20, 33, 0.78, 'g0'], [44, 52, 0.78, 'w0']], [[17, 31, 1, 'w1'], [46, 41, 1, 'g0'], [24, 56, 0.9, 'z0']], [[17, 30, 1.18, 'g0'], [47, 40, 1.22, 'w0'], [24, 57, 1.2, 'z0']], [[30, 44, 1, 'z0']]][st]; for (const [x, y, s, p] of hogs) { const [c, ax, ay] = artBeast('zwijn', p), w = Math.round(c.w * s), h = Math.round(c.h * s), o = new PxCanvas(w, h), k = x > 32 ? 1 : 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) o.d[j * w + i] = c.get(Math.floor((k ? w - 1 - i : i) / s), Math.floor(j / s)); cv.ell(x0 + x, y0 + y, 13 * s, 3 * s, (X, Y) => { const q = cv.get(X, Y); return q ? pxMix(q, PX_SHADE, 0.45) : 0; }); cv.blit(o, x0 + x - Math.round((k ? c.w - ax : ax) * s), y0 + y - Math.round(ay * s)); }
+  const hogs = [[], [[30, 40, 0.6, 'g0']], [[20, 33, 0.78, 'g0'], [44, 52, 0.78, 'w0']], [[17, 31, 1, 'w1'], [46, 41, 1, 'g0'], [24, 56, 0.9, 'z0']], [[17, 30, 1.18, 'g0'], [47, 40, 1.22, 'w0'], [24, 57, 1.2, 'z0']], [[30, 44, 1, 'z0']]][st]; for (const [x, y, s1, p] of hogs) { const s = s1 * 0.92, [c, ax, ay] = artAnimal('zwijn', p), w = Math.round(c.w * s), h = Math.round(c.h * s), o = new PxCanvas(w, h), k = x > 32 ? 1 : 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) o.d[j * w + i] = c.get(Math.floor((k ? w - 1 - i : i) / s), Math.floor(j / s)); cv.ell(x0 + x, y0 + y, 13 * s, 3 * s, (X, Y) => { const q = cv.get(X, Y); return q ? pxMix(q, PX_SHADE, 0.45) : 0; }); cv.blit(o, x0 + x - Math.round((k ? c.w - ax : ax) * s), y0 + y - Math.round(ay * s)); }
   rail(1, 58, 20, 60); rail(20, 59, 43, 59); rail(43, 60, 62, 58); for (const [x, h, l] of [[0, 12, 1], [19, 11, -1], [42, 12, 1], [61, 11, -1]]) post(x, 64, h, l); artSkull(cv, x0 + 32, y0 + 54, 2); return cv;
 }
 function artFieldGnome(st) {

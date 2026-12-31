@@ -103,7 +103,7 @@ function artPack(list, W, H) {
 function* buildAtlasSteps() {
   const list = [], have = new Set();
   const add = (name, cv, ax, ay, meta, lit) => {   // lit = optional canvas with only the window light
-    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); const [x0, y0, w, h] = artBounds([cv]); let m = null; if (meta) { m = {}; for (const k in meta) m[k] = [meta[k][0] - x0, meta[k][1] - y0]; }
+    if (have.has(name)) throw new Error('twice: ' + name); have.add(name); if (cv.roof) artRoofAlpha(cv); const [x0, y0, w, h] = artBounds([cv]); let m = null; if (meta) { m = {}; for (const k in meta) m[k] = [meta[k][0] - x0, meta[k][1] - y0]; }
     list.push({ name, d: artCrop(cv, x0, y0, w, h), w, h, ax: ax - x0, ay: ay - y0, meta: m }); if (lit) { const [X, Y, u, v] = artBounds([lit]); have.add(name + '_w'); list.push({ name: name + '_w', d: artCrop(lit, X, Y, u, v), w: u, h: v, ax: ax - X, ay: ay - Y }); lit.free(); } cv.free();   // the light has its own, smaller box
   };
   add.alias = (name, of) => { have.add(name); list.push({ name, alias: of }); };
@@ -114,7 +114,7 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
 /* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
    start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
    changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
-const ART_VERSION = 'd19d03c22c';
+const ART_VERSION = '7e02ad4d54';
 const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
 function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 

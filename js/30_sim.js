@@ -18,6 +18,7 @@ const BT = {
   barracks: { n: 'kazerne', w: 3, h: 2, cost: { wood: 26, stone: 12 }, work: 44, solid: 1 },
   inn:      { n: 'herberg', w: 2, h: 2, cost: { wood: 18, stone: 6 }, work: 30, solid: 1 },
   school:   { n: 'school', w: 2, h: 2, cost: { wood: 18, stone: 12 }, work: 36, solid: 1 },
+  stal:     { n: 'stal', w: 2, h: 2, cost: { wood: 18 }, work: 24, solid: 1 },
   mill:     { n: 'molen', w: 2, h: 2, cost: { wood: 24, stone: 14 }, work: 44, solid: 1 },
   tower:    { n: 'wachttoren', w: 1, h: 1, cost: { wood: 8, stone: 16 }, work: 28, solid: 1 },
   well:     { n: 'waterput', w: 1, h: 1, cost: { stone: 5 }, work: 10, solid: 1 },
@@ -36,8 +37,9 @@ const HOUSE = [
 ];
 const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold: 'goud', tools: 'gereedschap', arms: 'wapens' };
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
-const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'];
-const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? HALLNAME[b.race] : b.type === 'temple' && b.tier ? 'kathedraal' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+/* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
+const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'], HALLNAME2 = ['burcht', 'kroonpaleis', 'troonvesting', 'krijgsburcht', 'reuzenstronk'];
+const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
 const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
@@ -101,6 +103,11 @@ const CRAFT = [
   [['leerlooier', 'leerlooister', 'looit een huid', 'FARM'], ['bottensnijder', 'bottensnijdster', 'snijdt een amulet uit bot', 'SIT'], ['trommelmaker', 'trommelmaakster', 'spant een trommel', 'BUILD'], ['speermaker', 'speermaakster', 'slijpt speerpunten', 'SMITH'], ['worstmaker', 'worstmaakster', 'draait worst', 'LOAD'], ['tentmaker', 'tentmaakster', 'naait huiden aan elkaar', 'SIT']],
   [['kaasmaker', 'kaasmaakster', 'keert de kazen', 'LOAD'], ['klompenmaker', 'klompenmaakster', 'holt een klompje uit', 'BUILD'], ['jamkoker', 'jamkookster', 'roert in de jampan', 'FARM'], ['mutsenmaker', 'mutsenmaakster', 'naait een puntmuts', 'SIT'], ['speelgoedmaker', 'speelgoedmaakster', 'snijdt een houten eendje', 'SIT'], ['bellenmaker', 'bellenmaakster', 'stemt een belletje', 'SMITH']],
 ];
+/* what a village around a city is good at. what = what is on its carts */
+const SPECS = { graan: { n: 'boerendorp', what: 'graan' }, vee: { n: 'veedorp', what: 'vlees en kaas' }, hout: { n: 'houthakkersdorp', what: 'hout' }, vis: { n: 'vissersdorp', what: 'verse vis' }, mijn: { n: 'mijnwerkersdorp', what: 'steen en erts' }, kruid: { n: 'kruidendorp', what: 'noten en kruiden' } };
+/* the work of a herder, by the kind of animal: [text, pose] */
+const HERDJOB = { koe: [['melkt een koe', 'GATHER'], ['brengt hooi naar de koeien', 'LOAD']], schaap: [['scheert een schaap', 'BUILD'], ['zoekt een verdwaald lammetje', 'GUARD']], geit: [['melkt een geit', 'GATHER'], ['maakt geitenkaas', 'FARM']], varken: [['voert de varkens', 'FARM']], zwijn: [['voert de zwijnen', 'FARM'], ['schrobt een zwijn', 'GATHER']], kip: [['raapt eieren', 'GATHER']], paard: [['borstelt een paard', 'GATHER']], hert: [['lokt een wit hert met een appel', 'GATHER']], konijn: [['geeft de konijnen wortels', 'FARM']], zwaan: [['voert de zwanen', 'FARM']] };
+function herdJobOf(p) { const t = S.tById.get(p.town), st = t && t.stock; if (!st) return ['verzorgt de dieren', 'GATHER']; const a = []; for (const k in st) if (st[k] > 0 && HERDJOB[k]) for (const q of HERDJOB[k]) a.push(q); return a.length ? a[(hash2(p.id, DN * 5 + (HN / 3 | 0)) * a.length) | 0] : ['timmert aan een voerbak', 'BUILD']; }
 /* small jobs around the house: [what it says in the card, pose, what it yields] */
 const CHORE = [
   [['hakt brandhout voor thuis', 'CHOP', 'wood'], ['repareert het dak', 'BUILD', ''], ['veegt de stoep', 'FARM', ''], ['voert de kippen', 'GATHER', 'food'], ['zet een hek recht', 'BUILD', ''], ['hangt de was op', 'LOAD', '']],
@@ -144,7 +151,7 @@ const DOING = {
   trek: ['trekt naar nieuw land', 'slaat het kamp op'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt bij een graf'],
   serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
   mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
-  explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
+  explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tend2: ['loopt naar de stal', 'verzorgt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
   supply: ['rijdt een kar vol {c} naar {o}', 'laadt de kar uit in {o}'], aid: ['brengt een kar vol {c} naar {o}, waar het nodig is', 'deelt {c} uit in {o}'], craft: ['loopt naar de werkplaats', 'werkt aan een bestelling'], chores: ['gaat thuis een klusje doen', 'doet een klusje bij huis'],
   besiege: ['omsingelt het dorp', 'belegert het dorp'], plunder: ['gaat op plundertocht', 'plundert de voorraden'], camp: ['loopt naar het kamp', 'rust uit bij het kampvuur'], swim: ['loopt naar het water', 'spettert in het water'], envoy: ['brengt een boodschap naar {o}', 'spreekt met de leiders van {o}'], homeward: ['keert terug van de strijd', 'komt thuis van de strijd'],
 };

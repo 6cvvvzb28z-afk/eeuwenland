@@ -1,5 +1,11 @@
 # Leven in de wereld
 
+**31 dec, 04:55** – De Lange Winter leeft. In de Lange Dag groeit alles en leggen de dorpen elk jaar meer eten en hout klaar. Valt de winter in, dan groeit er buiten bijna niets meer en leven ze van hun voorraad, van vissen door een wak en van paddenstoelen uit de kelder. Een zuinig dorpshoofd scheelt levens, een gulzig dorpshoofd kost ze.
+Gemeten in 3 werelden van 150 jaar met elk 11 of 12 winters: drie groepjes van 5 werden samen 809, 1015 en 1255 bewoners. Een volwassen wereld verliest 5 tot 15 op de 100 bewoners in een Lange Winter en groeit daarna weer door. Geen enkel volk stierf uit.
+Mislukt een oogst, dan zijn de porties meteen kleiner. Mislukt hij twee keer, dan lijden de zwakste dorpen honger.
+Gezien: na de Lange Winter noemde het volk koningin Reinhilde de Winterkoningin, omdat bijna iedereen het had gehaald. En mensen onthouden het zelf ook: in hun levensverhaal staat dan "overleefde drie Lange Winters".
+Ook nieuw: slaat er een krater midden in een dorp, dan stichten de overlevenden een nieuw dorp met de oude naam, zoals Nieuw-Wolfsgouw.
+
 **30 dec, 22:36** – Steden! Vijf mensen in een lege wereld werden in 140 jaar een land: hoofdstad Korenbrug met 348 inwoners en dorpen van 40 tot 70 eromheen. In een andere wereld groeide een stad zelfs tot 551.
 Hoe dat gaat: jongeren trekken naar de stad om een vak te leren (bakker, wever, bottensnijder bij de orks, mutsenmaker bij de kabouters). De dorpen sturen karren met graan, hout en steen, en krijgen gereedschap en stoffen terug. Er komen minder nieuwe dorpen, maar ze worden groter.
 Gezien: in het jaar 27 versloeg de orkvrouw Bruza Wolfsslachter het stamhoofd in een duel en greep de macht. Ze regeerde 32 jaar en stierf gewoon van ouderdom.
