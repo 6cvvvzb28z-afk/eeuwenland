@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<script>window.ART_FILE = 'art-00155472d6.bin'</script>
+<script>window.ART_FILE = 'art-92a66fd1c8.bin'</script>
 <script>/* light or dark, before anything is drawn: what the player chose in the menu, or else what the phone says (Thema in js/80_icons.js) */
 (function () { var k = ''; try { k = (JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}') || {}).thema; } catch (e) { /* no storage: the phone decides */ }
 if (k === 'donker' || (k !== 'licht' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.setAttribute('data-thema', 'donker'); document.querySelector('meta[name=theme-color]').content = '#0f1a3c'; } })();</script>
@@ -57,6 +57,7 @@ html[data-thema=donker] #splash em{background:#ff8a3d}
 <script src="js/32_people.js"></script>
 <script src="js/34_town.js"></script>
 <script src="js/35_battle.js"></script>
+<script src="js/35_siege.js"></script>
 <script src="js/35_units.js"></script>
 <script src="js/35_war.js"></script>
 <script src="js/36_realm.js"></script>
@@ -74,13 +75,18 @@ html[data-thema=donker] #splash em{background:#ff8a3d}
 <script src="js/43_dijk.js"></script>
 <script src="js/43_vest.js"></script>
 <script src="js/43_stad.js"></script>
+<script src="js/43_wegen.js"></script>
 <script src="js/44_powers.js"></script>
+<script src="js/45_awe.js"></script>
 <script src="js/45_powers2.js"></script>
 <script src="js/45_wrath.js"></script>
+<script src="js/45_wrath2.js"></script>
 <script src="js/45_gifts.js"></script>
 <script src="js/45_heat.js"></script>
 <script src="js/45_joy.js"></script>
 <script src="js/45_toys.js"></script>
+<script src="js/45_polder.js"></script>
+<script src="js/45_vuurwerk.js"></script>
 <script src="js/46_step.js"></script>
 <script src="js/47_audience.js"></script>
 <script src="js/47_talk.js"></script>
@@ -109,11 +115,15 @@ html[data-thema=donker] #splash em{background:#ff8a3d}
 <script src="js/67_village.js"></script>
 <script src="js/67_haven.js"></script>
 <script src="js/67_vest.js"></script>
+<script src="js/67_polder.js"></script>
 <script src="js/67_stad.js"></script>
+<script src="js/67_wegen.js"></script>
 <script src="js/68_blasts.js"></script>
 <script src="js/69_fauna.js"></script>
 <script src="js/69_ships.js"></script>
 <script src="js/69_war.js"></script>
+<script src="js/69_scars.js"></script>
+<script src="js/69_vuurwerk.js"></script>
 <script src="js/70_sound.js"></script>
 <script src="js/79_tap.js"></script>
 <script src="js/80_icons.js"></script>

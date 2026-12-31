@@ -153,7 +153,16 @@ function artHofBoom(v, s) {
   else { artLimb(cv, [[cx, g], [cx + 0.7, g - B.h * 0.5], [cx, g - B.h - 2]], 3.4, 2, W, { hi: 4, lo: 1, thin: 2 }); for (const b of B.b) { const x = cx + b[0], y = g + b[1]; artLimb(cv, [[cx, g - B.h + 2], [cx + b[0] * 0.5, (g - B.h + y) / 2], [x, y - 2]], 1.6, 1, W, { hi: 4, lo: 1 }); for (const q of [-1, 1]) artLimb(cv, [[cx + b[0] * 0.6, (g - B.h + y * 2) / 3], [x + q * 4, y - 5]], 1, 1, [W[1], W[2], W[2], W[2]]); } if (s === 3) { const d = cv.d.slice(); for (let y = 1; y < g - 6; y++) for (let x = 0; x < cv.w; x++) if (d[y * cv.w + x] && !d[(y - 1) * cv.w + x] && hash2(x, y) < 0.8) cv.set(x, y - 1, ART_SNOW[hash2(y, x) < 0.5 ? 4 : 3]); artSnowFoot(cv, cx, g + 1, 5, v); } }
   return artDone(cv, 11, 300 + v);
 }
+/* a ditch between two strips of a polder: one tile, lies flat and goes on in the next tile */
+function artSloot(flat) {
+  const cv = artSheet(32, 32, 16, 32), B = ['#33602c', '#4c7a34', '#5d4a2a', '#6f5a34'], A = ['#1f5674', '#2b6f8e', '#3787a5', '#55a5bd', '#8fd0d8'], put = (a, b, c) => (flat ? cv.set(b, a, c) : cv.set(a, b, c));
+  for (let k = 0; k < 32; k++) { const e = k > 2 && k < 29, l = 11 - (e && hash2(k >> 1, 3) < 0.4 ? 1 : 0), r = 20 + (e && hash2(k >> 1, 8) < 0.4 ? 1 : 0); for (let q = l - 3; q <= r + 3; q++) { let c; if (q < l) c = q === l - 1 ? B[2] : hash2(k, q) < (q === l - 3 ? 0.45 : 0.85) ? B[hash2(q, k) < 0.6 ? 0 : 1] : 0; else if (q > r) c = q === r + 1 ? B[3] : hash2(k, q) < (q === r + 3 ? 0.45 : 0.85) ? B[hash2(q, k) < 0.5 ? 0 : 1] : 0; else { const m = (q - l) / (r - l); c = A[m < 0.16 ? 0 : m < 0.42 ? 1 : m < 0.86 ? 2 : 1]; if (hash2(k >> 2, q) > 0.93) c = A[3]; if (hash2(k * 3, q * 7) > 0.985) c = A[4]; } if (c) put(q, k, pxHex(c)); } }
+  for (let z = 0; z < 5; z++) { const k = 4 + (hash2(z, 41) * 24 | 0), side = hash2(z, 43) < 0.5 ? 9 : 22; for (let j = 0; j < 3; j++) if (!flat) cv.set(side + (j === 1 ? 0 : 0), clamp(k - j, 0, 31), pxHex(j ? '#8fae4e' : '#b9c96a')); }
+  return cv;
+}
 const ART_HOF = {
+  sloot_v: () => artSloot(0),
+  sloot_h: () => artSloot(1),
   /* well with a roof on two posts, the bucket hangs over it */
   hof_put: () => artHof1(44, 56, 22, 48, (cv, x, g) => { const S = ARB.stone, T = ARB.oak; for (const s of [-1, 1]) cv.rect(x + s * 9 - 1, g - 24, 2, 21, T[s < 0 ? 4 : 2]); cv.rect(x - 9, g - 17, 18, 1, ARB.iron[3]); cv.rect(x - 1, g - 17, 1, 5, ARB.hide[4]); cv.map(['.33.', '4532', '3421', '.21.'], { 1: T[1], 2: T[2], 3: T[3], 4: T[4], 5: T[5] }, x - 2, g - 12); artRound(cv, x, g - 1, g - 9, 10, ART_H.stone, S, 3.4, { cu: 0.3 }); cv.ell(x, g - 9, 10, 3.6, (X, Y, u, v) => S[u + v < -0.2 ? 5 : 4]); cv.ell(x, g - 9, 7.4, 2.3, () => pxHex('#16283c')); cv.set(x - 3, g - 9, pxHex('#5f93b8')); cv.set(x - 2, g - 9, pxHex('#5f93b8')); for (const s of [-1]) cv.rect(x - 9 - 1, g - 12, 2, 6, T[4]); artGableRoof(cv, x, g - 23, 12, 8, 6, artTile(4, 3), ART_DAK.rood, { tl: 4, tr: 2.4 }); artGableFront(cv, x, g - 23, 10, 6, ART_H.plank, ARB.plank, 3.6); }, 11, 901),
   /* a washing line right across the yard */

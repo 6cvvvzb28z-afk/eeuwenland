@@ -176,12 +176,13 @@ void main(){
     ivec2 tc=ivec2(floor(p)); vec4 bc=B(tc);
     if(bc.b>.5){
       float kk[9]; float hh[9]; vec2 cc[9]; vec2 q2=p+(vec2(n1,n2)-.5)*.16;
-      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:.44,(wc<.5?.34:wc<1.5?.66:.85)/uS)+uThin*1.2*step(.5,wc); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5?.1:.30)); }
+      for(int j=0;j<9;j++){ ivec2 c=tc+ivec2(j%3-1,j/3-1); vec4 v=B(c); kk[j]=v.g; float wc=floor(v.b*.5+.01); hh[j]=max(wc<.5?.13:wc<1.5?.27:wc<2.5?.36:wc<3.5?.44:.60,(wc<.5?.34:wc<1.5?.66:wc<3.5?.85:1.35)/uS)+uThin*1.2*step(.5,wc); bool br=(v.g>2.5&&v.g<3.5)||v.g>5.5; cc[j]=vec2(c)+.5+(br?vec2(0.):(vec2(h21(vec2(c)),h21(vec2(c)+17.))-.5)*(wc>2.5&&wc<3.5?.1:.30)); }
       float best=9.,bk=0.,bl=0.,bw3=.1;
       for(int j=0;j<9;j++){ if(kk[j]<.5) continue; float d=length(q2-cc[j]); if(d-hh[j]<best){ best=d-hh[j]; bk=kk[j]; bl=d; bw3=hh[j]; } int cx=j%3, cy=j/3;
         for(int z=0;z<4;z++){ int n=-1; if(z==0&&cx<2) n=j+1; else if(z==1&&cy<2) n=j+3; else if(z==2&&cx<2&&cy<2){ if(kk[j+1]<.5&&kk[j+3]<.5) n=j+4; } else if(z==3&&cx>0&&cy<2){ if(kk[j-1]<.5&&kk[j+3]<.5) n=j+2; } if(n<0||kk[n]<.5) continue;
           vec2 e=cc[n]-cc[j]; float u=clamp(dot(q2-cc[j],e)/dot(e,e),0.,1.), d2=length(q2-cc[j]-e*u), h=mix(hh[j],hh[n],u); if(d2-h<best){ best=d2-h; bk=u+(n3-.5)*.5<.5?kk[j]:kk[n]; bl=d2; bw3=h; } } }
-      vec4 sq=vec4(step(5.5,b0.b),step(5.5,b1.b),step(5.5,b2.b),step(5.5,b3.b)); float sf=(dot(w2,sq)+min(w2.x*sq.x,w2.w*sq.w)*.6+min(w2.y*sq.y,w2.z*sq.z)*.6); if(sf>.5&&.5-sf<best){ best=.5-sf; bl=9.; float m=max(max(w2.x*sq.x,w2.y*sq.y),max(w2.z*sq.z,w2.w*sq.w)); bk=m==w2.x*sq.x?b0.g:m==w2.y*sq.y?b1.g:m==w2.z*sq.z?b2.g:b3.g; bw3=.5; }
+      vec4 bb=vec4(b0.b,b1.b,b2.b,b3.b), sq=step(vec4(5.5),bb)*step(bb,vec4(8.5));      // 3 = paved from house to house, 4 = a main road through open country (67_wegen.js)
+       float sf=(dot(w2,sq)+min(w2.x*sq.x,w2.w*sq.w)*.6+min(w2.y*sq.y,w2.z*sq.z)*.6); if(sf>.5&&.5-sf<best){ best=.5-sf; bl=9.; float m=max(max(w2.x*sq.x,w2.y*sq.y),max(w2.z*sq.z,w2.w*sq.w)); bk=m==w2.x*sq.x?b0.g:m==w2.y*sq.y?b1.g:m==w2.z*sq.z?b2.g:b3.g; bw3=.5; }
       best+=(n3-.5)*.10+(gr-.5)*.05; if(bk>2.5&&bk<3.5||bk>5.5) bk=1.;
       if(best<0.){ inr=1.; float near2=smoothstep(8.,20.,uS);
         if(bk<1.5){ vec3 md=mix(vec3(.575,.445,.305),vec3(.70,.565,.395),n3*.6+n1*.4)*(.94+gr*.12)*mix(1.,.80,uRain); if(bw3>.2&&bl<3.) md*=1.-.19*near2*smoothstep(.055,.02,abs(bl-bw3*.52)); md*=1.-.10*near2*smoothstep(-.08,0.,best); if(uRain>.05&&vn(p*1.9+3.)>.70-.12*uRain) md=mix(md,vec3(.40,.47,.55),.55); col=md; if(bl<.07&&n2>.56&&bw3<.32&&uS>10.) col=mix(col,det(p,bt),.55); }
