@@ -24,6 +24,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `35_war.js`, `69_war.js` | oorlog zoals je hem ziet: `armyInfo`, `warInfo`, ring per soldaat, vaandels, routes, belegerde steden |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
+| `37_sea.js`, `69_ships.js` | schepen: `S.boats`, `boatCard(b)`, routes per haven (`seaFlood`, `SEAV`); tekenen met `shipsDraw` |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |

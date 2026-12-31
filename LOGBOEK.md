@@ -4,7 +4,7 @@ Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
 ## 0.6.1 (31 december 2026)
 
-Alles over de bediening, vooral liggend. En je kunt een vorst nu bedreigen.
+Alles over de bediening, vooral liggend. En twee nieuwe dingen: je kunt een vorst bedreigen, en er varen schepen.
 
 - **Knoppen reageren op je vinger zelf.** Eén tik is genoeg, ook als je duim op de rand rust, als je vinger een stukje schuift, als je net naast het kruisje zit of als de kaart zich op dat moment opnieuw tekent. Een knop kleurt meteen als je hem raakt
 - **Schuiven en zoomen blijven niet meer hangen.** Een vinger die de iPhone vergeet af te melden, telt niet meer mee. Laat je na het zoomen één vinger liggen, dan schuif je gewoon verder
@@ -17,6 +17,7 @@ Alles over de bediening, vooral liggend. En je kunt een vorst nu bedreigen.
 - Knoppen zijn groter, staan verder uit elkaar en blijven weg van de randen waar iOS zelf meeluistert
 - Een kaart veeg je alleen nog weg met een duidelijke veeg, niet meer per ongeluk
 - In het menu zit een aanraaktest: twaalf rondjes om te laten zien wat je iPhone van je vingers merkt
+- **Schepen.** Vissersboten varen 's ochtends uit met echte dorpelingen en liggen 's avonds weer aan de steiger. Handelsschepen brengen naar een andere haven wat daar ontbreekt, ook tussen rijken. Elk schip heeft een naam, een kapitein en lading aan boord: tik erop. In de Lange Winter liggen ze op het strand
 - Steden krijgen een binnenstad met muur en een gegraven gracht, en groeien daarbuiten verder
 - Kortere stiltes tussen twee stukken muziek
 
