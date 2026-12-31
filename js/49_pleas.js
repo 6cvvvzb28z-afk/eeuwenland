@@ -37,6 +37,7 @@ function pleaAdd(k, t, r, days) {
 /* nobody answered: a little less faith */
 function pleaGone(q) { S.pleas = S.pleas.filter(z => z !== q); S.heard.stil = (S.heard.stil || 0) + 1; const p = S.pById.get(q.who); if (p) { p.dev = Math.max(0, p.dev - 8); if (q.k !== 'bedrog') life(p, PLEA[q.k].nee); } }
 function pleasTick() {
+  if (typeof window !== 'undefined' && window.UI && !UI.plea) return;            // no prayers as long as the screens cannot show them
   if (!S.heard) S.heard = {}; if (!S.pleas) S.pleas = []; for (const q of S.pleas.slice()) if (S.time > q.until || !S.pById.has(q.who) || (q.k === 'ziekkind' && !(z => z && z.sick)(S.pById.get(q.arg)))) pleaGone(q);
   const w = S.pleaWoord; if (w && S.time > w.at) { S.pleaWoord = null; const p = S.pById.get(w.who), t = S.tById.get(w.town); if (p && t) { if (w.eerlijk) { p.dev = 100; const has2 = t.blds.some(b => b.type === 'temple' || b.type === 'shrine'); life(p, 'hield zijn woord aan de hemel'.replace('zijn', p.male ? 'zijn' : 'haar')); if (!has2 && p.faith) startB(t, 'shrine'); addLog('geloof', `${fullName(p)} houdt woord en eert de hemel in ${t.name}`, t.x, t.y, 2, p.id); } else pleaAdd('bedrog', t, { who: p, x: p.x, y: p.y, text: `${p.name} beloofde een tempel, maar gaf je goud uit aan bier en mooie kleren.` }); } }
   if (S.time < (S.pleaT || 0) || !S.towns.length || S.pleas.length >= PLEA_MAX) return; S.pleaT = S.time + DAY * (0.6 + pDice() * 1.6); if (S.time < DAY * 3) return;

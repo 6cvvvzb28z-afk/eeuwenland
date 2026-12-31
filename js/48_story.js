@@ -235,6 +235,11 @@ const story = (() => {
     [/^De sprinkhanen trekken verder\. Van de akkers van (.+) is niets over$/, 'kaal', 2.6, m => ({ one: ['de sprinkhanen', 'trokken', `verder. Van de akkers van ${m[1]} was niets over`] })],
     [/^De eieren van de sprinkhanen komen uit(?: bij (.+))?\. Een jaar later zijn ze er weer$/, 'eieren', 2.4, m => ({ one: ['de eieren van de sprinkhanen', 'kwamen', `uit${m[1] ? ' bij ' + m[1] : ''}. Een jaar later waren ze er weer`] })],
     [/^Een muur van zand rolt (?:op (.+) af|over het land)$/, 'ramp', 5, m => ({ one: ['een muur van zand', 'rolde', m[1] ? `op ${m[1]} af` : 'over het land'] })],
+    // prayers (49_pleas.js)
+    [/^De hemel verhoort het gebed van (.+?)(?: uit (.+))?$/, 'verhoord', 0.9, (m, e, t) => ({ w: t.first('verhoord') ? 2.8 : 0.9, one: ['de hemel', 'verhoorde', `het gebed van ${m[1]}${m[2] ? ' uit ' + m[2] : ''}`] })],
+    [/^(.+) brak een belofte aan de hemel en werd getroffen door de bliksem$/, 'woordbreuk', 2.6, m => ({ one: [m[1], 'brak', 'een belofte aan de hemel en werd getroffen door de bliksem'] })],
+    [/^(.+) bad tot de hemel en kreeg de bliksem als antwoord$/, 'strafbed', 2.6, m => ({ one: [m[1], 'bad', 'tot de hemel en kreeg de bliksem als antwoord'] })],
+    [/^(.+) houdt woord en eert de hemel in (.+)$/, 'woord', 1.8, m => ({ one: [m[1], 'hield', `woord en eerde de hemel in ${m[2]}`] })],
     [/^De zandstorm heeft een goudader blootgelegd bij (.+)$/, 'zandgoud', 2.6, m => ({ one: ['de zandstorm', 'legde', `een goudader bloot bij ${m[1]}`] })],
     [/^Op de vulkaangrond bij (.+) groeit alles twee keer zo hoog$/, 'zegenas', 2.2, m => ({ one: ['op de vulkaangrond bij ' + m[1], 'groeide', 'alles twee keer zo hoog'] })],
     [/^De vloed liet vette klei achter: de akkers van (.+) doen het beter dan ooit$/, 'zegenklei', 2.2, m => ({ one: ['de vloed', 'liet', `vette klei achter, en de akkers van ${m[1]} deden het beter dan ooit`] })],

@@ -27,7 +27,9 @@ function drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night) {
 }
 
 /* ------------------------------------------------------------------ yards
-   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or winter), 2 = lantern (gives light at night), 3 = lies flat on the ground */
+   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or frost), 2 = lantern (gives light at night), 3 = lies flat on the ground, 4 = flowers (not when it freezes) */
+/* does it freeze? */
+const frosty = () => (S.frost || 0) > 0.25 || CN === 3;
 /* a tile where something may stand: grass of the village, no path, no bush */
 function yardFree(i, id) { const f = G.feat[i]; return !G.bld[i] && !G.str[i] && !G.road[i] && G.wear[i] < 90 && G.own[i] === id && (!f || f === F.FLOWER) && G.cost[i] > 0 && !isWater(G.terr[i]); }
 const RACEYARD = [
@@ -36,7 +38,7 @@ const RACEYARD = [
 function yardOf(b, t) {
   const o = [], W = G.W, h = k => hash2(b.id * 7 + k * 13, 91 + k), sp = n => Spr[n] || null, put = (n, x, y, sc, fl, kind) => { const q = sp(n); if (q) o.push([q, x, y, sc || 1, fl || 0, kind || 0]); }, id = b.town, at = (x, y) => y * W + x, free = (x, y) => yardFree(at(x, y), id), R = RACEYARD[b.race], era = t.era || 0;
   if (b.type === 'house') {
-    if (b.tier > 3) { if (h(1) < 0.55) put('tub_' + (h(2) < 0.5 ? 0 : 1), b.x + (h(3) < 0.5 ? 0.1 : 1.9), b.y + 2.16, 1); return o; } const door = b.x + (b.w >> 1), L = free(b.x - 1, b.y + 1), Rr = free(b.x + b.w, b.y + 1), left = L && Rr ? h(1) < 0.5 : L, side = L || Rr, sx = left ? b.x - 1 : b.x + b.w, used = {};
+    if (b.tier > 3) { if (h(1) < 0.55) put('tub_' + (h(2) < 0.5 ? 0 : 1), b.x + (h(3) < 0.5 ? 0.1 : 1.9), b.y + 2.16, 1, 0, 4); return o; } const door = b.x + (b.w >> 1), L = free(b.x - 1, b.y + 1), Rr = free(b.x + b.w, b.y + 1), left = L && Rr ? h(1) < 0.5 : L, side = L || Rr, sx = left ? b.x - 1 : b.x + b.w, used = {};
     if (side) {
       const up = free(sx, b.y); if (R.garden && h(2) < R.garden && b.tier) { put('garden_' + (h(3) * 3 | 0), sx + 0.5, b.y + 1.93, 0.94); used.g = 1; if (up && h(4) < 0.6) put('garden_' + (h(5) * 3 | 0), sx + 0.5, b.y + 0.95, 0.94); else if (up && h(6) < R.wash) put('laundry_0', sx + 0.5, b.y + 0.95, 0.9, 0, 1); }
       else if (h(6) < R.wash) put('laundry_0', sx + 0.5, b.y + 1.6, 0.92, h(7) < 0.5, 1); else if (h(8) < R.wood) put('woodpile_0', sx + (left ? 0.62 : 0.38), b.y + 1.86, 0.9, left);
@@ -45,7 +47,7 @@ function yardOf(b, t) {
     }
     const os = left ? b.x + b.w : b.x - 1; if ((left ? Rr : L) && h(10) < R.wood * 0.7) put('woodpile_0', os + (left ? 0.36 : 0.64), b.y + 1.88, 0.88, !left);
     // a front garden with a low fence when there is grass between the door and the street
-    if (R.fence && b.tier && h(11) < R.fence) { let c = 0; for (let x = b.x - 1; x <= b.x + b.w; x++) if (x !== door && free(x, b.y + 2) && G.str[at(x, b.y + 3)] >= 2 && G.str[at(x, b.y + 3)] < 5) { put('fence_h', x + 0.5, b.y + 2.95, 1); c++; if (h(20 + x - b.x) < 0.4) put(h(30 + x - b.x) < 0.5 ? 'flower_' + (h(31 + x - b.x) * 4 | 0) : 'bush_0_0', x + 0.5, b.y + 2.6, 0.72); } }
+    if (R.fence && b.tier && h(11) < R.fence) { let c = 0; for (let x = b.x - 1; x <= b.x + b.w; x++) if (x !== door && free(x, b.y + 2) && G.str[at(x, b.y + 3)] >= 2 && G.str[at(x, b.y + 3)] < 5) { put('fence_h', x + 0.5, b.y + 2.95, 1); c++; if (h(20 + x - b.x) < 0.4) put(h(30 + x - b.x) < 0.5 ? 'flower_' + (h(31 + x - b.x) * 4 | 0) : 'bush_0_0', x + 0.5, b.y + 2.6, 0.72, 0, 4); } }
     return o;
   }
   if (b.type === 'field') {
@@ -74,9 +76,9 @@ function streetItems(t) {
   const edge = e => { let n = 0; for (let k = 0; k < 4; k++) { const s = G.str[e[2] + DIR8[k][0] + DIR8[k][1] * W]; if (s === 2 || s === 3 || s === 1) return 0; if (s === 4) n++; } return n < 4 ? 1 : 0; };
   if (big || pop >= 40 && t.blds.some(b => b.type === 'market' && b.prog >= 1)) { let n = big ? Math.min(6, 2 + (pop / 90 | 0)) : 2; for (const e of sq.slice().sort((a, b) => hash2(a[2], 3) - hash2(b[2], 3))) { if (n <= 0) break; if (Math.abs(e[0]) < 2 || Math.abs(e[1]) > 1 || !far(t.x + e[0], t.y + e[1], 2) || doorAt(e[2])) continue; if (put('stall_' + R + '_' + (hash2(e[2], 7) < 0.5 ? 0 : 1), t.x + e[0] + 0.5, t.y + e[1] + 0.85, 1, 0, 2, 1)) { taken.push([t.x + e[0], t.y + e[1]]); n--; } } }
   let nl = 0; if (q) for (const e of sq) { if (!edge(e) || nl > 5 || Math.abs(e[0]) < 2 || doorAt(e[2]) || !far(t.x + e[0], t.y + e[1], 3)) continue; taken.push([t.x + e[0], t.y + e[1]]); o.push([q, t.x + e[0] + 0.5, t.y + e[1] + 0.8, 1, 0, 2, qw]); nl++; }
-  if (era > 0) for (const e of sq) { if (!edge(e) || doorAt(e[2]) || !far(t.x + e[0], t.y + e[1], 2) || hash2(e[2], 9) > 0.4) continue; taken.push([t.x + e[0], t.y + e[1]]); if (big && hash2(e[2], 11) < 0.5) put('tub_2', t.x + e[0] + 0.5, t.y + e[1] + 0.8); else if (R !== RACE_ORC) put('bench_0', t.x + e[0] + 0.5, t.y + e[1] + 0.7); }
+  if (era > 0) for (const e of sq) { if (!edge(e) || doorAt(e[2]) || !far(t.x + e[0], t.y + e[1], 2) || hash2(e[2], 9) > 0.4) continue; taken.push([t.x + e[0], t.y + e[1]]); if (big && hash2(e[2], 11) < 0.5) put('tub_2', t.x + e[0] + 0.5, t.y + e[1] + 0.8, 1, 0, 4); else if (R !== RACE_ORC) put('bench_0', t.x + e[0] + 0.5, t.y + e[1] + 0.7); }
   // the small squares of the later quarters
-  if (big) for (const s of shapeOf(t)) if (s.sq && P.done['q' + s.k] === 1) { const e = s.pts[s.pts.length - 1], X = Math.round(e[0]), Y = Math.round(e[1]); for (const [dx, dy, n] of [[-1, -1, 'tub_2'], [1, -1, 'tub_2'], [1, 1, 'stall_' + R + '_0']]) { const i = (Y + dy) * W + X + dx; if (G.str[i] === 4 && !G.bld[i] && !doorAt(i) && far(X + dx, Y + dy, 2)) { taken.push([X + dx, Y + dy]); put(n, X + dx + 0.5, Y + dy + 0.8, 1, 0, n[0] === 's' ? 2 : 0, n[0] === 's'); } } }
+  if (big) for (const s of shapeOf(t)) if (s.sq && P.done['q' + s.k] === 1) { const e = s.pts[s.pts.length - 1], X = Math.round(e[0]), Y = Math.round(e[1]); for (const [dx, dy, n] of [[-1, -1, 'tub_2'], [1, -1, 'tub_2'], [1, 1, 'stall_' + R + '_0']]) { const i = (Y + dy) * W + X + dx; if (G.str[i] === 4 && !G.bld[i] && !doorAt(i) && far(X + dx, Y + dy, 2)) { taken.push([X + dx, Y + dy]); put(n, X + dx + 0.5, Y + dy + 0.8, 1, 0, n[0] === 's' ? 2 : 4, n[0] === 's'); } } }
   // the graveyard: a low wall with a gate in richer places, a wooden fence elsewhere, nothing for elves and orcs
   if (R !== RACE_ORC && R !== RACE_ELF) for (const y1 of [...(P.oy || []), ...(P.gy ? [P.gy] : [])]) { let n = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) if (G.feat[(y1.y + y) * W + y1.x + x] === F.GRAVE) n++;
     if (n > 2) { const ok = (x, y) => { const j = y * W + x; return !G.bld[j] && !G.road[j] && !isWater(G.terr[j]); }, X0 = y1.x - 1, X1 = y1.x + 7, Y0 = y1.y - 1, Y1 = y1.y + 4, gx = y1.x + 3, stone = era >= 2 && pop >= 40 && R !== RACE_GNOME && Spr.yard_h && Spr.yard_v && Spr.yard_gate;
@@ -86,6 +88,17 @@ function streetItems(t) {
     const k = G.str[i]; if (k < 2 || k > 4 || !G.road[i] && k !== 4) continue; const x = i % W, y = (i / W) | 0, dd = heartD(t, x, y); if (dd > rb + 1.5) continue; const hh = hash2(x * 3 + 1, y * 7 + 5);
     // lanterns stand beside the street, on the grass, not in front of a door
     for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { const j = i + a + b * W; if (!yardFree(j, t.id) || !freeT(i) || (b && !freeT(j - W) && G.bld[j - W] && doorAt(j))) continue; const X = x + a, Y = y + b; if (q && k < 4 && (k === 3 || era > 1) && far(X, Y, k === 3 ? 5 : 7) && hh < (k === 3 ? 0.5 : 0.28)) { taken.push([X, Y]); o.push([q, X + (a ? 0.5 - a * 0.34 : 0.5), Y + (b ? 0.9 : 0.7), 1, 0, 2, qw]); break; } if (bench && b === -1 && k === 3 && R !== RACE_ORC && hh > 0.86 && far(X, Y, 3)) { taken.push([X, Y]); o.push([bench, X + 0.5, Y + 0.8, 1, 0, 0]); break; } }
+  } return o;
+}
+/* the farmyards: a fence with a gate around the meadow, a trough, a hay barn, and what a farmer of this people has standing about */
+const YARDS = [['melkbus_0', 'ploeg_0', 'hok_kip'], ['bijenkorf_0', 'melkbus_0', 'bijenkorf_0'], ['melkbus_0', 'barrel_0', 'crate_0'], ['woodpile_0', 'barrel_0', 'woodpile_0'], ['hok_konijn', 'melkbus_0', 'bijenkorf_0']];
+function farmItems(t) {
+  const o = [], P = t.pl; if (!P || !P.farm) return o; const put = (n, x, y, sc, fl) => { const s = Spr[n]; if (s) o.push([s, x, y, sc || 1, fl || 0, 0, null]); };
+  for (const f of P.farm) {
+    const b = S.bById.get(f.b); if (!b || b.prog < 1 && !b.up) continue; const p = f.pen, x0 = p.x, x1 = p.x + p.w, y0 = p.y, y1 = p.y + p.h, gx = f.out % G.W, h = k => hash2(f.x * 7 + k, f.y * 3 + k);
+    for (let x = x0; x < x1; x++) { put('fence_h', x + 0.5, y0 + 0.08); if (x !== gx) put('fence_h', x + 0.5, y1 - 0.04); } put('fence_gate', gx + 0.5, y1 - 0.02); for (let y = y0; y < y1; y++) { put('fence_v', x0 + 0.04, y + 1.02); put('fence_v', x1 - 0.04, y + 1.02); } for (const [x, y] of [[x0 + 0.04, y0 + 0.1], [x1 - 0.04, y0 + 0.1], [x0 + 0.04, y1], [x1 - 0.04, y1]]) put('fence_c', x, y);
+    put('drinkbak_0', x0 + p.w * (h(1) < 0.5 ? 0.35 : 0.65), y0 + 0.95); put('hooiberg_0', f.x + 1, f.y - 0.2); if (f.big) put('hooiberg_0', f.x + 1.1, f.y - 1.75);
+    const L = YARDS[t.race], c = f.left ? f.x + 2.5 : f.x - 0.5; put(L[0], c, f.y + 1.86); put(L[1], c + 0.1, f.y + 0.9, 1, h(2) < 0.5); if (h(3) < 0.75) put(L[2], c - 0.05, f.y - 0.35, 1, h(4) < 0.5);
   } return o;
 }
 /* is this the tile in front of a door? */
@@ -104,8 +117,11 @@ function roadItems() {
 function villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
   const night = Lit.night; if (s > 2) for (const t of S.towns) if (t.wall && t.x > X0 - 34 && t.x < X1 + 34 && t.y > Y0 - 30 && t.y < Y1 + 30) drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night);
   if (s < 9) return; const wet = S.weather.rain > 0.15 || (S.weather.snow || 0) > 0.15, tick = now * 0.4 | 0, age = tick > Vil.t || tick < Vil.t - 3 ? (Vil.t = tick, 1) : 0; let fresh2 = 40;
-  const draw = e => { const k = e[5]; if (k === 1 && (wet || seasonNow() === 3)) return; const x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; (k === 3 ? FL : B).add(e[0], x, y, 0, e[3], 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, BIAS0); if (k === 2 && night > 0.1) { if (e[6]) F.add(e[6], x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
-  for (const b of S.buildings) { if (b.x < X0 - 3 || b.x > X1 + 1 || b.y < Y0 - 3 || b.y > Y1 + 1 || b.prog < 1 || b.type === 'fire') continue; const t = S.tById.get(b.town); if (!t) continue; if (!b._yd || (b._yt || 0) + 3 < tick && fresh2 > 0) { b._yd = yardOf(b, t); b._yt = tick + (b.id & 1); fresh2--; } for (const e of b._yd) draw(e); }
+  const cold = frosty(), dt = clamp(now - (Vil.now || now), 0, 0.1), draw = e => { const k = e[5]; if (k === 1 && (wet || cold) || k === 4 && cold) return; const x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; (k === 3 ? FL : B).add(e[0], x, y, 0, e[3], 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, BIAS0); if (k === 2 && night > 0.1) { if (e[6]) F.add(e[6], x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
+  for (const b of S.buildings) { if (b.x < X0 - 3 || b.x > X1 + 1 || b.y < Y0 - 3 || b.y > Y1 + 1 || b.prog < 1 || b.type === 'fire') continue; const t = S.tById.get(b.town); if (!t) continue; if (!b._yd || (b._yt || 0) + 3 < tick && fresh2 > 0) { b._yd = yardOf(b, t); b._yt = tick + (b.id & 1); fresh2--; } for (const e of b._yd) draw(e);
+    // in the cold every chimney smokes, also when nobody is up
+    if (cold && b.type === 'house' && b.res && b.res.length && !Bf.lit.has(b.id) && Math.random() < dt * 0.8) { const q = bSprite(b), c = q && q.m && q.m.chim; if (c) part({ n: 'fx_smoke_' + ((Math.random() * 3) | 0), m: 0, x: b.x + b.w / 2 + (c[0] - q.s[4]) / 32, y: b.y + b.h, z: (q.s[5] - c[1]) / 32, vz: 0.42, vx: 0.2, d: rr(2, 3.6), s: 0.35, s1: 1.05, a: 0.42 }); } }
+  Vil.now = now;
   if (!Vil.road || Vil.roadT + 25 < tick || Vil.roadT > tick + 5 || Vil.roadS !== S) { Vil.road = roadItems(); Vil.roadT = tick; Vil.roadS = S; } for (const e of Vil.road) draw(e);
-  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t); t._st = tick; } for (const e of t._sd) draw(e); }
+  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t).concat(farmItems(t)); t._st = tick; } for (const e of t._sd) draw(e); }
 }
