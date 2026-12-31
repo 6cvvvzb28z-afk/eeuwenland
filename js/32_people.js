@@ -203,8 +203,8 @@ function think(p) {
     case 'bid': if (p.faith && p.prayed !== DN * 16 + bi) { p.prayed = DN * 16 + bi; if (goPray(p, t)) return; } break;
     case 'vrij': if (S.frost > 1.3 && chance(p.faith ? 0.35 : 0.1) && goPray(p, t) || S.frost > 0.9 && chance(0.55) && goWarm(p, t)) return; break;
     case 'gezin': if (p.love && chance(0.7) && goDate(p, t)) return; if (goHome(p, t, 'home')) return; break;
-    case 'spel': if (S.frost > 0.9 && chance(0.22) && goWarm(p, t)) return; if (f > 0.5 && chance(0.18) && goHelp(p, t)) return; return goPlay(p, t);
-    case 'leer': { const s = doneB(t, 'school'); if (s && goB(p, s, 'learn')) return; if (chance(0.5) ? goHelp(p, t) || goStory(p, t) : goStory(p, t) || goHelp(p, t)) return; return goPlay(p, t); }
+    case 'spel': if (f > 0.5 && t.hands > 0.05 && h > 7 && h < 18 && chance(t.hands) && wHands(p, t)) return; if (S.frost > 0.9 && chance(0.22) && goWarm(p, t)) return; if (f > 0.5 && chance(0.18) && goHelp(p, t)) return; return goPlay(p, t);
+    case 'leer': { if (f > 0.5 && t.hands > 0.05 && chance(t.hands) && wHands(p, t)) return; const s = doneB(t, 'school'); if (s && goB(p, s, 'learn')) return; if (chance(0.5) ? goHelp(p, t) || goStory(p, t) : goStory(p, t) || goHelp(p, t)) return; return goPlay(p, t); }
     case 'rust': if (S.frost > 0.9 && chance(0.6) && goWarm(p, t)) return; if (chance(dist2(p.x, p.y, t.x, t.y) > 64 ? 0.85 : 0.5) && goBench(p, t) || goPlaza(p, t, 'rest')) return; break; case 'wandel': if (S.frost > 0.9 && chance(0.6) && goWarm(p, t)) return; if (p.job === 'oud' ? chance(0.4) && goWalk(p, t, 5) || goBench(p, t) : goWalk(p, t)) return; break;
     case 'wacht': if (patrol(p, t)) return; break; case 'feest': if (goPlaza(p, t, has(p, 'kunst') && chance(0.5) ? 'music' : 'dance')) return; break;
   }
@@ -243,6 +243,8 @@ function goMourn(p, t) { if (!t.cem) return false; const i = t.cem, x = i % G.W,
 /* children lend a hand where a parent is working, or listen to an old storyteller */
 const HELPACT = { [A.FARM]: 1, [A.HARVEST]: 1, [A.GATHER]: 1, [A.FISH]: 1, [A.PLANT]: 1, [A.BUILD]: 1 };
 function goHelp(p, t) { for (const id of [p.ma, p.pa]) { const q = id && S.pById.get(id); if (q && q.town === p.town && !q.inside && !q.army && !q.trip && !q.path && HELPACT[q.act] && dist2(q.x, q.y, p.x, p.y) < 320) return go(p, q.x | 0, q.y | 0, 'help', q.act, 1); } return false; }
+/* older children work along when there are few grown-ups to feed everybody */
+function wHands(p, t) { return t.ripe > 0 && wReap(p, t) || CN !== 3 && wFarm(p, t) || CN !== 3 && wGather(p, t); }
 function goStory(p, t) { const e = nearest(t.x, t.y, 9, false, q => q.job === 'oud' && !q.inside && !q.path && q.town === t.id && (q.act === A.SIT || q.act === A.TALK)); return !!e && go(p, clampX(e.x + rint(3) - 1), clampY(e.y + rint(3) - 1), 'story', e.id, 1); }
 
 function leisure(p, t) {
@@ -645,6 +647,7 @@ function tryChild(p, t, R, age) {
   q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.15 : rc < 300 ? 0.95 : 0.86) * clamp((1.1 - S.people.length / S.cap) / 0.3, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2; if (t.ration < 0.7) q *= 0.4; else if (t.ration < 0.9) q *= 0.75; if (longNow()) q *= CN === 3 ? 0.13 : CN === 0 ? 2.6 : 1.6;
   // the first families of a people have a child almost every year, as long as there is something to eat
   const few = fewOf(p.race); if (few > 0 && !t.siege) q = lerp(q, 0.62 * Math.sqrt(R.fert) * (food > 1.4 ? 1 : food > 0.5 ? 0.6 : 0.12) * (t.ration < 0.7 ? 0.5 : 1) * (hardNow() ? 0.5 : 1) * (p.kids.length > 9 ? 0.3 : 1), few);
+  if (t.mouths > 3) q *= clamp(1.9 - t.mouths * 0.28, 0.08, 1);        /* and nobody wants more children than there are hands to feed them */
   if (chance(q)) p.preg = S.time + DAY * (2.2 + rnd() * 0.8);
 }
 function birth(p, t) {
