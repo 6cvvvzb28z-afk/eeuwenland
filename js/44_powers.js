@@ -10,7 +10,7 @@ function godPeople(race, x, y, n) {
     else if (!man && last && !last.spouse && last.male && chance(0.55) && fancies(p) === 1 && fancies(last) === 0) { p.spouse = last.id; last.spouse = p.id; if (chance(0.5)) { p.x = clamp(last.x + 0.5, 1, G.W - 2); p.y = last.y; if (!walkable(p.x, p.y)) { p.x = X; p.y = Y; } } life(p, `kwam samen met ${last.name}`); life(last, `kwam samen met ${p.name}`); } if (!kid) last = p; made++; fx('spawn', X, Y); }
   if (made) { S.gods++; if (!S.peopleSeen) S.peopleSeen = {}; if (!S.peopleSeen[race]) { S.peopleSeen[race] = 1; addLog('ster', `De eerste ${RACES[race].many.toLowerCase()} betreden de wereld`, x, y, BIG(9)); } } return made;
 }
-function godAnimal(k, x, y, n) { if (typeof faunaPlace === 'function') return faunaPlace(k, x, y, n); let m = 0; for (let z = 0; z < n * 10 && m < n; z++) { const X = x + rrange(-1.5, 1.5), Y = y + rrange(-1.5, 1.5); if (k !== 'draak' && !walkable(X, Y)) continue; const a = mkAnimal(k, X, Y, SPEC[k].life * 0.15); a.day = dayNow(); m++; fx('spawn', X, Y); if (k === 'draak') { a.until = S.time + DAY * 1.6; addLog('draak', `De draak ${a.name} daalt neer uit de hemel`, x, y, BIG(9)); break; } } return m; }
+function godAnimal(k, x, y, n) { if (k === 'draak' && typeof threatDeed === 'function') threatDeed(k, x, y, 6); if (typeof faunaPlace === 'function') return faunaPlace(k, x, y, n); let m = 0; for (let z = 0; z < n * 10 && m < n; z++) { const X = x + rrange(-1.5, 1.5), Y = y + rrange(-1.5, 1.5); if (k !== 'draak' && !walkable(X, Y)) continue; const a = mkAnimal(k, X, Y, SPEC[k].life * 0.15); a.day = dayNow(); m++; fx('spawn', X, Y); if (k === 'draak') { a.until = S.time + DAY * 1.6; addLog('draak', `De draak ${a.name} daalt neer uit de hemel`, x, y, BIG(9)); break; } } return m; }
 
 /* ---- shaping the land ---- */
 const LANDTOOLS = {
@@ -149,7 +149,7 @@ function godAct(k, x, y, R = POWER_R[k] === undefined ? 7 : POWER_R[k]) {
   if (!POWER[k]) return 0; x = clamp(x, 1, G.W - 1.01); y = clamp(y, 1, G.H - 1.01); R = clamp(+R || 0, 0, 28); S.gods++; if (!HOLD[k] || !stillTime()) return godDo(k, x, y, R);
   let at = S.time; if (k === 'laser') for (const q of S.pending) if (q.k === 'straks' && q.p === k && q.at >= at) at = q.at + 0.035; S.pending.push({ k: 'straks', p: k, x, y, R, at }); fx('mark', x, y); return 1;
 }
-function godDo(k, x, y, R) { const i = (y | 0) * G.W + (x | 0); return POWER[k](x, y, R, S.tById.get(G.own[i]) || (R > 2 ? townsIn(x, y, R)[0] : null) || null, i); }
+function godDo(k, x, y, R) { if (typeof threatDeed === 'function') threatDeed(k, x, y, R); const i = (y | 0) * G.W + (x | 0); return POWER[k](x, y, R, S.tById.get(G.own[i]) || (R > 2 ? townsIn(x, y, R)[0] : null) || null, i); }
 
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
 const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};

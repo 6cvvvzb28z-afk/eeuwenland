@@ -9,7 +9,7 @@ function census() {
 
 /* ---- important events are kept apart from the chronicle, which forgets small things ----
    one line: [time, icon, text, x, y, importance, who, race, 1 = a woman] */
-const KEEP2 = { ziel: 1, toren: 1, kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1, regen: 1, sneeuw: 1 };
+const KEEP2 = { schip: 1, ziel: 1, toren: 1, kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1, regen: 1, sneeuw: 1 };
 /* small news that is kept as well: a village that bears a grudge against the capital, because it may explain a revolt years later (GRIEVE in 36_realm.js) */
 const WROK2 = / (mort over |is boos over een oneerlijk vonnis|wacht al jaren op |voelt zich vergeten door |ruziet met .+ over de waterrechten$|vindt dat .+ weglokt$)/;
 const _addLog0 = addLog;
@@ -114,6 +114,16 @@ const story = (() => {
     [/^(.+) geeft vrijwillig macht aan het volk: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gaf', `uit vrije wil de macht aan het volk. ${m[2]} heette voortaan ${m[3]}`] })],
     [/^(.+) verandert alles: (.+) wordt (.+)$/, 'omslag', 5, m => ({ one: [m[1], 'gooide', `alles om. ${m[2]} heette voortaan ${m[3]}`] })],
     [/^(.+) doet afstand van de troon$/, 'omslag', 4, m => ({ one: [lc(m[1]), 'deed', 'afstand van de troon'] })],
+    /* a god who threatens (47_threat.js) */
+    [/^Na (.+) valt (.+) van (.+) op de knieën$/, 'hemel', 5, m => ({ one: [`${m[2]} van ${m[3]}`, 'viel', `na ${m[1]} op de knieën en deed wat de hemel had geëist`] })],
+    [/^(.+) zag hoe (.+) ten onder ging en doet wat de hemel vraagt$/, 'hemel', 5, m => ({ one: [lc(m[1]), 'zag', `hoe ${m[2]} ten onder ging, en deed wat de hemel vroeg`] })],
+    [/^(.+) balt een vuist naar de hemel en geeft niet toe$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'balde', 'een vuist naar de hemel en gaf niet toe'] })],
+    [/^(.+) staat op uit de as en brult naar de hemel$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'stond', 'op uit de as en brulde naar de hemel'] })],
+    [/^(.+) klopt het stof van (zijn|haar) muts en schudt van nee$/, 'hemel', 4, m => ({ one: [lc(m[1]), 'klopte', `het stof van ${m[2]} muts en schudde van nee tegen de hemel`] })],
+    [/^Het jaar is om en (.+) van (.+) houdt woord$/, 'hemel', 4, m => ({ one: [`${m[1]} van ${m[2]}`, 'hield', 'woord en deed wat de hemel had geëist'] })],
+    [/^Het jaar is om, maar (.+) van (.+) heeft niets gedaan$/, 'hemel', 3.4, m => ({ one: [`${m[1]} van ${m[2]}`, 'liet', 'een jaar voorbijgaan en deed niet wat de hemel had geëist'] })],
+    [/^(?:Er gebeurt niets\.|Niks gebeurd!) In (.+?) (maken|zingen|halen|doen|vieren) ze (.+)$/, 'hemel', 2.6, m => ({ one: ['een dreigement uit de hemel', 'bleek', `leeg te zijn. In ${m[1]} ${{ maken: 'maakten', zingen: 'zongen', halen: 'haalden', doen: 'deden', vieren: 'vierden' }[m[2]]} ze ${m[3]}`] })],
+    [/^(.+) knielt, en heel (.+) knielt mee$/, 'hemel', 3.6, m => ({ one: [lc(m[1]), 'knielde', `voor de hemel, en heel ${m[2]} knielde mee`] })],
     [/^De opstand in (.+) is neergeslagen(?:\. (.+) moet vluchten)?$/, 'neer', 4, m => ({ to: m[1], one: [`de opstand in ${m[1]}`, 'werd', `neergeslagen${m[2] ? `. ${m[2]} moest vluchten` : ''}`] })],
     [/^Staatsgreep in (.+)! (.+) omsingelt het raadhuis met soldaten$/, 'opstand', 6, m => ({ one: [m[2], 'omsingelde', `met soldaten het raadhuis van ${m[1]}`] })],
     [/^Priesters en gelovigen keren zich tegen de macht in (.+)$/, 'opstand', 5, m => ({ one: ['priesters en gelovigen', 'keerden', `zich tegen de macht in ${m[1]}`] })],
@@ -235,6 +245,11 @@ const story = (() => {
     [/^Een veeziekte gaat rond in (.+)\. Er sterven (\d+) dieren$/, 'veepest', 0.6, (m, e, t) => ({ w: t.first('veepest') ? 2.6 : +m[2] > 12 ? 1.8 : 0.6, one: ['een veeziekte', 'ging', `rond in ${m[1]}. Er stierven ${tel(+m[2])} dieren`] })],
     [/^Het vee van (.+) is beroemd om zijn kracht$/, 'vee', 0.9, (m, e, t) => ({ w: t.first('vee') ? 2.8 : 0.9, one: t.turn('vee', [['het vee van ' + m[1], 'werd', 'beroemd. Van ver kwamen boeren kijken'], [m[1], 'fokte', 'zulk sterk vee dat iedereen er een kalf van wilde']]) })],
     [/^Nieuwe dieren trekken het land in/, 'dieren', 1.4, () => ({ one: ['nieuwe dieren', 'trokken', 'het land in: vossen, vogels, vissen en meer'] })],
+    [/^In het hoge noorden bewegen blauwe lichten\. De ouden fluisteren over vorstgeesten$/, 'geest', 3, (m, e, t) => ({ w: t.first('geest') ? 6 : 3, one: ['in het hoge noorden', 'bewogen', 'blauwe lichten. De ouden fluisterden over vorstgeesten'] })],
+    [/^Vorstgeesten dwalen rond (.+)\. Wie bij het vuur blijft, is veilig$/, 'geestrond', 1.8, m => ({ list: [m[1]], z: L => ['vorstgeesten', 'dwaalden', `rond ${lijst(L)}. Wie bij het vuur bleef, was veilig`] })],
+    [/^De vorstgeesten smelten in het eerste licht(?:\. Ze namen (\d+) levens? mee)?$/, 'geestweg', 2.8, m => ({ one: ['de vorstgeesten', 'smolten', `in het eerste licht${m[1] ? `. Ze hadden ${tel(+m[1])} ${+m[1] === 1 ? 'leven' : 'levens'} meegenomen` : ''}`] })],
+    [/^De dieren van het warme land trekken weg naar het zuiden\. Het is er te koud geworden$/, 'warmweg', 1.8, () => ({ one: ['de dieren van het warme land', 'trokken', 'weg naar het zuiden. Het was er te koud geworden'] })],
+    [/^De dieren van het warme land zijn terug uit het zuiden$/, 'warmterug', 1.8, () => ({ one: ['de dieren van het warme land', 'keerden', 'terug uit het zuiden'] })],
     [/^Een zwijnenziekte gaat rond in (.+)$/, 'zwijnpest', 0.6, (m, e, t) => ({ w: t.first('zwijnpest') ? 2.4 : 0.6, one: ['een zwijnenziekte', 'ging', `rond in ${m[1]}`] })],
     [/^Slakken vreten de moestuinen van (.+) leeg$/, 'slakken', 0.6, (m, e, t) => ({ w: t.first('slakken') ? 2.4 : 0.6, one: ['slakken', 'vraten', `de moestuinen van ${m[1]} leeg`] })],
     [/^(.+) jaagt de plunderaars uit (.+) weg$/, 'roof', 1.6, m => ({ one: [m[1], 'joeg', `de plunderaars uit ${m[2]} weg`] })],
@@ -291,6 +306,7 @@ const story = (() => {
     [/^De eieren van de sprinkhanen komen uit(?: bij (.+))?\. Een jaar later zijn ze er weer$/, 'eieren', 2.4, m => ({ one: ['de eieren van de sprinkhanen', 'kwamen', `uit${m[1] ? ' bij ' + m[1] : ''}. Een jaar later waren ze er weer`] })],
     [/^Een muur van (zand|sneeuw) rolt (?:op (.+) af|over het land)$/, 'ramp', 5, m => ({ one: ['een muur van ' + m[1], 'rolde', m[2] ? `op ${m[2]} af` : 'over het land'] })],
     // how the peoples came through a long winter
+    [/^Voor de (derde|vierde|zoveelste) keer leidt (\S+) (.+) door een lange kou\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, m => ({ one: [m[2], 'leidde', `${m[3]} voor de ${m[1]} keer door een lange kou. Het volk noemde ${m[4]} voortaan ${m[5]}`] })],
     [/^(.+) komt bijna ongeschonden door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, (m, e, t) => ({ one: t.turn('held', [[inZin(m[1]), 'kwam', `bijna ongeschonden door ${m[2]}. Het volk noemde ${m[3]} voortaan ${m[4]}`], [m[3], 'heette', `voortaan ${m[4]}, want in ${inZin(m[1])} stierf bijna niemand in ${m[2]}`], [inZin(m[1]), 'had', `goed gespaard en verloor bijna niemand. ${cap1(m[3])} werd ${m[4]} genoemd`], [m[3], 'deelde', `het graan eerlijk uit, en ${inZin(m[1])} haalde het einde van ${m[2]}. Sindsdien sprak men van ${m[4]}`]]) })],
     [/^(.+) trof (.+) zwaar: van de (\d+) bewoners stierven er (\d+)$/, 'winterleed', 3.4, m => ({ one: [inZin(m[1]), 'trof', `${m[2]} zwaar: van de ${m[3]} bewoners stierven er ${m[4]}`] })],
     [/^(?:De|Het) .+ is voorbij\. In .+ stier(?:f|ven) er .+$/, 'telling', 0, () => ({ in: 1 })],
@@ -306,6 +322,7 @@ const story = (() => {
     [/^(.+) bouwt een heiligdom, uit dank voor (.+)$/, 'hemel', 3, m => ({ one: [m[1], 'bouwde', `een heiligdom, uit dank voor ${m[2]}`] })],
     [/^In (.+) staan de wiegen op een rij: (\d+) kinderen in korte tijd$/, 'wiegen', 2.6, m => ({ one: ['in ' + m[1], 'stonden', `de wiegen op een rij. ${cap1(tel(+m[2]))} kinderen kwamen er in korte tijd bij`] })],
     [new RegExp(`^(.+?) van ((?:${RIJKT}) .+?) (${Object.keys(BELEID).join('|')})$`), 'beleid', 0.9, m => ({ one: [`${lc(m[1])} van ${m[2]}`, ...split(BELEID[m[3]])] })],
+    ...(typeof SEA_TELL === 'undefined' ? [] : SEA_TELL),      // the sea (37_sea.js)
     [/^(.+) wordt (.+)$/, 'omslag', 3, m => ({ one: [m[1], 'werd', m[2]] })],      // very general, so it comes last
   ];
   /* how each people founds a village: (who, name, woman) => choices of [who, verb, rest] */

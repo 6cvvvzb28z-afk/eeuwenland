@@ -442,7 +442,7 @@ const Sound = (() => {
       const v = /([LK])(\d)/.exec(f); if (v) voice(v[1] === 'L' ? L : K, MO[v[2]], ch, beat, 0.8 * (0.8 + 0.2 * soft), lastOne);
       beat += B * 4;
     });
-    ev.sort((a, b) => a.t - b.t); return { name, mode, root, sc, spb, B, ev, len: T(beat), rest: mix(Y.gap[0], Y.gap[1], R()) };
+    ev.sort((a, b) => a.t - b.t); return { name, mode, root, sc, spb, B, ev, len: T(beat), rest: mix(Y.gap[0], Y.gap[1], R()) * 0.5 };
   }
 
   /* a dance for a feast, with a flavour for each people: 0 humans 1 elves 2 dwarves 3 orcs 4 gnomes. Two halves, each played twice */
@@ -634,6 +634,7 @@ const Sound = (() => {
       paard: { s: 'paard', v: [0, 1, 1], db: -16, rest: 14, day: 0.8, dark: 0.08, answer: 0.3 }, hert: { s: 'hert', db: -15, rest: 24, day: 0.12, dark: 0.1, dusk: 1, season: 2, answer: 0.35, far: 1 }, rendier: { s: 'rendier', db: -17, rest: 10, day: 0.8, dark: 0.3, answer: 0.45 }, zebra: { s: 'zebra', db: -17, rest: 13, day: 0.9, dark: 0.1, answer: 0.35 },
       olifant: { s: 'olifant', db: -11, rest: 26, day: 0.7, dark: 0.15, answer: 0.25 }, mammoet: { s: 'olifant', rate: 0.72, db: -11, rest: 26, day: 0.7, dark: 0.3, answer: 0.3 }, kameel: { s: 'koe', v: [1], rate: 0.78, db: -16, rest: 20, day: 0.6, dark: 0.05, answer: 0.1 },
       leeuw: { s: 'leeuw', v: [0], db: -9, rest: 75, day: 0.12, dark: 0.7, dusk: 1, answer: 0.2 }, tijger: { s: 'leeuw', v: [1], db: -11, rest: 60, day: 0.25, dark: 0.7, answer: 0 }, beer: { s: 'beer', db: -13, rest: 26, day: 0.6, dark: 0.3, answer: 0 }, ijsbeer: { s: 'beer', rate: 0.82, db: -12, rest: 28, day: 0.6, dark: 0.4, answer: 0 },
+      vorstgeest: { s: 'walvis', v: [0, 1, 1], rate: 1.7, db: -17, rest: 11, day: 0.5, dark: 1.6, answer: 0.6, far: 1, high: 1 },          /* a cold wailing in the Long Night */
       wolf: { s: 'wolf', db: -14, rest: 30, day: 0, dark: 1.4, answer: 0.8, far: 1 }, vos: { s: 'vos', db: -18, rest: 22, day: 0, dark: 0.7, dusk: 0.8, answer: 0.15, far: 1 }, poolvos: { s: 'vos', rate: 1.2, db: -19, rest: 24, day: 0.2, dark: 0.6, answer: 0.1, far: 1 }, uil: { s: 'uil', v: [0, 0, 1], db: -15, rest: 12, day: 0, dark: 1.2, answer: 0.3, far: 1 }, sneeuwuil: { s: 'uil', v: [1], rate: 0.62, db: -15, rest: 14, day: 0, dark: 1, answer: 0.15, far: 1 },
       kraai: { s: 'kraai', db: -17, rest: 9, day: 1, dark: 0, answer: 0.4 }, meeuw: { s: 'meeuw', db: -17, rest: 5, day: 1.2, dark: 0, answer: 0.5 }, arend: { s: 'arend', db: -18, rest: 18, day: 0.8, dark: 0, answer: 0.1 }, gier: { s: 'papegaai', v: [1], rate: 0.5, db: -20, rest: 24, day: 0.4, dark: 0, answer: 0.2 }, papegaai: { s: 'papegaai', db: -18, rest: 7, day: 1, dark: 0, answer: 0.5 }, reiger: { s: 'kraai', v: [0], rate: 0.74, db: -18, rest: 22, day: 0.5, dark: 0, answer: 0, cut: 0.4 },
       ooievaar: { s: 'ooievaar', db: -17, rest: 16, day: 1, dark: 0, answer: 0.3 }, zwaluw: { s: 'leeuwerik', rate: 1.16, db: -23, rest: 6, day: 0.8, dark: 0, answer: 0.3, cut: 0.7 }, eend: { s: 'eend', db: -16, rest: 7, day: 1, dark: 0.12, answer: 0.4 }, zwaan: { s: 'gans', v: [1], rate: 0.82, db: -18, rest: 15, day: 0.7, dark: 0.05, answer: 0.6 },
@@ -944,18 +945,25 @@ const Sound = (() => {
   /* sound may never break the game: whatever goes wrong in here stays in here */
   const safe = f => function (...a) { try { return dead ? undefined : f.apply(null, a); } catch (e) { fail(e); return undefined; } };
 
+  /* only newer iPhones: 'ambient' plays along with your own music and is silent when the phone is on silent; with App.set.loud the game is heard then too, but other music stops */
+  function session() { try { if (navigator.audioSession) { const t = typeof App !== 'undefined' && App && App.set && App.set.loud ? 'playback' : 'ambient'; if (navigator.audioSession.type !== t) navigator.audioSession.type = t; } } catch (e) { /* older phone */ } }
+  /* After a phone call, another app with sound, the lock screen or other headphones an iPhone may leave a sound engine that never plays again, whatever it says about itself.
+     So after such a moment the next touch simply builds a new one. The sounds that were already made are kept, so nobody notices. */
+  let fresh = false, hidAt = 0, tryAt = 0;
+  function renew() { const old = ctx; if (E) E.stop(); E = null; ctx = null; fresh = false; tryAt = 0; stuck = nudged = 0; try { quietly(old.close()); } catch (e) { /* it was broken anyway */ } }
   function start() {   // only from a touch, iOS insists
     if (ctx || dead || !AC || !(sOn || mOn)) return;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* only newer iPhones: plays along with your own music and listens to the silent switch */ }
+    session();
     try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
     E = engine(ctx, { lazy: 1 }); E.set(sOn, mOn, 0.3); born = movedAt = clock(); clockWas = -1; stuck = 0; const sr = baseRate(ctx); for (const [n, v] of FIRST) { const key = sr + '/' + n + '/' + v; if (!store.made.has(key)) store.want.push([key, sr, n, v]); }
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 32, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
   }
-  function wake() {
-    if (!asked || dead || !(sOn || mOn) || (page && page.hidden)) return; if (stuck > 1 && ctx) { const old = ctx; E.stop(); E = null; ctx = null; try { quietly(old.close()); } catch (e) { /* it was broken anyway */ } }
-    if (!ctx) start(); if (!ctx) return; if (ctx.state !== 'running') quietly(ctx.resume()); if (!timer) timer = setInterval(beat, 250);
+  function wake(hand) {
+    if (!asked || dead || !(sOn || mOn) || (page && page.hidden)) return; const now = clock();
+    if (ctx && hand === true) { if (ctx.state === 'running') tryAt = 0; else if (!tryAt) tryAt = now; if (fresh || stuck > 1 || (tryAt && now - tryAt > 450) || ctx.state === 'closed') renew(); }
+    if (!ctx) { start(); if (ctx) ctx.onstatechange = safe(() => { if (ctx && ctx.state === 'interrupted') fresh = true; }); } if (!ctx) return; if (ctx.state !== 'running') quietly(ctx.resume()); if (!timer) timer = setInterval(beat, 250);
   }
-  function sleep() { if (timer) { clearInterval(timer); timer = 0; } if (ctx && ctx.state === 'running') quietly(ctx.suspend()); }
+  function sleep() { hidAt = clock(); if (timer) { clearInterval(timer); timer = 0; } if (ctx && ctx.state === 'running') quietly(ctx.suspend()); }
   /* after a phone call or the lock screen an iPhone sometimes says "running" while its clock stands still. First a nudge, then on the next touch a new context */
   function watch(now) {
     if (ctx.state !== 'running') { movedAt = now; if (now - tried > 2000 && !(page && page.hidden) && (sOn || mOn)) { tried = now; quietly(ctx.resume()); } return; } if (ctx.currentTime !== clockWas) { clockWas = ctx.currentTime; movedAt = now; stuck = 0; nudged = 0; return; }
@@ -970,7 +978,9 @@ const Sound = (() => {
 
   const api = {
     /* call on the first touch; harmless to call on every touch */
-    unlock: safe(() => { asked = true; prefs(); wake(); pump(); }),
+    unlock: safe(() => { asked = true; prefs(); wake(true); pump(); }),
+    /* after the choice 'also when the phone is on silent' changed */
+    loud: safe(() => { session(); fresh = true; wake(true); }),
     /* call about five times a second with what is in view */
     update: safe(i => { info = i || info; const now = clock(); lastUpdate = now; prefs(); if (!E || ctx.state !== 'running' || now - lastTick < 90) return; lastTick = now; E.tick(info); }),
     /* a single event. distance 0..1, strength around 1, pan -1..1 (optional). Unknown kinds are ignored */
@@ -983,8 +993,8 @@ const Sound = (() => {
     _: { synth, rng, hz, BANK, calmPiece, dancePiece, warPiece, SCALE, engine, store, work, FIRST, live: () => ({ ctx, E }) },
   };
   if (page && page.addEventListener) {
-    const touch = safe(() => { if (asked) wake(); }); for (const k of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(k, touch, { capture: true, passive: true });
-    page.addEventListener('visibilitychange', safe(() => { if (page.hidden) sleep(); else wake(); })); window.addEventListener('pagehide', safe(sleep)); window.addEventListener('pageshow', safe(wake)); window.addEventListener('focus', safe(wake));
+    const touch = safe(() => { if (asked) wake(true); }); for (const k of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(k, touch, { capture: true, passive: true });
+    page.addEventListener('visibilitychange', safe(() => { if (page.hidden) sleep(); else { if (hidAt && clock() - hidAt > 4000) fresh = true; wake(); } })); if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', safe(() => { fresh = true; })); window.addEventListener('pagehide', safe(sleep)); window.addEventListener('pageshow', safe(wake)); window.addEventListener('focus', safe(wake));
   }
   return api;
 })();

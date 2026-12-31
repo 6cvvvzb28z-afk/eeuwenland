@@ -39,6 +39,11 @@ const faAtNest = a => a.k === 'ooievaar' && a.act !== 4 && a.z > 0.5 && dist2(a.
 /* ---- one animal ---- */
 function faunaOne(a, B, FL, F, s, now, asc) {
   const k = a._s || SPEC[a.k]; if (!k || a.st === 3) return; const age = (S.time - a.born) / YEAR, kd = faKind(a, k, age), flip = a.dir < 0, x = a.x, y = a.y; let sc = asc; if (!FA_YOUNG[kd] && age < k.adult) sc *= 0.5 + 0.5 * age / k.adult;
+  if (k.ghost) {       // a frost spirit floats a little above the snow, glows by itself and lights up the ground around it; when it melts it fades away
+    const gone = a.st === 7, f = gone ? 'z0' : a.act === 3 ? 'g0' : 'w' + ((now * (a.tx >= 0 ? 4 : 1.7) + a.id) & 3), q = Spr['a_vorstgeest_' + f], w = Spr['a_vorstgeest_' + f + '_w'], al = gone ? clamp((a.w - S.time) / 2.2, 0, 1) * 235 | 0 : 235, z = gone ? 0 : 0.08 + Math.sin(now * 1.6 + a.id) * 0.06; if (!q) return;
+    B.add(q, x, y, z, asc, 0, 0, flip, 0, al, WHITE, 0, 0, 0, 0, BIAS0); if (w) F.add(w, x, y, z, asc, 0, 2, flip, 0, al, WHITE, 0, 0, 0, 0, BIAS0); if (Bf.lights.length < 1500) Bf.lights.push(x, y - 0.75, a.foe ? 3 : 2.3, 0, 0.36, 0.78, 1, (a.foe ? 0.19 : 0.115) * al / 235);
+    if (s > 12 && !App.paused && Math.random() < (a.foe ? 0.3 : 0.09)) part({ n: 'fx_flake', m: 0, x: x + rr(-0.7, 0.7), y: y + rr(-0.1, 0.1), z: rr(0.1, 1.4), vx: rr(-0.3, 0.3), vz: rr(-0.25, 0.1), d: rr(0.8, 1.8), s: rr(0.5, 0.9), a: 0.8 }); return;
+  }
   if (k.sea) {       // in the water: no shadow, and nothing to see under the ice
     const i = (y | 0) * G.W + (x | 0); if (typeof iceAt === 'function' && i >= 0 && i < G.N && iceAt(i)) return; let f;
     if (a.k === 'walvis') { const p = (now * 0.11 + a.id * 0.37) % 1; if (p > 0.62) return; f = p < 0.3 ? 'w0' : p < 0.4 ? 'w1' : p < 0.52 ? 'w2' : 'w3'; } else f = 'w' + ((now * (a.k === 'vis' ? 2.2 : 3) + a.id) & 3);
@@ -58,7 +63,7 @@ function faunaOne(a, B, FL, F, s, now, asc) {
   let f = a.tx >= 0 ? 'w' + ((now * k.sp * (a.run ? 3.6 : 2.3) + a.id) & 3) : a.act === 2 ? 'z0' : a.act === 3 ? 'g0' : 'w0';
   if (k.amph && G.terr[(y | 0) * G.W + (x | 0)] <= T.LAKE) f = 'z0';       // floating
   const tint = a.own ? FA_TAM[a.k] ? FA_TAM[a.k][a.v & 3] : WHITE : FA_WILD[a.v & 3]; if (a.own) sc *= 0.87 + (a.q || 30) * 0.0027;       // well bred cattle is bigger, and its coat runs in the family
-  const q = faPic(kd, a.k, f); if (!q) return; B.add(q, x, y, 0, sc, 0, 0, flip, 0, 255, tint, 0, 0, 0, 0, BIAS0);
+  const q = faPic(kd, a.k, f); if (!q) return; B.add(q, x, y, 0, sc, 0, 0, flip, 0, a.st === 8 ? clamp((a.w - S.time) / 1.5, 0, 1) * 255 | 0 : 255, tint, 0, 0, 0, 0, BIAS0);
   if (a.act === 2 && s > 20 && k.size > 2 && ((now * 0.5 + a.id) % 6) < 1.3) { const z = Spr.fx_zzz; if (z) F.add(z, x + 0.3, y, q[3] / 32 + 0.15 + ((now * 0.5 + a.id) % 6) * 0.15, 0.7, 0, 2, 0, 0, 190, WHITE, 0, 0, 0, 0, BIAS0); }
 }
 
@@ -78,6 +83,7 @@ function faSpots(t) {
   t._fs = { d: DN, a }; return a;
 }
 function faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
+  if (S && s < 8 && S.acount && S.acount.vorstgeest > 0) { const q = Spr.fx_glow, k = clamp(7 / s, 0.8, 4.5), al = clamp((8 - s) * 90, 0, 200) | 0; if (q) for (const a of S.animals) if (a._s && a._s.ghost && a.x > X0 && a.x < X1 && a.y > Y0 && a.y < Y1) F.add(q, a.x, a.y - 0.5, 0, k * (0.9 + 0.1 * Math.sin(now * 2 + a.id)), 0, 2, 0, 0, a.st === 7 ? al >> 2 : al, 0xffffd98c, 0, 0, 0, 0, BIAS0); }       // from high up they are blue lights in the dark
   if (!S || s < 3.2) return; const W = G.W, add = (q, x, y, z, al, bias, flip) => { if (q) B.add(q, x, y, z || 0, 1, 0, 0, !!flip, 0, al || 255, WHITE, 0, 0, 0, 0, BIAS0 + (bias || 0)); };
   // what a hunter left
   if (S.carc && s > 5) for (const c of S.carc) { if (c.big === 2 || c.m <= 0 || c.x < X0 || c.x > X1 || c.y < Y0 || c.y > Y1) continue; add(Spr['carcass_' + (c.big ? 1 : 0)] || Spr.i_meat, c.x, c.y + 0.1); }

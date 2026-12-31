@@ -14,8 +14,8 @@ function wallSprites(r) {
   if (Vil.spr !== Spr) { Vil.spr = Spr; Vil.ws = []; } if (Vil.ws[r] !== undefined) return Vil.ws[r]; const g = n => Spr[n] || null, a = 'wall_' + r + '_', b = 'gate_' + r + '_', q = { h: g(a + 'h'), v: g(a + 'v'), c: g(a + 'c'), cw: g(a + 'c_w'), H: g(b + 'h'), Hw: g(b + 'h_w'), n: g(b + 'v_n'), s: g(b + 'v_s'), nw: g(b + 'v_n_w'), sw: g(b + 'v_s_w'), V: g(b + 'v') };
   const M = SprM[a + 'c'] || {}, N = SprM[b + 'h'] || {}; q.cf = M.flag; q.Hf = N.flag; return Vil.ws[r] = q.h && q.v && q.c ? q : null;
 }
-function drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night) {
-  const w = t.wall, q = wallSprites(t.race); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + ((now * 3 | 0) & 1)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
+function drawWall(t, w, B, F, L, X0, X1, Y0, Y1, s, now, night) {
+  const q = wallSprites(w.r === undefined ? t.race : w.r); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + ((now * 3 | 0) & 1)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
   const flag = (sp, pt, x, y) => { if (fl && pt) B.add(fl, x + (pt[0] - sp[4]) / 32, y, (sp[5] - pt[1]) / 32, 1, 0, 1, 0, 0, 255, 0, 0, c1, c2, 0, BIAS0 + 2); };
   const glow = (sp, x, y, fp) => { if (sp && night > 0.06) F.add(sp, x, y, 0, 1, 0, 2, fp, 0, a, WHITE, 0, 0, 0, 0, BIAS0); };
   for (let z = 0; z < w.i.length; z++) {
@@ -173,7 +173,7 @@ function roadItems() {
   return o;
 }
 function villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
-  const night = Lit.night; if (s > 2) for (const t of S.towns) if (t.wall && t.x > X0 - 34 && t.x < X1 + 34 && t.y > Y0 - 30 && t.y < Y1 + 30) drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night);
+  const night = Lit.night; if (s > 2) for (const t of S.towns) if (t.wall && t.x > X0 - 48 && t.x < X1 + 48 && t.y > Y0 - 42 && t.y < Y1 + 42) for (const w of wallsOf(t)) drawWall(t, w, B, F, L, X0, X1, Y0, Y1, s, now, night);
   if (s < 9) return; const wet = S.weather.rain > 0.15 || (S.weather.snow || 0) > 0.15, tick = now * 0.4 | 0, age = tick > Vil.t || tick < Vil.t - 3 ? (Vil.t = tick, 1) : 0; let fresh2 = 40;
   const cold = frosty(), W = G.W, winter = Bf.w > 0.02, draw = e => {
     const k = e[5], x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; let q = e[0], sc = e[3], bias = BIAS0, glow = e[6]; if (k === 1 && wet) return;

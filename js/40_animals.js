@@ -20,10 +20,10 @@ const SPEC = {}, SPECK = [], SPECL = [];
    fly, sea (lives in the water), amph (land and water), mood (hardly any logic), mig: 1 treks away from the snow, 2 flies off the map for the winter, snow = how much snow keeps it from its food, fur = how little the cold costs,
    dang = soldiers chase it away, tame = name when a village keeps it */
 const KIND0 = { hp: 10, sp: 2, m0: 0, dmg: 0, pred: 0, life: 10, adult: 1, wean: 0, lit: [1, 1], rate: 0.4, gest: 1, gap: 0.8, jm: 0.012, grp: [1, 1], wake: 0, diet: 'g', prey: '', t0: 0, t1: 255, dens: 0, size: 2, burn: 9, gain: 22, bite: 1, sight: 11, home: 9, shy: 2.4, alert: 5.5,
-  fly: 0, sea: 0, amph: 0, mood: 0, wade: 0, mig: 0, snow: 0.72, fur: 0, dang: 0, swim: 0, alt: 2.4, perch: 0, town: 0, feral: 0, kort: '', tame: '', tmany: '', K: 0, K0: 0, K1: 0, scarce: 0, max: 0, night: 1, terr: [] };
+  fly: 0, sea: 0, amph: 0, mood: 0, wade: 0, mig: 0, snow: 0.72, fur: 0, dang: 0, swim: 0, alt: 2.4, perch: 0, town: 0, feral: 0, warm: 0, ghost: 0, kort: '', tame: '', tmany: '', K: 0, K0: 0, K1: 0, scarce: 0, max: 0, night: 1, terr: [] };
 function faunaKind(k, n, many, o) {
   const s = Object.assign({ k, n, many, i: SPECL.length }, KIND0, o), h = new Float32Array(20), ht = [];
-  for (const q in o.hab || {}) { h[T[q]] = o.hab[q]; ht.push(T[q]); } s.hab = h; s.ht = ht; s.herd = s.grp[1] > 2 ? 1 : 0; if (!s.wean) s.wean = s.adult * 0.6; s.mv = s.m0 || [0, 1, 3, 7, 12, 30, 40][s.size];
+  for (const q in o.hab || {}) { h[T[q]] = o.hab[q]; ht.push(T[q]); } s.hab = h; s.ht = ht; s.herd = s.grp[1] > 2 ? 1 : 0; if (s.t0 >= 140 && !s.sea) s.warm = 1;       /* of the warm south: does not stay where the snow lies */ if (!s.wean) s.wean = s.adult * 0.6; s.mv = s.m0 || [0, 1, 3, 7, 12, 30, 40][s.size];
   /* the meat a hunter gets now: none while the kind is rare, so hunters leave it alone and go for what is plentiful */
   Object.defineProperty(s, 'meat', { get() { return this.scarce ? 0 : this.m0; }, enumerable: true });
   SPEC[k] = s; SPECK.push(k); SPECL.push(s); return s;
@@ -85,6 +85,8 @@ faunaKind('varken', 'varken', 'varkens', { hp: 22, sp: 1.4, m0: 9, life: 9, adul
 faunaKind('kip', 'kip', 'kippen', { hp: 2, sp: 1.6, m0: 1, life: 5, adult: 0.4, lit: [2, 4], grp: [3, 8], diet: 'i', hab: { GRASS: 1 }, size: 1, feral: 1, tame: 'kip', tmany: 'kippen' });
 faunaKind('hond', 'hond', 'honden', { hp: 16, sp: 2.9, dmg: 4, life: 12, lit: [2, 3], diet: 'o', hab: { GRASS: 1 }, size: 2, feral: 1, tame: 'hond', tmany: 'honden' });
 faunaKind('draak', 'draak', 'draken', { hp: 900, sp: 4.2, dmg: 40, pred: 1, life: 900, size: 6 });
+/* only in the Long Night, see the end of this file */
+faunaKind('vorstgeest', 'vorstgeest', 'vorstgeesten', { hp: 44, sp: 1.9, dmg: 11, pred: 1, life: 999, adult: 0.01, wake: 2, diet: 'i', size: 4, ghost: 1, dang: 1, shy: 0, sight: 10, home: 8 });
 const DRAAK = SPEC.draak;
 /* who eats whom: s.eats[i] = 1 any, 2 only the young of kind number i */
 for (const s of SPECL) { s.eats = new Uint8Array(SPECL.length); for (const q of s.prey ? s.prey.split(' ') : []) { const y = q.endsWith('*'), o = SPEC[y ? q.slice(0, -1) : q]; if (o) s.eats[o.i] = y ? 2 : 1; } }
@@ -94,14 +96,14 @@ const FAUNA_TOOLS = [['bos', ['hert', 'zwijn', 'wolf', 'beer', 'vos', 'eekhoorn'
   ['woestijn', ['kameel', 'slang']], ['oerwoud', ['aap', 'tijger', 'papegaai']], ['water', ['krokodil', 'reiger', 'eend', 'zwaan', 'bever']], ['zee', ['zeehond', 'meeuw', 'vis', 'walvis', 'haai']], ['dorp', ['ooievaar', 'kraai', 'zwaluw', 'schaap', 'varken', 'kip', 'hond']]];
 
 /* ---------------------------------------------------------------- one animal */
-/* act: 0 stands, 1 walks, 2 sleeps, 3 eats, 4 flies, 5 sits (a bird), 6 swims.   st: 0 nothing special, 1 on the winter trek, 3 inside the barn, 4 winter sleep, 5 circling high up */
+/* act: 0 stands, 1 walks, 2 sleeps, 3 eats, 4 flies, 5 sits (a bird), 6 swims.   st: 0 nothing special, 1 on the winter trek, 3 inside the barn, 4 winter sleep, 5 circling high up, 6 leaving the world southward, 7 a spirit melting, 8 fading from sight */
 const r2n = v => Math.round(v * 100) / 100;
 class Beast {
   constructor(k, x, y) {
     const s = SPEC[k];
     this.id = 0; this.k = k; this.x = x; this.y = y; this.hp = s.hp; this.born = 0; this.life = s.life; this.male = 0; this.dir = 1; this.ph = 0; this.t = 0; this.tx = -1; this.ty = 0;
     this.act = 0; this.foe = 0; this.foeA = 0; this.food = 80; this.cd = 0; this.run = 0; this.day = 0; this.v = 0; this.own = 0; this.name = ''; this.held = 0; this.dead = 0;
-    this.w = 0; this.vx = 0; this.vy = 0; this.t0 = 0; this.z = 0; this.zl = 0; this.g = 0; this.mom = 0; this.preg = 0; this.last = 0; this.hx = x; this.hy = y; this.sx = x; this.sy = y; this.st = 0; this.fail = 0; this._s = s; this.q = 0; this.ma = 0; this.pa = 0; this._p = null; this._pi = 0; this._i = 0;
+    this.w = 0; this.vx = 0; this.vy = 0; this.t0 = 0; this.z = 0; this.zl = 0; this.g = 0; this.mom = 0; this.preg = 0; this.last = 0; this.hx = x; this.hy = y; this.sx = x; this.sy = y; this.st = 0; this.fail = 0; this._s = s; this.q = 0; this.ma = 0; this.pa = 0; this._p = null; this._pi = 0; this._i = 0; this._tp = null; this._ti = 0; this._d = 0;
   }
   /* what is written down when the world is saved: short, and nothing that the animal works out again by itself */
   toJSON() {
@@ -136,7 +138,7 @@ function killAnimal(a, quiet, why) {
 function beastOf(o) { if (!SPEC[o.k]) return null; const a = new Beast(o.k, o.x, o.y); a.sx = a.sy = -1; for (const q in o) if (q.charCodeAt(0) !== 95) a[q] = o[q]; if (a.sx < 0) { a.sx = a.hx; a.sy = a.hy; } a.tx = -1; a.foe = a.foeA = 0; a.run = 0; a.held = 0; a.w = S.time + rnd() * 2; if (a.act === 1 || a.act === 4) a.act = 0; return a; }
 
 /* ---------------------------------------------------------------- the land in cells of 8 x 8 tiles: what grows there, how warm it is, who lives there */
-const FG = { g: null, s: null, w: 0, h: 0, n: 0, hist: null, temp: null, cap: null, now: null, crowd: null, pred: null, k: 0, own: 0, cap0: 0, turn: 0, round: 0, kd: 0, stud: new Map() };
+const FG = { g: null, s: null, w: 0, h: 0, n: 0, hist: null, temp: null, cap: null, now: null, crowd: null, pred: null, k: 0, own: 0, cap0: 0, turn: 0, round: 0, kd: 0, aw: {}, stud: new Map() };
 const FORAGE = (() => { const f = new Float32Array(20); f[T.GRASS] = 3; f[T.MEADOW] = 3.4; f[T.FOREST] = 2.2; f[T.JUNGLE] = 2.6; f[T.SAVANNA] = 1.8; f[T.DESERT] = 0.3; f[T.SWAMP] = 1.6; f[T.TUNDRA] = 1.1; f[T.SNOW] = 0.3; f[T.HILL] = 1.1; f[T.MOUNTAIN] = 0.25; f[T.BEACH] = 0.2; f[T.ASH] = 0.5; return f; })();
 function cellStat(c) {
   const g = G, W = g.W, x0 = (c % FG.w) * 8, y0 = ((c / FG.w) | 0) * 8, x1 = Math.min(W, x0 + 8), y1 = Math.min(g.H, y0 + 8), h = FG.hist, o = c * 20; let tp = 0, n = 0, cap = 0; for (let t = 0; t < 20; t++) h[o + t] = 0;
@@ -171,7 +173,8 @@ function faunaK() { const o = {}; for (const s of SPECL) if (s.K) o[s.k] = Math.
 function faunaCount() {
   const c = {}, cr = FG.crowd, pr = FG.pred, W = FG.w; for (const k of SPECK) c[k] = 0; cr.fill(0); pr.fill(0); let own = 0; const herds = new Map(), stud = FG.stud; stud.clear();
   for (const a of S.animals) { if (a.own) { own++; let h = herds.get(a.own); if (!h) herds.set(a.own, h = []); h.push(a); if (a.male && !a.mom && S.time - a.born > a._s.adult * YEAR) { const t = S.tById.get(a.own); if (t) { const b = t.realm + a.k, q = stud.get(b); if (!q || a.q > q.q) stud.set(b, a); } } continue; } c[a.k]++; const s = a._s; if (s.fly || s.sea) continue; const ce = cellAt(a.x, a.y); if (s.pred) pr[ce]++; else if (cr[ce] < 250) cr[ce] += s.size > 3 ? 2 : 1; }
-  S.acount = c; FG.own = own; for (const s of SPECL) s.scarce = s.K >= 3 && c[s.k] < s.K * 0.35 ? 1 : 0; return herds;
+  S.acount = c; FG.own = own; const aw = FG.aw = {}; for (const o of S.away || NOB) aw[o.k] = (aw[o.k] || 0) + 1;       /* those that are away for the winter still count */
+  for (const s of SPECL) s.scarce = s.K >= 3 && c[s.k] + (aw[s.k] || 0) < s.K * 0.35 ? 1 : 0; return herds;
 }
 /* make sure the cells belong to this world and every animal is a Beast (after a new world or a loaded one) */
 function faunaReady() {
@@ -267,16 +270,19 @@ let _dark = false;       // is this the Long Night?
 const sleepy = s => s.wake === 0 ? HN < (_dark ? 7 : 5.2) || HN > (_dark ? 18.5 : 21.3) : s.wake === 1 && HN > 8.6 && HN < 17.6;
 const wakeIn = s => (s.wake === 0 ? (HN > 12 ? 29.4 - HN : 5.4 - HN) + (_dark ? 1.8 : 0) : 18 - HN) * HOUR;
 function beastThink(a, s) {
+  if (a.st === 8) return beastGone(a);
   if (a.day !== DN) { a.day = DN; if (beastDay(a, s) || (a.tx >= 0 && a.w > S.time)) return; }
   a.run = 0; if (s.fly) return birdThink(a, s);
   const g = G, W = g.W; let x = a.x | 0, y = a.y | 0; if (x < 1 || y < 1 || x >= W - 1 || y >= g.H - 1) { a.x = clamp(a.x, 1.5, W - 2.5); a.y = clamp(a.y, 1.5, g.H - 2.5); x = a.x | 0; y = a.y | 0; }
   const i = y * W + x;
   if (!beastOn(s, i)) { const j = nearestTile(a.x, a.y, 6, q => beastOn(s, q)); if (j < 0) return killAnimal(a, true, s.sea ? 'droog' : 'verdronken'); a.x = j % W + 0.5; a.y = ((j / W) | 0) + 0.5; a.w = S.time + 0.5; a.act = s.sea ? 6 : 0; return; }      // the ground under it has become water, rock or a house (or the water has gone)
+  if (s.ghost) return ghostThink(a, s, i);
   if (g.burn[i]) { if (fleeTo(a, s, rnd() * 6.283, 7)) { a.run = 1; a.st = 0; return; } }
   if (!s.sea && a.st !== 3 && noStop(s, i)) { const j = nearestTile(a.x, a.y, 7, q => g.cost[q] > 0 && !noStop(s, q)); if (j >= 0 && walkTo(a, s, j % W + 0.5, ((j / W) | 0) + 0.5, 0.8)) return; }       // out of the river, away from the fire
   if (s.sea) return seaThink(a, s);
   if (a.own) return tameThink(a, s);
   if (a.mom) return youngThink(a, s);
+  if (a._p && !a.g && leadOn(a, s)) return;       // on the march, along a real path
   if (a.st === 4) { if (CN === 3 && snowOf(g.temp[i]) > 0.3) { a.act = 2; a.w = S.time + DAY * (0.5 + rnd() * 0.5); return; } a.st = 0; }
   if (sleepy(s)) { a.act = 2; a.w = S.time + wakeIn(s) + rnd() * 5; return; }
   if (s.mood) return moodThink(a, s);
@@ -326,7 +332,7 @@ function youngThink(a, s) {
 }
 /* whatever lives in the water */
 function seaThink(a, s) {
-  a.act = 6; if (s.diet === 'p' && a.food < 60) { const p = findPrey(a, s); if (p) return startHunt(a, s, p); if (a.food < 45) a.food += 6; }
+  a.act = 6; if (S.boats) for (const b of S.boats) if (!b.dry && !b.hid && Math.abs(b.x - a.x) < 5 && Math.abs(b.y - a.y) < 4) { if (fleeTo(a, s, Math.atan2(a.y - b.y, a.x - b.x) + rrange(-0.4, 0.4), 7)) return; break; }       // out of the way of a ship if (s.diet === 'p' && a.food < 60) { const p = findPrey(a, s); if (p) return startHunt(a, s, p); if (a.food < 45) a.food += 6; }
   if (homeward(a, s)) return; if (rnd() < 0.7 && roam(a, s, a.hx, a.hy, s.home, 0.55)) return; a.w = S.time + (7 + rnd() * 10) * _rest;
 }
 
@@ -368,6 +374,7 @@ function bitten(a, q) {
 /* a hunt, followed step by step */
 function chaseStep(a, dt) {
   const s = a._s, q = a.foeA ? S.nById.get(a.foeA) : S.pById.get(a.foe); if (!q || q.dead || q.inside || S.time > a.w || q.held || q.st === 3) return chaseEnd(a, s, 3);
+  if (s.ghost && inLight(a.x, a.y, -0.5)) return chaseEnd(a, s, 0.5);       // no further than the edge of the light
   const dx = q.x - a.x, dy = q.y - a.y, d = dx * dx + dy * dy;
   if (d > 0.8) {
     const v = s.sp * 1.45 * dt;
@@ -377,7 +384,7 @@ function chaseStep(a, dt) {
     if (a.foeA && !q.run && d < (q.act === 2 ? 5 : q._s.alert * q._s.alert)) scare(q, a.x, a.y);       // the prey has seen it coming
     return;
   }
-  a.cd -= dt; if (a.cd > 0) return; a.cd = 1; q.hp -= s.dmg * rrange(0.6, 1.3); fx('hit', q.x, q.y);
+  a.cd -= dt; if (a.cd > 0) return; if (s.ghost) return ghostTouch(a, s, q); a.cd = 1; q.hp -= s.dmg * rrange(0.6, 1.3); fx('hit', q.x, q.y);
   if (a.foe) {
     bitten(a, q);
     if (q.hp <= 0) { die(q, 'dier'); addLog('poot', `${fullName(q)} werd gedood door een ${s.n}`, a.x, a.y, 1); a.food = 100; chaseEnd(a, s, 6); a.fail = 0; } else if (chance(0.3)) { chaseEnd(a, s, 1); scare(a, q.x, q.y); }       // most animals let go after a bite or two
@@ -459,22 +466,30 @@ function birdLeaves(a, s) {
   if (CN < 2 || !chance(CN === 3 ? 0.6 : 0.12)) return false; if (a.g) { const L = S.nById.get(a.g); if (L && L._s === s && L.st !== 6) return false; }
   a.st = 6; if (!flyTo(a, s, a.x + rrange(-14, 14), G.H - 2.3, 1, true)) return birdGone(a); near(a.x, a.y, 14, true, b => { if (b.g === a.id && !b.held && b.st !== 6) { b.st = 6; flyTo(b, s, a.tx + (b.x - a.x), G.H - 2.3, 1, true); rouse(b); } }); return true;
 }
-function birdGone(a) { S.away.push({ k: a.k, hx: Math.round(a.hx), hy: Math.round(a.hy), age: r2n((S.time - a.born) / YEAR), life: r2n(a.life), male: a.male, g: a.g, id: a.id, x: Math.round(a.x) }); killAnimal(a, true, 'trek'); return true; }
+function birdGone(a) { const w = a._s.warm; S.away.push({ k: a.k, hx: Math.round(w ? a.sx : a.hx), hy: Math.round(w ? a.sy : a.hy), age: r2n((S.time - a.born) / YEAR), life: r2n(a.life), male: a.male, g: a.g, id: a.id, x: Math.round(a.x) }); killAnimal(a, true, 'trek'); return true; }
 function birdsReturn() {
-  if (CN > 1 || !S.away || !S.away.length) return; const A = S.away, ids = new Map(); S.away = [];
-  for (const o of A) { const s = SPEC[o.k]; if (!s) continue; if (o.age + 0.5 > o.life) continue; const a = mkAnimal(o.k, clamp(o.x + rrange(-3, 3), 2, G.W - 3), G.H - 2.5, o.age + 0.5); a.life = o.life; a.male = o.male; a.hx = a.sx = o.hx; a.hy = a.sy = o.hy; a.z = s.alt; a.act = 4; ids.set(o.id, a.id); a.g = o.g; flyTo(a, s, o.hx + rrange(-1, 1), o.hy + rrange(-1, 1), 1); }
-  for (const a of S.animals) if (a._s.mig === 2 && a.g && ids.has(a.g)) a.g = ids.get(a.g);
-  if (S.age && S.age.k === 'dageraad' && S.backN !== S.age.n) { const o = A.find(q => q.k === 'ooievaar'), t = o && S.towns.find(q => dist2(q.x, q.y, o.hx, o.hy) < 900); if (t) { S.backN = S.age.n; addLog('poot', `De ooievaars zijn terug in ${t.name}. Nu gelooft iedereen dat de winter voorbij is`, t.x, t.y, 2); } }
+  const A = S.away; if (!A || !A.length) return; const spring = CN <= 1, ids = new Map(), keep = []; let back = null, stork = null;
+  for (const o of A) {
+    const s = SPEC[o.k]; if (!s) continue; if (s.warm ? snowXY(o.hx, o.hy) > SNOW_OFF : !spring) { keep.push(o); continue; }       // its own land is still white, or it is not spring yet
+    if (!s.warm && o.age + 0.5 > o.life) continue; let a;
+    if (o.land) { a = mkAnimal(o.k, o.x + 0.5 + rrange(-1.2, 1.2), o.y + 0.5 + rrange(-1.2, 1.2), o.age); if (!beastOn(s, clampY(a.y) * G.W + clampX(a.x))) { a.x = o.x + 0.5; a.y = o.y + 0.5; } a.hx = a.x; a.hy = a.y; a.sx = o.hx; a.sy = o.hy; if (!o.g) a.st = 1; }       // on foot: back where it left, and from there home
+    else { a = mkAnimal(o.k, clamp(o.x + rrange(-3, 3), 2, G.W - 3), G.H - 2.5, o.age + (s.warm ? 0 : 0.5)); a.hx = a.sx = o.hx; a.hy = a.sy = o.hy; a.z = s.alt; a.act = 4; flyTo(a, s, o.hx + rrange(-1, 1), o.hy + rrange(-1, 1), 1); }
+    a.life = o.life; a.male = o.male; ids.set(o.id, a.id); a.g = o.g; if (s.warm) back = back || a; else if (o.k === 'ooievaar') stork = stork || o;
+  }
+  S.away = keep; if (!ids.size) return;
+  for (const a of S.animals) if ((a._s.mig === 2 || a._s.warm) && a.g && ids.has(a.g)) a.g = ids.get(a.g);
+  if (back && S.age && S.inN !== S.age.n && S.towns.length) { S.inN = S.age.n; addLog('poot', 'De dieren van het warme land zijn terug uit het zuiden', back.x, back.y, 2); }
+  if (S.age && S.age.k === 'dageraad' && S.backN !== S.age.n) { const o = stork, t = o && S.towns.find(q => dist2(q.x, q.y, o.hx, o.hy) < 900); if (t) { S.backN = S.age.n; addLog('poot', `De ooievaars zijn terug in ${t.name}. Nu gelooft iedereen dat de winter voorbij is`, t.x, t.y, 2); } }
 }
 
 /* ---------------------------------------------------------------- once a day for every animal: hunger, age, young */
 /* how much the season favours getting young: spring best, hardly any in winter; where no snow lies the winter matters little */
 function seasonF(tp, small) { let f = [1.3, 1, 0.5, small ? 0.2 : 0.07][CN]; if (CN >= 2) { const w = 0.7 * (1 - snowOf(tp) * 1.6); if (w > f) f = w; } return f; }
 function beastDay(a, s) {
-  const now = S.time, age = (now - a.born) / YEAR;
+  if (s.ghost) return false; const now = S.time, age = (now - a.born) / YEAR;
   if (age > a.life) { if (s.size >= 3 && !s.sea && !a.own) carrion(a.x, a.y, s.mv * 5, 1); killAnimal(a, true, 'oud'); return true; }
   if (a.hp < s.hp) a.hp = Math.min(s.hp, a.hp + s.hp * 0.3); if (a.own) { if (a.mom && age > s.wean) a.mom = 0; return false; }       // the village looks after its own animals
-  const n = S.acount[a.k] || 0, K = s.K || 0.5, d = s.diet, young = age < s.adult * 0.5, c = cellAt(a.x, a.y), tp = FG.temp[c];
+  const n = (S.acount[a.k] || 0) + (FG.aw[a.k] || 0), K = s.K || 0.5, d = s.diet, young = age < s.adult * 0.5, c = cellAt(a.x, a.y), tp = FG.temp[c];
   if (young && !s.town && n > K * 0.3 && chance(s.jm)) { killAnimal(a, true, 'jong'); return true; }       // not every young one makes it
   if (d === 'g' || d === 'b' || d === 'o') {
     const av = availOf(c, s), eat = s.bite * 3 * av * (young ? 0.5 : 1); FG.now[c] = FG.now[c] > eat ? FG.now[c] - eat : 0;
@@ -488,7 +503,7 @@ function beastDay(a, s) {
     else if (now > a.last && a.food > 32 && n < K && chance(s.rate * seasonF(tp, s.size < 2) * Math.min(1, (1 - n / K) * 1.7) * clamp((a.food - 25) / 40, 0.1, 1)) && roomFor(a, s)) a.preg = now + s.gest * DAY * rrange(0.8, 1.2);
   }
   if (s.k === 'beer' && CN === 3 && a.st !== 4 && snowOf(tp) > 0.35) a.st = 4;       // the bear looks for a den and sleeps until the snow has gone
-  if (!a.g && !s.mood) leadDay(a, s);
+  if (!a.g && !s.mood) leadDay(a, s); else if (s.warm) { if (!a.g) warmDay(a, s); else if (a.st === 1) a.st = 0; }       // a snake or a parrot has no other daily rule, and only a leader is on the march
   return false;
 }
 /* is there room for more of this kind around here? */
@@ -518,6 +533,7 @@ function leadDay(a, s) {
   if (s.sea) { if (chance(0.3)) { const x = a.hx + rrange(-14, 14), y = a.hy + rrange(-14, 14); if (x > 3 && y > 3 && x < W - 4 && y < G.H - 4 && s.hab[G.terr[(y | 0) * W + (x | 0)]]) { a.hx = x; a.hy = y; } } return; }
   if (s.town) { if (s.town === 1 && !G.bld[(a.hy | 0) * W + (a.hx | 0)]) nestAgain(a); return; }
   if (G.own[clampY(a.hy) * W + clampX(a.hx)] && a.st !== 1 && !s.fly && disperse(a, s, 12, 34)) return;       // people have come to live here
+  if (s.warm && warmDay(a, s)) return;       // the warm kinds and the snow
   const hc = cellAt(a.hx, a.hy), deep = snowOf(FG.temp[hc]), long = (S.frost || 0) > 0.95, far = Math.abs(a.sx - a.hx) + Math.abs(a.sy - a.hy) > 3;
   if (s.mig === 1 && deep > (s.fur > 0.7 ? 0.8 : 0.5)) return s.fly ? birdTrek(a, s) : trekSouth(a, s, hc, deep);       // snowed in
   if (long && s.fur > 0.7 && s.pred && chance(0.35)) return trekSouth(a, s, hc, deep);       // the hunters of the north come down behind the herds
@@ -535,12 +551,66 @@ function leadDay(a, s) {
 }
 /* how much there is to hunt in this cell and the ones around it, shared with the hunters that are there already */
 function preyAt(c) { const C = FG.crowd, w = FG.w, n = FG.n; let v = C[c] * 2, p = FG.pred[c]; if (c > w && c < n - w - 1) v += C[c - 1] + C[c + 1] + C[c - w] + C[c + w]; return v / (1 + p * 0.5); }
+/* ---------------------------------------------------------------- the warm lands and the snow
+   Animals of the warm south (s.warm: zebra, antelope, elephant, lion, monkey ...) do not stay where the snow lies. Snow here is the snow the player sees: snowAt (js/31_ages.js), the same line as the picture.
+   When their land turns white the herd goes to the nearest green land of its own region where it can live, along a real path, a day's march at a time (a._tp the way, a._ti how far along it).
+   When there is none (a cold world, the Long Night) it goes south and on out of the world, and is kept in S.away like the storks. When its own land (a.sx, a.sy) is green again it comes back. */
+const SNOW_OFF = -0.02, SNOW_ON = 0.04, snowXY = (x, y) => snowAt(clampY(y) * G.W + clampX(x)), cellMid = c => Math.min(G.H - 2, ((c / FG.w) | 0) * 8 + 4) * G.W + Math.min(G.W - 2, c % FG.w * 8 + 4);
+function warmDay(a, s) {
+  const far = dist2(a.hx, a.hy, a.sx, a.sy) > 9;
+  if (a.st === 6) {       // on its way out of the world
+    if (snowXY(a.sx, a.sy) < SNOW_OFF) { a.st = 1; a._tp = null; return warmBack(a, s); }       // the snow has gone already
+    if (s.fly) return true; if (++a._d >= 2 || !a._tp || a._ti >= a._tp.length - 1) { herdFades(a); return true; } marchOn(a, s); return true;
+  }
+  if (a._tp) { if (a._ti < a._tp.length - 1) { marchOn(a, s); return true; } a._tp = null; }
+  if (snowXY(a.hx, a.hy) <= SNOW_ON) { if (!far) { if (a.st === 1) a.st = 0; return false; } return snowXY(a.sx, a.sy) < SNOW_OFF ? warmBack(a, s) : true; }       // a guest in green land waits there until its own land is green again
+  if (s.amph || s.k === 'slang') { herdFades(a); return true; }       // a crocodile or a snake creeps away where it is
+  const j = greenLand(a, s);
+  if (j >= 0) { if (s.fly) { a.hx = j % G.W + 0.5; a.hy = ((j / G.W) | 0) + 0.5; a.st = 1; trekFlight(a, s, a.hx, a.hy); return true; } if (marchTo(a, j)) { a.st = 1; marchOn(a, s); herdNews(a, s); return true; } }
+  return warmOut(a, s);
+}
+/* the cells without snow, looked up at most twice a day for all herds together (none at all in the Long Night) */
+function greenCells() { const now = S.time, f = S.frost || 0, L = FG.green; if (L && L.s === S && now - L.t < DAY * 0.5 && now >= L.t && Math.abs(f - L.f) < 0.03) return L; const o = []; for (let c = 0; c < FG.n; c++) if (FG.cap[c] >= 20 && snowAt(cellMid(c)) <= SNOW_OFF) o.push(c); o.t = now; o.f = f; o.s = S; return FG.green = o; }
+/* the nearest land without snow in this region where the kind can live: a tile, or -1 when it is further than a herd can walk before it is too late */
+const FAR_MARCH = 150;
+function greenLand(a, s) {
+  const W = G.W, reg = s.fly ? 0 : G.region[clampY(a.y) * W + clampX(a.x)]; let b = -1, bs = 1e9;
+  for (const c of greenCells()) { const j = cellMid(c), far = Math.abs(j % W - a.hx) + Math.abs(((j / W) | 0) - a.hy); if (far > FAR_MARCH || G.own[j] || (!s.fly && (!G.cost[j] || G.cost[j] > 14 || G.region[j] !== reg))) continue; const v = suitCell(s, c); if (v < 0.02) continue; const d = far + FG.crowd[c] * 1.5 - Math.min(16, v * 12); if (d < bs) { bs = d; b = j; } }
+  return b;
+}
+function marchTo(a, j, most) { const W = G.W, p = findPath(a.x, a.y, j % W, (j / W) | 0, most || 8000, 2); if (!p || p.length < 2) return false; a._tp = p; a._ti = 0; return true; }
+/* the next day's march: the home moves on along the way, and the leader walks there over the path */
+function marchOn(a, s) {
+  const W = G.W, p = a._tp; let e = Math.min(p.length - 1, a._ti + 26); while (e < p.length - 1 && noStop(s, p[e])) e++;
+  const seg = p.slice(a._ti + 1, e + 1), j = p[e]; a._ti = e; a.hx = j % W + 0.5; a.hy = ((j / W) | 0) + 0.5; if (!seg.length) return;
+  a._p = bends(a.x, a.y, seg); a._pi = 0; a.tx = -1; a.w = S.time + 0.3 + rnd(); rouse(a);
+}
+function warmBack(a, s) {
+  if (s.fly) { a.hx = a.sx; a.hy = a.sy; a.st = 0; trekFlight(a, s, a.hx, a.hy); return true; }
+  if (marchTo(a, clampY(a.sy) * G.W + clampX(a.sx))) { a.st = 1; marchOn(a, s); return true; }
+  a.sx = a.hx; a.sy = a.hy; a.st = 0; return false;       // no way back: this is home now
+}
+/* no green land to go to: south, and on out of the world */
+function warmOut(a, s) {
+  const W = G.W; a.st = 6; a._d = 0; a._tp = null;
+  if (s.fly) { if (!flyTo(a, s, a.x + rrange(-14, 14), G.H - 2.3, 1, true)) { birdGone(a); return true; } near(a.x, a.y, 14, true, b => { if (b.g === a.id && !b.held && b.st !== 6) { b.st = 6; b.sx = a.sx; b.sy = a.sy; flyTo(b, s, a.tx + (b.x - a.x), G.H - 2.3, 1, true); rouse(b); } }); }
+  else { const reg = G.region[clampY(a.y) * W + clampX(a.x)]; let b = -1, bs = a.y + 6; const cy = (a.y / 8) | 0, cx = (a.x / 8) | 0; for (let r = cy; r <= Math.min(FG.h - 1, cy + 6); r++) for (let q = Math.max(0, cx - 4); q <= Math.min(FG.w - 1, cx + 4); q++) { const j = cellMid(r * FG.w + q), x = j % W, y = (j / W) | 0; if (!G.cost[j] || G.cost[j] > 14 || G.region[j] !== reg) continue; const v = y - Math.abs(x - a.x) * 0.4; if (v > bs) { bs = v; b = j; } } if (b >= 0 && marchTo(a, b, 2600)) marchOn(a, s); }       // only the two days' march that will be seen
+  if (S.age && S.outN !== S.age.n && S.towns.length && (S.frost || 0) > 1.05) { S.outN = S.age.n; addLog('poot', 'De dieren van het warme land trekken weg naar het zuiden. Het is er te koud geworden', a.x, a.y, 2); }
+  return true;
+}
+/* the herd goes from sight: the leader, those that follow it and their young, a few seconds one after the other */
+function herdFades(L) {
+  const now = S.time, go = b => { b.st = 8; b.sx = L.sx; b.sy = L.sy; b.tx = -1; b._p = null; b.act = 0; b.foe = b.foeA = 0; b.run = 0; b.w = now + 1.5 + rnd() * 2.5; rouse(b); }; go(L);
+  for (const b of S.animals) { if (b === L || b.dead || b.own || b.held || b._s !== L._s || b.st === 8) continue; const m = b.mom ? S.nById.get(b.mom) : null; if (b.g === L.id || (m && (m === L || m.g === L.id))) go(b); }
+}
+function beastGone(a) { S.away.push({ k: a.k, hx: Math.round(a.sx), hy: Math.round(a.sy), age: r2n((S.time - a.born) / YEAR), life: r2n(a.life), male: a.male, g: a.g, id: a.id, x: Math.round(a.x - 0.5), y: Math.round(a.y - 0.5), land: a._s.fly ? 0 : 1 }); killAnimal(a, true, 'trek'); }
+function herdNews(a, s) { if (s.herd && !s.pred && s.size >= 3 && S.age && S.trekN !== S.age.n && (S.frost || 0) > 0.95 && S.towns.length) { S.trekN = S.age.n; addLog('poot', `Grote kuddes ${s.many} trekken naar het zuiden, weg van de sneeuw`, a.x, a.y, 2); } }
 /* a day's march out of the deep snow: south where the land allows it, else sideways, to where the snow is thinner and something grows. The herd remembers its summer land (a.sx, a.sy) and goes back */
 function trekSouth(a, s, hc, deep) {
   const W = G.W, reg = G.region[(a.y | 0) * W + (a.x | 0)], worth = (q, oy) => (1 - snowOf(FG.temp[q])) * 1.2 + FG.now[q] / 300 - FG.crowd[q] * 0.012 + (oy > 9 ? 0.06 : 0); let bx = -1, by = 0, bs = worth(hc, 0) + 0.02;
   for (const [ox, oy] of TREK) { const x = a.hx + ox, y = a.hy + oy; if (x < 4 || y < 4 || x > W - 5 || y > G.H - 5) continue; const j = (y | 0) * W + (x | 0); if (!G.cost[j] || G.cost[j] > 14 || G.own[j] || (reg > 0 && G.region[j] !== reg)) continue; const q = cellAt(x, y); if (s.pred && snowOf(FG.temp[q]) < 0.45) continue; const v = worth(q, oy); if (v > bs) { bs = v; bx = x; by = y; } }
   if (bx < 0) return; a.hx = bx; a.hy = by; if (a.st !== 4) a.st = 1;
-  if (s.herd && !s.pred && S.age && S.trekN !== S.age.n && (S.frost || 0) > 0.95 && S.towns.length) { S.trekN = S.age.n; addLog('poot', `Grote kuddes ${s.many} trekken naar het zuiden, weg van de sneeuw`, a.x, a.y, 2); }
+  herdNews(a, s);
 }
 /* water birds look for open water further south, and the whole flock goes at once, in a V */
 function birdTrek(a, s) {
@@ -558,13 +628,13 @@ const FAUNA_V = 2;
 function animalsDaily() {
   faunaReady(); const herds = faunaCount(); if (S.fauna !== FAUNA_V) faunaUpgrade(); if (S.fday === DN) return; S.fday = DN; faunaCaps(FG.kd, 4); FG.kd = (FG.kd + 4) % SPECL.length;
   const C = S.carc, keep = DAY * (1.5 + ((S.frost || 0) > 0.8 ? 2 : 0)); for (let i = C.length - 1; i >= 0; i--) if (C[i].m <= 0 || S.time - C[i].t > keep) C.splice(i, 1);
-  if (S.wild !== false) { for (const s of SPECL) { if (s.town || s.feral || s.K < 2 || (S.acount[s.k] || 0) >= s.K * 0.22 || !chance(0.35)) continue; placeGroup(s, Math.max(2, Math.ceil(s.K * 0.3 - S.acount[s.k]))); } villageBirds(); }       // a kind that has become rare gets company from beyond the edge of the map
-  birdsReturn();
+  if (S.wild !== false) { for (const s of SPECL) { const n = (S.acount[s.k] || 0) + (FG.aw[s.k] || 0); if (s.town || s.feral || s.K < 2 || n >= s.K * 0.22 || !chance(0.35)) continue; placeGroup(s, Math.max(2, Math.ceil(s.K * 0.3 - n))); } villageBirds(); }       // a kind that has become rare gets company from beyond the edge of the map
+  birdsReturn(); ghostsDaily();
   stockLimit(); for (const t of S.towns) stockDay(t, herds.get(t.id) || NOB);
 }
 /* a group of this kind somewhere on land that suits it; returns how many came */
 function placeGroup(s, max) {
-  const n = FG.n, W = G.W; let c = -1; for (let z = 0; z < 90; z++) { const q = rint(n), v = suitCell(s, q); if (v > 0 && rnd() < v * 3 + 0.03) { c = q; break; } } if (c < 0) return 0;
+  const n = FG.n, W = G.W; let c = -1; for (let z = 0; z < 90; z++) { const q = rint(n), v = suitCell(s, q); if (v > 0 && rnd() < v * 3 + 0.03 && !(s.warm && snowAt(cellMid(q)) > SNOW_OFF)) { c = q; break; } } if (c < 0) return 0;
   const x0 = (c % FG.w) * 8, y0 = ((c / FG.w) | 0) * 8; let j = -1;
   for (let z = 0; z < 20 && j < 0; z++) { const x = x0 + rint(8), y = y0 + rint(8); if (x < 2 || y < 2 || x > W - 3 || y > G.H - 3) continue; const q = y * W + x; if (!s.hab[G.terr[q]] || G.own[q]) continue; if (s.fly || beastOn(s, q)) j = q; }
   if (j < 0) return 0; const m = Math.max(1, Math.min(max, s.grp[0] + rint(s.grp[1] - s.grp[0] + 1))), X = j % W + 0.5, Y = ((j / W) | 0) + 0.5; let L = null;
@@ -635,7 +705,7 @@ function nightSpot(t) {
 }
 /* a dog keeps wolves, foxes and bears away from the herd */
 function dogGuard(a, s) {
-  const b = nearest(a.x, a.y, 9, true, q => q._s.pred === 1 && q._s.size >= 2 && !q.own && !q._s.fly && !q._s.sea && !q.dead); if (!b) return false;
+  const b = nearest(a.x, a.y, 9, true, q => q._s.pred === 1 && q._s.size >= 2 && !q._s.ghost && !q.own && !q._s.fly && !q._s.sea && !q.dead); if (!b) return false;
   const d2 = dist2(a.x, a.y, b.x, b.y); if (d2 < 14) { scare(b, a.x, a.y); a.act = 0; a.w = S.time + 2; return true; } if (walkTo(a, s, b.x, b.y, 1.3)) { a.run = 1; return true; } return false;
 }
 /* one stretch along the way between farm and pasture; to = 1 towards the pasture, -1 towards the farm. False when it is there */
@@ -758,8 +828,8 @@ const ownName = (k, id, male) => { const L = male && BNAME[k + 'M'] || BNAME[k];
 const beastName = a => { const s = SPEC[a.k]; if (a.name) return a.name; if (!a.own) return s.n; const n = ownName(a.k, a.id, a.male), g = s.tame || s.n; return n ? `${n} ${HETDIER[a.k] ? 'het' : 'de'} ${a.k === 'hert' ? 'witte hert' : a.k === 'wolf' ? 'wolf' : g}` : g; };
 function beastDoing(a) {
   const s = SPEC[a.k]; if (a.dead) return 'Leeft niet meer'; if (a.k === 'draak') return a.burnT > 0 ? 'Spuwt vuur' : 'Cirkelt boven het land'; if (a.foe) { const q = S.pById.get(a.foe); return 'Valt ' + (q ? q.name : 'iemand') + ' aan'; } if (a.foeA) { const q = S.nById.get(a.foeA); return 'Zit achter een ' + (q ? SPEC[q.k].n : 'prooi') + ' aan'; }
-  if (a.st === 4) return 'Houdt een winterslaap'; if (a.st === 6) return 'Vliegt weg naar het zuiden'; if (a.st === 1 && a.act === 4) return 'Trekt weg van de sneeuw'; if (a.act === 2) return a.st === 3 ? 'Slaapt in de stal' : 'Slaapt'; if (a.act === 4) return a.run ? 'Vliegt geschrokken op' : a.z >= s.alt && a.zl >= s.alt ? 'Cirkelt hoog in de lucht' : 'Vliegt'; if (a.act === 5) return a.z > 0.5 ? 'Zit hoog en kijkt rond' : 'Zit op de grond'; if (a.act === 6 || s.sea) return 'Zwemt';
-  if (a.act === 3) return s.pred && s.diet !== 'o' ? 'Eet' : s.diet === 'i' ? 'Zoekt iets eetbaars' : 'Graast'; if (a.run) return 'Rent voor zijn leven'; if (a.st === 1) return 'Trekt weg van de sneeuw'; if (a.mom) return 'Blijft dicht bij de moeder'; return a.act === 1 ? (a.own ? 'Loopt met de kudde mee' : 'Loopt rond') : 'Staat stil';
+  if (s.ghost) return a.st === 7 ? 'Smelt weg' : a.act === 3 ? 'Buigt zich over zijn buit' : a.tx >= 0 ? 'Zweeft door het donker' : 'Staat stil en kijkt naar de lichten'; if (a.st === 4) return 'Houdt een winterslaap'; if (a.st === 6) return s.fly ? 'Vliegt weg naar het zuiden' : 'Trekt weg naar het zuiden'; if (a.st === 8) return s.amph || s.k === 'slang' ? 'Kruipt weg voor de kou' : 'Verdwijnt in de verte'; if (a.st === 1 && a.act === 4) return 'Trekt weg van de sneeuw'; if (a.act === 2) return a.st === 3 ? 'Slaapt in de stal' : 'Slaapt'; if (a.act === 4) return a.run ? 'Vliegt geschrokken op' : a.z >= s.alt && a.zl >= s.alt ? 'Cirkelt hoog in de lucht' : 'Vliegt'; if (a.act === 5) return a.z > 0.5 ? 'Zit hoog en kijkt rond' : 'Zit op de grond'; if (a.act === 6 || s.sea) return 'Zwemt';
+  if (a.act === 3) return s.pred && s.diet !== 'o' ? 'Eet' : s.diet === 'i' ? 'Zoekt iets eetbaars' : 'Graast'; if (a.run) return 'Rent voor zijn leven'; if (a.st === 1) return s.warm && snowXY(a.sx, a.sy) < SNOW_OFF ? 'Is op weg terug naar huis' : 'Trekt weg van de sneeuw'; if (a.mom) return 'Blijft dicht bij de moeder'; return a.act === 1 ? (a.own ? 'Loopt met de kudde mee' : 'Loopt rond') : 'Staat stil';
 }
 /* one plain sentence about every kind, for its card */
 const BNOTE = {
@@ -768,7 +838,7 @@ const BNOTE = {
   geit: 'Klimt waar niemand hem kan volgen.', arend: 'Cirkelt hoog boven de bergen en ziet een haas van ver.', antilope: 'Springt weg zodra het gras ritselt.', zebra: 'Geen twee hebben dezelfde strepen.', leeuw: 'Slaapt bijna de hele dag en jaagt samen.', olifant: 'Leeft in een familie en vergeet nooit iets.', gier: 'Komt als er iets gestorven is.', kameel: 'Kan heel lang zonder water.', slang: 'Ligt stil in de zon.',
   aap: 'Altijd met de hele familie, en altijd druk.', tijger: 'Jaagt alleen en laat zich zelden zien.', papegaai: 'Kleurig en luidruchtig.', krokodil: 'Ligt doodstil in het water te wachten.', reiger: 'Staat uren stil tot er een vis komt.', eend: 'Dobbert rond met een rij kuikens erachteraan.', zwaan: 'Blijft een leven lang bij dezelfde partner.', bever: 'Knaagt en bouwt, het liefst ’s nachts.',
   zeehond: 'Log op het strand, snel in het water.', meeuw: 'Volgt vissers in de hoop op een hapje.', vis: 'Een hele school die als één dier beweegt.', walvis: 'Komt af en toe boven om te ademen.', haai: 'Zwemt altijd door en jaagt op zeehonden.', ooievaar: 'Komt elke lente terug naar hetzelfde nest.', kraai: 'Slim, en nooit ver van de mensen.', zwaluw: 'Vertrekt voor de winter en komt in de lente terug.',
-  schaap: 'Geeft wol en melk, en loopt achter de rest aan.', varken: 'Eet alles wat overblijft.', kip: 'Scharrelt rond het huis en legt eieren.', hond: 'Past op de kudde en jaagt wolven weg.', draak: 'Spuwt vuur en vreest niemand.',
+  schaap: 'Geeft wol en melk, en loopt achter de rest aan.', varken: 'Eet alles wat overblijft.', kip: 'Scharrelt rond het huis en legt eieren.', hond: 'Past op de kudde en jaagt wolven weg.', draak: 'Spuwt vuur en vreest niemand.', vorstgeest: 'Komt uit het hoge noorden als de zon wegblijft. Zoekt wie alleen in het donker loopt, en is bang voor vuur en licht.',
 }, BNOTE_TAM = { koe: 'Geeft elke dag melk.', paard: 'Trekt de kar en is trots op de wagen.', geit: 'Geeft melk en klimt overal op.', konijn: 'Woont veilig in een hok bij de kabouters.', hert: 'Blijft uit vrije wil bij de elfen.', zwijn: 'Gefokt door de orks: groot, sterk en slechtgehumeurd.', wolf: 'Getemd door de orks en trouw aan de stam.', zwaan: 'Hoort bij het dorp van de elfen.' };
 function beastNote(a) {
   const t = a.own && S.tById.get(a.own); if (!t) return BNOTE[a.k] || ''; const q = a.q, w = q < 28 ? 'Een mager dier.' : q < 50 ? 'Een gewoon dier.' : q < 70 ? 'Een mooi, sterk dier.' : q < 88 ? 'Prijsvee: groot en sterk.' : 'Het mooiste dier van de streek.', ma = a.ma && ownName(a.k, a.ma, 0), pa = a.pa && ownName(a.k, a.pa, 1);
@@ -800,11 +870,17 @@ function fightStep(p, dt) {
   if (d > reach) { if (p.path) { if (moveP(p, dt)) return; p.path = null; } const f = SPD[G.cost[(p.y | 0) * G.W + (p.x | 0)] & 31]; const ox = p.x, oy = p.y; stepTo(p, q.x, q.y, 2.9 * RACES[p.race].speed * f * dt); if (Math.abs(p.x - ox) + Math.abs(p.y - oy) < 0.02 * dt) { const w = findPath(p.x, p.y, q.x, q.y, 500, 1); if (w && w.length) { p.path = w; p.pi = 0; p.tx = q.x | 0; p.ty = q.y | 0; p.tn = 3; p.tries = 9; } else { p.foe = p.foeA = 0; p.t = 0.5; } } return; }
   p.dir = q.x >= p.x ? 1 : -1; p.cd -= dt; if (p.cd > 0) return; p.cd = (bow ? 1.15 : 0.8) + rnd() * 0.35; const R = RACES[p.race]; if (bow) fx('arrow', p.x, p.y, q.x, q.y); else fx('hit', (p.x + q.x) / 2, (p.y + q.y) / 2); if (chance(bow ? 0.4 : 0.2)) return;
   let dm = R.str * (0.6 + p.skill * 0.7) * (1 + 0.16 * e + (p.armed ? 0.3 : 0)) * rrange(0.35, 0.75) * (has(p, 'sterk') ? 1.2 : 1) * (p.bless > S.time ? 1.6 : 1) * (p.job === 'soldaat' ? 1.15 : 1); if (p.foeA) dm *= p.job === 'jacht' || p.job === 'soldaat' ? 1.9 : 1.3; else dm *= (1 - 0.08 * eraOf(q) - (q.bless > S.time ? 0.35 : 0)) * homeEdge(p); q.hp -= dm; p.skill = Math.min(1, p.skill + 0.006);
-  if (p.foeA) {
-    const o = q._s; if (!q.foe && q.k !== 'draak') { if (o.dmg > 0 && !o.fly && !o.sea && q.hp > o.hp * 0.5 && chance(0.5)) startChase(q, p, 1, 6); else if (q.hp > 0) scare(q, p.x, p.y); }
-    if (q.hp <= 0) { killAnimal(q); p.foeA = 0; p.kills++; if (q.k === 'draak') { life(p, `versloeg de draak ${q.name}`); p.title = 'drakendoder'; granted(p, 'held', 'werd een held'); } else if (o.dang) { life(p, `versloeg een ${o.n}`); if (o.size >= 4) granted(p, 'held', 'werd een held'); } const t = p.town && S.tById.get(p.town); if (t) give(t, 'food', o.m0); }
-  }
+  if (p.foeA) { beastHit(q, p); if (q.hp <= 0) beastDown(q, p); }
   else { if (!q.foe && !q.foeA) { q.foe = p.id; q.path = null; q.g = ''; } if (q.hp <= 0) { const a = p.army && S.aById.get(p.army); if (a) a.kills++; const L = relIf(sideOf(p), sideOf(q)), w = L && L.war && S.wars.find(z => z.id === L.war); if (w) { if (w.a === sideOf(q)) w.la++; else w.lb++; } S.killed++; if (S.carc && chance(0.4)) carrion(q.x, q.y, 14, 2); die(q, 'strijd', p); p.foe = 0; } }
+}
+/* ---- the two hooks between the fighting and the animals: whoever rewrites the fighting only has to call these ---- */
+/* a person has hit animal q: it fights back, or it runs */
+function beastHit(q, p) { const o = q._s; if (!q.foe && q.k !== 'draak') { if (o.dmg > 0 && !o.fly && !o.sea && q.hp > o.hp * 0.5 && chance(0.5)) startChase(q, p, 1, 6); else if (q.hp > 0) scare(q, p.x, p.y); } }
+/* a person has brought animal q down (q.hp <= 0) */
+function beastDown(q, p) {
+  const o = q._s; p.foeA = 0;
+  if (o.ghost) return ghostDown(q, p);
+  killAnimal(q); p.kills++; if (q.k === 'draak') { life(p, `versloeg de draak ${q.name}`); p.title = 'drakendoder'; granted(p, 'held', 'werd een held'); } else if (o.dang) { life(p, `versloeg een ${o.n}`); if (o.size >= 4) granted(p, 'held', 'werd een held'); } const t = p.town && S.tById.get(p.town); if (t) give(t, 'food', o.m0);
 }
 /* people defend their own village harder, dwarves most of all */
 function homeEdge(p) { if (p.army) return 1; const t = p.town && S.tById.get(p.town); return t && dist2(p.x, p.y, t.x, t.y) < 400 ? CULT[p.race].def * (doneB(t, 'tower') ? 1.12 : 1) * 1.05 : 1; }
@@ -819,3 +895,86 @@ function dragonStep(a, dt) {
   a.sc = (a.sc || 0) - dt; if (a.sc < 0) { a.sc = 1.2; near(a.x, a.y, 9, false, p => { if ((p.job === 'soldaat' || p.army || p.hero || p.brave > 0.92) && isAdult(p) && !p.foeA && !p.foe && !p.inside && !p.trip) { dropGoal(p); p.foeA = a.id; } }); near(a.x, a.y, 12, true, b => { if (b !== a && !b.run && b.act !== 4 && chance(0.4)) scare(b, a.x, a.y); }); }
 }
 function killAnimal2(a) { takeOut(a); S.nById.delete(a.id); a.dead = 1; addLog('draak', `De draak ${a.name} vliegt weg`, clamp(a.x, 0, G.W - 1), a.y, 2); }
+
+/* ---------------------------------------------------------------- the frost spirits of the Long Night
+   When the sun has stayed away for a while they come down from the far north in small groups and circle the villages, just outside the light. The rules, so that they frighten and are never unfair:
+   - they take animals, and only grown people who are alone in the dark: never within the light of a village, by a fire, on warm ground, or in company of three or more;
+   - the toll is small: about one in a hundred people a year, from one village a few at most, and none from a hamlet of six or fewer. Whoever meets one after that gets away with a fright;
+   - a closed city wall keeps them out;
+   - fire and warm ground melt them, soldiers and heroes can beat them, and when the sun returns they all melt.
+   S.ghost = {n: which night this is, y: the year the toll is counted in, kills, all, end} */
+CAUSE.vorstgeest = 'verdween in het donker met een vorstgeest';
+const ghostMax = () => Math.round(clamp(14 * Math.pow(G.N / 71680, 0.7), 8, 60));
+/* how far the light of a village reaches */
+const lightR = t => (t.rad || 8) * 0.85 + 1.5;
+/* behind the wall of a city nobody has to be afraid, however far the light of the fires reaches: as long as the wall is closed, or nearly */
+const safeWall = (t, x, y) => !!t.wall && wallShare(t) > 0.7 && inWall(t, clampX(x), clampY(y)) > 0;
+function inLight(x, y, more) { const o = G.own[clampY(y) * G.W + clampX(x)], t = o && S.tById.get(o); return t && (dist2(x, y, t.x, t.y) < (lightR(t) + more) * (lightR(t) + more) || safeWall(t, x, y)) ? t : null; }
+/* the circle the spirits walk: outside the light, and outside the walls */
+function ghostRing(t) { let r = lightR(t); if (t.wall && wallShare(t) > 0.7) for (const w of wallsOf(t)) for (const i of w.i) { const d = dist(i % G.W + 0.5, ((i / G.W) | 0) + 0.5, t.x, t.y); if (d > r) r = d; } return r + 4.5; }
+function fireNear(x, y, r) { for (const f of S.fires) if (Math.abs(f.x + 0.5 - x) < r && Math.abs(f.y + 0.5 - y) < r) return f; return null; }
+const heatOn = (x, y) => G.heat ? G.heat[clampY(y) * G.W + clampX(x)] : 0;
+/* may a spirit still take somebody from this village? */
+function ghostToll(t) {
+  const g = S.ghost; if (!g) return false; if (g.y !== yearNow()) { g.y = yearNow(); g.kills = 0; } if (g.kills >= Math.max(1, Math.ceil(S.people.length * 0.012))) return false; if (!t) return true;
+  if (t.people.length < 7) return false; if (t.gn2 !== g.n) { t.gn2 = g.n; t.gk = 0; } return t.gk < Math.max(1, Math.round(t.people.length * 0.03));
+}
+/* alone in the dark */
+function ghostPrey(q) { if (q.inside || q.held || q.army || q.hero || !isAdult(q) || inLight(q.x, q.y, 0) || heatOn(q.x, q.y) > 12 || fireNear(q.x, q.y, 5)) return false; let n = 0; near(q.x, q.y, 4, false, z => { if (z !== q && !z.inside) n++; }); return n < 2; }
+function melt(a, secs) { a.st = 7; a.act = 2; a.tx = -1; a.foe = a.foeA = 0; a.run = 0; a.w = S.time + secs * (0.7 + rnd() * 0.6); rouse(a); }
+function ghostThink(a, s, i) {
+  const now = S.time; if (a.st === 7) return killAnimal(a, true, 'smelt'); a.run = 0;
+  if (ageNow() !== 'nacht' && DARK < 0.8) { const g = S.ghost; if (g && !g.end) { g.end = 1; addLog('zon', g.all ? `De vorstgeesten smelten in het eerste licht. Ze namen ${g.all} ${g.all === 1 ? 'leven' : 'levens'} mee` : 'De vorstgeesten smelten in het eerste licht', a.x, a.y, 2); } return melt(a, 3); }
+  const h = heatOn(a.x, a.y), f = fireNear(a.x, a.y, 6); if (h > 15 || f) { a.hp -= f ? 16 : 6 + h * 0.2; if (a.hp <= 0) return melt(a, 2.4); if (fleeTo(a, s, f ? Math.atan2(a.y - f.y, a.x - f.x) : rnd() * 6.283, 8)) return; }
+  if (a.hp < s.hp) a.hp = Math.min(s.hp, a.hp + 1.5); const t = inLight(a.x, a.y, 1.5); if (t && fleeTo(a, s, Math.atan2(a.y - t.y, a.x - t.x) + rrange(-0.3, 0.3), 6)) return;       // out of the light
+  if (chance(0.3)) near(a.x, a.y, 9, false, p => { if ((p.job === 'soldaat' || p.hero) && isAdult(p) && !p.foeA && !p.foe && !p.inside && !p.trip && !p.army && p.act !== A.SLEEP) { dropGoal(p); p.foeA = a.id; } });
+  if (a.food < now) {       // for a spirit a.food is the time from which it hunts again
+    const q = nearest(a.x, a.y, s.sight, false, ghostPrey); if (q) return startChase(a, q, 1, 8);
+    if (chance(0.5)) { const b = nearest(a.x, a.y, 8, true, o => !o.dead && !o.held && o.st !== 3 && o.st !== 4 && !o._s.fly && !o._s.sea && !o._s.ghost && o._s !== DRAAK && !inLight(o.x, o.y, 0)); if (b) return startChase(a, b, 0, 7); }
+  }
+  if (a.g) {
+    const L = S.nById.get(a.g); if (!L || L._s !== s || L.st === 7) { a.g = 0; a.hx = a.x; a.hy = a.y; a.ma = 0; a.w = now + 1; return; } const q = L.foe && S.pById.get(L.foe); if (q && dist2(a.x, a.y, q.x, q.y) < 160) return startChase(a, q, 1, 7);
+    const on = L.tx >= 0 && !L.foe && !L.foeA, d2 = dist2(a.x, a.y, L.x, L.y); if ((on || d2 > 9) && walkTo(a, s, (on ? L.tx : L.x) + rrange(-2.2, 2.2), (on ? L.ty : L.y) + rrange(-1.8, 1.8), d2 > 80 ? 1.15 : 0.85)) return; a.act = 0; a.w = now + 1.5 + rnd() * 2.5; return;
+  }
+  ghostRoam(a, s);
+}
+/* the leader goes to a village and circles it at the edge of the light; without villages it follows the herds */
+function ghostRoam(a, s) {
+  const now = S.time, W = G.W; let t = a.ma ? S.tById.get(a.ma) : null;
+  if (!t || chance(0.004)) { t = null; const reg = G.region[clampY(a.y) * W + clampX(a.x)], L = S.towns.filter(q => G.region[q.y * W + q.x] === reg).sort((p, q) => dist2(p.x, p.y, a.x, a.y) - dist2(q.x, q.y, a.x, a.y)); if (L.length) { t = L[rint(Math.min(3, L.length))]; a.ma = t.id; } else a.ma = 0; }
+  if (!t) { if (homeward(a, s)) return; if (chance(0.3)) disperse(a, SPEC.rendier, 10, 40); if (roam(a, s, a.x, a.y, 9, 0.7)) return; a.act = 0; a.w = now + 3; return; }
+  const R = ghostRing(t), dx = a.x - t.x, dy = a.y - t.y, d = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx);
+  if (d > R + 12) { a.hx = t.x + Math.cos(an) * R; a.hy = t.y + Math.sin(an) * R; if (homeward(a, s)) return; }
+  else {
+    if (ageNow() === 'nacht' && t.gn !== S.age.n) { t.gn = S.age.n; addLog('ster', `Vorstgeesten dwalen rond ${t.name}. Wie bij het vuur blijft, is veilig`, t.x, t.y, 2); raiseAlarm(t, DAY * 0.1); }
+    if (chance(0.35)) { a.act = 0; a.dir = dx < 0 ? 1 : -1; a.w = now + 2 + rnd() * 3; return; }       // stands still and looks at the lights
+    for (const q of [0.45, 0.9, -0.45, 1.5, -0.9, 2.2]) { const g = an + q * (a.id & 1 ? 1 : -1), r = R + rnd() * 3; if (walkTo(a, s, t.x + Math.cos(g) * r, t.y + Math.sin(g) * r, 0.7)) return; }
+  }
+  if (roam(a, s, a.x, a.y, 5, 0.7)) return; a.act = 0; a.w = now + 2 + rnd() * 2;
+}
+/* one that is caught */
+function ghostTouch(a, s, q) {
+  a.cd = 1.1; const now = S.time;
+  if (a.foeA) { q.hp -= rrange(12, 24); if (q.hp <= 0) { killAnimal(q, true, 'vorstgeest'); if (q._s.mv > 2) carrion(q.x, q.y, q._s.mv * 8, q._s.size >= 3); a.food = now + DAY * (1.2 + rnd()); chaseEnd(a, s, 4); a.act = 3; } else scare(q, a.x, a.y); return; }
+  if (!ghostPrey(q) && !q.foeA) { chaseEnd(a, s, 2); return; } const t = q.town && S.tById.get(q.town), dm = rrange(8, 14);
+  if (q.hp - dm <= 0 && !ghostToll(t)) { q.hp = Math.max(3, q.hp * 0.5); if (chance(0.7)) life(q, 'ontsnapte maar net aan een vorstgeest'); a.food = now + DAY * 0.6; chaseEnd(a, s, 3); bitten(a, q); return; }
+  q.hp -= dm; if (q.hp > 0) return bitten(a, q);
+  const g = S.ghost; g.kills++; g.all++; if (t) t.gk++; addLog('schedel', `${fullName(q)} liep alleen door het donker en kwam een vorstgeest tegen`, q.x, q.y, 1); die(q, 'vorstgeest'); a.food = now + DAY * (1.5 + rnd()); chaseEnd(a, s, 5); a.act = 3;
+}
+/* a soldier or a hero has beaten a spirit: it melts away, and people will talk about it */
+function ghostDown(q, p) { if (q.st === 7) return; melt(q, 2.4); p.kills++; life(p, 'versloeg een vorstgeest'); if (chance(0.5)) granted(p, 'held', 'werd een held'); if (fresh('geestneer', 1)) addLog('zwaard', `${fullName(p)} versloeg een vorstgeest. Hij smolt weg in de sneeuw`, p.x, p.y, 1); }
+/* once a day: new ones come from the north while the night lasts */
+function ghostsDaily() {
+  if (ageNow() !== 'nacht' || !S.age) return; const N1 = S.age; if (!S.ghost || S.ghost.n !== N1.n) S.ghost = { n: N1.n, y: yearNow(), kills: 0, all: 0, end: 0, seen: 0 };
+  if (S.time - N1.t0 < DAY * 1.3 || S.time > N1.until - DAY * 0.8) return; const max = ghostMax(); let n = S.acount.vorstgeest || 0, m = 1 + Math.round(G.N / 120000);
+  while (m-- > 0 && n < max) n += ghostGroup(Math.min(max - n, 2 + rint(3)));
+  if (!S.ghost.seen && n) { S.ghost.seen = 1; if (S.towns.length) { const a = S.animals[S.animals.length - 1]; addLog('ster', 'In het hoge noorden bewegen blauwe lichten. De ouden fluisteren over vorstgeesten', a.x, a.y, BIG(6)); } }
+}
+function ghostGroup(m) {
+  const W = G.W, H = G.H;
+  for (let z = 0; z < 240; z++) {
+    const x = 3 + rint(W - 6), y = 3 + rint(H * (z < 120 ? 0.1 : 0.28)), j = y * W + x; if (!G.cost[j] || G.terr[j] <= T.LAKE || G.own[j] || G.regionSize[Math.max(0, G.region[j])] < 300 || S.towns.some(t => dist2(t.x, t.y, x, y) < 480)) continue; let L = null;
+    for (let k = 0; k < m; k++) { const a = mkAnimal('vorstgeest', x + 0.5 + (k ? rrange(-1.5, 1.5) : 0), y + 0.5 + (k ? rrange(-1.2, 1.2) : 0), 0); if (!beastOn(a._s, clampY(a.y) * W + clampX(a.x))) { a.x = x + 0.5; a.y = y + 0.5; } a.life = 999; a.food = 0; a.v = 0; a.hx = a.sx = a.x; a.hy = a.sy = a.y; if (L) a.g = L.id; else L = a; } return m;
+  }
+  return 0;
+}

@@ -11,5 +11,7 @@ function warDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
     let f = 0; for (const id of a.ppl) { const p = S.pById.get(id); if (p && p.foe) f++; } if (f) { const b = Spr.bub_fight; if (b) F.add(b, a.x + fs * 0.5, a.y, 0.6 + fs * 0.8 + Math.abs(Math.sin(now * 5)) * 0.2, Math.max(1.1, 40 / s), 0, 2, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); SHOW.battle = (SHOW.battle || 0) + f; }
   }
 }
-/* names of the armies, for labelsUpdate: put(key, x, y, text, class, colour, priority) */
-function warLabels(put, v, s) { if (s > 30) return; for (const t of S.towns) { const a = t.siege && S.aById.get(t.siege), R = a && S.rById.get(a.realm); if (R) put('s' + t.id, v.sx(t.x + 0.5), v.ly(t.x + 0.5, t.y) + 34, 'belegerd door ' + rN(R), 'tn', realmHex(R), 1); } for (const a of S.armies) { const R = S.rById.get(a.realm), src = S.tById.get(a.src); if (!R || !a.n) continue; const fs = Math.max(1.5, 46 / s); put('a' + a.id, v.sx(a.x), v.ly(a.x, a.y) - fs * s * 1.25 - 6, `${a.n} uit ${src ? src.name : R.name}`, 'tn', realmHex(R), 1); } }
+/* names of the armies, for labelsPick (65_scene.js): put(key, thing with x and y, tiles to the right, px below it, text, class, colour) */
+function warLabels(put, v, s) { if (s > 30) return; for (const t of S.towns) { const a = t.siege && S.aById.get(t.siege), R = a && S.rById.get(a.realm); if (R) put('s' + t.id, t, 0.5, 34, 'belegerd door ' + rN(R), 'tn', realmHex(R)); }
+  for (const a of S.armies) { const R = S.rById.get(a.realm), src = S.tById.get(a.src); if (R && a.n) put('a' + a.id, a, 0, armyUp, `${a.n} uit ${src ? src.name : R.name}`, 'tn', realmHex(R)); } }
+const armyUp = z => -Math.max(1.5 * z, 46) * 1.25 - 6;
