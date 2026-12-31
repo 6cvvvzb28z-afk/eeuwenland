@@ -74,12 +74,14 @@ void main(){
     else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
     float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
     // moving glints
-    vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); if(uS>9.) col+=step(.50,wv)*vec3(.09,.12,.12)*(river?.8:1.); else col+=(wv-.25)*.05;
+    vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); col+=(wv-.25)*.05;
+    // drawn waves: two copies of a sheet slide past each other, their light and dark lie over the colour of the depth
+    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
     // surf along the coast
     if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
-    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
+    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
