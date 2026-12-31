@@ -88,7 +88,7 @@ function simAdvance(dt) {
 }
 function camera(dt) {
   const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.exp(lerp(a, b, k)); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
-  else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3 - liftAt(o.x, o.y), k); } }
+  else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : App.followKind === 'boat' ? (S.boats || []).find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3 - liftAt(o.x, o.y), k); } }
   else if (Math.abs(v.vx) + Math.abs(v.vy) > 4 && !Touch.pts.size) { v.x += v.vx * dt / v.s; v.y += v.vy * dt / v.s; const k = Math.pow(0.02, dt); v.vx *= k; v.vy *= k; }
   // centre things in the part of the screen that is not covered
   const c = window.UI && UI.covered ? UI.covered() : { top: 0, bottom: 0 }, on = App.sel || App.followId, q = 1 - Math.pow(0.001, dt), gy = on ? (c.top - c.bottom) / 2 : 0, gx = on ? ((c.left || 0) - (c.right || 0)) / 2 : 0; v.cy += (gy - v.cy) * q; v.cx += (gx - v.cx) * q; if (Math.abs(gy - v.cy) < 0.3) v.cy = gy; if (Math.abs(gx - v.cx) < 0.3) v.cx = gx; if (!App.followId) v.clampPos();
