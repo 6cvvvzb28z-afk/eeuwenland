@@ -9,7 +9,7 @@ function census() {
 
 /* ---- important events are kept apart from the chronicle, which forgets small things ----
    one line: [time, icon, text, x, y, importance, who, race, 1 = a woman] */
-const KEEP2 = { ziel: 1, toren: 1, kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1, regen: 1, sneeuw: 1 };
+const KEEP2 = { schip: 1, ziel: 1, toren: 1, kroon: 1, geloof: 1, vlag: 1, zwaard: 1, duif: 1, hart: 1, honger: 1, zegen: 1, ruine: 1, hand: 1, munt: 1, aar: 1, vuur: 1, ster: 1, boek: 1, huis: 1, golf: 1, zon: 1, schedel: 1, draak: 1, regen: 1, sneeuw: 1 };
 /* small news that is kept as well: a village that bears a grudge against the capital, because it may explain a revolt years later (GRIEVE in 36_realm.js) */
 const WROK2 = / (mort over |is boos over een oneerlijk vonnis|wacht al jaren op |voelt zich vergeten door |ruziet met .+ over de waterrechten$|vindt dat .+ weglokt$)/;
 const _addLog0 = addLog;
@@ -301,8 +301,8 @@ const story = (() => {
     [/^De eieren van de sprinkhanen komen uit(?: bij (.+))?\. Een jaar later zijn ze er weer$/, 'eieren', 2.4, m => ({ one: ['de eieren van de sprinkhanen', 'kwamen', `uit${m[1] ? ' bij ' + m[1] : ''}. Een jaar later waren ze er weer`] })],
     [/^Een muur van (zand|sneeuw) rolt (?:op (.+) af|over het land)$/, 'ramp', 5, m => ({ one: ['een muur van ' + m[1], 'rolde', m[2] ? `op ${m[2]} af` : 'over het land'] })],
     // how the peoples came through a long winter
+    [/^Voor de (derde|vierde|zoveelste) keer leidt (\S+) (.+) door een lange kou\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, m => ({ one: [m[2], 'leidde', `${m[3]} voor de ${m[1]} keer door een lange kou. Het volk noemde ${m[4]} voortaan ${m[5]}`] })],
     [/^(.+) komt bijna ongeschonden door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.2, (m, e, t) => ({ one: t.turn('held', [[inZin(m[1]), 'kwam', `bijna ongeschonden door ${m[2]}. Het volk noemde ${m[3]} voortaan ${m[4]}`], [m[3], 'heette', `voortaan ${m[4]}, want in ${inZin(m[1])} stierf bijna niemand in ${m[2]}`], [inZin(m[1]), 'had', `goed gespaard en verloor bijna niemand. ${cap1(m[3])} werd ${m[4]} genoemd`], [m[3], 'deelde', `het graan eerlijk uit, en ${inZin(m[1])} haalde het einde van ${m[2]}. Sindsdien sprak men van ${m[4]}`]]) })],
-    [/^Voor de (.+) keer leidt (.+?) ((?:het|de) .+|[A-Z].+) door (.+?)\. Het volk noemt (.+) voortaan (.+)$/, 'winterheld', 3.4, m => ({ one: [m[5], 'bracht', `${m[3]} voor de ${m[1]} keer door ${m[4]}. Het volk sprak voortaan van ${m[6]}`] })],
     [/^(.+) trof (.+) zwaar: van de (\d+) bewoners stierven er (\d+)$/, 'winterleed', 3.4, m => ({ one: [inZin(m[1]), 'trof', `${m[2]} zwaar: van de ${m[3]} bewoners stierven er ${m[4]}`] })],
     [/^(?:De|Het) .+ is voorbij\. In .+ stier(?:f|ven) er .+$/, 'telling', 0, () => ({ in: 1 })],
     // prayers (49_pleas.js)
@@ -317,6 +317,7 @@ const story = (() => {
     [/^(.+) bouwt een heiligdom, uit dank voor (.+)$/, 'hemel', 3, m => ({ one: [m[1], 'bouwde', `een heiligdom, uit dank voor ${m[2]}`] })],
     [/^In (.+) staan de wiegen op een rij: (\d+) kinderen in korte tijd$/, 'wiegen', 2.6, m => ({ one: ['in ' + m[1], 'stonden', `de wiegen op een rij. ${cap1(tel(+m[2]))} kinderen kwamen er in korte tijd bij`] })],
     [new RegExp(`^(.+?) van ((?:${RIJKT}) .+?) (${Object.keys(BELEID).join('|')})$`), 'beleid', 0.9, m => ({ one: [`${lc(m[1])} van ${m[2]}`, ...split(BELEID[m[3]])] })],
+    ...(typeof SEA_TELL === 'undefined' ? [] : SEA_TELL),      // the sea (37_sea.js)
     [/^(.+) wordt (.+)$/, 'omslag', 3, m => ({ one: [m[1], 'werd', m[2]] })],      // very general, so it comes last
   ];
   /* how each people founds a village: (who, name, woman) => choices of [who, verb, rest] */

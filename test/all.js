@@ -17,6 +17,7 @@ const T = [
   ['bruggen', 'sim_bridges.js', ['1', snel ? '15' : '40']],
   ['land met hoogte', 'land.js', []],
   ['gebeden', 'pleas.js', ['40']],
+  ['de zee', 'zee.js', ['12', '5', '0.5', '320', '448', 'eilanden', 'kort']],
 ];
 if (beeld) T.push(['snelle tweede start', 'start_snel.js', []], ['wereld als bestand', 'export.js', []], ['opslaan', 'save.js', []], ['tekensnelheid', 'perf.js', []], ['zoomen', 'zoom.js', ['14', '5']]);
 let bad = 0;

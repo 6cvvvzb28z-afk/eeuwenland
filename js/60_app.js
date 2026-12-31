@@ -24,7 +24,7 @@ const App = {
   follow(id, kind = 'person') { this.followId = id || 0; this.followKind = kind; },
   flyTo(x, y, scale) { View.fly(x, y, scale); },
   /* object behind a selection, or null when it no longer exists */
-  get(sel) { if (!sel || !S) return null; switch (sel.k) { case 'person': return S.pById.get(sel.id) || null; case 'animal': return S.animals.find(a => a.id === sel.id) || null; case 'town': return S.tById.get(sel.id) || null; case 'realm': return S.rById.get(sel.id) || null; case 'faith': return S.fById.get(sel.id) || null; case 'building': return S.bById.get(sel.id) || null; case 'grave': return S.graves.get(sel.i) || null; case 'tile': return { i: sel.i }; } return null; },
+  get(sel) { if (!sel || !S) return null; switch (sel.k) { case 'person': return S.pById.get(sel.id) || null; case 'animal': return S.animals.find(a => a.id === sel.id) || null; case 'boat': return (S.boats || []).find(b => b.id === sel.id) || null; case 'town': return S.tById.get(sel.id) || null; case 'realm': return S.rById.get(sel.id) || null; case 'faith': return S.fById.get(sel.id) || null; case 'building': return S.bById.get(sel.id) || null; case 'grave': return S.graves.get(sel.i) || null; case 'tile': return { i: sel.i }; } return null; },
   loadSettings() { try { Object.assign(this.set, JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}')); if (this.set.reach !== undefined) this.reach = this.set.reach; } catch (e) { /* no storage: defaults */ } },
   saveSettings() { try { localStorage.setItem('eeuwenland-instellingen', JSON.stringify(this.set)); } catch (e) { /* fine */ } },
 };
