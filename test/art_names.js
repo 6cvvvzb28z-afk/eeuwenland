@@ -53,7 +53,8 @@ function artNames() {
   for (const k of ['eend', 'zwaan', 'meeuw']) n(`a_${k}_swim`, 12, 10, '#e9eef4'); n('nest_ooievaar', 22, 26, '#836248'); n('nest_ooievaar_leeg', 22, 10, '#836248'); n('carcass_0', 12, 6, '#d8433b'); n('carcass_1', 22, 8, '#d8433b'); for (let i = 0; i < 4; i++) n('cart_' + i, 44, 26, '#a67851');
   for (let r = 0; r < 5; r++) bl(`b_stal_${r}_0`, 72, 62, rc[r]); for (const k of ['fence_c', 'fence_gate', 'hok_kip', 'hok_konijn', 'bijenkorf_0', 'drinkbak_0', 'melkbus_0', 'ploeg_0', 'hooiberg_0']) n(k, 24, 24, '#a67851'); for (let v = 0; v < 3; v++) n('fx_rain_' + v, 8, 20, '#e2f1fb', 2, 19); for (let v = 0; v < 4; v++) n('fx_snow_' + v, 7, 7, '#ffffff', 3, 3);
   /* the long winter and the long night */
-  for (let v = 0; v < 3; v++) { n('ice_floe_' + v, 28, 16, '#e3f2fa'); n('fx_aurora_' + v, 104, 50, '#7dffb0', 52, 44); n('fx_plume_' + v, 16, 30, '#ebf0f4'); } n('ice_crack_0', 30, 12, '#3f6f9a', 15, 6); n('ice_crack_1', 30, 12, '#3f6f9a', 15, 6); n('ice_hole_0', 22, 12, '#122c48');
+  for (let v = 0; v < 3; v++) { n('ice_floe_' + v, 28, 16, '#e3f2fa'); n('fx_plume_' + v, 16, 30, '#ebf0f4'); } n('ice_crack_0', 30, 12, '#3f6f9a', 15, 6); n('ice_crack_1', 30, 12, '#3f6f9a', 15, 6); n('ice_hole_0', 22, 12, '#122c48');
+  n('ice_hole_1', 40, 28, '#122c48'); n('ice_stool_0', 12, 8, '#8a5a34'); n('t_torch', 6, 14, '#8a5a34', 1, 11);
   return o;
 }
 module.exports = artNames;

@@ -110,6 +110,7 @@
 
     /* ------------------------------------------------ faiths */
     geloof(V) {
+      if (App.godName) { const nm = el('b'), sm = el('small'); V.live.text(nm, () => `De volken noemen jou ${App.godName()}`); V.live.text(sm, () => { const n = App.pleas().length; return n ? `${plural(n, 'gebed wacht', 'gebeden wachten')} op antwoord` : gehoord() || 'nog niemand bad tot je'; }); V.bd.append(el('div', 'pad', btn('rij', () => Sheet.open(pleasView()), icon('bede', 36), el('span', 'rt', nm, sm), el('i', 'pijl')))); }
       const box = el('div', 'pad'); V.bd.append(box); V.live.list(box, () => S.faiths.map(f => f.id + f.name + f.n).join() + '/' + S.people.length, () => {
         const n = max(1, S.people.length), a = S.faiths.slice().sort((x, y) => y.n - x.n); if (!a.length) return leeg('Nog niemand gelooft in iets. Een teken uit de hemel kan dat veranderen: probeer Zegen op een dorp.'); const none = S.people.length - a.reduce((s, f) => s + f.n, 0), strip = el('div', 'verdeel'); for (const f of a) if (f.n) { const i = el('i'); i.style.width = f.n / n * 100 + '%'; i.style.background = f.color; strip.append(i); } if (none > 0) { const i = el('i', 'geen'); i.style.width = none / n * 100 + '%'; strip.append(i); }
         return [strip, a.map(f => { const w = el('i'); w.style.width = f.n / n * 100 + '%'; w.style.background = f.color; return btn('rij rijk', () => jump({ k: 'faith', id: f.id }), faithBadge(f, 36), el('span', 'rt', el('b', '', f.name), el('small', '', `god: ${f.god}`), el('span', 'mbar dun', w)), el('span', 'rv', el('b', '', fmt(f.n)), el('small', '', round(f.n / n * 100) + '%'))); }), none > 0 ? note(`${fmt(none)} ${none === 1 ? 'bewoner gelooft' : 'bewoners geloven'} nergens in.`) : null];
@@ -222,6 +223,19 @@
     const L = (S.ageLog || []).filter((q, i, a) => !i || a[i - 1][0] !== q[0]); if (L.length > 1) { const t0 = L[0][1], all = max(1, S.time - t0), bar = el('div', 'tijdl'); L.forEach((q, i) => { const t1 = i + 1 < L.length ? L[i + 1][1] : S.time, s = el('span', 'tk tk-' + q[0], (t1 - q[1]) / all > 0.14 ? icon('t_' + q[0], 20) : null); s.style.flexGrow = max(1, (t1 - q[1]) / all * 100); bar.append(s); }); V.bd.append(el('div', 'pad', bar, el('div', 'baanl', el('span', '', `jaar ${fmt(yearOf(t0))}`), el('span', '', 'nu')))); }
   } });
 
+  /* ================================================================ prayers: somebody asks, the god answers */
+  const bidder = q => S.pById.get(q.who), citaat = q => q.k === 'bedrog' ? q.text : `“${q.text}”`, over = q => clamp((q.until - S.time) / max(1, q.until - q.t0), 0, 1) * 100 + '%', heen = q => { const p = bidder(q); App.follow(0); App.flyTo((p ? p.x : q.x) - 0.5, (p ? p.y : q.y) - 0.5, clamp(View.s, 20, 34)); };
+  const pleaView = id => { const q = App.pleas().find(z => z.id === id); if (!q) return null; const p = bidder(q), t = S.tById.get(q.town); return { key: 'bede' + id, sel: p ? { k: 'person', id: p.id } : null, size: 'auto', cls: 'bede', make(V) {
+    V.head({ pic: p ? Cards.face(p, 44, 54) : icon('bede', 40), title: q.n, sub: t ? `bidt in ${t.name}` : 'bidt onderweg' }); const line = el('i'), bar = el('span', 'rest', line), gone = el('p', 'noot mid', 'Het gebed is verstomd.'), three = el('div', 'drie'); V.live.style(line, 'width', () => over(q));
+    const say = a => () => { const s = App.answer(id, a); Sheet.close(); UI.refresh(true); if (s) UI.toast(s, 3400, a === 'ja' ? 'bede' : a === 'straf' ? 'bliksem' : 'ziel'); }; three.append(btn('knop eerst ja', say('ja'), PLEA[q.k].knop), btn('knop', say('nee'), 'Laat gaan'), btn('knop straf', say('straf'), PLEA[q.k].straf || 'Straf'));
+    V.bd.append(el('p', 'citaat', citaat(q)), bar, three, gone); const open = () => App.pleas().some(z => z.id === id); V.live.show(three, open); V.live.show(bar, open); V.live.show(gone, () => !open());
+  } }; };
+  const pleasView = () => ({ key: 'gebeden', size: 'auto', make(V) {
+    V.head({ pic: icon('bede', 40), title: 'Gebeden', sub: () => `De volken noemen jou ${App.godName()}` }); const box = el('div', 'pad'); let bars = []; V.live.list(box, () => App.pleas().map(q => q.id).join(), () => { const a = App.pleas(); bars = []; if (!a.length) return leeg('Niemand bidt nu tot je. Als iemand je nodig heeft, zie je hier gevouwen handen.'); return a.map(q => { const p = bidder(q), t = S.tById.get(q.town), i = el('i'); i.style.width = over(q); bars.push([q, i]); return btn('rij bidr', () => { heen(q); UI.plea(q.id); }, p ? Cards.face(p, 34, 42, 'face kl') : icon('bede', 30), el('span', 'rt', el('b', '', q.n), el('small', '', t ? 'uit ' + t.name : ''), el('span', 'zin', citaat(q)), el('span', 'rest', i)), el('i', 'pijl')); }); }); V.live.on(() => { for (const [q, i] of bars) i.style.width = over(q); }, true); V.bd.append(box);
+    const hd = el('p', 'noot mid'); V.live.text(hd, () => gehoord()); V.live.show(hd, () => !!gehoord()); V.bd.append(hd);
+  } });
+  const gehoord = () => { const h = S.heard || {}, o = [h.ja ? `${fmt(h.ja)} verhoord` : '', h.nee ? `${fmt(h.nee)} laten gaan` : '', h.straf ? `${fmt(h.straf)} gestraft` : '', h.stil ? `${fmt(h.stil)} niet gehoord` : ''].filter(Boolean); return o.length ? 'Tot nu toe: ' + o.join(', ') + '.' : ''; };
+
   /* ================================================================ favourites */
   const favsView = () => ({ key: 'lief', size: 'auto', make(V) {
     V.head({ pic: icon('ster', 40, 'oranje'), title: 'Lievelingen', sub: () => { const a = S.favs || [], n = a.filter(f => !f.died).length; return a.length ? `${n} in leven${a.length > n ? `, ${a.length - n} gestorven` : ''}` : 'nog niemand'; } });
@@ -268,6 +282,8 @@
   Object.assign(UI, {
     /* called when the page comes back after a long time; true when the question is asked */
     away(ms) { if (UI.beginning || App.demo || !App.started || !App.catchUp || !S || !S.people.length || ms < 60000 || (Sheet.view && Sheet.view.key === 'weg')) return false; const was = App.paused; App.paused = true; if (App.tool) UI.category('kijken'); Sheet.open(askAway(ms, was), { root: true }); UI.refresh(true); return true; },
+    /* one prayer (also from a tap on the sign above the one who prays), and all of them */
+    plea(id) { const v = pleaView(id); if (!v) return; if (App.tool) UI.category('kijken'); Sheet.open(v, { root: !Sheet.view || Sheet.view.key !== 'gebeden' }); UI.refresh(true); }, pleas() { const a = App.pleas(); if (a.length === 1) { heen(a[0]); UI.plea(a[0].id); return; } Sheet.open(pleasView()); UI.refresh(true); },
     favs() { Sheet.open(favsView()); UI.refresh(true); }, times(k) { Sheet.open(timesView(k), { replace: !!(Sheet.view && Sheet.view.key.startsWith('tijden')) }); UI.refresh(true); }, postcard: ansicht,
     census() { Sheet.open(censusView(), { root: true }); }, overview(t) { if (t) tab = t; const o = Sheet.view && Sheet.view.key === 'overzicht'; if (o) { if (Sheet.V.show) Sheet.V.show(tab); } else Sheet.open(overview(), { root: true, size: 'full' }); UI.refresh(true); },
     menu() { if (Sheet.view && Sheet.view.key === 'menu') Sheet.dismiss(); else Sheet.open(menuView(), { root: true }); }, newWorld() { Sheet.open(newView(), { root: true }); }, help() { Sheet.open(helpView()); }, startScreen, yearMark,

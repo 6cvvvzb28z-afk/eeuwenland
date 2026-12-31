@@ -16,8 +16,8 @@ function landHeight(x, y) { const g = G, fx = clamp(x - 0.5, 0, g.W - 1.001), fy
 
 /* people and animals step aside when their ground turns into water or rock */
 function landShoo(i) {
-  const x = i % G.W, y = (i / G.W) | 0; near(x + 0.5, y + 0.5, 0.8, false, p => { const j = nearestTile(x, y, 9, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { p.x = j % G.W + 0.5; p.y = ((j / G.W) | 0) + 0.5; p.path = null; p.g = ''; p.t = 0.2; p.inside = 0; } });
-  near(x + 0.5, y + 0.5, 0.8, true, a => { if (a.k === 'draak') return; const j = nearestTile(x, y, 9, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { a.x = j % G.W + 0.5; a.y = ((j / G.W) | 0) + 0.5; } });
+  const x = i % G.W, y = (i / G.W) | 0; near(x + 0.5, y + 0.5, 0.8, false, p => { const j = nearestTile(x, y, 30, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { p.x = j % G.W + 0.5; p.y = ((j / G.W) | 0) + 0.5; p.path = null; p.g = ''; p.t = 0.2; p.inside = 0; } });
+  near(x + 0.5, y + 0.5, 0.8, true, a => { if (a.k === 'draak') return; const j = nearestTile(x, y, 30, q => G.cost[q] > 0 && !isWater(G.terr[q])); if (j >= 0) { a.x = j % G.W + 0.5; a.y = ((j / G.W) | 0) + 0.5; } });
 }
 /* a building that stands in the way; the heart of a village takes the village with it */
 function landClear(i, hard) {
@@ -45,7 +45,8 @@ function landDig(cx, cy, r, depth, o = {}) {
   if (!ch) return 0; g.dirtyE = g.dirtyB = true;
   // water that lies next to the hole runs in at once
   const wet = []; for (const i of low) { for (let k = 0; k < 4; k++) { const j = i + (k === 0 ? 1 : k === 1 ? -1 : k === 2 ? W : -W), tj = g.terr[j]; if (isWater(tj) && !g.pit[j]) { const lev = tj <= T.SHALLOW ? SEA_LEVEL : g.elev[j] + 1; if (g.elev[i] < lev) { wet.push(i, lev, tj <= T.SHALLOW ? 1 : 0); break; } } } }
-  let flooded = 0, fl = 0; if (wet.length) { const seen = new Set(), st = []; for (let k = 0; k < wet.length; k += 3) { st.push(wet[k], wet[k + 1], wet[k + 2]); } while (st.length) { const sea = st.pop(), lev = st.pop(), i = st.pop(); if (seen.has(i) || !g.pit[i] || g.elev[i] >= lev || g.bld[i]) continue; seen.add(i); landShoo(i); setTerr(i, sea && g.elev[i] < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); flooded++; if (lev > fl) fl = lev; st.push(i + 1, lev, sea, i - 1, lev, sea, i + W, lev, sea, i - W, lev, sea); } }
+  let flooded = 0, fl = 0; if (o.wet) for (const v of wet) o.wet.push(v);      // o.wet: the caller lets the water in later (inflow in 44_powers.js)
+  if (wet.length && !o.wet) { const seen = new Set(), st = []; for (let k = 0; k < wet.length; k += 3) { st.push(wet[k], wet[k + 1], wet[k + 2]); } while (st.length) { const sea = st.pop(), lev = st.pop(), i = st.pop(); if (seen.has(i) || !g.pit[i] || g.elev[i] >= lev || g.bld[i]) continue; seen.add(i); landShoo(i); setTerr(i, sea && g.elev[i] < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); flooded++; if (lev > fl) fl = lev; st.push(i + 1, lev, sea, i - 1, lev, sea, i + W, lev, sea, i - W, lev, sea); } }
   if (o.pit !== 0 && low.length && depth >= 5) pitAdd({ x: cx, y: cy, r: r + 0.5, f: lo, l: Math.max(lo + 2, ln ? Math.round(lip / ln) : lo + depth), w: flooded ? fl : lo, t: S.time, src: flooded ? 1 : 0 });
   return ch;
 }
@@ -72,7 +73,7 @@ function landCrack(xa, ya, xb, yb, w, depth, o = {}) {
 /* ---- pits and their water ---- */
 function pitAdd(p) {
   if (!S.pits) S.pits = []; const L = S.pits;
-  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)); p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: Math.max(q.w > q.f + 0.5 ? q.w : 0, p.w > p.f + 0.5 ? p.w : 0, Math.min(q.f, p.f)), t: p.t, src: q.src || p.src }; L.splice(k, 1); } }          // digging deeper in a dry pit leaves it dry
+  for (let k = L.length - 1; k >= 0; k--) { const q = L[k], d = Math.hypot(q.x - p.x, q.y - p.y); if (d < Math.max(q.r, p.r) * 0.75) { const far = Math.max(q.r, p.r, d + Math.min(q.r, p.r)); p = { x: q.r > p.r ? q.x : p.x, y: q.r > p.r ? q.y : p.y, r: Math.min(far, Math.max(q.r, p.r) * 1.5), f: Math.min(q.f, p.f), l: Math.min(q.l, p.l) > Math.min(q.f, p.f) + 2 ? Math.min(q.l, p.l) : Math.max(q.l, p.l), w: Math.max(q.w > q.f + 0.5 ? q.w : 0, p.w > p.f + 0.5 ? p.w : 0, Math.min(q.f, p.f)), t: p.t, src: q.src || p.src, flow: Math.max(q.flow || 0, p.flow || 0), top: Math.max(q.top || 0, p.top || 0) }; L.splice(k, 1); } }          // digging deeper in a dry pit leaves it dry
   L.push(p); if (L.length > 260) { let b = 0; for (let k = 1; k < L.length; k++) if (L[k].r < L[b].r) b = k; L.splice(b, 1); } pitWater(p);
 }
 /* lay the water of one pit on the map: tiles below the surface become water, tiles above it fall dry again */
@@ -88,7 +89,7 @@ function pitWater(p) {
 /* rain, melting snow and a god's cloud fill the pits; sun and drought empty them slowly */
 function pitsTick(dt) {
   const L = S.pits; if (!L || !L.length) return; const w = S.weather, rain = w.rain * 0.36 + (w.snow || 0) * 0.05, dry = S.drought > S.time ? 0.05 : w.k === 'helder' ? 0.006 : 0.002;
-  for (const p of L) { const top = p.l - 1; if (p.src) { if (p.w < top) p.w = Math.min(top, p.w + dt * 2.5); } else { let add = rain; if (p.rain > S.time) add += 1.4; p.w = clamp(p.w + (add - (add > 0.02 ? 0 : dry)) * dt, p.f, top); } if (Math.round(p.w) !== p.shown) { pitWater(p); if (!p.told && p.r >= 3 && pitFull(p) > 0.45) { p.told = 1; fx('crater', p.x, p.y); } } }
+  for (const p of L) { if (p.flow > S.time) continue; const top = Math.min(p.l - 1, p.top || 255); if (p.src) { if (p.w < top) p.w = Math.min(top, p.w + dt * 2.5); } else { let add = rain; if (p.rain > S.time) add += 1.4; p.w = clamp(p.w + (add - (add > 0.02 ? 0 : dry)) * dt, p.f, top); } if (Math.round(p.w) !== p.shown) { pitWater(p); if (!p.told && p.r >= 3 && pitFull(p) > 0.45) { p.told = 1; fx('crater', p.x, p.y); } } }
 }
 /* a power pours water on a place: every pit within reach gets `amount` height units of water */
 function landWet(x, y, r, amount) { let n = 0; if (S.pits) for (const p of S.pits) if (Math.hypot(p.x - x, p.y - y) <= r + p.r) { p.w = clamp(p.w + amount, p.f, p.l - 1); if (Math.round(p.w) !== p.shown) pitWater(p); n++; } return n; }

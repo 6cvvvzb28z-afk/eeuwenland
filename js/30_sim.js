@@ -49,13 +49,13 @@ function costOf(type, tier, race) {
 }
 
 /* ---- every people lives in its own way ---- */
-/* what they grow. n = name, w = size in tiles, y = food per harvest, days = time to ripen at speed 1, gr = speed per season, hardy = how little weather matters, sow = must be sown again, stay = growth left after picking */
+/* what they grow. n = name, w = size in tiles, y = food per harvest, days = time to ripen at speed 1, gr = speed per season, win = speed in a Long Winter, py = harvests from one field in a year of the long times, hardy = how little weather matters, sow = must be sown again, stay = growth left after picking */
 const CROP = {
-  graan:     { n: 'akker',         many: 'akkers',           w: 2, y: 10,  days: 1.45, gr: [0.8, 1.1, 0.9, 0.02], hardy: 0,   sow: 1, stay: 0,    oogst: 'het graan' },
-  boomgaard: { n: 'boomgaard',     many: 'boomgaarden',      w: 2, y: 9,   days: 2.2,  gr: [0.8, 0.9, 1.25, 0],   hardy: 0.4, sow: 0, stay: 0.1,  oogst: 'het fruit' },
-  zwammen:   { n: 'zwammenterras', many: 'zwammenterrassen', w: 2, y: 5.5, days: 2.0,  gr: [1, 1, 1, 1],          hardy: 0.9, sow: 0, stay: 0.05, oogst: 'de zwammen' },
-  zwijnen:   { n: 'zwijnenhok',    many: 'zwijnenhokken',    w: 2, y: 6,   days: 2.1,  gr: [1.1, 1.1, 1, 0.75],   hardy: 0.6, sow: 0, stay: 0.1,  oogst: 'de zwijnen' },
-  moestuin:  { n: 'moestuin',      many: 'moestuinen',       w: 1, y: 2.5, days: 1.4,  gr: [1, 1, 1, 0.15],       hardy: 0.7, sow: 1, stay: 0,    oogst: 'de groente' },
+  graan:     { n: 'akker',         many: 'akkers',           w: 2, y: 10,  days: 1.45, gr: [0.8, 1.1, 0.9, 0.02], win: 0, py: 2.2, hardy: 0,   sow: 1, stay: 0,    oogst: 'het graan' },
+  boomgaard: { n: 'boomgaard',     many: 'boomgaarden',      w: 2, y: 9,   days: 2.2,  gr: [0.8, 0.9, 1.25, 0], win: 0.02, py: 2.6,   hardy: 0.4, sow: 0, stay: 0.1,  oogst: 'het fruit' },
+  zwammen:   { n: 'zwammenterras', many: 'zwammenterrassen', w: 2, y: 5.5, days: 2.0,  gr: [1, 1, 1, 1], win: 0.5, py: 2.2,          hardy: 0.9, sow: 0, stay: 0.05, oogst: 'de zwammen' },
+  zwijnen:   { n: 'zwijnenhok',    many: 'zwijnenhokken',    w: 2, y: 6,   days: 2.1,  gr: [1.1, 1.1, 1, 0.75], win: 0.3, py: 2.6,   hardy: 0.6, sow: 0, stay: 0.1,  oogst: 'de zwijnen' },
+  moestuin:  { n: 'moestuin',      many: 'moestuinen',       w: 1, y: 2.5, days: 1.4,  gr: [1, 1, 1, 0.15], win: 0.06, py: 1.4,       hardy: 0.7, sow: 1, stay: 0,    oogst: 'de groente' },
 };
 /* share = part of the food that comes from the own crop; gather/hunt/fish = taste for it; need = from how many inhabitants a building is wanted (999 = never)
    style of the village; gap = open tiles between buildings; pave = era in which streets are cobbled; fell = may cut living trees
@@ -73,7 +73,7 @@ const CULT = [
     need: { store: 3, fish: 40, mine: 7, well: 22, shrine: 18, hall: 18, temple: 34, smith: 12, inn: 24, market: 46, barracks: 40, school: 50, mill: 999, tower: 36, port: 60, statue: 44 },
     sold: 1.1, start: 0.35, raid: 0, grudge: 3, def: 1.35, ally: 0.9, tr: 1, deal: 'ding',
     doe: { sow: ['loopt naar de zwammenterrassen', 'zet jonge zwammen uit'], tend: ['loopt naar de zwammenterrassen', 'verzorgt de zwammen'], reap: ['loopt naar de zwammenterrassen', 'snijdt zwammen'], gather: ['zoekt paddenstoelen', 'plukt paddenstoelen'], music: ['loopt naar het plein', 'zingt een oud mijnlied'], inn: ['loopt naar de herberg', 'heft een pul donker bier'] } },
-  { crop: 'zwijnen', share: 0.4, gather: 0.6, hunt: 2.6, fish: 0.6, mine: 0.8, herd: [], fell: 1, style: 'ruig', gap: 1, pave: 2,
+  { crop: 'zwijnen', share: 0.5, gather: 0.6, hunt: 2.6, fish: 0.6, mine: 0.8, herd: [], fell: 1, style: 'ruig', gap: 1, pave: 2,
     need: { store: 4, fish: 18, mine: 24, well: 26, shrine: 16, hall: 20, temple: 40, smith: 18, inn: 34, market: 70, barracks: 22, school: 90, mill: 999, tower: 13, port: 60, statue: 48 },
     sold: 1.8, start: 1.1, raid: 1, grudge: 0.8, def: 1, ally: 0.7, tr: 0.7, deal: 'ruil',
     doe: { sow: ['loopt naar het zwijnenhok', 'drijft biggen het hok in'], tend: ['loopt naar het zwijnenhok', 'voert de zwijnen'], reap: ['loopt naar het zwijnenhok', 'slacht een zwijn'], gather: ['zoekt iets eetbaars', 'graaft wortels op'], hunt: ['gaat op jacht met de bende', 'gooit een speer naar het wild'], plaza: ['loopt naar het grote vuur', 'pocht bij het grote vuur'], music: ['loopt naar het grote vuur', 'slaat op de trommels'], dance: ['stampt naar het feest', 'danst wild rond het vuur'], story: ['gaat luisteren naar een sterk verhaal', 'luistert naar de sterke verhalen van {o}'] } },
@@ -163,6 +163,23 @@ const isOld = p => S.time - p.born > RACES[p.race].life * 0.82 * YEAR;
 const has = (p, k) => p.tr.includes(k);
 /* a ruler's policy: r.policy[key] is the time until which it lasts */
 const pol = (r, k) => !!(r && r.policy && r.policy[k] > S.time);
+/* ---- the long times (js/31_ages.js) as people live through them ---- */
+const longNow = () => ageNow() !== 'gewoon';
+/* a winter that lasts for years, not the ordinary midwinter */
+const hardNow = () => CN === 3 && longNow();
+/* how warm a village is at this moment, on the scale of G.temp; from 185 on winter hardly matters */
+const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0);
+/* the old ones say that a Long Winter takes three years: how many days that leaves */
+const winterLeft = () => Math.max(3, 12 - (S.time - (S.win ? S.win.t : S.age.t0)) / DAY);
+/* how many days of food and firewood a village wants to have: in ordinary times a year and a half; in the Long Day more every year, because everybody knows what will come. Dwarves are careful, orks fetch it elsewhere */
+const WARY = [1, 0.95, 1.25, 0.8, 1.2];
+function storeDays(t) { const k = ageNow(), y = (S.time - S.age.t0) / YEAR, w = t.wary || WARY[t.race]; return k === 'gewoon' ? 5.4 + w * 0.6 : k === 'dageraad' ? 5 : k === 'dag' ? 3.5 + (1.5 + Math.min(9, 1.8 * y)) * w : k === 'schemer' ? 4 + 11 * w : 20; }
+/* how careful a village is with its stock depends on who leads it, and on the ruler */
+function prudence(t) {
+  const R = S.rById.get(t.realm); let v = WARY[t.race]; for (const id of [t.leader, R ? R.ruler : 0]) { const q = id && S.pById.get(id); if (q) v *= (has(q, 'zuinig') ? 1.2 : 1) * (has(q, 'wijs') ? 1.14 : 1) * (has(q, 'ijver') ? 1.07 : 1) * (has(q, 'gulzig') ? 0.8 : 1) * (has(q, 'lui') ? 0.82 : 1) * (has(q, 'dromer') ? 0.88 : 1); }
+  return clamp(v * (pol(R, 'graan') ? 1.25 : pol(R, 'feest') ? 0.85 : 1), 0.45, 1.8);
+}
+function woodDays() { const k = ageNow(), y = (S.time - S.age.t0) / YEAR; return k === 'gewoon' ? (SN === 2 ? 3 : 1.4) : k === 'dageraad' ? 1 : k === 'dag' ? 1.5 + Math.min(6, 1.2 * y) : k === 'schemer' ? 10 : winterLeft() * 0.85; }
 /* what the form of government does to a realm (js/39_gov.js); 1 = nothing special */
 const gov = (r, k) => typeof govMul === 'function' && r ? govMul(r, k) : 1;
 

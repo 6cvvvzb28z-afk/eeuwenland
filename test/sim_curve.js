@@ -3,7 +3,7 @@
 const { spawn } = require('child_process');
 if (process.argv[2] === 'one') {
   const load = require('./load'), E = load('49'), [, , , groups, years, seed, dt, size, kind] = process.argv, [W, H] = size.split('x').map(Number), cpu = () => process.cpuUsage().user / 1000;
-  E(`newGame({W:${W},H:${H},seed:${seed},kind:'${kind}'}); globalThis.CV={d0:0,b0:0,why0:{}}`);
+  E('AGES_LIVE=' + !!process.env.LANG_TIJD); E(`newGame({W:${W},H:${H},seed:${seed},kind:'${kind}'}); globalThis.CV={d0:0,b0:0,why0:{}}`);
   // an ordinary good spot: the best of a handful of random tries, not too close to others
   for (const g of groups.split(',')) { const [r, n] = g.split(':').map(Number); E(`{let b=-1,bs=-1e9;const mx=Math.max(...G.regionSize);for(let k=0;k<220;k++){const i=rint(G.N);if(!G.cost[i]||G.region[i]<1||G.regionSize[G.region[i]]<mx*0.4||S.people.some(p=>dist2(p.x,p.y,i%G.W,(i/G.W)|0)<1200))continue;const s=siteScore(${r},i%G.W,(i/G.W)|0);if(s>bs){bs=s;b=i}} godPeople(${r},b%G.W,(b/G.W)|0,${n})}`); }
   const rows = []; let peak = 0, drop = 0, err = '', t0 = cpu(), idle = 0, idn = 0;

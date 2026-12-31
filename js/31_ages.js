@@ -54,6 +54,7 @@ function ageInit() {
 function ageSet(k, years, god) {
   const A = AGES[k]; if (!A || !S) return false; if (!S.age) ageInit(); const before = S.age.k, n = S.age.n + 1;
   const len = years > 0 ? years : years === 0 ? 1e9 : k === 'gewoon' ? 1e9 : A.yrs[0] + rnd() * (A.yrs[1] - A.yrs[0]);
+  if (before === k && S.age.t0 > 0) { S.age.until = S.time + len * YEAR; S.age.god = god ? 1 : 0; return true; }       // the same time, only for longer or shorter: it did not begin again
   S.age = { k, t0: S.time, until: S.time + len * YEAR, god: god ? 1 : 0, n, from: before };
   S.ageLog.push([k, S.time, god ? 1 : 0]); if (S.ageLog.length > 80) S.ageLog.shift();
   if (before !== k) { addLog(A.icon, AGE_NEWS[k], 0, 0, BIG(9)); fx('age', G.W / 2, G.H / 2, AGE_KEYS.indexOf(k)); if (typeof ageBegan === 'function') ageBegan(k, before, !!god); }

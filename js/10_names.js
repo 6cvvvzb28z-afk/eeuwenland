@@ -7,7 +7,7 @@ const RACE_HUMAN = 0, RACE_ELF = 1, RACE_DWARF = 2, RACE_ORC = 3, RACE_GNOME = 4
 const RACES = [
   { key: 'mens', one: 'mens', many: 'Mensen', adj: 'menselijke', life: 72, adult: 15, fert: 1.0, speed: 1.0, str: 10, hp: 30, aggro: 0.45, grow: 1.0,
     skins: ['#f1c9a3', '#e6b48a', '#c98f62', '#a06a42', '#7a4b2c'], hairs: ['#3a2a1e', '#6b4526', '#a9722f', '#d9b25a', '#8c3b1f', '#1f1a18'], likes: 'gras' },
-  { key: 'elf', one: 'elf', many: 'Elfen', adj: 'elfen-', life: 210, adult: 24, fert: 0.84, speed: 1.12, str: 11, hp: 28, aggro: 0.25, grow: 0.8,
+  { key: 'elf', one: 'elf', many: 'Elfen', adj: 'elfen-', life: 210, adult: 24, fert: 0.94, speed: 1.12, str: 11, hp: 28, aggro: 0.25, grow: 0.8,
     skins: ['#f6dcc4', '#eccfae', '#d9b48f'], hairs: ['#f0e2a0', '#e9e4da', '#c9d9a0', '#b98a4a', '#8fb9b0'], likes: 'bos' },
   { key: 'dwerg', one: 'dwerg', many: 'Dwergen', adj: 'dwergen-', life: 130, adult: 20, fert: 0.92, speed: 0.88, str: 14, hp: 42, aggro: 0.4, grow: 0.9,
     skins: ['#eebd94', '#dba377', '#c4875c'], hairs: ['#b5451c', '#d98a2b', '#5a3a22', '#8a8480', '#2b2320'], likes: 'berg' },

@@ -139,7 +139,7 @@ const TOOL_CATS = [['kijken', 'Kijken', 'oog'], ['leven', 'Leven', 'mensje'], ['
 /* ================================================================== UI */
 window.UI = (() => {
   const { el, btn, lab, snd, store, short } = Kit;
-  let stopB, stopT, lief, liefB, liefL, ui, top, clockB, popB, sky, news, legend, float, strip, stripB = {}, layB, layP, chip, held, ground, tray, trayHint, trayCtl, bar, barB = {}, toastE, probe, hideB, showB, ready = false;
+  let stopB, stopT, lief, liefB, liefL, pleaB, ui, top, clockB, popB, sky, news, legend, float, strip, stripB = {}, layB, layP, chip, held, ground, tray, trayHint, trayCtl, bar, barB = {}, toastE, probe, hideB, showB, ready = false;
   const cov = { top: 0, bottom: 0, left: 0, right: 0 }, NONE = { top: 0, bottom: 0, left: 0, right: 0 };
   let cat = 'kijken', count = store.get('groep', 5), begin = false, safe = { t: 0, r: 0, b: 0, l: 0 }, trayH = 0, barH = 60, side = false, before = null, toastT = 0, bare = !!store.get('kaal', 0), size = '', mapT = -1e9, mx = 8, my = 8, stripT = 0, foldT = 0, folded = false, groundT = 0;
   const race = i => (typeof RACE_HEX !== 'undefined' ? RACE_HEX : ['#d9883a', '#4fae6a', '#7f8fa8', '#a8433a', '#b06fc4'])[i];
@@ -174,7 +174,7 @@ window.UI = (() => {
     sky = el('canvas', 'sky'); sky.width = 138; sky.height = 108; clockB = lab(btn('tile clock', () => App.agesLive || longTime() ? UI.times() : UI.overview('kroniek'), sky, el('span', 'ct', el('b'), el('small'))), 'Tijd en weer');
     popB = lab(btn('tile count', () => UI.census(), icon('mensen', 20), el('span', 'ct', el('b'), el('small', '', 'wezens'))), 'Levende wezens'); const menuB = lab(btn('tile sq', () => UI.menu(), icon('menu', 20)), 'Menu'); top = el('div', 'top', clockB, el('span', 'grow'), popB, menuB);
     // favourites at the edge of the map: a star that folds them away, their faces, and a way to the whole list
-    liefB = lab(btn('tile sq', () => { store.set('liefdicht', store.get('liefdicht', 0) ? 0 : 1); refresh(true); }), 'Lievelingen tonen of verbergen'); liefL = el('div', 'liefl'); lief = el('div', 'lief', liefB, liefL); lief.hidden = true;
+    liefB = lab(btn('tile sq', () => { store.set('liefdicht', store.get('liefdicht', 0) ? 0 : 1); refresh(true); }), 'Lievelingen tonen of verbergen'); liefL = el('div', 'liefl'); pleaB = lab(btn('tile sq bid', () => { pleaB.classList.remove('klopt'); UI.pleas(); }, icon('bede', 20), el('small')), 'Gebeden'); pleaB.hidden = true; lief = el('div', 'lief', pleaB, liefB, liefL); lief.hidden = true;
     news = el('div', 'news'); news.setAttribute('aria-live', 'polite');
     // time: a small pill with pause and the speed of now; a tap on the speed shows all of them for a moment
     stopB = lab(btn('tile stop', () => App.toggle(), icon('pauze', 30)), 'Tijd stilzetten'); stopT = lab(btn('tile stil', () => App.toggle(), icon('pauze', 20, 'wit'), el('span', '', 'De tijd staat stil')), 'De tijd staat stil. Tik om verder te gaan.'); stopT.hidden = true; strip = el('div', 'tile strip dicht'); for (const v of App.SPEEDS) { const b = lab(btn('sp', () => { if (strip.classList.contains('dicht')) { speeds(true); return; } App.setSpeed(v); speeds(true, 2600); }, el('span', '', v === 0.5 ? '½' : '' + v), el('em', '', '×')), `Snelheid ${v === 0.5 ? 'half' : v + ' keer'}`); stripB[v] = b; strip.append(b); }
@@ -275,8 +275,8 @@ window.UI = (() => {
   }
 
   /* ------------------------------------------------ favourites: faces with a ring that shows how they feel */
-  let liefK = '', liefM = []; function favs() {
-    const a = (S.favs || []).filter(f => !f.died && S.pById.has(f.id)), shut = !!store.get('liefdicht', 0), room = side ? 6 : clamp(Math.floor((View.h - safe.t - cov.bottom - 250) / 46), 1, 6), k = [shut, room, App.followId, ...a.map(f => f.id + S.pById.get(f.id).job)].join(); lief.hidden = !a.length; ui.classList.toggle('metlief', !!a.length && !shut);
+  let pleaN = -1, liefK = '', liefM = []; function favs() {
+    const a = (S.favs || []).filter(f => !f.died && S.pById.has(f.id)), shut = !!store.get('liefdicht', 0), room = side ? 6 : clamp(Math.floor((View.h - safe.t - cov.bottom - 250) / 46), 1, 6), k = [shut, room, App.followId, ...a.map(f => f.id + S.pById.get(f.id).job)].join(); const np = App.pleas ? App.pleas().length : 0; if (np !== pleaN) { pleaN = np; pleaB.hidden = !np; pleaB.querySelector('small').textContent = np > 1 ? '' + np : ''; lab(pleaB, np === 1 ? 'Er is een gebed voor je' : `Er zijn ${np} gebeden voor je`); } liefB.hidden = !a.length; lief.hidden = !a.length && !np; ui.classList.toggle('metlief', !!a.length && !shut); ui.classList.toggle('metrij', !lief.hidden);
     if (k !== liefK) { liefK = k; liefB.replaceChildren(icon('ster', 20, 'oranje'), shut ? el('small', '', '' + a.length) : ''); liefM = []; liefL.replaceChildren(); if (!shut) { for (const f of a.slice(0, room)) { const p = S.pById.get(f.id), b = lab(btn('gez' + (App.followId === f.id ? ' aan' : ''), () => { const q = S.pById.get(f.id); if (!q) return; if (App.followId === f.id) { App.select({ k: 'person', id: f.id }); return; } if (Sheet.state !== 'dicht') Sheet.close(); App.follow(f.id); App.flyTo(q.x - 0.5, q.y - 0.5, Math.max(View.s, 26)); refresh(true); }, Cards.face(p, 30, 37, 'face kl')), `${p.name} volgen`); liefM.push([p, b]); liefL.append(b); } liefL.append(lab(btn('gez alle', () => UI.favs(), a.length > room ? el('span', '', '+' + (a.length - room)) : icon('menu', 20)), 'Alle lievelingen')); } }
     for (const [p, b] of liefM) { const m = p.sick || p.hp < p.mhp * 0.5 ? 'erg' : p.mood < 35 ? 'droef' : p.mood > 60 ? 'blij' : ''; if (b._m !== m) { b._m = m; b.classList.remove('erg', 'droef', 'blij'); if (m) b.classList.add(m); } }
   }
@@ -299,7 +299,9 @@ window.UI = (() => {
 
   /* ------------------------------------------------ for the rest of the game */
   return {
-    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, favNews, clean, get bare() { return bare; },
+    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, favNews, clean,
+    /* a new prayer: the folded hands pulse softly, nothing covers the map */
+    pleaNew() { if (!ready || begin) return; refresh(true); pleaB.classList.remove('klopt'); void pleaB.offsetWidth; pleaB.classList.add('klopt'); once('bede', 'bede', 'Iemand bidt tot jou. Tik op de gevouwen handen om te antwoorden.', 400); }, get bare() { return bare; },
     /* open a card. A tap on the map beside an open sheet closes it; on bare ground a small line appears */
     show(sel) {
       if (!ready || begin) return; const map = performance.now() - mapT < 90, open = Sheet.state !== 'dicht', none = () => { App.sel = null; if (Sheet.state !== 'dicht') { snd('close'); Sheet.close(); } refresh(true); }; if (map) { mapT = -1e9; ground.hidden = true; if (open && (sel.k === 'tile' || !Sheet.view.sel)) { none(); return; } if (sel.k === 'tile') { App.sel = null; groundLine(sel); refresh(true); return; } }

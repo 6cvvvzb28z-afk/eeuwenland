@@ -49,3 +49,8 @@ Voor de boeren: koe en kalf, schaap, kaal geschoren schaap en lam, varken, geit,
 De code die de dieren laat leven wordt door de boswachter gemaakt; zodra die een soort gebruikt, verschijnt mijn tekening vanzelf.
 Nu bezig: ijs, noorderlicht en rook voor de lange winter en de lange nacht.
 Plaatje: shots/art_dieren.png
+
+**31 dec, 04:28** – Klaar: de fakkel voor in de hand, zodat je 's nachts niet alleen een vlam ziet. Voor de Lange Winter: ijsschotsen, scheuren in het ijs, een wak, een visplek op het ijs met krukje, hengel en een gevangen vis, en dikke witte rook uit de schoorstenen.
+De ijsdingen en de dikke rook moeten nog aan het spel gekoppeld worden.
+Nu bezig: de vorstgeest, een nieuw wezen voor de Lange Nacht.
+Plaatje: shots/art_winter.png

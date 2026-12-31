@@ -71,9 +71,16 @@ function disc(cx, cy, r, f, r0 = 0) { const W = G.W, x0 = Math.max(1, Math.floor
 /* what the player must be able to follow with the eyes (a falling bomb, a beam) takes equally long at every speed */
 const tempo = () => typeof App !== 'undefined' && App.started && !App.busy ? clamp(App.speed, 1, 100) : 1;
 /* the ground itself is changed by js/41_land.js */
-const dig = (x, y, r, d, o) => { if (typeof landDig === 'function') return landDig(x, y, r, d, o); let n = 0; disc(x, y, r, (i, X, Y, q) => { const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'fire') removeBuilding(b, true); if (G.bld[i] || isWater(G.terr[i])) return; if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, T.ASH); G.elev[i] = Math.max(98, G.elev[i] - d * (1 - q * q / (r * r))); G.scorch[i] = 255; n++; }); G.dirtyE = G.dirtyB = true; return n; };
+const dig = (x, y, r, d, o) => { if (typeof landDig === 'function') { if (!o || !o.flow) return landDig(x, y, r, d, o); const wet = [], c = landDig(x, y, r, d, Object.assign({}, o, { wet })); inflow(x, y, r, wet, o.flow, o.hot); return c; } let n = 0; disc(x, y, r, (i, X, Y, q) => { const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'fire') removeBuilding(b, true); if (G.bld[i] || isWater(G.terr[i])) return; if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, T.ASH); G.elev[i] = Math.max(98, G.elev[i] - d * (1 - q * q / (r * r))); G.scorch[i] = 255; n++; }); G.dirtyE = G.dirtyB = true; return n; };
 const heap = (x, y, r, h, o) => typeof landRaise === 'function' ? landRaise(x, y, r, h, o) : 0;
-const crack = (a, b, c, d, w, h, o) => typeof landCrack === 'function' ? landCrack(a, b, c, d, w, h, o) : 0;
+const crack = (a, b, c, d, w, h, o) => { if (typeof landCrack !== 'function') return 0; if (!o || !o.flow) return landCrack(a, b, c, d, w, h, o); const wet = [], n = landCrack(a, b, c, d, w, h, Object.assign({}, o, { wet })); inflow((a + c) / 2, (b + d) / 2, dist(a, b, c, d) / 2 + w, wet, o.flow, o.hot); return n; };
+/* Water that breaks into a fresh hole: not at once, but some seconds later (o.flow), first down to the deepest point and then rising tile by tile.
+   S.flows {x, y, r, at, q: [tile, level, sea or not, ...], n, m: tiles filled, lev, hot: it steams} */
+function inflow(x, y, r, wet, wait, hot) {
+  disc(x, y, r + 1, i => { if (!G.pit[i] || G.terr[i] !== T.LAKE) return; for (const d of [1, -1, G.W, -G.W]) if (G.pit[i + d] && !isWater(G.terr[i + d]) && G.elev[i + d] <= G.elev[i]) wet.push(i + d, G.elev[i] + 1, 0); });      // a new furrow that joins one with water in it
+  if (!S.flows) S.flows = []; let w = S.flows.find(f => dist(f.x, f.y, x, y) < f.r + r + 1); if (!wet.length && !w) return; if (!w) S.flows.push(w = { x, y, r, at: S.time + wait * tempo(), q: [], n: 0, m: 0, lev: 0, hot: hot || 0 }); else { const d = dist(w.x, w.y, x, y); if (d + r > w.r) w.r = d + r; }
+  for (const v of wet) w.q.push(v); for (const p of S.pits || []) if (dist(p.x, p.y, x, y) < p.r + r) p.flow = w.at + 90 * tempo();
+}
 
 /* ---- what the interface shows: n = name, uitleg = one short line, reach = does the circle matter; tel = what is counted [one, many], leeg = nobody here, nee = why not */
 const POWER_INFO = {
@@ -129,6 +136,16 @@ function godDo(k, x, y, R) { const i = (y | 0) * G.W + (x | 0); return POWER[k](
 
 /* ---- things that happen in a moment (EVENT, in seconds), things that go on for a while (TICKS), and what only shows a day or a year later (LATER) ---- */
 const EVENT = { straks: q => godDo(q.p, q.x, q.y, q.R) }, TICKS = [], DAILY = [], LATER = {};
+/* the water that is on its way into a fresh hole (see inflow) */
+TICKS.push(dt => {
+  const L = S.flows; if (!L || !L.length) return; for (const w of L) {
+    if (S.time < w.at) continue; const q = w.q; if (!w.on) { w.on = 1; near(w.x, w.y, w.r + 1, false, p => { p.inside = 0; runFrom(p, w.x, w.y, w.r + 9); }); near(w.x, w.y, w.r + 1, true, a => scare(a, w.x, w.y)); if (w.r > 2.5) fx('inflow', q.length ? q[0] % G.W + 0.5 : w.x, q.length ? ((q[0] / G.W) | 0) + 0.5 : w.y, w.r); }
+    w.n += dt / tempo() * (9 + w.r * 1.9); while (w.n >= 1 && q.length) {
+      let b = 0, e = 999; for (let k = 0; k < q.length; k += 3) if (G.elev[q[k]] < e) { e = G.elev[q[k]]; b = k; } const [i, lev, sea] = q.splice(b, 3); if (!G.pit || !G.pit[i] || e >= lev || isWater(G.terr[i]) || G.bld[i]) continue;      // the lowest spot first
+      w.n--; w.m++; if (lev > w.lev) w.lev = lev; if (sea) w.sea = 1; landShoo(i); if (G.feat[i]) setFeat(i, 0, 0); setTerr(i, sea && e < SEA_LEVEL - 9 ? T.SHALLOW : T.LAKE); if (chance(w.hot ? 0.4 : 0.07)) fx(w.hot ? 'steam' : 'splash', i % G.W + 0.5, ((i / G.W) | 0) + 0.5); for (const d of [1, -1, G.W, -G.W]) { const j = i + d; if (G.pit[j] && !isWater(G.terr[j]) && G.elev[j] < lev) q.push(j, lev, sea); }
+    } if (q.length) continue; w.end = 1; for (const p of S.pits || []) if (dist(p.x, p.y, w.x, w.y) < p.r + w.r) { p.flow = 0; let on = 0; if (w.m) disc(p.x, p.y, p.r, i => { if (G.pit[i] && isWater(G.terr[i])) on++; }); if (on) { p.src = 1; p.top = Math.max(p.top || 0, w.lev); p.w = Math.max(p.w, Math.min(p.l - 1, w.lev)); } }
+  } S.flows = L.filter(w => !w.end);
+});
 function later(k, days, x, y, o) { if (!S.later) S.later = []; S.later.push(Object.assign({ k, at: S.time + DAY * days, x: x | 0, y: y | 0 }, o)); if (S.later.length > 240) S.later.shift(); }
 function eventsTick(dt) {
   if (S.pending.length) { const now = []; S.pending = S.pending.filter(q => { if (S.time < q.at) return true; now.push(q); return false; }); if (now.length > 1) now.sort((a, b) => a.at - b.at); for (const q of now) if (EVENT[q.k]) EVENT[q.k](q); }

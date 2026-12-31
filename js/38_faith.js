@@ -25,7 +25,7 @@ function pickSymbol(p) {
 /* try to win someone over: easy when they believe in nothing, a rare event when they already have a faith */
 function sway(q, fid, power) {
   if (!fid || q.dead || q.prophet) return false; const f = S.fById.get(fid); if (!f) return false; if (q.faith === fid) { q.dev = Math.min(100, q.dev + 1); return false; } if (ageOf(q) < 4) return false;
-  const cur = q.faith && S.fById.get(q.faith), hold = cur ? 0.86 + q.dev * 0.0014 + Math.max(0, -cur.ten.open) * 0.02 : 0; let c = power * (0.55 + f.ten.missie * 0.8) * (1 - clamp(hold, 0, 0.99)); if (has(q, 'twijfel')) c *= 0.4; if (has(q, 'vroom')) c *= cur ? 0.6 : 1.6; if (cur && q.job === 'vorst') c *= 0.25; if (!chance(c)) return false;
+  const cur = q.faith && S.fById.get(q.faith), hold = cur ? 0.86 + q.dev * 0.0014 + Math.max(0, -cur.ten.open) * 0.02 : 0; let c = power * (S.frost > 1.3 ? 1.5 : 1) * (0.55 + f.ten.missie * 0.8) * (1 - clamp(hold, 0, 0.99)); if (has(q, 'twijfel')) c *= 0.4; if (has(q, 'vroom')) c *= cur ? 0.6 : 1.6; if (cur && q.job === 'vorst') c *= 0.25; if (!chance(c)) return false;
   q.faith = fid; q.dev = 25 + rnd() * 20; q.sched = null; life(q, cur ? `ruilde ${rN(cur)} in voor ${rN(f)}` : `ging geloven in ${f.god}`); fx('holy', q.x, q.y, fid); return true;
 }
 function townFaith(t) {
@@ -36,7 +36,7 @@ function townFaith(t) {
   if (R && R.faith && R.faith !== b) for (const p of t.people) if (p.faith !== R.faith && chance(forced ? 0.5 : 0.1)) sway(p, R.faith, forced ? 0.9 : p.faith ? 0.03 : 0.09);
 }
 function townProphet(t, R) {
-  if (t.people.length < 12 || t.fshare > 0.25 || S.faiths.length > 5) { schism(t); return; } if (S.time - t.founded < YEAR * 4 || S.time - (S.lastVision || -1e9) < YEAR * 5) return; const calm = S.faiths.length < 2 ? 0.03 : S.faiths.length < 4 ? 0.011 : 0.004; if (!chance(calm * (t.hunger || t.sickN > 3 ? 2 : 1))) return; const v = p => p.cha + (has(p, 'vroom') ? 0.4 : 0) + (has(p, 'dromer') ? 0.3 : 0) - (has(p, 'twijfel') ? 1 : 0);
+  if (t.people.length < 12 || t.fshare > 0.25 || S.faiths.length > 5) { schism(t); return; } if (S.time - t.founded < YEAR * 4 || S.time - (S.lastVision || -1e9) < YEAR * 5) return; const calm = (S.faiths.length < 2 ? 0.03 : S.faiths.length < 4 ? 0.011 : 0.004) * (S.frost > 1.3 ? 4 : 1); if (!chance(calm * (t.hunger || t.sickN > 3 ? 2 : 1))) return; const v = p => p.cha + (has(p, 'vroom') ? 0.4 : 0) + (has(p, 'dromer') ? 0.3 : 0) - (has(p, 'twijfel') ? 1 : 0);
   let b = null; for (const p of t.people) if (isAdult(p) && !p.army && !p.trip && !p.prophet && p.job !== 'vorst' && (!b || v(p) > v(b))) b = p; if (!b) return; S.lastVision = S.time;
   const f = newFaith(b); addLog('geloof', `${fullName(b)} uit ${t.name} krijgt een visioen van ${f.god} en sticht ${rN(f)}`, b.x, b.y, BIG(3.6), b.id); for (const id of [b.spouse, ...b.kids.map(k => k.id)]) { const q = id && S.pById.get(id); if (q && !q.prophet) { q.faith = f.id; q.dev = 60; q.sched = null; } }
 }

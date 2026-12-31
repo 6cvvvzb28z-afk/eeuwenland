@@ -5,7 +5,7 @@
 const blankPerson = () => ({
   id: 0, race: 0, male: 0, name: '', fam: '', born: 0, life: 0, x: 0, y: 0, ox: 0, oy: 0, dir: 1, ph: 0, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: '', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: null, kids: null, hp: 1, mhp: 1, sat: 78, satT: 0, mood: 60, luck: 0, cha: 0, brave: 0, skill: 0, tr: null,
   act: 0, t: 0, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1, army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: 0, ha: 0, hs: 0, sched: null, lei: '', hist: null, day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: null, land: 0, wait: 0,
-  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0,
+  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0,
 });
 function mkPerson(race, male, x, y, age, o = {}) {
   const R = RACES[race];
@@ -38,7 +38,7 @@ const ACTING = ['kijkt even om zich heen', 'is onderweg', 'slaapt', 'eet', 'hakt
 function doingText(p) {
   if (p.foeA) { const a = S.nById.get(p.foeA); return a ? `vecht met een ${SPEC[a.k].n}` : 'vecht'; } if (p.foe) { const q = S.pById.get(p.foe); return q ? `vecht met ${q.name}` : 'vecht'; }
   if (p.job === 'kind' && ageOf(p) < RACES[p.race].adult * 0.1) return p.act === A.SLEEP ? 'slaapt in de wieg' : 'ligt in de wieg'; const d = doingOf(p); if (!d) return ACTING[p.act] || ACTING[0];
-  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth); if (p.g === 'craft' && !p.path) return craftOf(p)[2]; if (p.g === 'chores' && !p.path) return choreOf(p)[0]; if (k && k.cart && k.back && p.g === 'tradeBack' && p.path) return k.n2 ? `rijdt met ${RES[k.good2]} terug naar huis` : k.cloth ? 'rijdt met nieuwe stoffen terug naar huis' : 'rijdt met de lege kar naar huis';
+  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth); if (p.g === 'craft' && !p.path) return craftOf(p)[2]; if (p.g === 'chores' && !p.path) return choreOf(p)[0]; if (p.g === 'fish' && !p.path && S.frost > 1 && iceAt(p.gi)) return 'vist bij een wak in het ijs'; if (p.g === 'story' && !p.path && (ageNow() === 'schemer' || ageNow() === 'dag' && ageYear() > 3)) return 'luistert naar verhalen over de Lange Winter'; if (k && k.cart && k.back && p.g === 'tradeBack' && p.path) return k.n2 ? `rijdt met ${RES[k.good2]} terug naar huis` : k.cloth ? 'rijdt met nieuwe stoffen terug naar huis' : 'rijdt met de lege kar naar huis';
   return (p.path ? d[0] : d[1]).replace('{c}', RES[p.ck] || (k && RES[k.good]) || 'spullen').replace('{b}', b ? deB(b) : 'een gebouw').replace('{o}', q && !(k && k.k !== 'court') ? q.name : to ? to.name : 'iemand');
 }
 
@@ -107,7 +107,7 @@ function moveP(p, dt) {
   while (d > 0 && p.pi < path.length) {
     const i = path[p.pi]; if (G.cost[i] === 0 && p.pi < path.length - 1) return repath(p);
     const iy = (i / W) | 0, tx = i - iy * W + 0.5 + p.ox, ty = iy + 0.5 + p.oy, dx = tx - p.x, dy = ty - p.y, l = Math.sqrt(dx * dx + dy * dy); if (dx > 0.05) p.dir = 1; else if (dx < -0.05) p.dir = -1;
-    if (l <= d) { p.x = tx; p.y = ty; d -= l; p.pi++; p.ph += l; tread(i); if (G.terr[i] === T.RIVER && G.road[i] !== 3) WADE.set(i, (WADE.get(i) || 0) + 1); } else { p.x += dx / l * d; p.y += dy / l * d; p.ph += d; d = 0; }
+    if (l <= d) { p.x = tx; p.y = ty; d -= l; p.pi++; p.ph += l; tread(i); if (G.cost[i] > 25 && G.terr[i] === T.RIVER && G.road[i] !== 3) WADE.set(i, (WADE.get(i) || 0) + 1); } else { p.x += dx / l * d; p.y += dy / l * d; p.ph += d; d = 0; }
   }
   if (p.pi < path.length) return true;
   if (p.tries < 8 && dist2(p.x, p.y, p.tx + 0.5, p.ty + 0.5) > (p.tn + 1.6) * (p.tn + 1.6)) return repath(p);   // long trips are walked in stretches
@@ -140,7 +140,9 @@ function needs(p) {
 /* lie down beside the road and walk on later */
 function nap(p, secs) { p.nap = { path: p.path.slice(p.pi), g: p.g, gi: p.gi }; p.path = null; p.g = 'nap'; act(p, A.SLEEP, secs); }
 DOING.nap = ['slaapt langs de weg', 'slaapt langs de weg'];
-function eatMeal(p, t) { const big = p.sat < 30 ? 1.8 : 1, n = (isAdult(p) ? 0.34 : 0.2) * (has(p, 'gulzig') ? 1.25 : has(p, 'zuinig') ? 0.85 : 1) * (t.sober > S.time ? 0.8 : 1) * big; if (t.food >= n) { t.food -= n; p.sat = Math.min(100, p.sat + 36 * big); } else { p.sat = Math.min(100, p.sat + 36 * big * (t.food / n)); t.food = 0; } }
+/* when the barn is empty there is not enough for everybody: the children and the strong eat first, so a village shrinks to what the land can feed but does not vanish */
+const feedRank = p => hash2(p.id, 77) * 0.68 + (isOld(p) ? 0.32 : isAdult(p) ? 0.12 : 0);
+function eatMeal(p, t) { const late = t.feed < 1 && feedRank(p) > t.feed ? 0.3 : 1, big = p.sat < 30 ? 1.8 : 1, n = (isAdult(p) ? 0.34 : 0.2) * (has(p, 'gulzig') ? 1.25 : has(p, 'zuinig') ? 0.85 : 1) * (t.ration || 1) * big * late, fill = 36 * big * late * (t.ration < 0.7 ? isOld(p) ? 0.72 : isAdult(p) ? 0.84 : 1 : 1); if (t.food >= n) { t.food -= n; p.sat = Math.min(100, p.sat + fill); } else { p.sat = Math.min(100, p.sat + fill * (t.food / n)); t.food = 0; } }
 
 function stepPerson(p, dt) {
   if (p.held) return; if (S.time - p.satT > 7 && !needs(p)) return;
@@ -186,9 +188,11 @@ function think(p) {
   switch (k) {
     case 'slaap': return goSleep(p, t);
     case 'werk':
+      if (S.frost > 1.3 && OUTDOOR[p.job] && chance(0.3) && (goHome(p, t, 'home') || goPlaza(p, t, 'rest'))) return;
       if (S.weather.rain > 0.85 && chance(0.4) && goHome(p, t, 'home')) return; if (t.mess > 0 && !KEEPS[p.job] && chance(t.mess > 6 ? 0.55 : 0.12) && wClear(p, t)) return;
       if (t.ripe > 2 && !NOHARVEST[p.job] && chance(0.7) && wReap(p, t)) return; if (t.ease > 0 && hash2(p.id * 3 + bi, DN) < t.ease * (has(p, 'ijver') ? 0.5 : has(p, 'lui') ? 1.6 : 1) && !KEEPS[p.job]) return dayOff(p, t); if (work(p, t)) return; break;
     case 'bid': if (p.faith && p.prayed !== DN * 16 + bi) { p.prayed = DN * 16 + bi; if (goPray(p, t)) return; } break;
+    case 'vrij': if (S.frost > 1.3 && chance(p.faith ? 0.35 : 0.1) && goPray(p, t)) return; break;
     case 'gezin': if (p.love && chance(0.7) && goDate(p, t)) return; if (goHome(p, t, 'home')) return; break;
     case 'spel': if (f > 0.5 && chance(0.18) && goHelp(p, t)) return; return goPlay(p, t);
     case 'leer': { const s = doneB(t, 'school'); if (s && goB(p, s, 'learn')) return; if (chance(0.5) ? goHelp(p, t) || goStory(p, t) : goStory(p, t) || goHelp(p, t)) return; return goPlay(p, t); }
@@ -203,7 +207,7 @@ function goSleep(p, t) { if (!goHome(p, t, 'sleep')) { p.g = 'sleep'; p.gi = 0; 
 const OUTDOOR = { boer: 1, hout: 1, bouw: 1, mijn: 1, zoek: 1, vis: 1, jacht: 1, herder: 1 };
 /* eat at home, on the square, or on the spot when the way is blocked */
 function goEat(p, t) {
-  const b = p.home && S.bById.get(p.home); if (HN > 10.8 && HN < 14.8 && OUTDOOR[p.job] && !p.inside && dist2(p.x, p.y, b ? b.x : t.x, b ? b.y : t.y) > 20 && !(S.weather.rain > 0.5) && SN < 3) { p.g = 'eat'; p.gi = 0; act(p, A.EAT, 1.8 + rnd() * 0.6); return; }      // bread from the bag, at the edge of the field
+  const b = p.home && S.bById.get(p.home); if (HN > 10.8 && HN < 14.8 && OUTDOOR[p.job] && !p.inside && dist2(p.x, p.y, b ? b.x : t.x, b ? b.y : t.y) > 20 && !(S.weather.rain > 0.5) && CN < 3) { p.g = 'eat'; p.gi = 0; act(p, A.EAT, 1.8 + rnd() * 0.6); return; }      // bread from the bag, at the edge of the field
   if (b && dist2(p.x, p.y, b.x, b.y) < 300 && goHome(p, t, 'eat')) return; if (!b && dist2(p.x, p.y, t.x, t.y) < 200 && go(p, clampX(t.x + rint(5) - 2), clampY(t.y + rint(5) - 2), 'eat', 0, 1)) return; if (dist2(p.x, p.y, t.x, t.y) > 900 && go(p, t.x, t.y, 'eat', 0, 3, 5000)) return; p.g = 'eat'; p.gi = 0; act(p, A.EAT, 3); }
 /* t.spots: places where people like to stand and talk, made once a day */
 function goPlaza(p, t, g) {
@@ -370,7 +374,7 @@ function douse(p, t) { let b = null, bd = 150; for (const q of S.fires) { const 
 /* ------------------------------------------------------------------ carrying home */
 function storeOf(p, t) { let b = null, bd = 1e9; for (const q of doneAll(t, 'store')) { const d = dist2(p.x, p.y, q.x, q.y); if (d < bd) { bd = d; b = q; } } return b || doneB(t, 'fire') || null; }
 function haul(p, t) { const b = storeOf(p, t); if (b && (goB(p, b, 'haul') || goB2(p, b, 'haul'))) return true; give(t, p.ck, p.cn); p.cn = 0; p.ck = ''; return false; }
-const maxOf = (t, k) => t.cap * (k === 'food' ? 1.4 : k === 'gold' || k === 'arms' ? 0.5 : 1);
+const maxOf = (t, k) => k === 'food' ? Math.min(t.cap * 1.4, Math.max(45, t.eat * storeDays(t) * 1.1)) : t.cap * (k === 'gold' || k === 'arms' ? 0.5 : 1);
 function give(t, k, n) { if (!k || !(n > 0)) return; const c = maxOf(t, k); t[k] = Math.min(Math.max(c, t[k]), t[k] + n); t.made[k] = (t.made[k] || 0) + n; }
 const bonus = (p, t) => (1 + 0.1 * t.era + (t.tools > t.people.length * 0.3 ? 0.18 : 0) + p.skill * 0.15) * (has(p, 'ijver') ? 1.2 : has(p, 'lui') ? 0.8 : 1) * (has(p, 'handig') ? 1.1 : 1);
 function learnBy(p, n) { if (p.skill < 1) { p.skill = Math.min(1, p.skill + n); if (p.skill > 0.75 && p.wish === 'vak' && !p.wishT) granted(p, 'vak', `werd meester in het vak van ${jobName(p)}`); } }
@@ -397,10 +401,10 @@ const GOALS = {
   pave: { at(p) { act(p, A.BUILD, 1.8); }, end(p) { const t = S.tById.get(p.town), i = p.gi; if (!t) return; if (G.terr[i] === T.RIVER) { if (t.wood >= 3) { t.wood -= 3; setRoad(i, 3); } } else if (t.stone >= 1 && !G.bld[i] && !isWater(G.terr[i])) { const k = typeof roadKind === 'function' ? roadKind(i, t) : 2; t.stone -= k === 2 ? 0.8 : 0.4; setRoad(i, k); } if (t.pave.length && chance(0.85)) { const j = t.pave[0]; if (dist2(j % G.W, (j / G.W) | 0, p.x, p.y) < 14 && (t.stone > 6 || G.terr[j] === T.RIVER)) { t.pave.shift(); if (go(p, j % G.W, (j / G.W) | 0, 'pave', j, 1)) return; } } } },
   sow: { at(p) { act(p, A.FARM, 6); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 0) { b.st = 1; b.gr = 0; b.vis = 1; } learnBy(p, 0.004); if (t && workLeft(p) > 1.5) wFarm(p, t, 8); } },
   tend: { at(p) { act(p, A.FARM, 6.5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 1) b.gr = Math.min(1, b.gr + 0.06); learnBy(p, 0.003); if (t && workLeft(p) > 2) wFarm(p, t, 8); } },
-  reap: { at(p) { act(p, A.HARVEST, 5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 2 && t) { const C = CROP[b.kind] || CROP.graan; b.st = C.sow ? 0 : 1; b.gr = C.stay; b.vis = 1; if (t.ripe > 0) t.ripe--; p.ck = 'food'; p.cn += harvestOf(b, t); learnBy(p, 0.004); if (p.cn < 20 && (workLeft(p) > 1.5 || p.cn < 6 && HN < 18) && wReap(p, t, 7)) return; } } },
-  gather: { at(p) { faceTile(p, p.gi); act(p, A.GATHER, 6); }, end(p) { const i = p.gi; if ((G.feat[i] === F.BUSH || G.feat[i] === F.MUSH) && G.grow[i] > 120) { G.grow[i] = 20; markChunk(i); p.ck = 'food'; p.cn += (G.feat[i] === F.MUSH ? 4 : 3) + (CULT[p.race].gather > 1.5 ? 1 : 0); learnBy(p, 0.003); const t = S.tById.get(p.town); if (t && p.cn < 9 && (workLeft(p) > 2 || p.cn < 4 && HN < 17) && wGather(p, t, 6)) return; } } },
+  reap: { at(p) { act(p, A.HARVEST, 5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 2 && t) { const C = CROP[b.kind] || CROP.graan; b.st = C.sow ? 0 : 1; b.gr = C.stay; b.vis = 1; if (t.ripe > 0) t.ripe--; { const h = harvestOf(b, t); p.ck = 'food'; p.cn += h; t.harv = (t.harv || 0) + h; } learnBy(p, 0.004); if (p.cn < 20 && (workLeft(p) > 1.5 || p.cn < 6 && HN < 18) && wReap(p, t, 7)) return; } } },
+  gather: { at(p) { faceTile(p, p.gi); act(p, A.GATHER, 6); }, end(p) { const i = p.gi; if ((G.feat[i] === F.BUSH || G.feat[i] === F.MUSH) && G.grow[i] > 120) { G.grow[i] = 20; markChunk(i); p.ck = 'food'; p.cn += (G.feat[i] === F.MUSH ? 3 : 2) + (CULT[p.race].gather > 1.5 ? 1 : 0); learnBy(p, 0.003); const t = S.tById.get(p.town); if (t && p.cn < 8 && (workLeft(p) > 2 || p.cn < 4 && HN < 17) && wGather(p, t, 6)) return; } } },
   forage: { at(p) { faceTile(p, p.gi); act(p, A.GATHER, 3); }, end(p) { const i = p.gi; if ((G.feat[i] === F.BUSH || G.feat[i] === F.MUSH) && G.grow[i] > 120) { G.grow[i] = 20; markChunk(i); p.sat = Math.min(100, p.sat + 60); } } },
-  fish: { at(p) { faceTile(p, p.gi); act(p, A.FISH, 8); }, end(p) { p.ck = 'food'; p.cn += 3 + rint(3) + (p.skill > 0.5 ? 1 : 0); learnBy(p, 0.004); fx('splash', p.gi % G.W + 0.5, ((p.gi / G.W) | 0) + 0.5); if (p.cn < 8 && workLeft(p) > 5) { p.g = 'fish'; act(p, A.FISH, 8); onClock(p); } } },
+  fish: { at(p) { faceTile(p, p.gi); act(p, A.FISH, 8); }, end(p) { p.ck = 'food'; { const t = S.tById.get(p.town), q = t && t.fsh !== undefined ? t.fsh : 1; p.cn += Math.floor((3 + rnd() * 3 + (p.skill > 0.5 ? 1 : 0)) * (S.frost > 1 && iceAt(p.gi) ? 0.65 : 1) * (0.16 + 0.84 * q) + rnd()); if (t) t.fsh = Math.max(0, q - 0.17 / Math.max(4, t.shore.length)); } learnBy(p, 0.004); fx('splash', p.gi % G.W + 0.5, ((p.gi / G.W) | 0) + 0.5); if (p.cn < 8 && workLeft(p) > 5) { p.g = 'fish'; act(p, A.FISH, 8); onClock(p); } } },
   hunt: { at(p) { const a = S.nById.get(p.gi); if (!a) return giveUp(p); if (dist2(p.x, p.y, a.x, a.y) > 30) { if (p.near++ < 3 && go(p, clampX(a.x), clampY(a.y), 'hunt', a.id, 4)) return; return giveUp(p); } p.dir = a.x >= p.x ? 1 : -1; act(p, A.HUNT, 1.4); },
     end(p) { const a = S.nById.get(p.gi); if (!a) return; fx('arrow', p.x, p.y, a.x, a.y); if (chance(0.66 + p.skill * 0.25)) { const n = SPEC[a.k].meat; learnBy(p, 0.008); killAnimal(a); if (go(p, clampX(a.x), clampY(a.y), 'butcher', n, 1)) return; } else scare(a, p.x, p.y); } },
   butcher: { at(p) { act(p, A.LOAD, 2.4); }, end(p) { p.ck = 'food'; p.cn = p.gi; } },
@@ -469,7 +473,7 @@ function work(p, t) {
     case 'handel': return wTrade(p, t) || wStock(p, t); case 'priest': return wPriest(p, t); case 'soldaat': return wSoldier(p, t);
     case 'vorst': case 'leider': { const b = doneB(t, 'hall'), r = rnd(); if (b && r < 0.5) return goB(p, b, 'rule'); if (t.people.length < 16 && r < 0.8) return wBuild(p, t) || wFarm(p, t); if (r < 0.85 && t.blds.length > 1) { const q = pick(t.blds); return goB2(p, q, 'inspect'); } return goPlaza(p, t, 'plaza'); }
     case 'leraar': { const b = doneB(t, 'school'); return b ? goB(p, b, 'teach') : wStock(p, t); }
-    case 'genees': { let q = null, v = 1e9; for (const z of t.people) if ((z.sick > 0 || z.hp < z.mhp * 0.6) && z.id !== p.id && !z.army && !z.trip) { const d = dist2(z.x, z.y, p.x, p.y) + (hash2(z.id, p.id) * 60); if (d < v) { v = d; q = z; } } if (q && go(p, q.x | 0, q.y | 0, 'heal', q.id, 1)) return true; return wGather(p, t) || wStock(p, t); }
+    case 'genees': { let q = null, v = 1e9; for (const z of t.people) if ((z.sick > 0 || z.hp < z.mhp * 0.6) && z.id !== p.id && !z.army && !z.trip) { const d = dist2(z.x, z.y, p.x, p.y) + (hash2(z.id, p.id) * 60); if (d < v) { v = d; q = z; } } if (q && go(p, q.x | 0, q.y | 0, 'heal', q.id, 1)) return true; return chance(0.35) && wGather(p, t) || wChores(p, t) || wStock(p, t); }
     case 'waard': { const b = doneB(t, 'inn'); return b ? goB(p, b, 'serve') : wStock(p, t); }
     case 'bard': return goPlaza(p, t, 'music'); case 'ambacht': return wCraft(p, t);
     default: return wStock(p, t);
@@ -481,9 +485,9 @@ function wCart(p, t) { const c = t.cart, o = S.tById.get(c.to); t.cart = null; i
 /* bakers, weavers and potters work near their own door or on the market */
 function wCraft(p, t) { const m = doneB(t, 'market'), b = m && hash2(p.id, DN) < 0.3 ? m : p.home && S.bById.get(p.home); if (!b) return wStock(p, t); const d = doorOf(b); return go(p, clampX(d[0] + rint(3) - 1), clampY(d[1] + rint(2)), 'craft', b.id, 1) || goB(p, b, 'craft'); }
 /* small jobs near the own front door, for when nothing is urgent */
-function wChores(p, t) { const b = p.home && S.bById.get(p.home); if (!b || SN === 3 && S.weather.snow > 0.7) return false; const d = doorOf(b); return go(p, clampX(d[0] + rint(3) - 1), clampY(d[1] + rint(2)), 'chores', b.id, 1); }
+function wChores(p, t) { const b = p.home && S.bById.get(p.home); if (!b || CN === 3 && S.weather.snow > 0.7) return false; const d = doorOf(b); return go(p, clampX(d[0] + rint(3) - 1), clampY(d[1] + rint(2)), 'chores', b.id, 1); }
 /* help with whatever the village has least of */
-function wStock(p, t) { const w = t.wood / Math.max(12, t.wantW || 30), f = t.food / Math.max(1, t.eat * 4); if (f < 0.6 && (wGather(p, t) || wFish(p, t) || wHunt(p, t))) return true; if (w < 1 && wChop(p, t)) return true; if (wBuild(p, t)) return true; if (chance(0.55) && wChores(p, t)) return true; return (t.wood < t.cap * 0.8 && wChop(p, t)) || (t.food < maxOf(t, 'food') * 0.8 && wGather(p, t)) || wChores(p, t) || wPlant(p, t); }
+function wStock(p, t) { const w = t.wood / Math.max(12, t.wantW || 30), f = t.food / Math.max(1, t.eat * 4); if (f < 0.6 && (wGather(p, t) || wFish(p, t) || wHunt(p, t))) return true; if (w < 1 && wChop(p, t)) return true; if (wBuild(p, t)) return true; if (chance(0.55) && wChores(p, t)) return true; return (t.wood < t.cap * 0.8 && wChop(p, t)) || (t.food < t.eat * storeDays(t) * 0.6 && wGather(p, t)) || wChores(p, t) || wPlant(p, t); }
 /* the next tree close by, before walking all the way back */
 function wMore(p, t, test, g) { const W = G.W, reg = G.region[t.y * W + t.x], i = nearestTile(p.x, p.y, 6, j => test(j) && !G.resv[j] && G.region[j] === reg); if (i < 0) return false; if (p.rs >= 0 && G.resv[p.rs] === p.id) G.resv[p.rs] = 0; G.resv[i] = p.id; p.rs = i; if (go(p, i % W, (i / W) | 0, g, i, 1, 300)) return true; G.resv[i] = 0; p.rs = -1; return false; }
 /* elves, and everybody while the ruler protects the woods, only collect dead wood */
@@ -504,10 +508,10 @@ function wClear(p, t) {
 }
 /* the farming year of the crop: most peoples sow in spring and reap in autumn, dwarves and orks go on all year */
 function wFarm(p, t, reach = 0) {
-  const warm = t.temp >= 185; let best = null, bs = 1e9, g = '';
+  const warm = warmth(t) >= 185, late = CN === 2 && longNow(); let best = null, bs = 1e9, g = '';
   for (const b of t.blds) {
     if (b.type !== 'field' || b.prog < 1 || b.busy > S.time) continue; let s = dist(p.x, p.y, b.x, b.y), k; if (reach && s > reach) continue; const C = CROP[b.kind] || CROP.graan;
-    if (b.st === 2) { k = 'reap'; s -= 40; } else if (b.st === 0) { if (C.sow && !warm && (b.kind === 'graan' ? SN > 1 : SN === 3)) continue; k = 'sow'; s -= 20; } else { if (b.gr > 0.85 || b.tended === DN || (SN === 3 && C.gr[3] < 0.1)) continue; k = 'tend'; } if (s < bs) { bs = s; best = b; g = k; }
+    if (b.st === 2) { k = 'reap'; s -= 40; } else if (b.st === 0) { if (C.sow && !warm && !late && (b.kind === 'graan' ? CN > 1 : CN === 3)) continue; k = 'sow'; s -= 20; } else { if (b.gr > 0.85 || b.tended === DN || (CN === 3 && (hardNow() ? C.win : C.gr[3]) < 0.12)) continue; k = 'tend'; } if (s < bs) { bs = s; best = b; g = k; }
   }
   if (!best) return reach ? false : wBuild(p, t) || wStock(p, t);
   if (go(p, best.x + rint(best.w), best.y + rint(best.h), g, best.id)) { best.busy = S.time + 14; if (g === 'tend') best.tended = DN; return true; } best.busy = S.time + DAY; return false;
@@ -568,9 +572,10 @@ function social(p, q, n) {
 
 /* ------------------------------------------------------------------ once a day for everyone */
 const MOODS = [3, 4, 0, -4];
+const airMood = () => !longNow() ? MOODS[SN] : CN === 3 ? (S.frost > 1.3 ? -12 : -6) - Math.min(4, ageYear()) : CN === 0 ? 8 : CN === 1 ? 4 : 0;
 function moodGoal(p, t) {
   const b = p.home && S.bById.get(p.home), d = t.food / Math.max(1, t.eat);
-  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? HOUSE[b.tier].q - (b.res.length > HOUSE[b.tier].cap ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + MOODS[SN] + p.luck;
+  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? HOUSE[b.tier].q - (b.res.length > HOUSE[b.tier].cap ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + airMood() - (t.ration < 0.7 ? 9 : t.ration < 0.9 ? 4 : 0) + p.luck;
   m += (t.feast >= DN - 1 ? 9 : 0) - (p.grief > S.time ? 20 : 0) - (S.time < t.alarm ? 10 : 0) - (t.siege ? 8 : 0) - (p.sick ? 15 : 0) + (p.bless > S.time ? 22 : 0) - (t.captured > S.time ? 10 : 0) - (t.cold ? 9 : 0) + (p.job === 'kind' ? 8 : 0) + (p.wishT ? 4 : 0) + (has(p, 'vriend') ? 4 : 0) - (has(p, 'drift') ? 5 : 0);
   if (p.faith && t.faith && p.faith !== t.faith) m += t.minor || 0; return m;
 }
@@ -586,8 +591,9 @@ function dailyPerson(p) {
   p.luck = p.luck * 0.8 + gauss() * 4.5; p.mood = clamp(lerp(p.mood, moodGoal(p, t), 0.35), 2, 100);
   if (p.faith) { p.dev = clamp(p.dev + (has(p, 'vroom') ? 1.5 : has(p, 'twijfel') ? -2 : -0.5) + (p.bless > S.time ? 3 : 0), 0, 100); if (p.dev <= 0 && !p.prophet && chance(0.15)) { p.faith = 0; p.sched = null; life(p, 'verloor het geloof'); } }
   // illness: now and then on its own, often when a fever goes round
-  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (SN === 3 ? 1.6 : 1) * (t.cold ? 3 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
+  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (CN === 3 ? hardNow() ? 1.9 : 1.6 : 1) * (t.cold ? 3 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
   if (S.plague && p.sick > 0) near(p.x, p.y, 3, false, q => { if (!q.sick && q.imm < S.time && chance(0.12)) q.sick = 2 + rnd() * 2; });
+  if (hardNow() && !p.sick) { const w = isOld(p) ? 0.05 : age < 2 ? 0.022 : has(p, 'teer') ? 0.014 : 0.0046, h = p.home && S.bById.get(p.home); if (chance(w * (t.cold ? 3.5 : 1) * (t.ration < 0.7 ? 2.2 : t.ration < 0.9 ? 1.1 : 0.55) * (S.frost > 1.3 ? 1.4 : 1) * clamp(S.people.length / 250, 0.75, 1.3) * (!h ? 2 : HOUSE[h.tier].q < 3 ? 1.15 : 0.8) * (warmth(t) > 120 ? 0.5 : 1))) return die(p, 'kou'); }
   // love that takes too long finds a way
   if (p.love) { const q = S.pById.get(p.love); if (!q || q.love !== p.id || q.spouse) p.love = 0; else if (S.time - p.loveT > DAY * 5 && !p.trip && !q.trip && !p.army && !q.army && p.town === q.town && p.id < q.id) marry(p, q); else if (S.time - p.loveT > DAY * 14) { p.love = 0; q.love = 0; } }
   if (p.wish && !p.wishT) { if (p.wish === 'gezin' && p.kids.length > 4) granted(p, 'gezin', 'kreeg het grote gezin waar het hart naar uitging'); else if (p.wish === 'huis') { const b = p.home && S.bById.get(p.home); if (b && b.tier > 1) granted(p, 'huis', `ging wonen in een ${bName(b)}`); } else if (p.wish === 'kennis' && p.know + (age - R.adult) * 0.6 > 40) granted(p, 'kennis', 'wist alles wat er te weten viel'); }
@@ -598,7 +604,7 @@ function tryChild(p, t, R, age) {
   const h = S.pById.get(p.spouse); if (!h || !h.male || h.army || h.trip || p.trip || p.sick || (h.race !== p.race && chance(0.5))) return;
   const win = R.life * 0.56 - R.adult, food = t.food / Math.max(1, t.eat), rc = S.rcount ? S.rcount[p.race] : 20; let q = 5.4 * R.fert / (win * 4) * (age - R.adult < win * 0.5 ? 1.3 : 0.7);
   // a small people multiplies fast, a large one slowly; a full world comes to rest
-  q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.15 : rc < 300 ? 0.95 : 0.86) * clamp((1.1 - S.people.length / S.cap) / 0.3, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2;
+  q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.15 : rc < 300 ? 0.95 : 0.86) * clamp((1.1 - S.people.length / S.cap) / 0.3, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2; if (t.ration < 0.7) q *= 0.4; else if (t.ration < 0.9) q *= 0.75; if (longNow()) q *= CN === 3 ? 0.13 : CN === 0 ? 2.6 : 1.6;
   if (chance(q)) p.preg = S.time + DAY * (2.2 + rnd() * 0.8);
 }
 function birth(p, t) {
@@ -615,16 +621,16 @@ function birth(p, t) {
 }
 
 /* ------------------------------------------------------------------ the end */
-const CAUSE = { ouderdom: 'stierf van ouderdom', honger: 'stierf van de honger', ziekte: 'bezweek aan ziekte', strijd: 'sneuvelde in de strijd', dier: 'werd gedood door een wild dier', brand: 'kwam om in de vlammen', bliksem: 'werd door de bliksem getroffen', meteoor: 'verdween onder een vallende ster', 'het kraambed': 'stierf in het kraambed', aardbeving: 'kwam om bij een aardbeving', verdronken: 'verdronk', draak: 'werd verzwolgen door drakenvuur', god: 'werd door de hemel weggenomen', storm: 'werd meegesleurd door de wervelwind' };
+const CAUSE = { ouderdom: 'stierf van ouderdom', kou: 'bezweek in de Lange Winter', honger: 'stierf van de honger', ziekte: 'bezweek aan ziekte', strijd: 'sneuvelde in de strijd', dier: 'werd gedood door een wild dier', brand: 'kwam om in de vlammen', bliksem: 'werd door de bliksem getroffen', meteoor: 'verdween onder een vallende ster', 'het kraambed': 'stierf in het kraambed', aardbeving: 'kwam om bij een aardbeving', verdronken: 'verdronk', draak: 'werd verzwolgen door drakenvuur', god: 'werd door de hemel weggenomen', storm: 'werd meegesleurd door de wervelwind' };
 function die(p, why, by) {
   if (p.dead) return; p.dead = 1; p.why = why; p.died = S.time; const i = S.people.indexOf(p); if (i >= 0) { S.people[i] = S.people[S.people.length - 1]; S.people.pop(); } S.pById.delete(p.id); S.dead++; S.why[why] = (S.why[why] || 0) + 1;
   if (p.rs >= 0 && G.resv[p.rs] === p.id) G.resv[p.rs] = 0; const t = p.town ? S.tById.get(p.town) : null, age = ageOf(p), title = jobName(p), r = t ? S.rById.get(t.realm) : null; fx(why === 'strijd' ? 'slain' : 'soul', p.x, p.y);
-  if (t) { const k = t.people.indexOf(p); if (k >= 0) t.people.splice(k, 1); t.deaths++; bury(p, t); if (p.id === t.leader) t.leader = 0; if (why === 'ziekte' && t.fever > S.time) t.fdead = (t.fdead || 0) + 1; }
+  if (t) { const k = t.people.indexOf(p); if (k >= 0) t.people.splice(k, 1); t.deaths++; if (S.win && hardNow()) { t.winD = (t.winD || 0) + 1; S.win.dead++; } bury(p, t); if (p.id === t.leader) t.leader = 0; if (why === 'ziekte' && t.fever > S.time) t.fdead = (t.fdead || 0) + 1; }
   const b = p.home && S.bById.get(p.home); if (b) { const k = b.res.indexOf(p.id); if (k >= 0) b.res.splice(k, 1); }
   const s = p.spouse && S.pById.get(p.spouse); if (s) { s.spouse = 0; s.grief = S.time + DAY * 2.5; s.sched = null; life(s, `verloor ${p.name}`); } const l = p.love && S.pById.get(p.love); if (l) { l.love = 0; l.grief = S.time + DAY * 2; }
   for (const c of p.kids) { const q = S.pById.get(c.id); if (q) q.grief = S.time + DAY; } for (const id of [p.ma, p.pa]) { const q = id && S.pById.get(id); if (q) { q.grief = S.time + DAY * 1.5; if (age < 20) life(q, `verloor ${p.male ? 'zoon' : 'dochter'} ${p.name}`); } }
   if (p.prophet) { const f = S.fById.get(p.prophet); addLog('ziel', `Profeet ${fullName(p)}${f ? ' van ' + rN(f) : ''} ${CAUSE[why] || 'stierf'} (${Math.floor(age)} jaar)`, p.x, p.y, f && f.byId === p.id && f.n > 30 ? BIG(2.6) : 2); }
-  if (r && r.ruler === p.id) { const y = Math.floor((S.time - (r.since || S.time)) / YEAR); if (!r.mini) addLog('ziel', `${cap1(title)} ${fullName(p)} van ${rN(r)} ${CAUSE[why] || 'stierf'}${y > 2 ? ` na ${y} jaar aan de macht` : ''}`, p.x, p.y, y > 24 || why === 'strijd' || r.pop > 150 ? BIG(1.6 + y / 25 + r.pop / 250) : 2); r.ruler = 0; succession(r, p); }
+  if (r && r.ruler === p.id) { const y = Math.floor((S.time - (r.since || S.time)) / YEAR); if (!r.mini) addLog('ziel', `${cap1(title)} ${fullName(p)}${p.title ? ', bijgenaamd ' + p.title + ',' : ''} van ${rN(r)} ${CAUSE[why] || 'stierf'}${y > 2 ? ` na ${y} jaar aan de macht` : ''}`, p.x, p.y, y > 24 || why === 'strijd' || r.pop > 150 ? BIG(1.6 + y / 25 + r.pop / 250) : 2); r.ruler = 0; succession(r, p); }
   if (typeof onDeath === 'function') onDeath(p);
   if (by) { by.kills = (by.kills || 0) + 1; if (by.kills === 5) { life(by, 'werd bekend als held van het slagveld'); granted(by, 'held', 'werd een held'); } }
 }

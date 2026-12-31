@@ -10,7 +10,7 @@ for(const w of S.wars)if(!S.rById.has(w.a)||!S.rById.has(w.b))add('oorlog zonder
 return e})()`;
 const LAND = ['hoger', 'lager', 'bos', 'gras', 'bloem', 'zand', 'sneeuw', 'moeras', 'berg', 'rivier', 'rots', 'erts', 'goud', 'struik', 'wis', 'gum'], ACT = ['zegen', 'genees', 'vrucht', 'wijsheid', 'regen', 'zon', 'sneeuw', 'bliksem', 'vuur', 'storm', 'meteoor', 'beving', 'wind', 'plaag', 'droogte', 'vulkaan', 'vloed', 'oogst', 'misoogst', 'pijl', 'held', 'goudregen', 'eclips'];
 for (const seed of seeds) for (const dt of dts) {
-  const E = load('49'); E(`newGame({W:${W},H:${H},seed:${seed}}); seedRnd(${seed * 77}); globalThis.GR2=()=>{const t=S.towns.length?pick(S.towns):null;return t&&chance(.8)?[clamp(t.x+rint(17)-8,3,G.W-4),clamp(t.y+rint(17)-8,3,G.H-4)]:[4+rint(G.W-8),4+rint(G.H-8)]}`);
+  const E = load('49'); E('AGES_LIVE=' + !!process.env.LANG_TIJD); E(`newGame({W:${W},H:${H},seed:${seed}}); seedRnd(${seed * 77}); globalThis.GR2=()=>{const t=S.towns.length?pick(S.towns):null;return t&&chance(.8)?[clamp(t.x+rint(17)-8,3,G.W-4),clamp(t.y+rint(17)-8,3,G.H-4)]:[4+rint(G.W-8),4+rint(G.H-8)]}`);
   const place = (r, n) => E(`{let b=-1,bs=-1e9;for(let k=0;k<500;k++){const i=rint(G.N);if(!G.cost[i]||G.regionSize[Math.max(0,G.region[i])]<900)continue;const s=siteScore(${r},i%G.W,(i/G.W)|0);if(s>bs){bs=s;b=i}} if(b>=0)godPeople(${r},b%G.W,(b/G.W)|0,${n})}`); [5, 1, 9, 12, 2].forEach((n, r) => place((r + seed) % 5, n));
   let last = '', stuck = 0, steps = Math.round(288 / dt / 24); const rep = e => { const l = e.join(' | '); if (l !== last) { console.log(`  zaad ${seed} dt ${dt} jaar ${E('yearNow()')}: ${l}`); bad += e.length; } last = l; };
   try {

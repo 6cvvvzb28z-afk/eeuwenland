@@ -64,7 +64,7 @@ function realmDay(r) {
   if (pol(r, 'belasting')) { let g = 0; for (const t of ts) { const q = t.people.length * 0.03; t.loyal = Math.max(0, t.loyal - 0.5); g += q; } cap.gold = Math.min(maxOf(cap, 'gold') * 1.5, cap.gold + g); }
   rulerMind(r, ts, cap);
   // spread out when the villages get crowded; when the ruler is unloved a group may go its own way
-  if (S.time > r.settle && !r.war && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
+  if (S.time > r.settle && !r.war && CN < 2 && S.people.length < S.cap * 0.93) { const eager = pol(r, 'kolonie') ? 0.75 : 1, full = r.pop > (ts.length * (46 + ts.length * 5) + 14) * eager, c = full && ts.filter(t => t.people.length > 34 && t.food > t.eat * 1.5 && !t.siege && !(t.fever > S.time) && S.time - t.founded > YEAR * 4).sort((a, b) => b.people.length / (b === cap ? 2 : 1) - a.people.length / (a === cap ? 2 : 1))[0]; if (c && chance(0.2 * RACES[r.race].grow * gov(r, 'expand') / eager)) r.settle = S.time + DAY * (sendSettlers(r, c) ? (8 + ts.length * 2) * eager : 5); }
   if (typeof govDay === 'function') govDay(r);
 }
 /* the ruler lives in the capital; when another town has become far larger the court moves there */
@@ -105,7 +105,7 @@ function pairDay(r, o, ts) {
   if (L.v > 34 && R1 && R2 && chance(0.02) && r.race === o.race) { const c1 = R1.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q)), c2 = c1 && R2.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q) && q.male !== c1.male && !kin(c1, q)); if (c1 && c2) { addMod(r.id, o.id, 'koninklijk huwelijk', 28, 0.99); addLog('hart', `Koninklijk huwelijk: ${fullName(c1)} en ${fullName(c2)} verbinden ${rN(r)} en ${rN(o)}`, c1.x, c1.y, BIG(3)); marry(c1, c2); } }
   if (!L.ally && L.v > 46 && chance(0.055 * Math.min(CULT[r.race].ally, CULT[o.race].ally))) { L.ally = 1; addLog('hand', `${RN(r)} en ${rN(o)} sluiten een bondgenootschap`, A1.x, A1.y, BIG(2.6)); } if (L.ally && L.v < 10 && chance(0.12)) { L.ally = 0; L.truce = S.time + YEAR * 2; addLog('ruzie', `Het bondgenootschap tussen ${rN(r)} en ${rN(o)} is verbroken`, A1.x, A1.y, 2); }
   // war?
-  if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 95 && SN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
+  if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 95 && CN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
     if (x.adults < 11 || x.war || S.time - x.lastWar < YEAR * 9 || pol(x, 'rust')) continue; const f = S.fById.get(x.faith), str = power(x) / Math.max(4, power(y)); if (str < 0.85 - x.aggro * 0.25) continue;
     const shame = y.race === RACE_GNOME && x.race !== RACE_ORC ? 0.12 : 1, pr = 0.034 * CULT[x.race].start * (0.35 + x.aggro) * (-L.v / 45) * clamp(str, 0.4, 1.8) * (1 + (f ? f.ten.strijd * 0.6 : 0)) * gov(x, 'war') * shame; if (chance(pr)) { const why = relReasons(r, o).sort((a, b) => a.v - b.v)[0]; declareWar(x, y, why ? why.n : 'machtshonger'); break; }
   }
@@ -175,7 +175,7 @@ function findPartners(t) {
 }
 const PRICE = { food: 1, wood: 1, stone: 1.4, iron: 3, gold: 7, tools: 4 };
 function wTrade(p, t) {
-  if (!t.partners.length || HN > 15.5) return false; const q = t.partners[Math.min(t.partners.length - 1, (rnd() * rnd() * t.partners.length * 1.3) | 0)], o = S.tById.get(q.id), way = CULT[t.race].deal; if (!o || o.siege) return false; let bk = '', bs = 0.07;
+  if (!t.partners.length || HN > 15.5 || hardNow() && chance(0.65)) return false; const q = t.partners[Math.min(t.partners.length - 1, (rnd() * rnd() * t.partners.length * 1.3) | 0)], o = S.tById.get(q.id), way = CULT[t.race].deal; if (!o || o.siege) return false; let bk = '', bs = 0.07;
   for (const k in PRICE) { if (k === 'gold') continue; const a = t[k] / t.cap, b = o[k] / o.cap; if (t[k] < 6 || (k === 'food' && t.food < t.eat * 2.2)) continue; const v = (a - b) * (way === 'ding' && (k === 'tools' || k === 'iron' || k === 'stone') ? 2.2 : 1); if (v > bs) { bs = v; bk = k; } }
   if (!bk && way === 'snoep' && t.food > t.eat * 1.5) bk = 'food'; if (!bk) { if (t.gold >= 3 && o.food > o.eat * 5 && t.food < t.eat * 3) bk = 'gold'; else return false; }
   const n = Math.max(2, Math.floor(Math.min(bk === 'gold' ? 3 : way === 'snoep' ? 6 : 18, t[bk] * 0.3))); t[bk] -= n; if (!startTrip(p, 'trade', o, { good: bk, n: 1, amt: n })) { t[bk] += n; return false; } return true;
@@ -190,7 +190,7 @@ function tradeArrive(p) {
 /* a cart arrives: the city pays with tools, weapons and cloth */
 function cartArrive(p, k, a, b) {
   k.back = 1; give(b, k.good, k.amt); a.trades++; b.trades++; S.carts = (S.carts || 0) + 1; carryFever(a, b); learnBy(p, 0.03); const q = nearest(p.x, p.y, 4, false, z => z.town === b.id && !z.inside); if (q) bond(p, q, 1);
-  if (k.k === 'aid') { b.loyal = Math.min(100, b.loyal + 3); if (fresh('hulp' + b.id, 12)) addLog('hand', `${a.name} stuurt karren vol ${RES[k.good]} naar het hongerige ${b.name}`, b.x, b.y, 2, p.id); if (chance(0.3)) life(p, `bracht eten naar het hongerige ${b.name}`); return; }
+  if (k.k === 'aid') { if (a.realm !== b.realm) addMod(a.realm, b.realm, 'hulp in nood', 16, 0.993); else b.loyal = Math.min(100, b.loyal + 3); if (fresh('hulp' + b.id, 12)) addLog('hand', `${a.name} stuurt karren vol ${RES[k.good]} naar het hongerige ${b.name}`, b.x, b.y, 2, p.id); if (chance(0.3)) life(p, `bracht eten naar het hongerige ${b.name}`); return; }
   if (needArms(a) && b.arms > 6) k.good2 = 'arms'; else if (b.tools > b.people.length * 0.18 && a.tools < a.people.length * 0.6) k.good2 = 'tools'; if (k.good2) { k.n2 = Math.max(1, Math.floor(Math.min(4, b[k.good2] * 0.2))); b[k.good2] -= k.n2; }
   if ((b.wares || 0) >= 4) { b.wares -= 4; k.cloth = 1; } a.loyal = Math.min(100, a.loyal + 0.4); fx('coin', p.x, p.y); if (fresh('kar' + b.id, 60)) addLog('munt', `Karren uit ${a.name} brengen ${RES[k.good]} naar ${b.name}`, b.x, b.y, 1, p.id);
 }
@@ -216,7 +216,7 @@ function warDay(w) {
     if (S.armies.some(q => q.realm === x.id && q.war === w.id)) continue; if (days < 0.3) continue;
     if (w.aid && x === a) { const t = S.towns.find(z => { const q = z.siege && S.aById.get(z.siege); return q && q.realm === y.id && z.realm !== x.id; }); if (t && chance(0.75)) raiseArmy(x, y, w, { k: 'hulp', tgt: t }); continue; }
     const own = townsOf(x).find(z => z.siege); if (own) { if (townsOf(x).length > 1 && chance(0.7)) raiseArmy(x, y, w, { k: 'ontzet', tgt: own }); continue; }
-    const tries = x === a ? w.fa : w.fb; if (S.time - w.lastCap < DAY * 4 || (SN === 3 && x.race !== RACE_ORC) || tries > 2 || w.aid || !chance(x === a ? 0.55 : 0.15 + x.aggro * 0.3) || power(x) < power(y) * 0.6) continue; if (raiseArmy(x, y, w, { k: 'leger' })) { if (x === a) w.fa++; else w.fb++; }
+    const tries = x === a ? w.fa : w.fb; if (S.time - w.lastCap < DAY * 4 || (CN === 3 && (x.race !== RACE_ORC || hardNow())) || tries > 2 || w.aid || !chance(x === a ? 0.55 : 0.15 + x.aggro * 0.3) || power(x) < power(y) * 0.6) continue; if (raiseArmy(x, y, w, { k: 'leger' })) { if (x === a) w.fa++; else w.fb++; }
   }
   const busy = S.armies.some(q => q.war === w.id && q.state !== 'home'), tired = days * 0.018 + (w.la + w.lb) / Math.max(14, a.adults + b.adults) * 1.5 + (w.ta + w.tb) * 0.5 + (w.fa + w.fb) * 0.06 - (a.aggro + b.aggro) * 0.1 + (pol(a, 'rust') || pol(b, 'rust') ? 0.4 : 0); if ((days > 4.5 && !busy && chance(clamp(tired - 0.08, 0.02, 0.5))) || days > 30) endWar(w, 1);
 }
@@ -308,7 +308,7 @@ function armyTick(a, dt) {
     if ((t.food < t.eat * 0.15 && d > 1 && chance(0.3)) || (q > 3.4 && d > 0.5 && chance(0.3))) { addLog('vlag', `Uitgeput opent ${t.name} de poorten`, t.x, t.y, 2); return capture(t, R, a, w); }
     if ((q > 1.3 && d > 0.45 && chance(0.55)) || (q > 0.85 && d > 1.1 && chance(0.2 + R.aggro * 0.3))) { a.state = 'attack'; a.cap = 0; a.t1 = S.time; addLog('zwaard', `${RN(R)} bestormt ${t.name}`, t.x, t.y, 1); raiseAlarm(t, 8); for (const p of P) if (!p.foe) { p.nap = null; p.path = null; p.g = ''; p.t = rnd() * 0.5; } return; }
     if (q < 0.6 && chance(0.35)) { raiseAlarm(t, 12); for (const p of t.people) if (fighterNow(p, t) && !p.army && !p.trip && !p.foe) { const e = nearest(p.x, p.y, 20, false, z => hostile(p, z)); if (e) { dropGoal(p); p.inside = 0; p.foe = e.id; } } return; }       // the defenders sally out
-    if (d > 2.6 && chance(0.4) || (SN === 3 && R.era < 3 && d > 1 && chance(0.3))) { addLog('zwaard', `${RN(R)} geeft het beleg van ${t.name} op`, t.x, t.y, 2); addMod(a.realm, a.foe, 'mislukt beleg', -4); return armyTurn(a); } return; }
+    if (d > 2.6 && chance(0.4) || (CN === 3 && (R.era < 3 || hardNow()) && d > 1 && chance(0.3))) { addLog('zwaard', `${RN(R)} geeft het beleg van ${t.name} op`, t.x, t.y, 2); addMod(a.realm, a.foe, 'mislukt beleg', -4); return armyTurn(a); } return; }
   // storming, plundering or relieving
   let at = 0, done = 0; for (const p of P) { if (dist2(p.x, p.y, t.x, t.y) < 170) at++; if (p.loot) done++; }
   if (friend) { const e = t.siege && S.aById.get(t.siege); if (!e || S.time - a.t1 > DAY * 1.2) return armyTurn(a); if (a.scan <= 0) { a.scan = 1.5; for (const p of P) if (!p.foe && !p.path) { const q = nearest(p.x, p.y, 24, false, z => z.army === e.id && !z.inside); if (q) p.foe = q.id; } } return; }
@@ -327,4 +327,28 @@ function capture(t, R, a, w) {
   for (const p of t.people.slice()) { if (p.army) continue; if (p.job === 'vorst') { life(p, `werd van de troon gestoten door ${rN(R)}`); if (old && old.ruler === p.id) old.ruler = 0; p.job = ''; p.sched = null; const s = !last && old && S.towns.find(q => q.realm === old.id && q !== t && G.region[q.y * G.W + q.x] === G.region[t.y * G.W + t.x]); if (s) { life(p, `vluchtte uit ${t.name}`); joinTown(p, s, true); } } else if (isAdult(p) && chance(0.4)) life(p, `leefde voortaan onder ${rN(R)}`); }
   t.leader = 0; G.dirtyC = true; if (a) { const stay = a.ppl.map(id => S.pById.get(id)).filter(p => p && p.job === 'soldaat' && !p.spouse).slice(0, 3); for (const p of stay) { p.army = 0; p.armed = 0; p.foe = 0; dropGoal(p); joinTown(p, t, true); p.job = 'soldaat'; life(p, `bleef als bezetter achter in ${t.name}`); } a.ppl = a.ppl.filter(id => !stay.some(p => p.id === id)); armyTurn(a); }
   if (old) { if (old.cap === t.id) { const b = townsOf(old).sort((x, y) => y.people.length - x.people.length)[0]; if (b) { old.cap = b.id; if (!old.ruler) succession(old, null); } } checkRealm(old); }
+}
+
+/* ------------------------------------------------------------------ the long winters as the peoples remember them */
+const TELW = ['', '', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf'];
+/* js/31_ages.js calls this when a long time begins */
+function ageBegan(k, before, god) {
+  const cold = q => q === 'winter' || q === 'nacht', is = cold(k), was = cold(before); if (is && !was) winterFalls(k); else if (was && !is) winterEnds(before); else if (is && S.win && k === 'nacht') S.win.night = 1;
+  if (k === 'schemer') for (const r of S.realms) if (r.race === RACE_ORC && !r.mini) r.raidT = Math.min(r.raidT, S.time + DAY * (1 + rnd() * 3));       // orks fetch their winter stock elsewhere
+  if (k === 'schemer' || is) for (const a of S.armies.slice()) if (a.state !== 'home' && a.state !== 'attack' && (is || chance(0.5))) armyTurn(a);
+  if (is && !was) for (const w of S.wars.slice()) if (!w.of && chance(0.6)) endWar(w, 1);
+}
+function winterFalls(k) {
+  S.win = { t: S.time, y: yearNow(), n: (S.win ? S.win.n : 0) + 1, pop: S.people.length, dead: 0, night: k === 'nacht' ? 1 : 0, r: {} }; for (const r of S.realms) S.win.r[r.id] = [realmPop(r), r.ruler, 0]; for (const t of S.towns) { t.win0 = t.people.length; t.winD = 0; }
+}
+function winterEnds(before) {
+  const W = S.win; if (!W || S.time - W.t < DAY * 1.5) return; const yrs = Math.max(1, Math.round((S.time - W.t) / YEAR)), nm = W.night ? 'de Lange Nacht' : 'de Lange Winter', dy = yrs === 1 ? 'een jaar' : (TELW[yrs] || yrs) + ' jaar'; W.end = S.time; W.left = S.people.length;
+  if (!S.winters) S.winters = []; S.winters.push({ y: W.y, yrs, pop: W.pop, left: S.people.length, dead: W.dead, night: W.night }); if (S.winters.length > 40) S.winters.shift();
+  if (S.towns.length && W.pop > 6) addLog('sneeuw', `${cap1(nm)} is voorbij. ${W.dead ? `In ${dy} ${W.dead === 1 ? 'stierf er één bewoner' : `stierven er ${W.dead} bewoners`}` : `In ${dy} stierf er niemand`}`, 0, 0, BIG(5));
+  for (const r of S.realms) {
+    const w0 = W.r[r.id]; if (r.mini || !w0 || w0[0] < 14) continue; let d = 0; for (const t of townsOf(r)) d += t.winD || 0; const loss = d / w0[0], c = S.tById.get(r.cap), k = S.pById.get(r.ruler), same = k && k.id === w0[1]; if (!c) continue;
+    if (loss > 0.24) { addLog('sneeuw', `${cap1(nm)} trof ${rN(r)} zwaar: van de ${w0[0]} bewoners stierven er ${d}`, c.x, c.y, BIG(3.4 + loss * 4), k ? k.id : 0); if (same && !k.title) { k.title = pick(['de Onfortuinlijke', 'de Koude']); life(k, `kreeg na ${nm} de bijnaam ${k.title}`); } for (const t of townsOf(r)) if (same) t.loyal = Math.max(0, t.loyal - 12); }
+    else if (loss < 0.05 + yrs * 0.012 && same && w0[0] > 25) { const nw = !k.title; if (nw) { k.title = pick(k.male ? ['de Voorzienige', 'de Wijze', 'de Winterkoning', 'de Vader van het Volk'] : ['de Voorzienige', 'de Wijze', 'de Winterkoningin', 'de Moeder van het Volk']); life(k, `kreeg na ${nm} de bijnaam ${k.title}`); } for (const t of townsOf(r)) t.loyal = Math.min(100, t.loyal + 8); if (nw) addLog('kroon', `${RN(r)} komt bijna ongeschonden door ${nm}. Het volk noemt ${jobName(k)} ${k.name} voortaan ${k.title}`, c.x, c.y, BIG(3.2), k.id); }
+  }
+  for (const p of S.people) { if (!p.town || p.born > W.t) continue; p.wint = (p.wint || 0) + 1; if (p.wint > 1) { const i = p.hist.findIndex(h => /^overleefde /.test(h.text) && /Lange (Winter|Nacht)/.test(h.text)); if (i > 0) p.hist.splice(i, 1); life(p, `overleefde ${TELW[p.wint] || p.wint} Lange Winters`); } else life(p, ageOf(p) < 4 + yrs ? `werd groot in ${nm} van het jaar ${W.y}` : `overleefde ${nm} van het jaar ${W.y}`); }
 }
