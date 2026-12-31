@@ -56,6 +56,8 @@ function threatFear(r, k, what, arg, pun) {
   return 0.05 + Audience.awe(r) * 0.4 + q.w * q.r[r.race] * 0.34 + (r.fear || 0) / 100 * 0.36 + (threatSeen(r, pun) ? 0.24 : threatSeen(r) ? 0.12 : 0) - Math.min(0.5, (r.hollow || 0) * 0.15) - cost
     + (t('laf') ? 0.18 : 0) + (t('vroom') ? 0.1 : 0) + (t('vrede') ? 0.06 : 0) + (t('teer') ? 0.05 : 0) - (t('dapper') ? 0.16 : 0) - (t('twijfel') ? 0.12 : 0) - (t('wreed') ? 0.08 : 0) - (t('drift') ? 0.08 : 0) - (t('ambitie') ? 0.05 : 0);
 }
+/* the chance that a ruler bows after the blow has fallen */
+function threatBow(r, k, q) { const t = (n, v) => has(k, n) ? v : 0, pride = t('dapper', 0.26) + t('wreed', 0.13) + t('ambitie', 0.11) + t('drift', 0.08) + t('twijfel', 0.05) - t('laf', 0.14) - t('teer', 0.06) - t('vrede', 0.05); return clamp(0.35 + threatFear(r, k, q.k, q.arg, q.pun) * 0.5 + (q.ok1 ? 0.07 : 0) - Math.min(0.42, pride) + ((q.hits || 1) - 1) * 0.2, 0.1, 0.96); }
 const threatDice = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.3;
 function threatEnd(q, how) { q.dicht = 1; q.af = how; q.eind = S.time; const L = S.threats; while (L.length > 24) L.splice(Math.max(0, L.findIndex(z => z.dicht)), 1); }
 /* a whole city kneels: whoever is outside and awake near the hall */
@@ -72,7 +74,8 @@ LATER.dreig = z => {
   for (const o of S.realms) if (o !== r && o.alive !== false) { const L = relIf(o.id, r.id); if (L && L.known) o.fear = clamp((o.fear || 0) + 7, 0, 100); }          /* the neighbours hear about it */
   govInit(r); if (q.st === 'nee' || q.st === 'teken') { r.gov.unrest = Math.min(94, r.gov.unrest + 14); r.gov.scan = { n: 'de hemel straft ons om onze vorst', until: S.time + YEAR * 4 }; }
   if (was) { q.who = k.id; q.naam = k.name; if (rnd() < 0.86) { threatObey(q, r, k, nm => `${nm} zag hoe ${was} ten onder ging en doet wat de hemel vraagt`); return; } }
-  const x = threatFear(r, k, q.k, q.arg, q.pun) + 0.27 + (q.ok1 ? 0.12 : 0) + (q.hits - 1) * 0.16; if (rnd() < clamp(x * 0.95, 0.12, 0.97)) { threatObey(q, r, k, nm => `Na ${na} valt ${nm} van ${rN(r)} op de knieën`); return; }
+  /* on average seven out of ten bow after one blow on the capital, of the brave fewer than half; cruel and ambitious rulers are stubborn too, and every next blow helps */
+  if (rnd() < threatBow(r, k, q)) { threatObey(q, r, k, nm => `Na ${na} valt ${nm} van ${rN(r)} op de knieën`); return; }
   addLog('kroon', r.race === RACE_ORC ? `${cap1(jobName(k))} ${k.name} staat op uit de as en brult naar de hemel` : r.race === RACE_GNOME ? `${cap1(jobName(k))} ${k.name} klopt het stof van zijn muts en schudt van nee`.replace('zijn', k.male ? 'zijn' : 'haar') : `${cap1(jobName(k))} ${k.name} van ${rN(r)} balt een vuist naar de hemel en geeft niet toe`, c.x, c.y, 2, k.id); life(k, 'trotseerde de hemel'); q.st = 'nee'; q.end = Math.max(q.end, S.time + YEAR * 0.8);
 };
 /* once a day: promises that are due, and threats that turn out to be empty */
@@ -95,17 +98,19 @@ Object.assign(Audience, {
   threatLine(label, pun) { return `${label}. ${PUNS[pun].z}.`; },
   /* the open threat of a realm, for the card: {text, days, tool, x, y, st} */
   threat(id) { const q = threatOf(id), r = S.rById.get(id); if (!q || !r) return null; const c = S.tById.get(r.cap) || { x: 0, y: 0 }, d = Math.max(0, (q.end - S.time) / DAY); return { text: q.label, pun: q.pun, n: PUNS[q.pun].n, tool: PUNS[q.pun].tool, st: q.st, days: d, x: c.x, y: c.y, zin: q.st === 'tijd' ? 'Je hebt een jaar bedenktijd gegeven.' : q.hits ? 'Je hebt gestraft. Nog geen gehoorzaamheid.' : 'Straf nu, of het was een leeg dreigement.' }; },
+  /* decide at once: what does he say to this threat? {text, ok, effect, st: buigt | ruil | tijd | teken | lacht} */
+  dreig(id, what, arg, pun) {
+    const r = S.rById.get(id), k = this.ruler(r); if (!k) return { text: 'Er komt geen antwoord. De troon is leeg.', ok: false, effect: '', st: 'weg' }; const L = THREATSAY[r.race], hij = k.male ? 'Hij' : 'Zij', label = (this.demands(id).find(q => q.k === what && q.arg === arg) || { label: '' }).label, old = threatOf(id); S.gods++;
+    if (old) { if (!old.hits && old.st !== 'tijd') r.hollow = Math.min(4, (r.hollow || 0) + 0.5); threatEnd(old, 'nieuw'); }        /* who keeps changing the threat is not taken seriously */
+    const x = threatFear(r, k, what, arg, pun) + threatDice(), soft = ['feest', 'kniel', 'bouw', 'graan'].includes(what), q = { id: S.nid++, r: id, who: k.id, naam: k.name, k: what, arg, label, pun, t0: S.time, end: S.time + YEAR, st: '', hit: 0, hits: 0 }; let st = x > 0.6 ? 'buigt' : x > 0.46 ? (Math.random() < 0.45 && !soft ? 'ruil' : 'tijd') : x > 0.28 ? 'teken' : 'lacht';
+    if (st === 'buigt') { k.dev = clamp(k.dev + 6, 0, 100); k.mood = Math.max(5, k.mood - 15); r.fear = clamp((r.fear || 0) + 6, 0, 100); const text = this.fill(pick2t(L.buigt), r, k, arg); life(k, 'boog voor een dreigement uit de hemel'); return { text, ok: true, effect: this.effect(r, k, what, arg), st }; }
+    (S.threats || (S.threats = [])).push(q);
+    if (st === 'ruil') { const z = pick2t(L.ruil.filter(z => z[0] !== what)); q.st = 'tijd'; q.ruil = z[0]; q.rl = z[2]; return { text: this.fill(z[1], r, k, arg), ok: false, effect: `${hij} biedt je iets anders aan.`, st }; }
+    if (st === 'tijd') { q.st = 'tijd'; return { text: this.fill(pick2t(L.tijd), r, k, arg), ok: true, effect: `${hij} krijgt een jaar. Daarna weet je of het een belofte was.`, st }; }
+    q.st = st === 'teken' ? 'teken' : 'nee'; k.dev = Math.max(0, k.dev - (st === 'lacht' ? 4 : 0)); return { text: this.fill(pick2t(L[st]), r, k, arg), ok: false, effect: st === 'teken' ? `${hij} wil het eerst zien. Je hebt een jaar.` : `${hij} gelooft je niet. Straf binnen een jaar, of het was een leeg dreigement.`, st };
+  },
   async threaten(id, what, arg, pun) {
     if (typeof window !== 'undefined' && window.Sound && Sound.fx) Sound.fx('whisper', 0, 1); if (this.busy) return { text: '…', ok: false, effect: '' }; this.busy = true;
-    try {
-      await new Promise(q => setTimeout(q, 650 + Math.random() * 700)); const r = S.rById.get(id), k = this.ruler(r); if (!k) return { text: 'Er komt geen antwoord. De troon is leeg.', ok: false, effect: '' }; const L = THREATSAY[r.race], hij = k.male ? 'Hij' : 'Zij', label = (this.demands(id).find(q => q.k === what && q.arg === arg) || { label: '' }).label, old = threatOf(id); S.gods++;
-      if (old) { if (!old.hits && old.st !== 'tijd') r.hollow = Math.min(4, (r.hollow || 0) + 0.5); threatEnd(old, 'nieuw'); }        /* who keeps changing the threat is not taken seriously */
-      const x = threatFear(r, k, what, arg, pun) + threatDice(), soft = ['feest', 'kniel', 'bouw', 'graan'].includes(what), q = { id: S.nid++, r: id, who: k.id, naam: k.name, k: what, arg, label, pun, t0: S.time, end: S.time + YEAR, st: '', hit: 0, hits: 0 }; let st = x > 0.6 ? 'buigt' : x > 0.46 ? (Math.random() < 0.45 && !soft ? 'ruil' : 'tijd') : x > 0.28 ? 'teken' : 'lacht';
-      if (st === 'buigt') { k.dev = clamp(k.dev + 6, 0, 100); k.mood = Math.max(5, k.mood - 15); r.fear = clamp((r.fear || 0) + 6, 0, 100); const text = this.fill(pick2t(L.buigt), r, k, arg); life(k, 'boog voor een dreigement uit de hemel'); return { text, ok: true, effect: this.effect(r, k, what, arg), st }; }
-      (S.threats || (S.threats = [])).push(q);
-      if (st === 'ruil') { const z = pick2t(L.ruil.filter(z => z[0] !== what)); q.st = 'tijd'; q.ruil = z[0]; q.rl = z[2]; return { text: this.fill(z[1], r, k, arg), ok: false, effect: `${hij} biedt je iets anders aan.`, st }; }
-      if (st === 'tijd') { q.st = 'tijd'; return { text: this.fill(pick2t(L.tijd), r, k, arg), ok: true, effect: `${hij} krijgt een jaar. Daarna weet je of het een belofte was.`, st }; }
-      q.st = st === 'teken' ? 'teken' : 'nee'; k.dev = Math.max(0, k.dev - (st === 'lacht' ? 4 : 0)); return { text: this.fill(pick2t(L[st]), r, k, arg), ok: false, effect: st === 'teken' ? `${hij} wil het eerst zien. Je hebt een jaar.` : `${hij} gelooft je niet. Straf binnen een jaar, of het was een leeg dreigement.`, st };
-    } finally { this.busy = false; }
+    try { await new Promise(q => setTimeout(q, 650 + Math.random() * 700)); return this.dreig(id, what, arg, pun); } finally { this.busy = false; }
   },
 });

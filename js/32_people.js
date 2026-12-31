@@ -604,7 +604,7 @@ const MOODS = [3, 4, 0, -4];
 const airMood = () => !longNow() ? MOODS[SN] : CN === 3 ? (S.frost > 1.3 ? -12 : -6) - Math.min(4, ageYear()) : CN === 0 ? 8 : CN === 1 ? 4 : 0;
 function moodGoal(p, t) {
   const b = p.home && S.bById.get(p.home), d = t.food / Math.max(1, t.eat);
-  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? HOUSE[b.tier].q - (b.res.length > HOUSE[b.tier].cap ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + airMood() - (t.ration < 0.7 ? 9 : t.ration < 0.9 ? 4 : 0) + p.luck;
+  let m = 34 + (d > 4 ? 8 : d > 2 ? 5 : d > 1 ? 0 : d > 0.3 ? -9 : -18) + (p.sat < 20 ? -12 : 0) + (b ? HOUSE[b.tier].q - (b.res.length > bedsIn(b) ? 4 : 0) : -12) + (p.spouse ? 5 : 0) + Math.min(6, p.kids.length * 1.5) + Math.min(7, p.bonds.length * 1.3) + p.dev * 0.05 + (t.fun || 0) + airMood() - (t.ration < 0.7 ? 9 : t.ration < 0.9 ? 4 : 0) + p.luck;
   m += (t.feast >= DN - 1 ? 9 : 0) - (p.grief > S.time ? 20 : 0) - (S.time < t.alarm ? 10 : 0) - (t.siege ? 8 : 0) - (p.sick ? 15 : 0) + (p.bless > S.time ? 22 : 0) - (t.captured > S.time ? 10 : 0) - (t.cold ? 9 : 0) + (p.job === 'kind' ? 8 : 0) + (p.wishT ? 4 : 0) + (has(p, 'vriend') ? 4 : 0) - (has(p, 'drift') ? 5 : 0);
   if (p.faith && t.faith && p.faith !== t.faith) m += t.minor || 0; return m;
 }

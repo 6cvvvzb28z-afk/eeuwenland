@@ -74,25 +74,27 @@ class PxCanvas {
   shadow(cx, cy, rx, ry, a = 84) { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, q = u * u + v * v; if (q <= 1 && !this.get(x, y)) this.set(x, y, pxAlpha(PX_SHADE, q < 0.62 ? a : a >> 1)); } return this; }
 }
 
-/* ------------------------------------------------------------------ atlas packer: shelves on a grid of 4 px, 4+ px gutter */
+/* ------------------------------------------------------------------ atlas packer: a grid of 4 px, 2 px or more between the pictures */
 /* bounding box of everything drawn on one or two canvases, and a compact copy */
 function artBounds(src) {
   let x0 = src[0].w, y0 = src[0].h, x1 = -1, y1 = -1; for (const b of src) { const { w, h, d } = b; let t = 0, u = h - 1; const full = y => { for (let i = y * w, e = i + w; i < e; i++) if (d[i] > 16777215) return true; return false; }; while (t < h && !full(t)) t++; if (t === h) continue; while (!full(u)) u--; if (t < y0) y0 = t; if (u > y1) y1 = u; for (let y = t; y <= u; y++) { const r = y * w; for (let x = 0; x < x0; x++) if (d[r + x] > 16777215) { x0 = x; break; } for (let x = w - 1; x > x1; x--) if (d[r + x] > 16777215) { x1 = x; break; } } }
   return x1 < 0 ? [0, 0, 2, 2] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
 }
 function artCrop(cv, x0, y0, w, h) { const o = new Uint32Array(w * h), d = cv.d, W = cv.w; for (let y = 0; y < h; y++) o.set(d.subarray((y + y0) * W + x0, (y + y0) * W + x0 + w), y * w); return o; }
-/* Puts all pictures in one texture of width W, the tallest first. The height follows from what there is to put in (the game adds
-   pictures of its own), so it can never be too full and is never higher than needed. */
+/* Puts all pictures in one texture of width W, the tallest first, each in the highest free corner where it fits. The height follows
+   from what there is to put in (the game adds pictures of its own), so it can never be too full and is never higher than needed.
+   Every picture starts on a multiple of 4 px and has at least 2 px of nothing beside it: tried out (4, 3 and 2), at a quarter of the
+   size 2 px leak into 0.2 % of the spots and at an eighth into 2 %, which nobody sees, and it saves 300 of 3700 rows. */
 function artPack(list, W) {
-  const R = {}, M = {}, items = list.filter(s => !s.alias), at = []; items.sort((a, b) => b.h - a.h || b.w - a.w);
-  const sky = new Int32Array(W >> 2).fill(1);   // height of the skyline per column of 4 px
+  const R = {}, M = {}, items = list.filter(s => !s.alias), at = []; items.sort((a, b) => ((b.h + 5) >> 2) - ((a.h + 5) >> 2) || b.w - a.w);
+  const inn = (a, c) => a[0] >= c[0] && a[1] >= c[1] && a[0] + a[2] <= c[0] + c[2] && a[1] + a[3] <= c[1] + c[3]; let free = [[1, 1, (W >> 2) - 1, 1e6]], top = 0;   // free rectangles, in cells of 4 px; they may overlap
   for (const it of items) {
-    const cw = (it.w + 4 + 3) >> 2, ch = (it.h + 4 + 3) >> 2; let best = 1e9, bx = -1;
-    for (let x = 1; x + cw <= sky.length; x++) { let m = 0; for (let i = 0; i < cw && m < best; i++) if (sky[x + i] > m) m = sky[x + i]; if (m < best) { best = m; bx = x; } }
-    if (bx < 0) throw new Error('picture is wider than the atlas: ' + it.name);
-    for (let i = 0; i < cw; i++) sky[bx + i] = best + ch; at.push(bx * 4, best * 4);
+    const w = (it.w + 5) >> 2, h = (it.h + 5) >> 2; let bi = -1, s1 = 1e9, s2 = 1e9; for (let i = 0; i < free.length; i++) { const f = free[i]; if (w > f[2] || h > f[3]) continue; const a = f[1] + h, c = Math.min(f[2] - w, f[3] - h); if (a < s1 || a === s1 && c < s2) { s1 = a; s2 = c; bi = i; } }
+    if (bi < 0) throw new Error('picture is wider than the atlas: ' + it.name); const X = free[bi][0], Y = free[bi][1], x1 = X + w, y1 = Y + h, keep = [], N = []; at.push(X * 4, Y * 4); if (y1 > top) top = y1;
+    for (const f of free) { const fx = f[0] + f[2], fy = f[1] + f[3]; if (X >= fx || x1 <= f[0] || Y >= fy || y1 <= f[1]) { keep.push(f); continue; } if (X > f[0]) N.push([f[0], f[1], X - f[0], f[3]]); if (x1 < fx) N.push([x1, f[1], fx - x1, f[3]]); if (Y > f[1]) N.push([f[0], f[1], f[2], Y - f[1]]); if (y1 < fy) N.push([f[0], y1, f[2], fy - y1]); }
+    free = keep.concat(N.filter((a, i) => !keep.some(c => inn(a, c)) && !N.some((c, k) => k !== i && inn(a, c) && (!inn(c, a) || k < i))));
   }
-  let used = 0; for (const v of sky) used = Math.max(used, v * 4); const H = Math.ceil(used / 32) * 32, px = new Uint8Array(W * H * 4), d = new Uint32Array(px.buffer);
+  const used = top * 4, H = Math.ceil(used / 32) * 32, px = new Uint8Array(W * H * 4), d = new Uint32Array(px.buffer);
   items.forEach((it, k) => { const X = at[k * 2], Y = at[k * 2 + 1]; for (let y = 0; y < it.h; y++) d.set(it.d.subarray(y * it.w, (y + 1) * it.w), (Y + y) * W + X); R[it.name] = [X, Y, it.w, it.h, it.ax, it.ay]; if (it.meta) M[it.name] = it.meta; });
   for (const s of list) if (s.alias) { R[s.name] = R[s.alias]; if (M[s.alias]) M[s.name] = M[s.alias]; }
   return { W, H, px, R, M, used };
@@ -115,7 +117,7 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
 /* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
    start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
    changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
-const ART_VERSION = '45e23c5458';
+const ART_VERSION = '8a46a72a2d';
 const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
 function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 

@@ -30,14 +30,16 @@ function lookOf(p) {
 /* ------------------------------------------------------------------ data pictures for the ground shader */
 const Tex = { a: null, b: null, c: null, tb: 0, tc: 0, rv: null };
 function texUp(tex, w, h, data, fmt, unit) { const gl = GL.gl; gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); }
-function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 128 - (g.heat ? g.heat[i] : 0); } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
+/* only the piece of land that people are working on: G.aBox = [x0, y0, x1, y1] (43_works.js) */
+function upABox() { const g = G, q = g.aBox, W = g.W; g.aBox = null; if (!q || !Tex.a || Tex.a.length !== g.N * 4) return upA(); const x0 = clamp(q[0], 0, W - 1), y0 = clamp(q[1], 0, g.H - 1), x1 = clamp(q[2] + 1, x0 + 1, W), y1 = clamp(q[3] + 1, y0 + 1, g.H), a = Tex.a, gl = GL.gl, K = g.kad; for (let y = y0; y < y1; y++) for (let i = y * W + x0, o = i * 4, e = y * W + x1; i < e; i++, o += 4) a[o] = g.terr[i] + (K ? K[i] * 32 : 0); gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, GL.tA); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, a, (y0 * W + x0) * 4); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); }
+function upA() { const g = G, N = g.N, K = g.kad; g.aBox = null; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i] + (K ? K[i] * 32 : 0); a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 128 - (g.heat ? g.heat[i] : 0); } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
 /* which way does a bridge lead: along the shortest way to land on both sides */
 function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while (g.terr[a - d] === T.RIVER && c < 9) { a -= d; c++; } while (g.terr[b + d] === T.RIVER && c < 9) { b += d; c++; } return isWater(g.terr[a - d]) || isWater(g.terr[b + d]) ? 20 + c : c; }, h = run(1), v = run(g.W); if (h !== v) return h < v ? 3 : 6; return (g.road[i - 1] === 3 ? 1 : 0) + (g.road[i + 1] === 3 ? 1 : 0) >= (g.road[i - g.W] === 3 ? 1 : 0) + (g.road[i + g.W] === 3 ? 1 : 0) ? 3 : 6; }
 /* bridges are pictures (brug_<0 wood, 1 stone>_<h west to east, v north to south>_<0 begin, 1 middle, 2 end>); every run of bridge tiles is looked up again when a road has changed */
 const Br = { list: [], g: null, t: -9 };
 function findBridges() {
   const g = G, W = g.W, seen = new Set(), L = [], way = i => bridgeWay(i) === 3; for (let i = W; i < g.N - W; i++) {
-    if (g.road[i] !== 3 || seen.has(i)) continue; const h = way(i), d = h ? 1 : W; let a = i, b = i; while (g.road[a - d] === 3 && !seen.has(a - d) && way(a - d) === h) a -= d; while (g.road[b + d] === 3 && !seen.has(b + d) && way(b + d) === h) b += d;
+    if (g.road[i] !== 3 || seen.has(i) || typeof pierAt === 'function' && pierAt(i)) continue; const h = way(i), d = h ? 1 : W; let a = i, b = i; while (g.road[a - d] === 3 && !seen.has(a - d) && way(a - d) === h) a -= d; while (g.road[b + d] === 3 && !seen.has(b + d) && way(b + d) === h) b += d;
     for (let j = a; j <= b; j += d) seen.add(j); L.push([a % W, (a / W) | 0, (b - a) / d + 1, h ? 1 : 0, g.road[a - d] === 2 || g.road[b + d] === 2 ? 1 : 0, liftAt(a % W + 0.5, ((a / W) | 0) + 1), a]);
   } Br.list = L; Br.g = g;
 }
@@ -141,7 +143,7 @@ function buildDeco(ci, B) {
       if (h > 0.16) continue; let n = 0; for (const d of [g.W, 2 * g.W, 3 * g.W, -g.W, -2 * g.W, -2, 2, -1, 1]) { const t2 = g.terr[i + d]; if (t2 !== undefined && t2 !== T.SEA && t2 !== T.DEEP) n++; }
       const q = h < (n ? 0.16 : 0.022) && Spr['ice_floe_' + (h * 1e4 % 3 | 0)]; if (q) B.add(q, x + 0.2 + (h * 1e3 % 1) * 0.6, y + 0.8, 0, 0.65 + (h * 1e5 % 1) * 0.55, 0, 0, h * 1e5 & 1, 0, 255, WHITE, 0, 0, 0, 0, 0); continue;
     }
-    if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
+    if (!D || g.bld[i] || g.road[i] || g.kad && g.kad[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
     for (let k = 0; k < 3; k++) { const h = hash2(x * 13 + k * 57, y * 11 + k * 29); if (h > dn * patch * (k ? 0.62 : 1)) continue; const v = (hash2(x * 5 + k, y * 17 + k * 3) * 5.999) | 0, q = Spr['deco_' + nm + '_' + v]; if (q) B.add(q, x + hash2(x * 3 + k * 7, y * 5 + 1), y + 0.15 + hash2(x * 9 + 2, y * 3 + k * 5) * 0.85, 0, 0.72 + h * 0.3, 0, 0, hash2(x + k, y * 2) < 0.5, 10, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   }
 }
