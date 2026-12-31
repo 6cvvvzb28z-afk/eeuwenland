@@ -51,3 +51,43 @@ const struikSoort = (terr, h) => { const L = STRUIK_LAND[terr] || STRUIK_LAND[6]
 /* under snow and in the cold most of them look the same with or without fruit: those share one picture */
 function artStruiken(add) { for (const k in FL_SOORT) for (let s = 0; s < 3; s++) for (let b = 0; b < 2; b++) { const n = `struik_${k}_${b}_${s}`; if (s && b && k !== 'roos' && k !== 'hei') { add.alias(n, `struik_${k}_0_${s}`); continue; } add(n, ...FL_SOORT[k](b, s)); } }
 { const f = artNature; artNature = function (add) { return [...f(add), () => artStruiken(add)]; }; }
+/* ------------------------------------------------------------------ predators and dogs that sleep rolled up: a_<kind>_z0. They replace the pictures of 52_beings.js with the same name, size and anchor.
+   The back makes a ring, the tail lies round it and ends at the nose. Seen a little from above, head to the left */
+const SLAAP = {
+  wolf: { cw: 64, ch: 44, ax: 30, ay: 37, R: '#2b2937 #474858 #6b6d7b #9395a0 #bfc0c5 #ebe8e2', rx: 14.5, ry: 8, vacht: 1.5, staart: [5.4, 4.2, 3], hoofd: 'hond', t: -1.3, top: 4 },
+  tamwolf: { cw: 64, ch: 44, ax: 30, ay: 37, R: '#17151f #2c2a38 #46475a #686a78 #90929c #c2c2c4', rx: 14.5, ry: 8, vacht: 1.5, staart: [5.4, 4.2, 3], hoofd: 'hond', dek: 1, t: -1, top: 4 },
+  hond: { cw: 48, ch: 40, ax: 0, ay: 0, R: '#16121a #2a2430 #403a48 #5a5462 #7a7482 #a09aa6', rx: 11, ry: 6.4, vacht: 0.8, staart: [3.6, 2.6, 5], hoofd: 'hond', wit: 1, t: -0.8 },
+  vos: { cw: 56, ch: 40, ax: 26, ay: 33, R: '#4a2420 #7e3c22 #b05a26 #d87e30 #f0a54c #fbd08a', rx: 12, ry: 6.6, vacht: 0.7, staart: [6, 4.6, 6], hoofd: 'vos', t: -0.8 },
+  poolvos: { cw: 56, ch: 40, ax: 26, ay: 33, R: '#7a7f92 #a7adbb #cdd3da #e6eaee #f6f8fa #ffffff', rx: 12, ry: 6.6, vacht: 0.7, staart: [6, 4.6, 5], hoofd: 'vos', wang: 1 },
+  beer: { cw: 72, ch: 48, ax: 34, ay: 41, R: '#2f1e26 #4c3030 #6b4538 #8a5e45 #a97b57 #cda37a', rx: 17, ry: 10.4, vacht: 1.6, hoofd: 'beer', t: -0.7 },
+  ijsbeer: { cw: 72, ch: 48, ax: 34, ay: 41, R: '#8a8478 #b5b0a2 #d8d4c6 #eeebe0 #faf8f0 #ffffff', rx: 17.5, ry: 10, vacht: 0.8, hoofd: 'beer' },
+  leeuwin: { cw: 72, ch: 48, ax: 34, ay: 41, R: '#4a2e26 #7a5232 #a67a40 #c99e54 #e2c078 #f4dea6', rx: 16, ry: 8.2, vacht: 0.5, staart: [2.4, 2, 1], pluim: '#4d2a22', hoofd: 'kat', t: -0.7 },
+  leeuw: { cw: 72, ch: 48, ax: 34, ay: 41, R: '#4a2e26 #7a5232 #a67a40 #c99e54 #e2c078 #f4dea6', rx: 16, ry: 8.4, vacht: 0.5, staart: [2.4, 2, 1], pluim: '#4d2a22', manen: '#2e1a1e #4d2a22 #71402a #965a30 #b87a3e #d49c58', hoofd: 'kat', t: -0.7 },
+  tijger: { cw: 72, ch: 48, ax: 34, ay: 41, R: '#4a2418 #8a4420 #c26a24 #e8912e #f8b64e #fdd98a', rx: 16.5, ry: 8.4, vacht: 0.5, staart: [2.8, 2.2, 1], pluim: '#2a1a1e', strepen: 1, hoofd: 'tijger', t: -0.6 },
+};
+const SLAAP_HOOFD = {
+  hond: ['.....b...b...', '....bdb.bdb..', '....bdcbbdc..', '...bdddddddb.', '..cdddddddcb.', '.eed___dddcb.', 'nneeeddddccb.', '.effffeedcb..', '...ffffee....'],
+  vos: ['.....b...b.', '....bXb.bXb', '....cddcddc', '..cdddddddc', '.cdd__dddec', 'nwwwddddec.', '.wwwwwwee..', '...wwww....'],
+  beer: ['...bb....bb..', '..beeb..beeb.', '..bdddddddeb.', '..dddddddddb.', '.dddddddddcb.', '.fee___dddcb.', 'nnfeeddddcb..', '.fffeeddcb...', '..ffffee.....'],
+  kat: ['...bb...bb.', '..bdeb.bdeb', '..ceddddedb', '.ceeeeeeedb', '.eee__eeedb', 'nffeeeeedb.', '.ffffeedb..', '..fffff....'],
+  tijger: ['...xx...xx.', '..cwdxxxdwc', '..cdxdxdxdc', '.cddddxddxc', '.wwd__ddddc', 'nwwwdddxcc.', '.wwwwwddx..', '..wwwww....'],
+};
+function artSlaper(k) {
+  const o = SLAAP[k], cv = new PxCanvas(o.cw, o.ch), x = o.ax, g = o.ay, R = artRamp(o.R), { rx, ry } = o, cy = g - ry + 0.5, T = i => R[clamp(Math.round(i + (o.t || 0)), 0, o.top || 5)], n = (X, Y) => (hash2(X >> 1, Y >> 1) - 0.5) * o.vacht;
+  /* the ring of the back */
+  cv.ell(x, cy, rx, ry, (X, Y, u, v) => T(3.5 - u * 0.8 - v * 1.7 + n(X, Y)));
+  if (o.vacht > 1) for (let i = -rx + 3; i < rx - 2; i += 3) { const X = Math.round(x + i), Y = Math.round(cy - ry * Math.sqrt(1 - (i / rx) ** 2)); cv.set(X, Y - 1, T(3.6 - i / rx)); }
+  if (o.strepen) for (const a of [-0.78, -0.5, -0.2, 0.12, 0.42, 0.7]) { const h = ry * (0.9 - Math.abs(a) * 0.35); for (let j = 0; j < h; j++) { const X = Math.round(x + a * rx + Math.sin(j * 0.5) * 1.1 + a * j * 0.18), Y = Math.round(cy - ry * Math.sqrt(1 - a * a) + j); if (cv.get(X, Y)) cv.set(X, Y, pxHex('#2a1a1e')); if (j < h * 0.5 && cv.get(X + 1, Y)) cv.set(X + 1, Y, pxHex('#2a1a1e')); } }
+  if (o.dek) { for (let Y = Math.round(cy - ry); Y < cy + 2; Y++) for (let i = -6; i < 7; i++) { const X = Math.round(x - 1 + i); if (!cv.get(X, Y)) continue; cv.set(X, Y, Math.abs(i) > 5 || Y > cy ? ARB.gold[3] : ARB.red[clamp(Math.round(4 - i * 0.14 - (Y - cy + ry) * 0.2), 0, 5)]); } }
+  /* the haunch with a fold behind it */
+  const hx = x - rx * 0.5, hy = g - ry * 0.68, hr = rx * 0.45, hs = ry * 0.68; cv.ell(hx + 1, hy - 0.4, hr + 1.2, hs + 1, (X, Y, u, v) => u + v * -0.4 > 0.15 ? T(1.3) : undefined); cv.ell(hx, hy, hr, hs, (X, Y, u, v) => T(3.9 - u * 1.1 - v * 1.3 + n(X, Y))); if (o.strepen) for (const [a, b] of [[-3, -4], [1, -5], [-5, 0]]) for (let j = 0; j < 4; j++) cv.set(Math.round(hx + a + j * 0.4), Math.round(hy + b + j), pxHex('#2a1a1e'));
+  if (o.wit) cv.ell(x + 1, g - 2, 5, 2, () => pxHex('#dfe3e6'));
+  /* mane and head */
+  const kx = Math.round(x + rx * 0.98 - 10), H = SLAAP_HOOFD[o.hoofd], ky = g - H.length - (o.staart && o.staart[0] > 4 ? 2 : 1) - (o.hoofd === 'beer' ? 1 : 0); if (o.manen) { const M = artRamp(o.manen); cv.ell(kx + 6, ky + 2.4, 10.4, 9.4, (X, Y, u, v) => { const e = Math.hypot(u, v), a = Math.atan2(v, u); if (Y > g || e > 0.84 + 0.16 * Math.sin(a * 11)) return undefined; return M[clamp(Math.round(3.4 - u * 0.9 - v * 1.2 + (hash2(X, Y >> 1) - 0.5) * 1.4), 0, 5)]; }); }
+  const P = { a: R[0], b: R[1], c: R[2], d: R[3], e: R[4], f: R[5], _: R[0], n: pxHex('#1c1820'), w: pxHex(o.wang ? '#ffffff' : '#f6f1e6'), x: pxHex('#2a1a1e'), X: pxHex('#3a2024'), k: R[0] }; const D = R[k === 'ijsbeer' || k === 'poolvos' ? 0 : 1], vol = (i, j) => H[j] && H[j][i] && H[j][i] !== '.'; for (let j = -1; j <= H.length; j++) for (let i = -1; i <= H[0].length; i++) if (!vol(i, j) && (vol(i - 1, j) || vol(i + 1, j) || vol(i, j + 1) || (vol(i, j - 1) && j < H.length))) cv.set(kx + i, ky + j, D); cv.map(H, P, kx, ky);
+  /* front paw and the tail that ends at the nose */
+  artLimb(cv, [[x + rx * 0.55, g - 1], [x + rx * 0.05, g - 1]], ry * 0.32, ry * 0.28, R, { hi: 4, lo: 2 });
+  if (o.staart) { const [w0, w1, t] = o.staart, top = t === 6 ? artRamp('#b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff #ffffff') : null, L = [[x - rx * 0.96, g - ry * 0.66], [x - rx * 0.86, g - 1.6], [x - rx * 0.3, g + 0.2], [x + rx * 0.16, g - 0.6]]; artLimb(cv, L, w0, w1, R, { hi: Math.min(5, t === 6 ? 4 : t === 1 ? 4 : t), lo: t === 1 ? 2 : 1 }); if (top) artLimb(cv, [[x - rx * 0.1, g], [x + rx * 0.24, g - 1]], w1, w1 * 0.7, top, { hi: 4, lo: 1 }); if (o.pluim) cv.ell(x + rx * 0.2, g - 0.6, 2.4, 1.8, () => pxHex(o.pluim)); if (o.strepen) for (const q of [-0.8, -0.55, -0.3]) for (let j = -1; j < 2; j++) cv.set(Math.round(x + rx * q), Math.round(g + j - 0.6), pxHex('#2a1a1e')); }
+  cv.outline(0.6, 0.4); artShade(cv, x + 2, g + 0.6, rx * 1.12, 3.2, 61, 78); return [cv, o.ax, o.ay];
+}
+{ const f = artFauna; artFauna = function (add) { const a2 = (n, cv, ax, ay, ...r) => { const m = /^a_(.+)_z0$/.exec(n); if (m && SLAAP[m[1]]) { SLAAP[m[1]].ax = ax; SLAAP[m[1]].ay = ay; [cv, ax, ay] = artSlaper(m[1]); } return add(n, cv, ax, ay, ...r); }; a2.alias = (...q) => add.alias(...q); return f(a2); }; }
