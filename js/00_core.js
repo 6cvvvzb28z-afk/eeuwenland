@@ -80,15 +80,18 @@ class Heap {
 }
 
 /* spiral offsets sorted by distance, shared by all "nearest tile" searches */
-const RING = (() => {
-  const a = []; const R = 30;
+const makeRing = R => {
+  const a = [];
   for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.sqrt(x * x + y * y); if (d <= R) a.push([x, y, d]); }
   a.sort((p, q) => p[2] - q[2]);
   const n = a.length, dx = new Int8Array(n), dy = new Int8Array(n), cnt = new Int32Array(R + 2);
   for (let i = 0; i < n; i++) { dx[i] = a[i][0]; dy[i] = a[i][1]; cnt[Math.min(R + 1, Math.ceil(a[i][2]) + 1)] = i + 1; }
   for (let i = 1; i < cnt.length; i++) if (cnt[i] < cnt[i - 1]) cnt[i] = cnt[i - 1];
   return { dx, dy, n, upto: r => cnt[Math.min(R + 1, Math.ceil(r) + 1)], R };
-})();
+};
+const RING = makeRing(30);
+/* a wider one, for the farmland around a big city; only made when somebody needs it */
+let _ringB = null; const ringWide = () => _ringB || (_ringB = makeRing(50));
 
 const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const fmt = n => Math.round(n).toLocaleString('nl-NL');

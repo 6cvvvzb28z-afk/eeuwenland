@@ -1,0 +1,58 @@
+'use strict';
+/* The roads between the places. Every pair of places that is joined has its way in S.ways (43_plan.js); here is worked out how busy every stretch really is, and what follows from that:
+     wayNet()      all ways together as one net: stretches between junctions, each with the number of people that use it
+     busy roads    become main roads: wide, first gravel and later stone, with trees along them; other roads are half as wide, and to the smallest places leads a narrow track
+     wayMerge(w)   a way that runs close to a better road moves over to it, so that main roads come together and the tracks of small places branch off
+   A stretch: { a, b: the tiles at both ends, p: all its tiles, n: length, L: how busy, in people of the places that go this way, m: from how busy it is a main road } */
+const WAYBUSY = { pad: 22, grind: 45, hoofd: 70, steen: 140 };      // hoofd is higher in a large realm: there a main road is the busiest third or so (wayNet)
+let _wnet = null;
+function wayNet() {
+  if (_wnet && _wnet.s === S && _wnet.day === ((dayNow() / 4) | 0) && _wnet.n === (S.ways || []).length) return _wnet; const nb = new Map(), keys = new Set(), L = (S.ways || []).filter(w => w.p.length > 1 && S.tById.has(w.a) && S.tById.has(w.b)), join = (i, j) => { const q = nb.get(i); if (!q) nb.set(i, [j]); else if (!q.includes(j)) q.push(j); };
+  for (const w of L) { keys.add(w.p[0]); keys.add(w.p[w.p.length - 1]); for (let k = 1; k < w.p.length; k++) { join(w.p[k - 1], w.p[k]); join(w.p[k], w.p[k - 1]); } } for (const [i, q] of nb) if (q.length !== 2) keys.add(i);
+  const seg = [], from = new Map(), at = new Map(); for (const i of keys) for (const j of nb.get(i) || []) { let a = i, b = j; const p = [i, j]; while (!keys.has(b) && p.length < 4000) { const q = nb.get(b), c = q[0] === a ? q[1] : q[0]; a = b; b = c; p.push(b); } if (b < i || b === i && p[1] > p[p.length - 2]) continue; const z = seg.length; seg.push({ a: i, b, p, n: p.length - 1, L: 0, m: WAYBUSY.hoofd, by: new Map() }); (from.get(i) || from.set(i, []).get(i)).push(z); if (b !== i) (from.get(b) || from.set(b, []).get(b)).push(z); }
+  // who goes where: to the capital, to the nearest larger place, and to the places one trades with
+  const heart = new Map(); for (const w of L) { heart.set(w.a, w.p[0]); heart.set(w.b, w.p[w.p.length - 1]); } const go2 = new Map(), trip = (t, o, v) => { if (!o || o === t || !heart.has(o.id) || v <= 0) return; (go2.get(o.id) || go2.set(o.id, []).get(o.id)).push([t, v]); };
+  for (const t of S.towns) { if (!heart.has(t.id) || t.people.length < 4) continue; const pop = t.people.length, R = realmOf2(t); trip(t, R && S.tById.get(R.cap), pop); let m = null, md = 1e9; for (const o of S.towns) { if (o === t || o.people.length < pop * 1.6 || !heart.has(o.id) || atWar(t.realm, o.realm)) continue; const d = dist2(o.x, o.y, t.x, t.y); if (d < md) { md = d; m = o; } } if (m && md < 120 * 120) trip(t, m, pop * 0.6); for (const id of (t.partners || []).slice(0, 4)) { const o = S.tById.get(id && id.id ? id.id : id); if (o) trip(t, o, Math.min(pop, o.people.length) * 0.3); } }
+  for (const [id, T1] of go2) { const h = heart.get(id), D = new Map([[h, 0]]), via = new Map(), hp = new Heap(2048), done = new Set(); hp.push(0, h); while (hp.n) { const i = hp.pop(); if (done.has(i)) continue; done.add(i); const d = D.get(i); for (const z of from.get(i) || []) { const q = seg[z], j = q.a === i ? q.b : q.a, e = d + q.n; if (e < (D.has(j) ? D.get(j) : 1e9)) { D.set(j, e); via.set(j, z); hp.push(e, j); } } } for (const [t, v] of T1) { let i = heart.get(t.id), g = 0; while (i !== h && via.has(i) && g++ < 900) { const q = seg[via.get(i)]; q.L += v; q.by.set(t.realm, (q.by.get(t.realm) || 0) + v); i = q.a === i ? q.b : q.a; } } }
+  // every realm has its own main roads: the busiest ones of those that its own people use most
+  const tops = new Map(); for (const q of seg) { let r = 0, v = 0; for (const [k, x] of q.by) if (x > v) { v = x; r = k; } q.by = r; tops.set(r, Math.max(tops.get(r) || 0, q.L)); } for (const q of seg) q.m = clamp((tops.get(q.by) || 0) * 0.36, WAYBUSY.hoofd, 160);
+  seg.forEach((q, z) => { for (const i of q.p) { const o = at.get(i); if (o === undefined || seg[o].L < q.L) at.set(i, z); } }); return _wnet = { s: S, day: (dayNow() / 4) | 0, n: (S.ways || []).length, seg, at };
+}
+/* the stretch that this tile belongs to, or null */
+const wayAt = i => { const N = wayNet(), z = N.at.get(i); return z === undefined ? null : N.seg[z]; };
+/* the easy way between two places. Going along a road that is there takes a third of the effort of a new one, a main road even less, as long as that is no long way round; skip = tiles that count as open land */
+function wayRoute(a, b, skip) { const q = wayTry(a, b, skip, [0.5, 0.6]); return q && q.length > Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) * 1.4 + 8 ? wayTry(a, b, skip, [0.7, 0.85]) : q; }
+function wayTry(a, b, skip, rd) { _keep = null; const N = wayNet(), main = new Set(); for (const q of N.seg) if (q.L >= q.m) for (const i of q.p) if (!(skip && skip.has(i))) main.add(i); return streetWay(a.x, a.y, b.x, b.y, { room: 24, max: 60000, wet: 9, trees: 0.7, bend: 1.1, wz: 9, apart: 0.4, field: 5, far: 1, lo: rd[0], rd, main, skip }); }
+wayPath = function (a, b) { return wayRoute(a, b, null); };
+/* the tiles that only this way uses, outside the places themselves */
+function wayOwn(w) { const used = new Set(), W = G.W; for (const q of S.ways) if (q !== w) for (const i of q.p) used.add(i); const near = S.towns.filter(t => t.pl && t.pl.v === 2 && (Math.abs(t.x - w.p[0] % W) < 140)), o = new Set(); for (const i of w.p) { if (used.has(i) || G.str[i] > 3 || G.bld[i]) continue; const x = i % W, y = (i / W) | 0; if (near.some(t => heartD(t, x, y) < (t.pl.rb || 8) + 4 && strSet(t.pl).has(i))) continue; o.add(i); } return o; }
+/* move a way over to better roads when that saves enough of its own; the old track is left to the grass. True when it has moved */
+function wayMerge(w) {
+  const a = S.tById.get(w.a), b = S.tById.get(w.b); w.nx = S.time + YEAR * (9 + (w.a + w.b) % 5); if (!a || !b || w.k < Math.ceil(w.p.length / 2)) return false; const own = wayOwn(w); if (own.size < 7) return false; const q = wayRoute(a, b, own); if (!q || wetTooLong(q) || q.length > w.p.length * 1.22 + 3) return false;
+  const old = new Set(w.p), used = new Set(); for (const v of S.ways) if (v !== w) for (const i of v.p) used.add(i); let nieuw = 0; for (const i of q) if (!used.has(i) && !G.road[i] && !old.has(i)) nieuw++; let keep = 0; for (const i of q) if (own.has(i)) keep++; if (nieuw + keep > own.size - 6 || nieuw > own.size * 0.6) return false;
+  const on = new Set(q); for (const i of own) { if (on.has(i)) continue; if (G.str[i] && G.str[i] < 4) G.str[i] = 0; if (G.road[i]) setRoad(i, 0); if (G.terr[i] !== T.RIVER) G.wear[i] = 225; calcCost(i); }
+  w.p = q; w.k = 0; w.m = 0; for (const i of q) { if (G.bld[i]) { if (fieldT(i)) removeBuilding(S.bById.get(G.bld[i]), false, true); else continue; } if (G.str[i] < 2) { G.str[i] = 2; calcCost(i); } } _wnet = null; return true;
+}
+/* what a stretch should look like: [surface (G.road), width (G.str)] */
+function wayWant(L, era, m) { return L >= m ? [era >= 3 || era >= 2 && L >= WAYBUSY.steen ? 2 : era >= 1 ? 4 : 1, 3] : L >= WAYBUSY.grind && era >= 1 ? [4, 2] : L >= WAYBUSY.pad ? [1, 2] : [1, 1]; }
+/* is this tile a street in the built up part of a place? Its width is up to the place itself */
+const inTown = (t, i) => { const x = i % G.W, y = (i / G.W) | 0; return Math.abs(x - t.x) < 40 && heartD(t, x, y) < (t.pl && t.pl.rb || 8) + 1.5; };
+/* every other day a few tiles of a road get the surface that the traffic asks for, starting at the largest place it leads to */
+function wayPave(w, a, b) {
+  const big = a.people.length >= b.people.length ? a : b, n = w.p.length, era = Math.max(a.era || 0, b.era || 0); let q = 0, top = 0; for (let k = 0; k < n && q < 7; k++) { const i = w.p[big === a ? k : n - 1 - k], r = G.road[i]; if (!r || r === 3 || G.bld[i] || G.str[i] > 3) continue; const o = wayAt(i); if (!o) continue; const [kind, wide] = wayWant(o.L, era, o.m), rank = v => v === 2 ? 3 : v === 4 ? 2 : 1; top = Math.max(top, rank(kind)); let done = 0; if (rank(kind) > rank(r)) { if (big.stone < 30) break; big.stone -= kind === 2 ? 0.8 : 0.4; setRoad(i, kind); done = 1; } if (wide !== G.str[i] && !inTown(a, i) && !inTown(b, i) && (wide > G.str[i] || wayWant(o.L * 1.45, era, o.m)[1] < G.str[i])) { G.str[i] = wide; calcCost(i); G.dirtyB = true; done = 1; } if (done) q++; }      // a road that falls quiet becomes narrower, but not at once w.lv = Math.max(0, top - 1); return q;
+}
+/* through a wood runs an open strip, or the road would lie hidden under the trees; the wood goes to the nearest place */
+function wayClear(w, a, b, max) {
+  const W = G.W, n = w.p.length; let q = 0; for (let k = 3; k < n - 3 && q < max; k++) { const i = w.p[k]; if (!G.road[i] || G.str[i] < 2) continue; const main = G.str[i] === 3; for (const j of main ? [i + W, i + 2 * W, i - W, i + 1, i - 1] : [i + W]) { if (!isTree(G.feat[j]) || G.resv[j] || G.road[j] || G.bld[j] || q >= max) continue; if (a.race === RACE_ELF && b.race === RACE_ELF && j !== i + W) continue; setFeat(j, 0, 0); const t = k * 2 < n ? a : b; t.wood += 1; q++; } } return q;
+}
+/* along a main road stand trees, every third tile on both sides. Nobody fells them: G.resv keeps the woodcutters away */
+function wayTrees(w, max) {
+  const W = G.W, N = wayNet(), P = w.p, a = S.tById.get(w.a), b = S.tById.get(w.b), ya = yards(); let n = 0; for (let k = 4; k < P.length - 4; k++) { const i = P[k]; if ((i % W + ((i / W) | 0) * 2) % 3 || G.road[i] === 3 || G.str[i] !== 3) continue; const z = N.at.get(i); if (z === undefined || N.seg[z].L < N.seg[z].m || inTown(a, i) || inTown(b, i)) continue; const dx = P[k + 1] % W - P[k - 1] % W, dy = ((P[k + 1] / W) | 0) - ((P[k - 1] / W) | 0), e = Math.abs(dx) >= Math.abs(dy) ? W : 1;
+    for (const j of [i + e, i - e]) { if (G.road[j] || G.str[j] || G.bld[j] || ya.has(j) || !TERR[G.terr[j]].build || G.terr[j] === T.BEACH || G.terr[j] === T.DESERT || G.kad && G.kad[j]) continue; if (isTree(G.feat[j])) { G.resv[j] = -7; continue; } if (G.feat[j] && G.feat[j] !== F.STUMP && G.feat[j] !== F.BUSH && G.feat[j] !== F.FLOWER || n >= max) continue; const tp = G.temp[j]; setFeat(j, tp < 95 ? F.PINE : tp > 178 ? F.ACACIA : (w.a + w.b) % 3 ? F.OAK : F.BIRCH, 62); G.resv[j] = -7; n++; } } return n;
+}
+{ const f = waysDay; waysDay = function () {
+  if (!S.ways || !S.ways.length) return f(); const D0 = dayNow(); for (const w of S.ways) { w._lv = w.lv; w.lv = 9; } f(); for (const w of S.ways) w.lv = w._lv === undefined ? 0 : w._lv;      // growing, bridges and roads of places that are gone: as before (43_plan.js)
+  S.ways.forEach((w, z) => { if ((D0 + z) % 2) return; const a = S.tById.get(w.a), b = S.tById.get(w.b); if (!a || !b || !a.pl || !b.pl || w.k < Math.ceil(w.p.length / 2)) return; wayPave(w, a, b); if ((D0 + z) % 4 < 2) wayClear(w, a, b, 4); if ((D0 + z) % 6 === 0 && w.lv && (CN === 0 || CN === 2) && !(S.frost > 0.5)) wayTrees(w, 3); });
+  // one way a day looks for a better road close by, the longest one that has not looked for years
+  let best = null; for (const w of S.ways) if (!(w.nx > S.time) && w.k >= Math.ceil(w.p.length / 2) && (!best || w.p.length > best.p.length)) best = w; if (best && wayMerge(best) && fresh('wegom', 24)) { const a = S.tById.get(best.a), b = S.tById.get(best.b), i = best.p[best.p.length >> 1]; addLog('hand', `De weg van ${a.name} naar ${b.name} is verlegd en komt nu uit op de grote weg`, i % G.W, (i / G.W) | 0, 1); }
+}; }

@@ -59,20 +59,21 @@ function keepLots(t) {
 }
 const PX2 = { n: 0, g: null, from: null, st: null, dn: null, w: null, id: 0, heap: null };
 /* o: room = tiles around the straight line, bend = how much it winds, trees / field / wet = extra effort, goal = test instead of an end point,
-   line = the ideal curve [[x, y], ...] to follow, apart = keep some distance to streets that are there already */
+   line = the ideal curve [[x, y], ...] to follow, apart = keep some distance to streets that are there already
+   for roads between places (43_wegen.js): rd = [effort along a main road, along another road], main = tiles of main roads, skip = roads that count as open land, lo = the least effort per tile */
 function streetWay(x0, y0, x1, y1, o) {
   const g = G, W = g.W, m = o.room || 9; let ax = Math.min(x0, x1), ay = Math.min(y0, y1), bx = Math.max(x0, x1), by = Math.max(y0, y1); if (o.line) for (const p of o.line) { ax = Math.min(ax, p[0] | 0); ay = Math.min(ay, p[1] | 0); bx = Math.max(bx, p[0] | 0); by = Math.max(by, p[1] | 0); }
   ax = Math.max(1, ax - m); ay = Math.max(1, ay - m); bx = Math.min(W - 2, bx + m); by = Math.min(g.H - 2, by + m); const w = bx - ax + 1, h = by - ay + 1, n = w * h; if (n > 60000) return null;
   if (PX2.n < n) { PX2.n = n; PX2.g = new Float32Array(n); PX2.from = new Int32Array(n); PX2.st = new Int32Array(n); PX2.dn = new Int32Array(n); PX2.w = new Uint8Array(n); PX2.id = 0; PX2.heap = new Heap(8192); }
   const ya = yards(), id = ++PX2.id, gg = PX2.g, fr = PX2.from, st = PX2.st, dn = PX2.dn, wt = PX2.w, hp = PX2.heap, line = o.line || null, goal = o.goal || null; hp.clear();
   if (line) { wt.fill(0, 0, n); for (const p of line) { const X = Math.round(p[0]) - ax, Y = Math.round(p[1]) - ay; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = X + a, y = Y + b; if (x < 0 || y < 0 || x >= w || y >= h) continue; const k = y * w + x, v = a || b ? 1 : 2; if (wt[k] < v) wt[k] = v; } } }
-  const s = (y0 - ay) * w + x0 - ax, e = (y1 - ay) * w + x1 - ax, hf = (x, y) => goal ? 0 : (o.far ? 0.72 : 0.40) * Math.max(Math.abs(x - x1), Math.abs(y - y1)); gg[s] = 0; st[s] = id; fr[s] = -1; hp.push(0, s); let end = -1, cnt = 0;
+  const s = (y0 - ay) * w + x0 - ax, e = (y1 - ay) * w + x1 - ax, hf = (x, y) => goal ? 0 : (o.far ? o.lo || 0.72 : 0.40) * Math.max(Math.abs(x - x1), Math.abs(y - y1)); gg[s] = 0; st[s] = id; fr[s] = -1; hp.push(0, s); let end = -1, cnt = 0;
   const cost = (i, j) => {
     const t = g.terr[i], q = g.str[i]; if (q === 5 || q === 7 || !freeT(i) || o.not && o.not.has(i)) return 0; if (t === T.RIVER) { if (g.road[i] === 3 || q) return 0.6; return o.wet ? o.wet + (bridgeClose(i) ? 14 : 0) : 0; } if (isWater(t) || t >= T.MOUNTAIN) return 0;
-    let c = q >= 2 ? 0.45 : q === 1 || g.road[i] ? 0.7 : 1; if (line) c = q >= 2 ? (wt[j] ? 0.5 : 1.3) : wt[j] === 2 ? 1 : wt[j] === 1 ? 1.9 : 3.4; if (!TERR[t].build) c += 4; if (g.bld[i]) c += o.field === undefined ? 7 : o.field; if (o.own && g.own[i] && g.own[i] !== o.own) c += 2.5;
+    let c = o.skip && o.skip.has(i) ? 1 : o.rd ? o.main && o.main.has(i) ? o.rd[0] : q >= 2 || g.road[i] ? o.rd[1] : 1 : q >= 2 ? 0.45 : q === 1 || g.road[i] ? 0.7 : 1; if (line) c = q >= 2 ? (wt[j] ? 0.5 : 1.3) : wt[j] === 2 ? 1 : wt[j] === 1 ? 1.9 : 3.4; if (!TERR[t].build) c += 4; if (g.bld[i]) c += o.field === undefined ? 7 : o.field; if (o.own && g.own[i] && g.own[i] !== o.own) c += 2.5;
     const f = g.feat[i]; if (f) { if (isTree(f)) { if (g.grow[i] > 90) c += o.trees || 0; } else if (f >= F.ROCK && f <= F.GOLD) c += f === F.ROCK ? 1.5 : 6; else if (f === F.GRAVE) c += 14; }
     if (o.bend && q < 2) c += o.bend * wave2(i % W, (i / W) | 0, o.wz || 5); if (_keep && _keep.has(i) || (q < 1 || q === 4) && ya.has(i) && !o.court) c += 12;
-    if (g.pit[i]) return 0; if (o.apart && q < 2) { let z = 0; for (let k = 0; k < 8 && !z; k++) if (g.str[i + DIR8[k][0] + DIR8[k][1] * W] >= 2) z = 1; if (z) c += o.apart; } return c; };
+    if (g.pit[i]) return 0; if (o.apart && q < 2) { let z = 0; for (let k = 0; k < 8 && !z; k++) { const e = i + DIR8[k][0] + DIR8[k][1] * W; if (g.str[e] >= 2 && !(o.skip && o.skip.has(e))) z = 1; } if (z) c += o.apart; } return c; };
   while (hp.n) {
     const i = hp.pop(); if (dn[i] === id) continue; dn[i] = id; const x = i % w + ax, y = ((i / w) | 0) + ay, I = y * W + x; if (goal ? goal(I) : i === e) { end = i; break; } if (++cnt > (o.max || 5000)) break; const el = g.elev[I];
     for (let k = 0; k < 8; k++) {
@@ -304,15 +305,15 @@ const CORN = [[4, 3], [5, 2], [3, 3], [4, 2]];
 const BLOCK = [[[3, 2], [2, 3], [4, 2], [2, 2]], [[2, 1], [2, 2], [1, 2]], [[4, 1], [5, 1], [4, 2], [3, 1]], [[2, 2], [3, 1], [2, 1]], []];
 function fieldSite(t, reg) {
   if (t.race === RACE_GNOME) return gardenSite(t, reg); const g = G, W = g.W, P = t.pl, o = { reg, gx: 0, eat: 0, solid: 0, kind: 'field' }; if (!P.fb) P.fb = []; townSize(t);
-  // first fill the block that was begun
-  freeMap(t, reg, RING.R + 6, 0);
+  // first fill the block that was begun. A big city has its fields far outside, beyond the houses and the walls
+  const RG = P.rb > 13 ? ringWide() : RING; freeMap(t, reg, RG.R + 6, 0);
   for (const b of P.fb) for (let y = 0; y < b[3]; y++) for (let x = 0; x < b[2]; x++) { const X = b[0] + x * 2, Y = b[1] + y * 2; if (!badIn(X, Y, 2, 2) && siteFits(t, X, Y, 2, 2, o) < 1e9 && !(P.rb > 9 && heartD(t, X + 0.5, Y + 0.5) < P.rb * 0.9)) { P.way = fieldPath(t, b); return Y * W + X; } }
   // then look for a new piece of land around the village, close to a street and to the other fields
-  const corn = t.spec === 'graan' && t.race !== RACE_ELF, L = corn ? CORN : BLOCK[t.race], n0 = P.fb.length, near0 = t.race === RACE_ORC ? 1.5 : t.race === RACE_DWARF ? 2 : 3, R = Math.min(RING.R - 1, P.rb + 13), m = RING.upto(R), k0 = RING.upto(Math.max(0, (P.rb + near0) * STY[t.race].ey - 2)); let best = null, bs = 1e9; const lines = P._ln || (P._ln = shapeLines(t));
+  const corn = (t.spec === 'graan' || t.race === RACE_HUMAN && P.rb > 13) && t.race !== RACE_ELF, L = corn ? CORN : BLOCK[t.race], n0 = P.fb.length, near0 = t.race === RACE_ORC ? 1.5 : t.race === RACE_DWARF ? 2 : 3, R = Math.min(RG.R - 1, P.rb + 13 + (RG === RING ? 0 : 4)), m = RG.upto(R), k0 = RG.upto(Math.max(0, (P.rb + near0) * STY[t.race].ey - 2)); let best = null, bs = 1e9; const lines = P._ln || (P._ln = shapeLines(t));
   for (let v = 0; v < L.length && !(best && v > 1); v++) {
     const [nx, ny] = L[(v + n0 * 3 + (dice(t, 600 + n0) * 4 | 0)) % L.length], bw = nx * 2, bh = ny * 2;
     for (let k = k0; k < m; k++) {
-      const X = t.x + RING.dx[k] - (bw >> 1), Y = t.y + RING.dy[k] - (bh >> 1), dd = heartD(t, t.x + RING.dx[k], t.y + RING.dy[k]); if (dd < P.rb + near0 + ny * 0.7 || (k + n0) % 2 || X < 3 || Y < 4 || X + bw > W - 3 || Y + bh > g.H - 4) continue;
+      const X = t.x + RG.dx[k] - (bw >> 1), Y = t.y + RG.dy[k] - (bh >> 1), dd = heartD(t, t.x + RG.dx[k], t.y + RG.dy[k]); if (dd < P.rb + near0 + ny * 0.7 || (k + n0) % 2 || X < 3 || Y < 4 || X + bw > W - 3 || Y + bh > g.H - 4) continue;
       if (badIn(X, Y, bw, bh) > (nx * ny > 4 ? 4 : 0)) continue; const i = Y * W + X; let ok = 0, fert = 0; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (!badIn(X + x * 2, Y + y * 2, 2, 2)) { ok++; const j = (Y + y * 2) * W + X + x * 2; fert += TERR[g.terr[j]].fert * (0.6 + g.moist[j] / 400); } if (ok < nx * ny - (nx * ny > 4 ? 1 : 0)) continue; fert /= ok; if (t.race === RACE_HUMAN && fert < 0.2) continue;
       let s = Math.abs(dd - P.rb - near0 - 2.5) * 0.9 - fert * (t.race === RACE_HUMAN ? 7 : 3) - ok * 0.35 + hash2(X * 7 + t.id, Y) * 1.6, near1 = 99, str = 0; { const z = rough(X, Y, bw, bh); if (z > 6) s += (z - 6) * 0.3; } for (const b of P.fb) { const ex = Math.max(b[0] - X - bw, X - b[0] - b[2] * 2), ey = Math.max(b[1] - Y - bh, Y - b[1] - b[3] * 2), e = Math.max(ex, ey); if (e < 1) near1 = -1; else if (near1 >= 0) near1 = Math.min(near1, e); } if (near1 < 0) continue; if (P.fb.length) s += Math.min(near1 - 1, 9) * (corn ? 1.1 : 0.5); if (t.race === RACE_DWARF) { let hi = 0; for (let y = 0; y < bh; y += 2) for (let x = 0; x < bw; x += 2) if (g.terr[i + x + y * W] === T.HILL) hi++; s -= hi * 0.7; }
       for (let y = -2; y < bh + 2; y += 1) for (const x of [-2, -1, bw, bw + 1]) if (g.str[i + x + y * W] >= 2) str = 1; for (let x = 0; x < bw; x++) for (const y of [-1, bh, bh + 1]) if (g.str[i + x + y * W] >= 2) str = 1; if (str) s -= 1.6; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (lines.has(i + x + y * W)) s += 0.25; if (s < bs) { bs = s; best = [X, Y, nx, ny]; }
@@ -778,7 +779,7 @@ function graveSpot(t) {
 
 /* ------------------------------------------------------------------ room for every village: open country lies between two places, and more of it around a city */
 /* a new village keeps this distance to an existing one; larger maps can spare more land */
-const elbow = q => clamp(21 + (G.W - 224) * 0.03, 21, 28) + clamp(q.rad || 7, 8, 26) * 0.75;
+const elbow = q => clamp(25 + (G.W - 224) * 0.03, 25, 34) + clamp(q.rad || 7, 8, 30) * 0.85;
 /* the heart of a village lies on level ground, and not hidden behind a mountain */
 function heartLand(x, y) { if (x < 6 || y < 5 || x > G.W - 7 || y > G.H - 6) return 0; let p = hidden(x, y) * 7; for (const [a, b] of [[-3, -2], [3, -2], [0, -4], [-4, 1], [4, 1]]) p += hidden(x + a, y + b) * 2.5; const z = rough(x - 4, y - 3, 9, 7); return p + (z > 7 ? Math.min(20, (z - 7) * 0.7) : 0); }
 function findSpot(race, x, y, r, realm, minGap = 20) {

@@ -1,5 +1,12 @@
 # Dorpen en steden
 
+**31 dec, 21:00.** Wegen tussen steden groeien nu naar hoe druk ze zijn. Het spel telt hoeveel mensen er over elk stuk gaan, van dorp naar hoofdstad, markt en handelspartner. De drukste wegen van een rijk worden brede hoofdwegen, eerst van grind en later van steen, met bomen erlangs. Gewone wegen zijn half zo breed en naar het kleinste gehucht loopt een smal karrenspoor.
+Een nieuwe weg sluit aan op een weg die er al ligt in plaats van er een eigen lijn naast te trekken, en oude wegen die vlak naast elkaar lopen worden samengevoegd. Door een bos wordt een strook vrijgekapt, zodat je de weg ook echt ziet.
+Raakt een weg in onbruik, dan wordt hij langzaam smaller.
+Je oude werelden doen gewoon mee, daar verschijnen de hoofdwegen in de loop van een paar jaar.
+Nu bezig: poorten op elke plek waar een weg de stad raakt.
+Plaatje: shots/voor_florim/Hoofdweg en karrenspoor.jpg
+
 **31 dec, 20:10.** Steden hebben nu een ronde muur in plaats van een hoekige. Het begint al bij een dorp van 45 mensen: de bewoners graven een gracht en gooien de grond aan de binnenkant op tot een wal. Later komt op diezelfde lijn de stenen muur met torens, en komen er ophaalbruggen voor de poorten.
 Groeit een stad uit haar muren, dan komt er verder naar buiten een nieuwe ring met een eigen gracht, tot vier ringen aan toe. De oude ringen blijven staan. Elk volk doet het op zijn manier: orks met palen, dwergen met zware blokken, elfen en kabouters met een levende haag.
 Dorpen die bij een vloed onder zouden lopen werpen een dijk op, van heuvel tot heuvel, met een sluis waar een rivier doorheen gaat. Hij werkt echt: in een proefdorp raakte een vloedgolf eerst 28 gebouwen, met de dijk nog 5. Tegen de allergrootste golven helpt hij niet.
