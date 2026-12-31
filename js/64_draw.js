@@ -119,7 +119,14 @@ const DECO = { [T.GRASS]: ['gras', 0.62], [T.MEADOW]: ['weide', 0.85], [T.FOREST
 function buildDeco(ci, B) {
   const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(); B.n = 0; if (!Spr.deco_gras_0) return;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const i = y * g.W + x, D = DECO[g.terr[i]]; if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
+    const i = y * g.W + x, D = DECO[g.terr[i]];
+    if (w > 0.8 && isWater(g.terr[i])) { // cracks in the ice of lakes, rivers and the shore, and loose floes on the cold sea
+      if (!iceAt(i)) continue; const tt = g.terr[i], h = hash2(x * 7 + 3, y * 13 + 5), open = tt === T.SEA || tt === T.DEEP;
+      if (!open) { const q = Spr['ice_crack_' + (h * 1e4 & 1)]; if (h < (tt === T.RIVER ? 0.03 : 0.018) && q) B.add(q, x + 0.5, y + 0.9, 0, 0.8 + h * 6, 0, 0, h * 1e5 & 1, 0, 215, WHITE, 0, 0, 0, 0, 0); continue; }
+      if (h > 0.16) continue; let n = 0; for (const d of [g.W, 2 * g.W, 3 * g.W, -g.W, -2 * g.W, -2, 2, -1, 1]) { const t2 = g.terr[i + d]; if (t2 !== undefined && t2 !== T.SEA && t2 !== T.DEEP) n++; }
+      const q = h < (n ? 0.16 : 0.022) && Spr['ice_floe_' + (h * 1e4 % 3 | 0)]; if (q) B.add(q, x + 0.2 + (h * 1e3 % 1) * 0.6, y + 0.8, 0, 0.65 + (h * 1e5 % 1) * 0.55, 0, 0, h * 1e5 & 1, 0, 255, WHITE, 0, 0, 0, 0, 0); continue;
+    }
+    if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
     for (let k = 0; k < 3; k++) { const h = hash2(x * 13 + k * 57, y * 11 + k * 29); if (h > dn * patch * (k ? 0.62 : 1)) continue; const v = (hash2(x * 5 + k, y * 17 + k * 3) * 5.999) | 0, q = Spr['deco_' + nm + '_' + v]; if (q) B.add(q, x + hash2(x * 3 + k * 7, y * 5 + 1), y + 0.15 + hash2(x * 9 + 2, y * 3 + k * 5) * 0.85, 0, 0.72 + h * 0.3, 0, 0, hash2(x + k, y * 2) < 0.5, 10, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   }
 }

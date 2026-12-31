@@ -181,6 +181,9 @@ function bedDraw(B, FL, w, s, X0, X1, Y0, Y1) {
   if (s < 9) return; const d = s > 15 ? 0.40 : 0.56, k = clamp(26 / s, 1.25, 2.2), n = Math.ceil(w.r / d);
   for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) { const h = hash2(u * 5 + 90, v * 3 + 70), x = w.x + (u + (v & 1) * 0.5 + (h - 0.5) * 0.3) * d, y = w.y + (v + (hash2(v + 9, u + 31) - 0.5) * 0.3) * d; if (h > thick || !f((x - w.x) / w.r, (y - w.y) / w.r) || !ok(x, y)) continue; const p = Spr['bl_tulp_' + (c0 + kind(u, v))]; if (p) B.add(p, x, y, 0, k * grow * (0.92 + h * 0.2), 0, 0, u & 1, 60, 255, WHITE, 0, 0, 0, 0, BIAS0); }
 }
+/* the daylight sinks for a while when the comet comes, so that everybody sees it; lamps go on in the houses */
+function dimLight(r, g, b, e) { if (e < 0.005) return; Lit.r = lerp(Lit.r, r, e); Lit.g = lerp(Lit.g, g, e); Lit.b = lerp(Lit.b, b, e); Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); Lit.sun *= 1 - e * 0.7; }
+{ const f = lightNow; lightNow = function () { f(); const c = S.comet; if (c && S.time < c.until) { const v = tempo(), d = (S.time - c.t0) / v; dimLight(0.34, 0.32, 0.52, smooth(0, 2.4, d) * lerp(0.80, 0.30, clamp((d - 16) / 9, 0, 1)) * clamp((c.until - S.time) / v / 3, 0, 1) * (1 - Lit.night)); } }; }
 /* the comet stands in the sky itself, so it keeps its place on the screen and drifts very slowly; its tail points away from the sun */
 function cometDraw(F, L, w, s, now) {
   const g = Spr.fx_glow, d = Spr.fx_dot, v = View, u = clamp((S.time - w.t0) / Math.max(0.01, w.until - w.t0), 0, 1), al = clamp(Math.min(u * 14, (1 - u) * 10), 0, 1) * (0.72 + 0.28 * Lit.night); if (!g || !d || al < 0.02) return; F = air(F, 0);
