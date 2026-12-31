@@ -242,8 +242,8 @@ window.UI = (() => {
   if (!store.get('gids', 0)) { store.set('gids', 1); if (store.get('nieuw', null) !== null) for (const k of ['wie', 'snel', 'volk2', 'macht', 'verhaal', 'kaal']) learn(k); }
   function guide() {
     const now = performance.now(); if (S !== worldS) { worldS = S; folk = S.people.length > 0; folkT = now; ageK = S.age ? S.age.k : ''; }
-    /* the first people of a world: the tool goes back, so that a tap on them opens their card */
-    if (!folk && S.people.length) { folk = true; folkT = now; const t = App.tool; if (t && t.cat === 'leven') { leaveTool(); setCat('kijken'); let x = 0, y = 0; for (const p of S.people) { x += p.x; y += p.y; } App.flyTo(x / S.people.length - 0.5, y / S.people.length - 0.5, 28); } clearNews(); toast('Daar zijn ze. Vanaf nu redden ze zichzelf.', 4200, t && t.race !== undefined ? RACES[t.race].key : 'mensen'); return; } else if (folk && !S.people.length) folk = false;
+    /* the first people of a world. The tool stays in the hand and the map stays where it is: whoever taps on puts more people down */
+    if (!folk && S.people.length) { folk = true; folkT = now; const t = App.tool, more = t && t.cat === 'leven'; clearNews(); toast(more ? 'Daar zijn ze. Tik verder voor meer, of kies Kijken om ze te volgen.' : 'Daar zijn ze. Vanaf nu redden ze zichzelf.', 4200, t && t.race !== undefined ? RACES[t.race].key : 'mensen'); return; } else if (folk && !S.people.length) folk = false;
     const k = S.age ? S.age.k : '', fresh = k !== ageK && k !== 'gewoon'; if (k !== ageK) ageK = k; if (fresh) nieuweTijd = 1;
     if (!folk || App.filming || App.paused || Sheet.state !== 'dicht' || !toastE.hidden || shown.length || queue.length || App.tool || now - textT < 3000) return;
     if (nieuweTijd && App.agesLive && !known('tijden')) { nieuweTijd = 0; tip({ k: 'tijden', ic: 't_' + k, t: 'Een nieuwe tijd is begonnen. Met de knop bij de klok kies je er zelf een.' }); return; }
