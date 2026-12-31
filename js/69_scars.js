@@ -10,7 +10,7 @@ const MUTC = [0, 0xffffa0d0, 0xff96ffa0, 0xffffe88c, 0xffd8a0ff], Tint = { T: nu
 /* hair that gives light */
 const HairG = { t: -9, L: [] }; { const f = lookOf; lookOf = function (p) { const L = f(p); return p.glow > S.time ? L.gl || (L.gl = Object.assign({}, L, { b: 0xffb4ff8a, hex: [L.hex[0], '#8affb4', L.hex[2], L.hex[3]] })) : L; }; }
 /* the name of the place */
-{ const f = warLabels; warLabels = function (put, v, s) { f(put, v, s); if (s > 2 && s < 30) for (const w of S.scars || []) if (w.n) put('g' + w.id, w, 0, [0, 26, -26, 52], cap1(w.n), 'tn', w.st === 9 ? '#4f9a4a' : '#8a5ac4'); }; }
+{ const f = warLabels; warLabels = function (put, v, s) { f(put, v, s); if (s > 2 && s < 30) for (const w of S.scars || []) if (w.n) put('g' + w.id, w, 0, [0, 26, -26, 52], cap1(w.n), 'tn', w.st === 9 ? '#4f9a4a' : '#8a5ac4'); if (s > 4) for (const m of S.marks || []) if (m.n && (m.k === 'kloof' ? s < 26 : s > 10)) put('m' + m.id, m, m.k === 'kloof' ? 0 : 1.4, [0, 26, -26, 52], cap1(m.n), 'tn', m.k === 'kloof' ? '#8a6a48' : '#3f78b8'); }; }
 
 function scarsDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
   const n = Lit.night, g = Spr.fx_glow, d = Spr.fx_dot, inn = (x, y, r) => x > X0 - r && x < X1 + r && y > Y0 - r && y < Y1 + r + 6; if (!g || !d) return;
@@ -52,6 +52,16 @@ function scarsDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
   for (const w of S.vigil || []) if (inn(w.x, w.y, 8)) for (const id of w.ids) { const p = S.pById.get(id); if (!p || p.inside || p.g !== 'stil') continue; const fl = 0.86 + 0.14 * Math.sin(now * 7 + p.id), q = Spr.bl_licht, x = p.x + (p.dir < 0 ? -0.3 : 0.3), y = p.y + 0.02; if (q && s > 4) F.add(q, x, y, 0.34, clamp(12 / s, 0.8, 2), 0, 2, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); F.add(g, x, y, 0.4, clamp(7 / s, 0.42, 1.4) * fl, 0, 2, 0, 0, 150, 0xff6ac8ff, 0, 0, 0, 0, BIAS0); if (L.length < 3600) L.push(x, y - 0.3, 2.4, 0, 1, 0.72, 0.36, 0.24 * fl); }
   // hair that gives light
   if (now - HairG.t > 1.5 || now < HairG.t) { HairG.t = now; HairG.L = S.people.filter(p => p.glow > S.time); } if (s > 5) for (const p of HairG.L) { if (p.inside || p.dead || !inn(p.x, p.y, 1)) continue; const h = isAdult(p) ? 0.9 : 0.62, pu = 0.8 + 0.2 * Math.sin(now * 1.6 + p.id); F.add(g, p.x, p.y, h, 0.3, 0, 2, 0, 0, (60 + 120 * n) * pu | 0, 0xffa8ff90, 0, 0, 0, 0, BIAS0); if (n > 0.2 && L.length < 3600) L.push(p.x, p.y - h, 2.4, 0, 0.45, 1, 0.6, 0.4 * n * pu); }
+  // what a flood, a quake and a volcano left behind (45_traces.js): the ship in the meadows, the post with the stripe, the warm bath
+  for (const m of S.marks || []) {
+    if (m.k === 'kloof' || !inn(m.x, m.y, 5)) continue; const i = clampY(m.y) * G.W + clampX(m.x); if (isWater(G.terr[i]) !== (m.k === 'bad') || G.bld[i]) continue;
+    if (m.k === 'schip') {
+      if (Spr.shadow_2) FL.add(Spr.shadow_2, m.x, m.y + 0.05, 0, 2.1 * shipSize(s, m.v === 'visser'), 0, 0, 0, 0, 170, WHITE, 0, 0, 0, 0, BIAS0); shipOne({ id: m.id, k: m.v, r: m.r, realm: m.realm, x: m.x, y: m.y, dir: m.dir, dry: 1, go: 0, crew: [] }, B, F, L, s, now, 0); if (!m.st) continue;
+      if (n > 0.15) { const fl = 0.85 + 0.15 * Math.sin(now * 5 + m.id); F.add(g, m.x + m.dir * 0.35, m.y, 0.75, 0.32 * fl, 0, 2, 0, 0, 230 * n | 0, 0xff70c8ff, 0, 0, 0, 0, BIAS0); if (L.length < 3400) L.push(m.x, m.y, 3.4, 0, 1, 0.7, 0.36, 0.4 * n * fl); }
+      if (s > 5) for (let k = 0; k < 4; k++) { const u = (now * 0.16 + k / 4 + m.id * 0.37) % 1; putPuff(F, k, m.x - m.dir * 0.3 + u * u * 0.7, m.y, 1.5 + u * 2.4, 0.12 + u * 0.34, 0xffd8d0cc, 120 * Math.min(1, u * 5) * (1 - u), 0); }
+    } else if (m.k === 'paal') { const q = Spr.bl_paal; if (q && s > 5) B.add(q, m.x, m.y, 0, clamp(9 / s, 1, 1.6), 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
+    else { FL.add(g, m.x, m.y, 0, 0.95, 0, 2, 0, 0, 165 - 40 * n | 0, 0xffdcf08a, 0, 0, 0, 0, BIAS0); if (L.length < 3400) L.push(m.x, m.y, 3.2, 0, 0.5, 0.95, 0.85, 0.22 * n); const c = clamp((S.frost || 0), 0, 1), k1 = s < 5 ? 6 : 17; for (let k = 0; k < k1; k++) { const u = (now * 0.13 * (0.8 + hash2(k, m.id & 63) * 0.5) + k / k1) % 1, a = k * 2.4; putPuff(F, k, m.x + Math.cos(a) * (0.3 + k % 4 * 0.35) + Math.sin(now * 0.5 + k) * 0.2, m.y + Math.sin(a) * (0.2 + k % 4 * 0.3), 0.1 + u * (1.7 + c), (0.26 + u * 0.55) * clamp(8 / s, 1, 2), WHITE, (175 + 60 * c) * Math.min(1, u * 4) * (1 - u), n > 0.5 ? 1 : 0); } }
+  }
   // who stares at the sky with an open mouth
   if (s > 7.5 && (S.awe && S.awe.length || Blasts.some(b => b.k === 'nuke' || b.k === 'tsaar') || (S.bombs || []).length)) { const q = Spr.bub_wow; let c = 0; if (q) for (const p of S.people) { if (p.g !== 'kijkop' || p.inside || p.path || !inn(p.x, p.y, 0)) continue; if (c++ > 90) break; if (hash2(p.id, 7) < 0.7) F.add(q, p.x + 0.1, p.y, isAdult(p) ? 0.98 : 0.74, clamp(25 / s, 0.62, 1.2), 0, 2, 0, 0, 250, WHITE, 0, 0, 0, 0, BIAS0); } }
 }

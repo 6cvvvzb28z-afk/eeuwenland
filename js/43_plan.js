@@ -524,7 +524,7 @@ function wallBox(w) { const W = G.W; let a = 1e9, b = 1e9, c = 0, d = 0; for (co
 let _wat = null; const wallAt = i => { if (!_wat || _wat.s !== S) { _wat = new Map(); _wat.s = S; for (const t of S.towns) for (const w of wallsOf(t)) w.i.forEach((j, z) => _wat.set(j, [t, z, w])); } return _wat.get(i); };
 /* one piece is finished: from now on nobody walks through it, except through the gates */
 function wallPiece(i) {
-  const v = wallAt(i); if (!v) return; const [t, z, w] = v, k = w.k[z], gate = 'HGVWg'.includes(k); if (w.d[z]) return; const c = k === 'c' ? 4 : gate ? 3 : 2, m = wallStone(t, w); t[m] = Math.max(0, t[m] - c); w.d[z] = 1; w.n++;
+  const v = wallAt(i); if (!v) return; const [t, z, w] = v, k = w.k[z], gate = 'HGVWg'.includes(k); if (w.d[z]) return; const c = k === 'c' ? 4 : gate ? 3 : 2, m = wallStone(t, w); t[m] = Math.max(0, t[m] - c); w.d[z] = 1; if (w.bres) delete w.bres[z]; w.n++;
   if (gate) { const q = wallAt('HVW'.includes(k) ? i + (k === 'H' ? 1 : G.W) : i - (k === 'G' ? 1 : G.W)); if (q && !w.d[q[1]]) { w.d[q[1]] = 1; w.n++; } } else { G.str[i] = 5; if (G.road[i] && G.road[i] !== 3) setRoad(i, 0); G.wear[i] = 0; } if (G.feat[i]) setFeat(i, 0, 0); calcCost(i); G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9);
   if (w.n >= w.i.length && !w.ok) { w.ok = 1; wallCheck(t); addLog('toren', `De ${w !== t.wall ? 'buitenmuur' : WALLNAME[wallRace(t, w)]} van ${t.name} is klaar`, t.x, t.y, 2); }
 }
@@ -618,14 +618,14 @@ function moatFill(t, w) {
 /* ------------------------------------------------------------------ for the makers of war
    gatesOf(t)       every gate: { wall: 0 inner or 1 outer, a, b: its two tiles, front: the tile before it (a bridge when there is a moat), out: one tile further, in: the tile behind it, built }
    inWall(t, x, y)  0 = outside, 1 = inside the outer wall only, 2 = in the inner city (or inside the only wall)
-   wallBreach(i)    knocks a hole in a piece of wall: people can walk through, and the town lays it again later. False for a gate or a piece that is not there
+   wallBreach(i)    knocks a hole in a piece of wall: people can walk through, and the town lays it again later (until then w.bres[z] is 1, so that the rubble is drawn). False for a gate or a piece that is not there
    wallPosts(t, n)  up to n tiles just behind the wall beside towers and gates, where defenders can stand
    gatesShut(t, on) closes all gates (nobody gets through, friend or foe) or opens them again. Open them when the siege is over: a town with shut gates starves
    siegeRing(t)     how far from the heart an army has to stay to lie outside the walls
    moatAt(i)        is this tile part of a moat; wallShare(t) how closed the best wall is, 0 .. 1 */
 function gatesOf(t) { const o = [], W = G.W; wallsOf(t).forEach((w, k) => { for (let z = 0; z < w.i.length; z++) { const c = w.k[z]; if (c !== 'H' && c !== 'V' && c !== 'W') continue; const a = w.i[z], b = a + (c === 'H' ? 1 : W), e = c === 'H' ? W : 1, s = dist2((a + e) % W, ((a + e) / W) | 0, t.x, t.y) > dist2((a - e) % W, ((a - e) / W) | 0, t.x, t.y) ? e : -e; o.push({ wall: k, a, b, front: a + s, out: a + 2 * s, in: a - s, built: w.d[z] ? 1 : 0 }); } }); return o; }
 const inWall = (t, x, y) => t.wall && wallSide(t, x, y, t.wall) > 0 || !t.wall && t.vs && t.vs.w && wallSide(t, x, y, t.vs.w) > 0 ? 2 : t.wall2 && wallsOf(t).some((w, k) => k && wallSide(t, x, y, w) > 0) ? 1 : 0;      // t.vs: only a bank of earth so far (43_vest.js)
-function wallBreach(i) { const v = wallAt(i); if (!v) return false; const [t, z, w] = v; if (!w.d[z] || 'HGVWg'.includes(w.k[z])) return false; w.d[z] = 0; w.n--; w.ok = 0; G.str[i] = 7; calcCost(i); G.scorch[i] = 200; G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9); return true; }
+function wallBreach(i) { const v = wallAt(i); if (!v) return false; const [t, z, w] = v; if (!w.d[z] || 'HGVWg'.includes(w.k[z])) return false; w.d[z] = 0; (w.bres || (w.bres = {}))[z] = 1; w.n--; w.ok = 0; G.str[i] = 7; calcCost(i); G.scorch[i] = 200; G.dirtyB = true; fx('dust', i % G.W + 0.5, ((i / G.W) | 0) + 0.9); return true; }
 function wallPosts(t, n) { const o = [], W = G.W, seen = new Set(); for (const w of wallsOf(t).reverse()) for (let z = 0; z < w.i.length && o.length < n; z++) { if (!'cHVW'.includes(w.k[z]) || !w.d[z]) continue; const i = w.i[z]; let b = -1, bd = 1e9; for (let k = 0; k < 8; k++) { const j = i + DIR8[k][0] + DIR8[k][1] * W; if (!G.cost[j] || G.str[j] >= 5 || G.bld[j] || isWater(G.terr[j]) || seen.has(j)) continue; const d = dist2(j % W, (j / W) | 0, t.x, t.y); if (d < bd) { bd = d; b = j; } } if (b >= 0 && bd < dist2(i % W, (i / W) | 0, t.x, t.y)) { seen.add(b); o.push(b); } } return o; }
 const shutAt = i => { const v = wallAt(i); return !!v && !!v[0].shut; };
 function gatesShut(t, on) { t.shut = on ? 1 : 0; for (const w of wallsOf(t)) w.i.forEach((i, z) => { if ('HGVWg'.includes(w.k[z])) calcCost(i); }); if (typeof RT !== 'undefined') { RT.clear(); RTV++; } }

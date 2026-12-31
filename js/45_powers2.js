@@ -29,7 +29,7 @@ function hurt(x, y, r0, r1, dmg, why, o = {}) {
 /* houses between r0 and r1 lose strength: f(d) = how much; stone holds better than wood */
 function batter(x, y, r0, r1, f, o = {}) {
   let n = 0; for (const b of (o.list || S.buildings.slice())) { if (o.list && !S.bById.has(b.id)) continue; const d = dist(b.x + b.w / 2, b.y + b.h / 2, x, y); if (d >= r1 || d < r0 || b.type === 'fire') continue;          /* o.list: only these buildings, for a wave that passes them one by one */ if (b.type === 'field') { if (f(d) > 40) { b.st = 0; b.gr = 0; b.vis = 1; } continue; }
-    b.hp -= f(d) * (b.tier >= 2 || b.race === RACE_DWARF || b.type === 'tower' ? 0.72 : 1); if (b.hp > 0) { b.vis = 1; if (o.fire && chance(o.fire)) ignite(b.y * G.W + b.x); continue; } n++;
+    b.hp -= f(d) * (b.tier >= 2 || b.race === RACE_DWARF || b.type === 'tower' ? 0.72 : 1) * (o.brace && b.town && (S.tById.get(b.town) || o).brace > S.time ? 0.6 : 1);          /* o.brace: this town has learned to build houses that bend (45_traces.js) */ if (b.hp > 0) { b.vis = 1; if (o.fire && chance(o.fire)) ignite(b.y * G.W + b.x); continue; } n++;
     if (n < 90) fx('dust', b.x + b.w / 2, b.y + b.h / 2); for (const p of S.people.slice()) if (p.inside === b.id) { p.inside = 0; p.hp -= p.mhp * rrange(0.15, o.kill || 0.7) * (p.hero ? 0.3 : 1); if (p.hp <= 0) die(p, o.why || 'aardbeving'); } removeBuilding(b, true); if (o.fire && chance(o.fire)) ignite(b.y * G.W + b.x, true); } return n;
 }
 /* ships between r0 and r1 go down; whoever is on board goes down with them, or washes ashore */
@@ -90,7 +90,7 @@ POWER.beving = (x, y, R, t) => {
   let m = byReach(R, [0, 1, 2, 4, 8]); for (let k = 0; k < 60 && m > 0; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * r, X = clampX(x + Math.cos(a) * d), Y = clampY(y + Math.sin(a) * d), z = G.terr[Y * G.W + X]; if (z !== T.PEAK && z !== T.MOUNTAIN) continue; m--; S.pending.push({ k: 'bergval', at: S.time + (0.6 + rnd() * 2) * tempo(), x: X, y: Y }); }
   if (R > 0) later('naschok', 0.3 + rnd() * 0.5, x, y, { r: r * 0.7 }); witness('beving', x, y, r, false); return 1;
 };
-function tremor(x, y, r, k) { batter(x, y, 0, r, d => (1 - d / (r * 1.06)) * rrange(25, 135) * k, { kill: 0.6 }); disc(x, y, r, i => { if (chance(0.035 * k) && !isWater(G.terr[i])) G.scorch[i] = Math.max(G.scorch[i], 150); }); G.dirtyB = true; panic(x, y, 0, r, 8, 60); near(x, y, r, true, a => { if (a.k !== 'draak') scare(a, x, y); }); }
+function tremor(x, y, r, k) { batter(x, y, 0, r, d => (1 - d / (r * 1.06)) * rrange(25, 135) * k, { kill: 0.6, brace: 1 }); disc(x, y, r, i => { if (chance(0.035 * k) && !isWater(G.terr[i])) G.scorch[i] = Math.max(G.scorch[i], 150); }); G.dirtyB = true; panic(x, y, 0, r, 8, 60); near(x, y, r, true, a => { if (a.k !== 'draak') scare(a, x, y); }); }
 /* a crack runs over the land in short bends; it stops at the water, except now and then, when a river pours into it */
 EVENT.scheur = q => { let { x, y, a } = q; const wild = chance(0.1); if (!wild && nearestTile(x, y, 2.6, i => isWater(G.terr[i])) >= 0) return; for (let k = 0; k < q.n; k++) { const l = 2.2 + rnd() * 2.4, X = clamp(x + Math.cos(a) * l, 2, G.W - 3), Y = clamp(y + Math.sin(a) * l, 2, G.H - 3); if (!wild && nearestTile(X, Y, 2.6, i => isWater(G.terr[i])) >= 0) break; tear(x, y, X, Y, q.w * (1 - k / (q.n + 2)), 40 - k * 4); x = X; y = Y; a += rrange(-0.8, 0.8); } };
 /* the ground splits along one line: what stands on it falls, but a village square is spared */

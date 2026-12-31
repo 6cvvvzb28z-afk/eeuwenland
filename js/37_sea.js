@@ -32,7 +32,7 @@ function shipName(r, k) {
 /* ------------------------------------------------------------------ words for the card */
 /* what lies in the hold: [one, many, of what] */
 const HOLD_FOOD = [['zak', 'zakken', 'graan'], ['mand', 'manden', 'fruit'], ['mand', 'manden', 'zwammen'], ['ton', 'tonnen', 'vlees'], ['mand', 'manden', 'groente']], HOLD_OF = { wood: ['stapel', 'stapels', 'hout'], stone: ['blok', 'blokken', 'steen'], iron: ['kist', 'kisten', 'erts'], gold: ['kist', 'kisten', 'goud'], tools: ['kist', 'kisten', 'gereedschap'], arms: ['kist', 'kisten', 'wapens'] };
-const holdOf = b => b.load === 'food' ? b.k === 'visser' ? ['mand', 'manden', 'vis'] : HOLD_FOOD[b.r] : HOLD_OF[b.load] || ['kist', 'kisten', 'spullen'];
+const holdOf = b => b.load === 'food' ? b.k === 'visser' ? ['mand', 'manden', 'vis'] : HOLD_FOOD[b.r] : HOLD_OF[b.load] || (typeof waarIn === 'function' && waarIn(b)) || ['kist', 'kisten', 'spullen'];
 const holdN = (b, n) => { const h = holdOf(b); n = Math.round(n); return `${fmt(n)} ${n === 1 ? h[0] : h[1]} ${h[2]}`; };
 /* what the ship is doing now, in one line */
 function boatLine(b) {
@@ -199,9 +199,9 @@ function provisions(b, t, days) { for (const id of b.crew) { const p = S.pById.g
 
 /* ---- under way ---- */
 const SHIPV = [4.3, 4.8, 3.9, 4.7, 3.7];       /* tiles a second */
-/* set course along the points P, and end at the berth e. False when the last stretch to the berth is not open water: then she first looks around */
+/* set course along the points P, and end at the berth e. A berth in a second basin has e[2]: the points that lead to it from the water at the quay (b.via = those of the berth where she lies). False when the last stretch to the berth is not open water: then she first looks around */
 function course(b, P, e) {
-  const Q = P.slice(); let a = 0; while (a + 2 < Q.length && seaClear(b.x, b.y, Q[a + 2], Q[a + 3], 0.6)) a += 2; Q.splice(0, a);
+  const Q = b.via ? wayBack(b.via).concat(P) : P.slice(), via = e && e[2] || null; if (via) Q.push(...via); b.via = via; let a = 0; while (a + 2 < Q.length && seaClear(b.x, b.y, Q[a + 2], Q[a + 3], 0.6)) a += 2; Q.splice(0, a);
   if (e) { while (Q.length > 2 && seaClear(Q[Q.length - 4], Q[Q.length - 3], e[0], e[1], 0.6)) Q.length -= 2; if (Q.length === 2 && seaClear(b.x, b.y, e[0], e[1], 0.4)) Q.length = 0; else if (Q.length && !seaClear(Q[Q.length - 2], Q[Q.length - 1], e[0], e[1], 0.2)) { b.st = 'zoekt'; b.go = 0; b.path = null; return false; } Q.push(e[0], e[1]); }
   for (let k = 0; k < Q.length; k++) Q[k] = Math.round(Q[k] * 100) / 100; b.path = Q; b.pi = 0; b.st = 'vaart'; b.go = 1; return true;
 }
@@ -212,7 +212,7 @@ function boatMove(b, dt) {
 }
 const homeTown = b => S.tById.get(b.home) || null, homePort = b => { const t = homeTown(b); return t ? harbour(t) : null; };
 /* back to the own harbour along the way she came */
-function sailHome(b) { b.back = 1; const h = homePort(b); if (h && b.way) { const P = wayBack(b.way); if (wayOk(P) && seaClear(b.x, b.y, P[0], P[1], 0.3)) return course(b, P, berthFor(h, b)); } b.st = 'zoekt'; b.go = 0; }
+function sailHome(b) { b.back = 1; const h = homePort(b); if (h && b.way) { const P = wayBack(b.way); if (wayOk(P) && (b.via || seaClear(b.x, b.y, P[0], P[1], 0.3))) return course(b, P, berthFor(h, b)); } b.st = 'zoekt'; b.go = 0; }
 /* the known way is blocked or her harbour is gone: look over the water from here. First where she was going, then home, then any harbour that lets her in, and else the nearest beach */
 function lookAround(b) {
   if (S.time - SF.t < 0.9 && S.time >= SF.t) return; const W = G.W, i = (b.y | 0) * W + (b.x | 0); if (!shipWater(i)) return aground(b); seaFlood(i, SEAFAR * 1.5);
@@ -246,7 +246,7 @@ function boatStep(b, dt) {
 function ghost(b) { const t = homeTown(b); addLog('schip', `${opZin(b.n)}${t ? ' uit ' + t.name : ''} drijft leeg op zee. Van de bemanning is geen spoor`, b.x, b.y, 2); seaBook().gone++; dropBoat(b); }
 /* ready to be used: she lies at the jetty for the first time */
 function launch(b) {
-  const t = homeTown(b), h = t && harbour(t); if (!h) return dropBoat(b); b.hid = 0; b.st = 'ligt'; b.t = S.time + 2; b.made = S.time; const e = berthFor(h, b); b.x = e[0]; b.y = e[1]; const w = t.people.filter(p => isAdult(p) && !p.trip && !p.army && (p.job === 'bouw' || p.job === 'vis' || p.job === 'hout'))[0]; if (w) life(w, `bouwde mee aan ${b.k === 'visser' ? 'een vissersboot' : 'een schip'}: ${inZin(b.n)}`); fx('splash', b.x, b.y);
+  const t = homeTown(b), h = t && harbour(t); if (!h) return dropBoat(b); b.hid = 0; b.st = 'ligt'; b.t = S.time + 2; b.made = S.time; const e = berthFor(h, b); b.x = e[0]; b.y = e[1]; b.via = e[2] || null; const w = t.people.filter(p => isAdult(p) && !p.trip && !p.army && (p.job === 'bouw' || p.job === 'vis' || p.job === 'hout'))[0]; if (w) life(w, `bouwde mee aan ${b.k === 'visser' ? 'een vissersboot' : 'een schip'}: ${inZin(b.n)}`); fx('splash', b.x, b.y);
   if (b.k === 'visser') { if (first('boot' + t.id)) addLog('schip', `${t.name} heeft een vissersboot. Ze heet ${b.n}`, b.x, b.y, 1); } else if (first('schip' + t.realm)) { const R = realmOf2(t); addLog('schip', `${R && !R.mini ? RN(R) : t.name} heeft een eigen schip. Het heet ${b.n}`, b.x, b.y, 2); }
 }
 /* does anybody put to sea now? Not in a storm, and never in the Long Night */
@@ -260,7 +260,7 @@ function beachFor(h, b) {
 function moored(b) {
   const h = homePort(b); if (!homeTown(b)) return dropBoat(b); if (!h) { if (S.time > b.made + DAY) dropBoat(b); return; } if (S.time > b.end && !b.crew.length && !b.pier.length) { const t = homeTown(b); give(t, 'wood', b.k === 'visser' ? 3 : 9); return dropBoat(b); }
   const ice = iceAt(h.i); if (ice && !b.dry) { const j = beachFor(h, b); if (j >= 0) { b.dry = 1; b.x = j % G.W + 0.5; b.y = ((j / G.W) | 0) + 0.8; b.bx = b.by = 0; } }
-  else if (!ice && (b.dry || !b.bx || !berths(h).some(q => Math.abs(q[0] - b.x) < 0.1 && Math.abs(q[1] - b.y) < 0.1))) { b.dry = 0; const e = berthFor(h, b); b.x = e[0]; b.y = e[1]; }
+  else if (!ice && (b.dry || !b.bx || !berths(h).some(q => Math.abs(q[0] - b.x) < 0.1 && Math.abs(q[1] - b.y) < 0.1))) { b.dry = 0; const e = berthFor(h, b); b.x = e[0]; b.y = e[1]; b.via = e[2] || null; }
 }
 /* the crew comes on board; she leaves when everybody is there, or without whoever is too late */
 function boarding(b) {
@@ -269,7 +269,7 @@ function boarding(b) {
   if (!off && n && setSail(b, t, h)) return; for (const id of b.crew.slice()) { const p = S.pById.get(id); if (p) goAshore(p, b, h); } b.crew.length = 0; b.st = 'ligt'; b.want = 0; b.load = ''; b.amt = 0; b.to = 0; b.rest = S.time + HOUR * 3; b.t = S.time + 1;
 }
 function setSail(b, t, h) {
-  if (!seaClear(b.x, b.y, h.i % G.W + 0.5, ((h.i / G.W) | 0) + 0.5, 0.2)) { b.bx = b.by = 0; return false; } /* the coast changed while she was loading: first another berth */ if (!S.pById.has(b.cap) || !b.crew.includes(b.cap)) b.cap = b.crew[0]; b.back = 0; b.alt = 0; let ok = false; if (b.k === 'visser') ok = toGrounds(b, t, h); else if (b.k === 'koopman') ok = toMarket(b, t, h); if (!ok) return false; b.trips++; b.want = 0; b.bx = b.by = 0; seaBook().trips++; crewCare(b); return true;
+  if (!b.via && !seaClear(b.x, b.y, h.i % G.W + 0.5, ((h.i / G.W) | 0) + 0.5, 0.2)) { b.bx = b.by = 0; return false; } /* the coast changed while she was loading: first another berth */ if (!S.pById.has(b.cap) || !b.crew.includes(b.cap)) b.cap = b.crew[0]; b.back = 0; b.alt = 0; let ok = false; if (b.k === 'visser') ok = toGrounds(b, t, h); else if (b.k === 'koopman') ok = toMarket(b, t, h); if (!ok) return false; b.trips++; b.want = 0; b.bx = b.by = 0; seaBook().trips++; crewCare(b); return true;
 }
 function arrived(b) {
   b.go = 0; b.path = null; if (b.alt === -1) return aground(b); if (b.k === 'visser' && !b.back) { b.st = 'vist'; return; } b.st = 'lost'; b.t = S.time + (b.k === 'visser' ? 1.2 : 6 + rnd() * 3); if (!b.back && b.k === 'koopman') { const o = S.tById.get(b.to), t = homeTown(b); if (o && t) tradeAtQuay(b, t, o); }
@@ -353,7 +353,7 @@ function seaTown(t) {
   const pop = t.people.length; if (!pop || !S.tById.has(t.id)) return; if (!t.geo.sea) { t.geo.sea = 1; t.geo.coast = nearestTile(t.x, t.y, 15, openSea) >= 0; }
   const h = harbour(t); if (h && h.port) t.dry0 = 0; else { const d = doneB(t, 'port'); if (d && !quayWater(t, d) && !(nearestTile(d.x + 0.5, d.y + 0.5, 5, bigSea) >= 0)) { t.dry0 = (t.dry0 || 0) + 1; if (t.dry0 > 5) { t.dry0 = 0; removeBuilding(d, false, true); } } }       /* the water has gone: a new harbour can come elsewhere */
   let nf = 0, nt = 0, busy = 0; for (const b of fleet(t.id)) { b.realm = t.realm; b.era = t.era; if (b.k === 'visser') nf++; else if (b.k === 'koopman') nt++; if (b.st === 'bouw') busy = 1; } if (!h) return; askFlood(h); if (busy || t.siege || !h.fl || hardNow() || iceAt(h.i)) return;
-  let fishers = 0; for (const p of t.people) if (p.job === 'vis') fishers++; const like = CULT[t.race].fish, wf = h.spots.length ? Math.min(Math.ceil(fishers / 2), (pop >= 9 ? 1 : 0) + (pop >= 40 / like ? 1 : 0) + (pop >= 90 / like ? 1 : 0) + (t.spec === 'vis' ? 1 : 0)) : 0, wt = h.port && pop >= 16 && [...h.ways].some(([id, w]) => { const o = S.tById.get(id); return o && w.l < seaRange(t) && seaOpen(t, o); }) ? 1 + (pop >= 80 ? 1 : 0) + (pop >= 200 ? 1 : 0) + (pol(realmOf2(t), 'handel') ? 1 : 0) : 0;
+  let fishers = 0; for (const p of t.people) if (p.job === 'vis') fishers++; const like = CULT[t.race].fish, wf = h.spots.length ? Math.min(Math.ceil(fishers / 2), (pop >= 9 ? 1 : 0) + (pop >= 40 / like ? 1 : 0) + (pop >= 90 / like ? 1 : 0) + (t.spec === 'vis' ? 1 : 0)) : 0, wt = h.port && pop >= 16 && [...h.ways].some(([id, w]) => { const o = S.tById.get(id); return o && w.l < seaRange(t) && seaOpen(t, o); }) ? 1 + (pop >= 80 ? 1 : 0) + (pop >= 200 ? 1 : 0) + (pol(realmOf2(t), 'handel') ? 1 : 0) + (typeof moreShips === 'function' ? moreShips(t) : 0) : 0;
   const k = nf < wf ? 'visser' : nt < wt ? 'koopman' : '', c = k && FLEET[k]; if (!c || t.wood < c.wood + (t.wantW || 30) * 0.45 || !chance(0.4)) return; t.wood -= c.wood; const b = newBoat(t, k, h); b.t = S.time + DAY * c.days;
 }
 { const f = townDay; townDay = function (t) { f(t); if (S.tById.has(t.id)) seaTown(t); }; }
