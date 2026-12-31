@@ -40,8 +40,16 @@ function useRealms(t, px, py, say) {
   if (!App.pick || !S.rById.has(App.pick)) { App.pick = r.id; UI.refresh(true); return; } if (App.pick === r.id) { App.pick = 0; UI.refresh(true); return say('Kies twee verschillende volken.'); }
   const a = S.rById.get(App.pick); App.pick = 0; const L = relIf(a.id, r.id); if (t.k === 'oorlog') { if (L && L.war) say('Deze twee zijn al in oorlog.'); else godWar(a, r); } else if (t.k === 'vrede') { if (L && L.war) godPeace(a, r); else { godRelation(a, r, 30); say(`${a.name} en ${r.name} denken milder over elkaar.`); } } else if (t.k === 'verbond') godAlly(a, r); else if (t.k === 'twist') { godRelation(a, r, -35); say(`${a.name} en ${r.name} vertrouwen elkaar niet meer.`); } UI.refresh(true);
 }
+/* choosing countries (UI.sides): App.picks = {side: 'a' | 'b', a: [realm ids], b: [realm ids]}. A tap anywhere on the land of a country, on its name, a village or somebody who lives there
+   means the whole country. App.sides(null) ends it; the map colours side a orange and side b blue, the rest stays pale (upC in 64_draw.js) */
+function countryAt(px, py) {
+  const of = t => t && S.rById.get(t.realm) || null, L = labelAt(px, py); if (L) { if (L.k === 'realm') return S.rById.get(L.id) || null; if (L.k === 'town') return of(S.tById.get(L.id)); if (L.k === 'person') { const p = S.pById.get(L.id); return p ? realmOf(p) || null : null; } }
+  const x = View.wx(px), y = View.gy(px, py), X = clamp(x, 0, G.W - 1) | 0, Y = clamp(y, 0, G.H - 1) | 0, t = S.tById.get((typeof landOf === 'function' ? landOf() : G.own)[Y * G.W + X]); if (t) return of(t); let b = null, bd = 46; for (const q of S.towns) { const d = Math.hypot((q.x + 0.5 - x) * View.s, (q.y - y) * View.s) - (q.rad || 6) * View.s; if (d < bd) { bd = d; b = q; } } return of(b);
+}
+App.sides = function (p) { if (p && !App.picks) App.sidesMode = App.mode || ''; App.picks = p || null; if (p) App.mode = 'rijk'; else if (App.sidesMode !== undefined) { App.mode = App.sidesMode; App.sidesMode = undefined; } if (G) G.dirtyC = true; Lab.t = -9; };
 function tapAt(px, py) {
   const now = performance.now(), v = View; if (window.Tap && now - Tap.last < 550 && Math.hypot(px - Tap.lx, py - Tap.ly) < 34) return;       /* the second half of a double tap on a cross */
+  if (App.picks) { const r = countryAt(px, py); if (window.UI && UI.pickSide) UI.pickSide(r ? r.id : 0); return; }
   // a tap on the sign above someone who prays
   if (!App.tool && S.pleas) for (const q of S.pleas) { const p = S.pById.get(q.who); if (p && Math.abs(v.sx(p.x) - px) < 24 && Math.abs(v.ly(p.x, p.y) - 46 - py) < 30) { if (window.UI && UI.plea) UI.plea(q.id); else App.select({ k: 'person', id: p.id }); return; } }
   if (App.tool) { if (App.tool.cat === 'hand') { UI.toast('Leg je vinger op iemand en sleep.'); return; } App.use(px, py); return; }
