@@ -117,7 +117,7 @@ function buildAtlas() { const it = buildAtlasSteps(); for (;;) { const r = it.ne
 /* The finished pictures in a form that can be kept on the phone (IndexedDB takes it as it is), so that only the first
    start has to draw: put(artFreeze(atlas, ground)) and later artThaw(kept) -> { atlas, ground }, or null when the art has
    changed since. ART_VERSION is a fingerprint of the three art files; node test/art_version.js writes it. */
-const ART_VERSION = 'd8e10eb34b';
+const ART_VERSION = '9f2230b4df';
 const artFreeze = (at, ground) => ({ v: ART_VERSION, W: at.W, H: at.H, used: at.used, px: at.px.slice(0, at.W * at.used * 4), R: at.R, M: at.M, ground });
 function artThaw(o) { if (!o || o.v !== ART_VERSION || !o.px || !o.ground) return null; const px = new Uint8Array(o.W * o.H * 4); px.set(o.px); return { atlas: { W: o.W, H: o.H, px, R: o.R, M: o.M, used: o.used }, ground: o.ground }; }
 

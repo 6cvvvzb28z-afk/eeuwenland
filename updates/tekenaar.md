@@ -135,3 +135,9 @@ Foutje van mij, hersteld: het grote vuur van de orks had 's nachts een donkerbla
 De plaatjes zijn proefopstellingen die ik zelf heb neergezet. De bressen in de muren en de handelswaar op de kade zie je pas in het spel als de anderen ze hebben aangesloten.
 Nu bezig: de steden van de andere vier volken bij nacht bekijken.
 Plaatjes in shots/voor_florim: Een haven van het verbond.png, Een haven van het verbond in de nacht.png, Burchten van alle volken.png, Oorlogsmachines van alle volken.png en Een beleg met een bres in de muur.png
+
+**31 dec, 23:54** – Klaar en in het echte spel gezien: het land ziet er per streek anders uit. Er zijn twaalf nieuwe soorten struiken. Op het gras staan rozen, bramen, hazelaars en vlier, in het bos varens en bosbessen, op de savanne aloë met rode toortsen, op de toendra heide en op de heuvels gele brem. In de winter zijn ze kaal en ligt er sneeuw op.
+Elk volk heeft nu zijn eigen put, standbeeld en kapelletje op de markt. De elfen hebben een danseres die de maan omhoog houdt, de dwergen een gouden stichter, de orks een rots met een boos gezicht, en de kabouters een held op een slak met een soeplepel. Ook de graven verschillen: kabouters liggen onder een puntmuts of een laars met bloemen.
+Wolven, vossen, beren, leeuwen, tijgers en honden slapen nu opgerold, met hun staart om zich heen. In het spel zelf heb ik daarvan alleen de slapende wolven van de orks gezien, de rest alleen in mijn proefplaatje.
+Ook de steden van alle volken heb ik nu bij nacht in het echte spel bekeken. De ramen branden en het grote vuur van de orks gloeit weer helemaal.
+Plaatjes in shots/voor_florim: Planten per streek.jpg en Markten van orks en kabouters.jpg
