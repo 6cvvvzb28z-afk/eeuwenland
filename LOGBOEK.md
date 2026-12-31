@@ -2,6 +2,22 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.7.0 (31 december 2026)
+
+Oorlog met eigen troepen, landen met grenzen, en jij bepaalt wie tegen wie vecht.
+
+- **Landen tegenover elkaar zetten.** Kies onder Volken wat er moet gebeuren: oorlog, vrede, verbond of ruzie. De kaart laat dan alleen landen zien. Tik kant 1 aan (oranje), dan kant 2 (blauw), en druk op de knop. Het mogen er aan elke kant meer zijn: landen aan dezelfde kant sluiten eerst een verbond en vechten samen
+- **Een land is een land.** Het loopt nu door tussen zijn dorpen, met grenzen langs rivieren en bergen. Overal op zijn grond tikken telt
+- **Eigen troepen per volk.** 25 soorten: ridders, kruisboogschutters, hertenruiters van de elfen, dwergen met torenschilden, wolfruiters en trommelaars van de orks, kabouters met een steelpan op hun hoofd. Zwaard wint van speer, speer van ruiter, ruiter van schutter en schutter van zwaard. Helmen gaan van leer via brons en ijzer naar staal en goud
+- Moreel en eten tellen mee. Een afgeslagen aanval is winst voor de verdediger, en dorpelingen pakken een wapen als de vijand voor de deur staat
+- **Oorlogskaart.** Wie tegen wie, wie er wint en waarom, waar er nu gevochten wordt met "Ga kijken", en wat jij kunt doen: zegenen, straffen of vrede afdwingen. Ook een kaart per leger en een lijst van alle oorlogen
+- **Profeten raak je niet meer kwijt.** Ze dragen altijd hun naam met een gouden ster en lopen in een zacht licht. Ook wie je kiest krijgt een naamkaartje
+- Namen liggen niet meer half onder knoppen, en de hoofdstad raakt haar naam niet meer kwijt aan de vorst
+- Knijpen om in te zoomen laat iemand die je volgt niet meer los
+- Dubbeltikken om in te zoomen opent geen kaart meer
+- Een nieuwe wereld maken past liggend in één scherm
+- Schepen hebben sneeuw in de winter
+
 ## 0.6.2 (31 december 2026)
 
 Herstel van wat er in 0.6.1 nog misging.

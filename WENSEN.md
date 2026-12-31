@@ -38,8 +38,11 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
 | Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Klaar (0.6.1) |
 | Handel met boten | Klaar (0.6.1): vissersboten en handelsschepen met naam, kapitein en lading |
-| Grote handelssteden met flinke havens | Gepland, voor 0.9.0 |
-| Volken bewerken zelf het land: kanalen graven, rivieren verleggen, de kust aanpassen voor een haven | Gepland, voor 0.9.0 |
+| Mooie havens met kade, kranen en pakhuizen; grote handelssteden | Bezig |
+| Volken bewerken zelf het land: haven graven, kust aanpassen, dijken en wallen, kanalen, rivieren verleggen | Bezig: haven en grondwerk |
+| Grond die ze verplaatsen komt geloofwaardig ergens anders terecht, universeel | Bezig |
+| Steden die van boven op een echte middeleeuwse stad lijken | Gepland, na de havens |
+| Een realistisch wegennet | Gepland, na de havens |
 | Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
 | Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |
@@ -58,6 +61,8 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Religies waar je invloed op hebt | Klaar |
 | Regeringsvormen die veranderen, met revoluties en burgeroorlog | Klaar |
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
+| Audiëntie met meer keuzes, vertakkingen en leven, zonder overweldigend te worden | Bezig |
+| Een profeet net zo goed kunnen terugvinden als een koning | Klaar (0.7.0) |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
 | Een koning bedreigen met je goddelijke krachten | Klaar (0.6.1): hij buigt, rekt tijd, biedt iets anders aan, wil eerst een teken zien of lacht je uit |
 
@@ -66,13 +71,15 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Wens | Stand |
 |---|---|
 | Op de kaart zien wie tegen wie vecht en wie soldaat is | Klaar: ring per soldaat in de kleur van zijn rijk, vaandel per leger, de route en de belegerde stad |
-| Troepen die beter worden naarmate een volk verder is | Bezig, voor 0.7.0 |
-| Elk volk eigen soorten troepen, elk ergens goed in | Bezig, voor 0.7.0 |
+| Troepen die beter worden naarmate een volk verder is | Klaar (0.7.0) |
+| Elk volk eigen soorten troepen, elk ergens goed in | Klaar (0.7.0): 25 soorten |
+| Duidelijk landen kiezen en tegen elkaar laten vechten, ook alliantie tegen alliantie | Klaar (0.7.0) |
+| Een land dat je als land herkent, niet als losse dorpen | Klaar (0.7.0): grenzen langs rivieren en bergen |
 | Belegeringen van steden en forten met meer afloop: overgave, verraad, opstand in de stad | Bezig: bestormen, uitval, ontzet en uithongeren zijn er al |
 | Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Gepland, voor 0.8.0 |
 | Soms brandt een dorp wel af, naar de haat en het soort oorlog | Gepland, voor 0.8.0 |
 | Zeeslagen | Gepland, voor 0.9.0 |
-| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig, voor 0.7.0 en 0.8.0 |
+| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig: oorlogskaart en troepen klaar, veldslagen en belegeringen volgen |
 
 ## Goddelijke krachten
 
