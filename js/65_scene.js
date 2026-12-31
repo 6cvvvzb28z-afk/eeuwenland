@@ -42,6 +42,8 @@ function personSprites(p, B, F, now, s) {
 
 /* a world wonder. While the work goes on you see only the part that stands, behind scaffolding that grows with it, with a crane on top; the light of the lighthouse turns at night */
 const _wond = []; function wonderPic(r) { let q = _wond[r]; if (!q) { const n = 'w_' + r + '_0'; if (!Spr[n]) return null; q = _wond[r] = { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} }; } return q; }
+/* a prophet walks in a soft light, so you find him back in a crowd */
+function holyDraw(FL, L, p, s, now) { const k = clamp(26 / s, 1, 5), u = 0.9 + Math.sin(now * 1.7 + p.id) * 0.1; if (Spr.fx_glow) FL.add(Spr.fx_glow, p.x, p.y + 0.05, 0, 0.62 * k * u, 0, 0, 0, 0, 120, rgbA(255, 206, 92), 0, 0, 0, 0, BIAS0); if (Spr.fx_ring) FL.add(Spr.fx_ring, p.x, p.y + 0.1, 0, 0.52 * k, 0, 2, 0, 0, 200, 0xff3cc0ff, 0, 0, 0, 0, BIAS0); L.push(p.x, p.y - 0.3, 2.6 * Math.sqrt(k), 0, 1, 0.82, 0.46, 0.7 * u); }
 /* a threat hangs in the air: over the hall of a ruler who has not given in yet a dark cloud turns round and grumbles; the nearer the day, the darker */
 function omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now) {
   for (const q of S.threats) {
@@ -105,6 +107,7 @@ function buildScene(now, dt) {
   }
   if (typeof faunaDraw === 'function') faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt);     // birds in the air, fish, nests (69_fauna.js)
   if (typeof villageDraw === 'function') villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);
+  for (const p of Lab.holy || []) if (!p.inside && !p.dead && p.x > X0 && p.x < X1 && p.y > Y0 && p.y < Y1) holyDraw(FL, L, p, s, now);
   if (S.threats) omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now);
   if (typeof warDraw === 'function') warDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);     /* rings, banners and roads of armies (69_war.js) */   // walls, yards and lanterns (67_village.js)
   // fires
@@ -213,18 +216,37 @@ function labelsUpdate(now) {
   if (!Lab.root) Lab.root = document.getElementById('labels'); if (now - Lab.t > 0.14 || now < Lab.t) { Lab.t = now; labelsPick(); }
   const v = View, s = v.s, q = Math.max(1, Math.min(3, window.devicePixelRatio || 1)); for (const e of Lab.pool.values()) { const o = e._o, X = o.x + e._x, y = v.ly(X, o.y) + (typeof e._y === 'function' ? e._y(s) : e._y), tx = Math.round(v.sx(X) * q) / q, ty = Math.round(y * q) / q; if (e._tx === tx && e._ty === ty) continue; e._tx = tx; e._ty = ty; e.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,-100%)`; }
 }
+/* where the buttons and cards lie: a name never hides half under one of them */
+function labelZones(now) {
+  if (Lab.zones && now - Lab.zt < 420) return Lab.zones; Lab.zt = now; const L = []; for (const e of document.querySelectorAll('#ui .tile, #ui .bar, #ui .tray, #ui .sheet, #ui .tb, #ui .nw, #ui .toast, #ui .laypop')) { if (e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; L.push([r.left - 3, r.top - 3, r.right + 3, r.bottom + 3]); }
+  /* the round corners of the glass and the camera are no place for a name either */
+  const w = View.w, h = View.h, q = window.UI && UI.safe ? UI.safe() : { t: 0, l: 0, r: 0, b: 0 }, c = Math.max(q.t, q.l, q.r) > 20 ? 24 : 0; if (c) { L.push([-99, -99, c, c], [w - c, -99, w + 99, c], [-99, h - c, c, h + 99], [w - c, h - c, w + 99, h + 99]); if (w > h) L.push([-99, h / 2 - 70, 46, h / 2 + 70], [w - 46, h / 2 - 70, w + 99, h / 2 + 70]); else L.push([w / 2 - 70, -99, w / 2 + 70, 50]); } return Lab.zones = L;
+}
+const LABICON = { kroon: 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)', ster: 'polygon(50% 0,62% 34%,98% 36%,69% 58%,80% 93%,50% 72%,20% 93%,31% 58%,2% 36%,38% 34%)' };
 function labelsPick() {
-  const v = View, s = v.s, keep = new Set(), used = []; const put = (key, o, ox, oy, txt, cls, color, crown = false) => {
-    let e = Lab.pool.get(key); const X = o.x + ox, x = v.sx(X), y = v.ly(X, o.y) + (typeof oy === 'function' ? oy(s) : oy), w = txt.length * (cls.startsWith('pn') ? 6.4 : 8) + (e ? 14 : 26), h = e ? 16 : 20; if (x < -90 || y < -12 || x > v.w + 90 || y > v.h + 30) return; for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return; used.push([x, y, w]); keep.add(key); const width = w;
-    if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } e._o = o; e._x = ox; e._y = oy; e._w = width; if (e._cr !== crown) { e._cr = crown; e.firstChild.style.clipPath = crown ? 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)' : ''; } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } };
+  const v = View, s = v.s, keep = new Set(), used = [], Z = labelZones(performance.now());
+  /* true when the name has found a place; oy may be a list: the first height where it fits is taken */
+  const put = (key, o, ox, oy, txt, cls, color, crown = false, must = false) => {
+    if (keep.has(key)) return true; if (Array.isArray(oy)) { for (const q of oy) if (put(key, o, ox, q, txt, cls, color, crown)) return true; return must ? put(key, o, ox, oy[0], txt, cls, color, crown, true) : false; }
+    let e = Lab.pool.get(key); const X = o.x + ox, x = v.sx(X), y = v.ly(X, o.y) + (typeof oy === 'function' ? oy(s) : oy), w = txt.length * (cls.startsWith('pn') ? 6.4 : 8) + (e ? 14 : 26), h = e ? 16 : 20; if (x < -90 || y < -12 || x > v.w + 90 || y > v.h + 30 || !must && (x - w / 2 < -14 || x + w / 2 > v.w + 14)) return false;
+    if (!must) for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return false; for (const q of Z) if (x + w / 2 > q[0] + 5 && x - w / 2 < q[2] - 5 && y > q[1] + 4 && y - 20 < q[3] - 4) return false; used.push([x, y, w]); keep.add(key); const width = w;
+    if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } e._o = o; e._x = ox; e._y = oy; e._w = width; if (e._cr !== crown) { e._cr = crown; e.firstChild.style.clipPath = crown ? LABICON[crown === true ? 'kroon' : crown] : ''; } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } return true; };
+  /* somebody of rank is found again from far away and from close by, on the square and indoors; when the name of the town is in the way his own name moves down or up */
+  const rank = (p, title, color, icon) => { const b = p.inside && S.bById.get(p.inside), y0 = b ? z => (b.h + 0.3) * z + 8 : z => Math.min(24, 14 + z * 0.4), alt = [y0, z => y0(z) + 18, z => -z * 1.7 - 6, z => y0(z) + 36]; return put('k' + p.id, b || p, b ? b.w / 2 : 0, alt, `${title} ${p.name}`, 'tn', color, icon, true); };
+  /* whoever is chosen always carries a name */
+  const c = App.sel && App.sel.k === 'person' && S.pById.get(App.sel.id), titled = p => { const r = realmOf(p); if (p.job === 'vorst' && r && r.ruler === p.id) return [cap1(jobName(p)), realmHex(r), 'kroon']; return p.prophet ? ['Profeet', '#f2b01e', 'ster'] : null; };
   if (S.favs) for (const f of S.favs) { const p = !f.died && S.pById.get(f.id); if (p) put('f' + p.id, p, 0, 20, p.name, 'pn fav', '#f2b01e'); }
-  /* every ruler carries his title, also while he is indoors, so you can always find and touch him */
-  if (s >= 6.5 && App.set.names) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (!p) continue; const b = p.inside && S.bById.get(p.inside); if (b) put('k' + p.id, b, b.w / 2, z => (b.h + 0.3) * z + 8, `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); else put('k' + p.id, p, 0, z => Math.min(24, 14 + z * 0.4), `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); }
   if (App.set.names) {
     const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 15) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, t, 0.5, townUp, t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r)); }
+  }
+  if (c && !c.fav) { const q = titled(c); if (q) rank(c, ...q); else if (s > 3) put('p' + c.id, c.inside && S.bById.get(c.inside) || c, 0, [20, 38], c.name, 'pn', lookOf(c).hex[2], false, true); }
+  Lab.holy = S.people.filter(p => p.prophet);
+  if (App.set.names) {
+    for (const p of Lab.holy.slice(0, 14)) if (!p.fav) rank(p, ...(titled(p) || ['Profeet', '#f2b01e', 'ster']));
+    if (s >= 6.5) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (p && !p.fav) rank(p, cap1(jobName(p)), realmHex(r), 'kroon'); }
     if (typeof warLabels === 'function') warLabels(put, v, s);
     if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, b, 3, z => 4 * z + 21, WONDER[b.race].n, 'tn', '#f2b01e'); }
-    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
+    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav && !keep.has('k' + p.id)) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
   }
   for (const [k, e] of Lab.pool) if (!keep.has(k)) { e.remove(); Lab.pool.delete(k); }
 }

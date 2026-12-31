@@ -3,7 +3,7 @@
 
 /* Touch.pts = the fingers that take part, id -> {x, y, x0, y0, t0, moved}; Touch.rest = fingers that only lie on the glass (a thumb or palm on the edge of a phone that is
    held lying down): they do nothing until they start to move */
-const Touch = { pts: new Map(), rest: new Map(), mode: '', lead: 0, tr: [], pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null };
+const Touch = { pts: new Map(), rest: new Map(), mode: '', lead: 0, tr: [], pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null, sel0: 'null' };
 
 function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2 - v.cx) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
 function paintAt(px, py) {
@@ -45,7 +45,7 @@ function tapAt(px, py) {
   // a tap on the sign above someone who prays
   if (!App.tool && S.pleas) for (const q of S.pleas) { const p = S.pById.get(q.who); if (p && Math.abs(v.sx(p.x) - px) < 24 && Math.abs(v.ly(p.x, p.y) - 46 - py) < 30) { if (window.UI && UI.plea) UI.plea(q.id); else App.select({ k: 'person', id: p.id }); return; } }
   if (App.tool) { if (App.tool.cat === 'hand') { UI.toast('Leg je vinger op iemand en sleep.'); return; } App.use(px, py); return; }
-  if (now - Touch.tap < 300 && Math.hypot(px - Touch.tx, py - Touch.ty) < 36) { Touch.tap = 0; const wx = v.wx(px), wy = v.wy(py); v.fly(wx - 0.5, wy - 0.5, Math.min(v.max, v.s * 2.2)); return; } Touch.tap = now; Touch.tx = px; Touch.ty = py;
+  if (now - Touch.tap < 300 && Math.hypot(px - Touch.tx, py - Touch.ty) < 36) { Touch.tap = 0; if (App.sel && JSON.stringify(App.sel) !== Touch.sel0) { App.fromMap = 1; try { App.select(Touch.sel0 === 'null' ? null : JSON.parse(Touch.sel0)); } finally { App.fromMap = 0; } } /* a double tap is one thing: the card that the first half opened goes away again */ const wx = v.wx(px), wy = v.wy(py); v.fly(wx - 0.5, wy - 0.5, Math.min(v.max, v.s * 2.2)); return; } Touch.tap = now; Touch.tx = px; Touch.ty = py; Touch.sel0 = JSON.stringify(App.sel || null);
   const s = pickAt(px, py), was = window.UI && UI.beside ? UI.view : null; if (window.Sound && Sound.fx) Sound.fx('tap', 0, 1); App.follow(0); App.fromMap = 1; try { App.select(s); } finally { App.fromMap = 0; }
   if (was && UI.view === was) UI.beside();                      /* a tap beside an open card closes it */
 }
@@ -67,7 +67,7 @@ function touchMove(id, x, y) {
   const P = Touch.pts, now = performance.now(), v = View; let f = P.get(id);
   if (!f) { const q = Touch.rest.get(id); if (!q) return; if (Math.hypot(x - q.x0, y - q.y0) < 16) return; Touch.rest.delete(id); P.set(id, f = { x, y, x0: x, y0: y, t0: now, moved: 99 }); if (P.size === 1) { touchLead(id, f); Touch.mode = 'pan'; } else if (P.size === 2) { if (Touch.mode === 'paint' || Touch.mode === 'hand') { P.delete(id); Touch.rest.set(id, q); return; } Touch.mode = 'pinch'; for (const o of P.values()) o.moved = 99; touchPinch(); } return; }       /* it was resting and now it moves: it takes part */
   const dx = x - f.x, dy = y - f.y; if (!dx && !dy) return; f.x = x; f.y = y; f.moved = Math.max(f.moved, Math.hypot(x - f.x0, y - f.y0));
-  if (Touch.mode === 'pinch') { if (P.size < 2) return; const pd = Touch.pd, x0 = Touch.px, y0 = Touch.py; touchPinch(); v.x -= (Touch.px - x0) / v.s; v.y -= (Touch.py - y0) / v.s; zoomAt(Touch.px, Touch.py, clamp(Touch.pd / pd, 0.7, 1.4)); if (App.followId) App.follow(0); return; }
+  if (Touch.mode === 'pinch') { if (P.size < 2) return; const pd = Touch.pd, x0 = Touch.px, y0 = Touch.py; touchPinch(); v.x -= (Touch.px - x0) / v.s; v.y -= (Touch.py - y0) / v.s; zoomAt(Touch.px, Touch.py, clamp(Touch.pd / pd, 0.7, 1.4)); return; }        /* coming closer with two fingers does not lose whoever is followed; only dragging does */
   if (id !== Touch.lead) return;
   if (Touch.mode === 'wait' && (f.moved > 7 || now - f.t0 > 160) && now - f.t0 > 55) { Touch.mode = 'paint'; paintAt(f.x0, f.y0); }
   if (Touch.mode === 'hand') { if (App.held) handMove(App.held, v.wx(x), v.gy(x, y) + 0.6); return; }
