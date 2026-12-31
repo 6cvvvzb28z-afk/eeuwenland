@@ -23,3 +23,9 @@ Nagemeten op ruim honderd schermen, liggend en rechtop: elke letter steekt in be
 Ook erbij: gewone bommen in de lijst Toorn, bij een leger zie je hoe de slag ervoor staat, en een tik op zee of meer vertelt hoe diep het daar is.
 Alles is met tikken getest in een testbrowser, nog niet op een echte iPhone.
 Plaatje: shots/voor_florim/thema.png
+
+**31 dec, 22:47** – Hersteld: het balkje met de kracht die je vasthebt. De bolletjes voor de kring reageerden daar niet: je tik ging erdoorheen en gooide de bom. Nu kies je er gewoon de grootte, en bij bommen staat erbij hoeveel er vallen ("7 atoombommen"). Gooi je een bom terwijl de tijd stilstaat, dan zegt het spel dat hij valt zodra je de tijd laat lopen.
+Nieuw om aan te tikken: het vaandel van een leger, het bord van een veldslag (met wie er wint, gevallen en gevlucht), een stadsmuur, gracht, dijk, polder en krater. Een krater vertelt in welk jaar de bom viel en hoe lang het nog duurt tot het er weer groen is.
+Op de kaart van een stad staat nu een blokje "Muren en waterwerken", en bij een beleg zie je hoe lang het eten nog meegaat.
+Getest met tikken in een testbrowser, liggend en rechtop, nog niet op een echte iPhone.
+Plaatje: shots/ui_nieuwe_kaarten.png
