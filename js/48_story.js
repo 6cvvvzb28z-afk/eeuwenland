@@ -236,6 +236,8 @@ const story = (() => {
     [/^Niemand die nu leeft, heeft de (Tweede|Grote) Zon nog zelf gezien\. De stille dag blijft$/, 'stil', 3.4, m => ({ one: ['de laatste die de ' + m[1] + ' Zon had gezien', 'was', 'er niet meer. De stille dag bleef'] })],
     [/^Een jaar na de (Tweede|Grote) Zon is het stil in (.+)\. Voor elke naam brandt een lichtje$/, 'stil', 4.4, m => ({ one: ['het', 'was', `stil in ${m[2]}, een jaar na de ${m[1]} Zon. Voor elke naam brandde een lichtje`] })],
     [/^Stille dag in (.+): lichtjes voor (.+)$/, 'stil', 0.8, (m, e, t) => ({ w: t.first('stildag') ? 2 : 0.6, one: ['er', 'brandden', `lichtjes voor ${m[2].replace('niet meer is', 'niet meer was')}, zoals elk jaar op de stille dag`] })],
+    [/^Jagers uit (.+) zien (een .+) zo groot als een schuur\. In het donker geeft het licht$/, 'vreemd', 2.6, m => ({ one: ['jagers uit ' + m[1], 'zagen', `${m[2]} zo groot als een schuur. In het donker gaf het licht`] })],
+    [/^(.+) uit (.+) komt thuis met haar dat licht geeft\. Alle kinderen willen dat ook$/, 'vreemd', 2.4, m => ({ one: [`${m[1]} uit ${m[2]}`, 'kwam', 'thuis met haar dat licht gaf. Alle kinderen wilden dat ook'] })],
     [/^Mensen uit (.+) lopen met bloemen naar (.+)$/, 'stil', 1.2, m => ({ one: ['mensen uit ' + m[1], 'liepen', `met bloemen naar ${m[2]}`] })],
     [/^Zwarte as valt op (.+)\. Er is geen vogel meer te horen$/, 'as', 2.8, m => ({ one: ['er', 'viel', `zwarte as op ${m[1]}. Er was geen vogel meer te horen`] })],
     [/^Zwarte as daalt neer (waar .+ lag|op het lege land)\. Er is geen vogel meer te horen$/, 'as', 2.4, m => ({ one: ['er', 'daalde', `zwarte as neer ${m[1].replace(/ lag$/, ' had gelegen')}. Er was geen vogel meer te horen`] })],

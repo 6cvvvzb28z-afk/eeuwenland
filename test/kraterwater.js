@@ -1,12 +1,12 @@
 // water in craters: only where a sea, a lake or a river touches the edge, never by rain, and always at the same pace.  node test/kraterwater.js [seed]
 const E = require('./load')('49'), seed = +(process.argv[2] || 5); let bad = 0; const ok = (c, m) => { console.log((c ? 'goed  ' : 'FOUT  ') + m); if (!c) bad++; };
-E(`newGame({W:224,H:320,seed:${seed}}); run=(s,q)=>{const n=Math.round(s/(q||0.1));for(let k=0;k<n;k++)simStep(q||0.1)}`);
+E(`newGame({W:224,H:320,seed:${seed}}); globalThis.run=(s,q)=>{const n=Math.round(s/(q||0.1));for(let k=0;k<n;k++)simStep(q||0.1)}`);
 // a place where a round hole of radius r just touches the sea, on flat land
 const spot = (r, kind) => E(`(()=>{const r=${r},W=G.W;let best=null,bs=1e9;for(let k=0;k<60000;k++){const i=rint(G.N),x=i%W,y=(i/W)|0;if(x<r*2+6||y<r*2+6||x>W-r*2-6||y>G.H-r*2-6)continue;let wet=0,land=0,hi=0,near1=99;for(let v=-r-2;v<=r+2;v++)for(let u=-r-2;u<=r+2;u++){const d=Math.hypot(u,v);if(d>r+2)continue;const j=i+u+v*W,t=G.terr[j];if(isWater(t)){if(d<r-0.6)wet++;else if(d<r+0.4&&('${kind}'==='zee'?t<=T.SHALLOW:t===T.RIVER||t===T.LAKE))near1=Math.min(near1,d);}else{land++;if(G.elev[j]>hi)hi=G.elev[j];if(t>=T.HILL&&t<=T.PEAK)wet+=9;}if(G.pit[j])wet+=99;}if(near1>90)continue;const s=wet*4+hi*0.05;if(s<bs){bs=s;best=[x,y,wet]}}return best})()`);
 const rows = [];
 for (const [r, name] of [[6, 'klein'], [13, 'groot'], [22, 'heel groot']]) {
   const at = spot(r, 'zee'); if (!at) { ok(false, 'geen plek aan zee voor ' + name); continue; } const [x, y] = at;
-  E(`landDig(${x}+.5,${y}+.5,${r},${Math.round(30 * Math.sqrt(r))},{flow:1}); W1={x:${x}+.5,y:${y}+.5,r:${r},t0:S.time}; wetN=()=>{const o=[];disc(W1.x,W1.y,W1.r+1,i=>{if(G.pit[i]===1&&isWater(G.terr[i]))o.push(i)});return o}`);
+  E(`landDig(${x}+.5,${y}+.5,${r},${Math.round(30 * Math.sqrt(r))},{flow:1}); globalThis.W1={x:${x}+.5,y:${y}+.5,r:${r},t0:S.time}; globalThis.wetN=()=>{const o=[];disc(W1.x,W1.y,W1.r+1,i=>{if(G.pit[i]===1&&isWater(G.terr[i]))o.push(i)});return o}`);
   if (!E(`(S.flows||[]).length`)) { ok(false, name + ': er loopt niets in bij ' + at); continue; }
   // when does every tile get wet? The front is measured from tile to neighbour, the filling in steps of half a second
   const T1 = new Map(), log = [], t0 = E('S.time'); let k = 0; for (; k < 12000; k++) { E('simStep(0.1)'); const T = E('S.time') - t0; if (k % 5 === 0 || E('(S.flows||[]).length') === 0) log.push([T, T1.size]); for (const i of E('wetN()')) if (!T1.has(i)) T1.set(i, T); if (!E(`(S.flows||[]).length`)) break; }

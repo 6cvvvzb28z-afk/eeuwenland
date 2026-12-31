@@ -5,6 +5,7 @@ const snel = process.argv.includes('--snel'), beeld = process.argv.includes('--b
 const T = [
   ['namen botsen niet', 'sim_names.js', []],
   ['velden hebben één betekenis', 'sim_fields.js', []],
+  ['alle namen bestaan', 'sim_undef.js', []],
   ['rivieren', 'sim_river.js', []],
   ['wereld 1, continent', 'run.js', ['5', snel ? '20' : '60']],
   ['wereld 2, eilanden', 'run.js', ['11', snel ? '10' : '40', 'eilanden']],

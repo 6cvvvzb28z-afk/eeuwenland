@@ -260,6 +260,8 @@ function stranger(t, p) {
 }
 
 /* the heart of a country: the seat of the ruler, once there is a country around it */
+/* two villages that parted in anger: t.feud = { id: the other one, v: below 0 = they still want nothing to do with each other } */
+const oldSore = (a, b) => { const f = a.feud && a.feud.id === b.id ? a.feud : b.feud && b.feud.id === a.id ? b.feud : null; return f ? f.v : 0; };
 const isHeart = t => { const R = t && S.rById.get(t.realm); return !!R && !R.mini && R.cap === t.id && (R.tn > 1 || t.people.length > 55); };
 /* a comfortable size for a village; what grows beyond it looks for work in the city */
 const comfort = t => 32 + 5 * t.era;
