@@ -21,6 +21,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `31_ages.js` | de lange tijden: Dageraad, Lange Dag, Schemering, Lange Winter, Lange Nacht; welk seizoen het land heeft, hoe donker en hoe koud |
 | `32_people.js` | bewoners: behoeften, dagritme, werk, reizen, liefde |
 | `34_town.js` | dorpen: bouwen, voorraden, akkers, wegen, bruggen |
+| `35_war.js`, `69_war.js` | oorlog zoals je hem ziet: `armyInfo`, `warInfo`, ring per soldaat, vaandels, routes, belegerde steden |
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
 | `38_faith.js` | geloof, profeten, tempels |
@@ -28,8 +29,11 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
 | `41_land.js` | land met hoogte: graven, ophogen, scheuren, kuilen die vollopen |
 | `42_nature.js` | seizoenen, weer, brand, bosgroei |
+| `42_regrow.js` | verbrand land wordt weer groen: bloemen, struiken, jonge bomen (`S.regrow`, `S.burnAt`) |
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
-| `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
+| `43_wonder.js` | wereldwonderen: `WONDER`, `S.wonders`, `wonderInfo(b)`; getekend door `wonderDraw` in `65_scene.js` |
+| `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `45_toys.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
+| `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
 | `47_audience.js` | gesprekken met vorsten, beleid |
 | `48_story.js` | teller en het geschreven verhaal |
@@ -37,6 +41,7 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
 | `50_art.js`, `51_buildings.js`, `52_beings.js` | alle tekeningen, door code gemaakt |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
+| `61_film.js` | Meekijken: de camera zoekt zelf wat er te zien is |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
 | `66_input.js` | vingers en muis |
 | `70_sound.js` | geluid en muziek, volledig berekend |

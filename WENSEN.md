@@ -18,6 +18,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Logisch klimaat: regen, droogte, sneeuw, woestijn, moeras | Klaar |
 | Echte textuur op gras, zand en alle andere grond | Klaar |
 | Grote kaarten met ruimte voor een land met een stad en dorpen | Klaar |
+| Wereldwonderen waar een volk tientallen jaren aan bouwt (idee van het team) | Klaar: vijf, een per volk |
 | Kloppende schaal: veel kleine bomen, kleine stronken | Klaar |
 
 ## Leven
@@ -33,12 +34,14 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Eerst modderpaden, later grind en steen | Klaar |
 | Geloofwaardige dorpen, per volk anders aangelegd | Klaar, steden worden nog mooier |
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
+| Steden met een binnenstad, een muur en een gegraven gracht, waar de stad omheen verder groeit | Gepland voor 0.7.0: muren en poorten zijn er al |
 | Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
 | Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |
 | Meer dieren die bij hun streek passen, ook vogels | Klaar: 45 soorten |
 | Roofdieren die jagen, dieren die jongen krijgen | Klaar |
-| Vee houden en fokken, boerendorpen rond de steden | Bezig: dorpen, herders en stallen zijn er, het fokken komt nog |
+| Vee houden en fokken, boerendorpen rond de steden | Klaar |
+| Verbrande bomen en planten groeien na een tijdje terug | Klaar: eerst bloemen, dan struiken en jonge bomen, na tien jaar weer bos |
 | Lievelingen: iemand bewaren en volgen | Klaar |
 | Bewoners die tot je bidden en om hulp vragen | Klaar |
 
@@ -51,6 +54,19 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Regeringsvormen die veranderen, met revoluties en burgeroorlog | Klaar |
 | Praten met een koning en zijn beleid sturen, zonder typen | Klaar |
 | Elke koning reageert volgens zijn eigen volk | Klaar |
+
+## Oorlog
+
+| Wens | Stand |
+|---|---|
+| Op de kaart zien wie tegen wie vecht en wie soldaat is | Klaar: ring per soldaat in de kleur van zijn rijk, vaandel per leger, de route en de belegerde stad |
+| Troepen die beter worden naarmate een volk verder is | Bezig, voor 0.7.0 |
+| Elk volk eigen soorten troepen, elk ergens goed in | Bezig, voor 0.7.0 |
+| Belegeringen van steden en forten met meer afloop: overgave, verraad, opstand in de stad | Bezig: bestormen, uitval, ontzet en uithongeren zijn er al |
+| Een veroverde stad blijft bestaan, de winnaar trekt erin en verbouwt hem langzaam | Bezig, voor 0.7.0 |
+| Soms brandt een dorp wel af, naar de haat en het soort oorlog | Bezig, voor 0.7.0 |
+| Zeeslagen | Gepland, zodra de schepen varen |
+| Oorlog spannender maken, zodat het leuk is om twee volken tegen elkaar op te zetten | Bezig, voor 0.7.0 |
 
 ## Goddelijke krachten
 
@@ -67,6 +83,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Oorlog en vrede laten beginnen | Klaar |
 | Gum voor dode en verbrande bomen | Klaar |
 | Eigen ideeën: oppakken met de hand, liefdespijl, halfgod, vloedgolf, goudregen, zonsverduistering | Klaar |
+| Nieuwe ideeën van het team: eiland, komeet, rollende rots, beek, zweven | Klaar |
 
 ## Scherm en geluid
 
@@ -79,6 +96,7 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Teller van alle levende wezens, per volk | Klaar |
 | Tab "Verhaal": de geschiedenis als verhaal | Klaar |
 | Terugkijken naar de kaart van vroeger | Klaar: "Toen en nu" bij Verhaal |
+| Meekijken: de camera zoekt zelf wat er te zien is (idee van het team) | Klaar |
 | Geluid en muziek zonder auteursrechtproblemen | Klaar, nog te beluisteren op een echte iPhone |
 
 ## Als echte app
@@ -94,7 +112,8 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 
 ## Ideeën voor later
 
-- Zeevaart met schepen, eilanden ontdekken
-- Wonderen van de wereld die eeuwen kosten om te bouwen
+- Zeevaart met schepen, eilanden ontdekken (bezig: de eerste schepen varen in de proefwereld)
+- Vorstgeesten in de Lange Nacht
+- Vetes tussen families die generaties duren
 - Wereldkaarten delen met vrienden
 - App in de App Store of via TestFlight (kost 99 dollar per jaar bij Apple)

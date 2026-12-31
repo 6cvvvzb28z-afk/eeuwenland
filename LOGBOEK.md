@@ -2,6 +2,29 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.6.0 (31 december 2026)
+
+Wereldwonderen, oorlog die je ziet, bos dat teruggroeit en een camera die zelf meekijkt.
+
+- **Wereldwonderen.** Elk volk kan één groot bouwwerk maken: de Grote Vuurtoren, de Moederboom, de Berghal, de Schedelarena of de Sterrenkijker. Er wordt twintig tot veertig jaar aan gebouwd, met steigers en een kraan. Wie de eerste steen legt, is oud of dood als het af is
+- **Oorlog op de kaart.** Elke soldaat heeft een ring in de kleur van zijn rijk en elk leger een vaandel. Je ziet de weg die een leger gaat, welke stad belegerd wordt en door wie
+- **Verbrand bos groeit terug.** Eerst bloemen op de zwarte grond, dan struiken en jonge bomen tussen de stammen, en na een jaar of tien staat er weer bos
+- **Meekijken.** De filmcamera rechtsonder zoekt zelf wat er te zien is en vertelt erbij wat je ziet
+- Nieuwe krachten: een eiland dat uit zee oprijst, een staartster, een rollende rots, een beek die zelf zijn weg zoekt en even geen zwaartekracht
+- In de Lange Winter smelt vuur de sneeuw en is een vulkaan een warme plek waar dorpen naartoe trekken
+- Blije mensen komen naar buiten, dansen in een kring en vertellen het verder
+- Water met golven, ijs met barsten, schotsen op een koude zee en echte bruggen van hout en steen
+- Vee wordt gefokt: een goede herder heeft na tientallen jaren prijsvee
+- Dieren leven mee met de lange tijden: kuddes trekken naar het zuiden, beren slapen en ooievaars komen in de lente terug
+- Nieuwe tekeningen van wolf, hert, os, konijn en haas, en bomen in het oerwoud die ook sneeuw dragen
+- Gebeden komen van de juiste persoon, in vijf stemmen per volk, en wachten in echte tijd op je antwoord
+- Het begin van een wereld gaat sneller: vijf bewoners zijn na elf jaar met bijna dertig
+- Een zachtere sneeuwgrens, en het sneeuwt vanaf het eerste moment van een Lange Winter
+- Dorpen met drie soorten huisjes, tuintjes, eigen dakkleuren en lantaarns in de nacht
+- Geluid van de lange tijden, van dieren, van gebeden, van stappen in de sneeuw en van de kathedraal
+- Het verhaal heeft meer afwisseling en vertelt ook over wonderen, vee en dieren
+- In de eerste minuten van een nieuwe wereld gebeurt er steeds iets, en tips komen één voor één
+
 ## 0.5.0 (31 december 2026)
 
 Lange tijden, levende dieren, boerendorpen en gebeden.

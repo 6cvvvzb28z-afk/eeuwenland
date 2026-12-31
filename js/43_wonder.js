@@ -26,7 +26,7 @@ function wonderStart(t) {
   const D = WONDER[t.race], W = G.W, at = wonderSite(t); if (at < 0) return false; const X = at % W, Y = (at / W) | 0, R = realmOf2(t), r = R && S.pById.get(R.ruler), b = addBuilding('wonder', X, Y, t); let sum = 0; for (const k in D.need) sum += D.need[k];
   for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { const i = (Y + y) * W + X + x; if (G.str[i] === 1) G.str[i] = 0; } for (let y = 3; y < 7; y++) for (let x = -1; x < 7; x++) { const i = (Y + y) * W + X + x; if (inb(X + x, Y + y) && isTree(G.feat[i])) setFeat(i, 0, 0); }       /* the front stays open, so everybody can see it */ if (t.pl && t.pl.str) { t.pl.str = t.pl.str.filter(i => G.str[i]); t.pl._s = null; }
   b.need = {}; b.tot = sum; b.got = 0; b.work = 1100; (S.wonders || (S.wonders = {}))[t.race] = { race: t.race, town: t.id, tn: t.name, b: b.id, t0: S.time, done: 0, by: r ? titleN(r, R) : '', given: 0, half: 0, lost: 0 }; if (r) life(r, `gaf opdracht voor de ${D.n}`);
-  if (t.pl && t.pl.v === 2) { const d = (Y + 4) * W + X + 3; if (!(G.str[d] >= 1 && G.str[d] < 5)) { keepLots(t); const w = footWay(t, X, Y, 6, 4); if (w) stampWay(t, w, 2, 1); } }
+  if (t.pl && t.pl.v === 2) { if (typeof wonderCourt === 'function') wonderCourt(t, b); else { const d = (Y + 4) * W + X + 3; if (!(G.str[d] >= 1 && G.str[d] < 5)) { keepLots(t); const w = footWay(t, X, Y, 6, 4); if (w) stampWay(t, w, 2, 1); } } }       /* a forecourt that stays free and an avenue to the square (43_plan.js) */
   wonderShare(t, b, S.wonders[t.race]); addLog('ster', `${t.name} begint aan de ${D.n}. Wie nu jong is, zal hem oud zien worden`, X + 3, Y + 3, BIG(6), r ? r.id : 0); return true;
 }
 /* the next half year of work */

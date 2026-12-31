@@ -1,5 +1,11 @@
 # Dorpen en steden
 
+**31 dec, 08:50.** Een nieuw volkje begint nu als een kampje: vijf mensen rond een vuur, met hun kar, hun bankjes en wat ze meenamen, en smalle paadjes van elke deur naar het vuur. Pas als ze met genoeg zijn wordt het een dorp met straten en een plein.
+Dorpen rond een stad hebben een eigen vak dat je van ver herkent: houtstapels en een zaagkuil, droogrekken en bootjes, een steenberg bij de mijn, een dorsvloer, een kruidentuin of weiden vol vee.
+Kabouters leggen hun moestuinen nu bij elkaar met een hekje erom, een haven krijgt een kade, en in de winter ligt er sneeuw op de bedden en bevriest de fontein.
+Nu bezig: een binnenstad die haar oude muur houdt als de stad eruit groeit, met een gracht eromheen, en losse forten op belangrijke plekken.
+Plaatje: shots/dorp_na_10_jaar.png
+
 **31 dec, 04:37.** Een hoofdstad kan nu een echt kasteel krijgen en een heel grote stad een kathedraal, elk volk zijn eigen soort. Op het grote plein staat een fontein, met marktkramen en lantaarns eromheen, en langs de wegen staan wegwijzers.
 Huizen kiezen vlakke grond, en rond een krater zoeken de straten een nieuwe weg. Een kleine kuil tussen de huizen wordt weer dichtgegooid. De kudde graast nu buiten het dorp en niet meer tussen de huizen.
 Er is plek gemaakt voor boerderijen aan de rand van het dorp, met een stal, een wei met hek en een hooiberg. De dieren zelf komen van de boswachter.
