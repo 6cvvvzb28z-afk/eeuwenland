@@ -156,6 +156,11 @@ function fxTake() {
   const v = View, near1 = v.s > 6, hw = v.w / 2 / v.s + 3, hh = v.h / 2 / v.s + 3;
   for (const [k, x, y, a, b] of FXQ) {
     if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
+    if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking
+      const n = AGE_KEYS[a], Z = Math.max(0.35, 13 / v.s), P = { dageraad: ['fx_leaf', 0, 0xffc8a8ff, 1], dag: ['fx_spark', 2, 0xff8fe4ff, 1.2], schemer: ['fx_leaf', 0, 0xff2f7be8, 1.2], winter: ['fx_flake', 0, WHITE, 1.5], nacht: ['fx_star', 2, 0xffffd9b0, 0.8], gewoon: ['fx_spark', 2, WHITE, 0.8] }[n]; if (!P) continue;
+      if (window.Sound && Sound.fx) Sound.fx({ dageraad: 'bless', dag: 'bless', schemer: 'gold', winter: 'freeze', nacht: 'eclipse', gewoon: 'bless' }[n], 0, 1); if (n === 'nacht') flash = -0.4;
+      const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
+    }
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);
     if (k === 'quake') { shake = 1; continue; } if (k === 'bolt') { flash = seen ? 0.5 : 0.15; part({ n: 'fx_bolt_' + ((Math.random() * 3) | 0), x, y, m: 2, d: 0.28, fade: 1, s: 0.9, light: [1.6, 9] }); for (let i = 0; i < 10; i++) part({ x, y, vx: rr(-3, 3), vy: rr(-1.5, 1.5), vz: rr(2, 5), g: 9, d: rr(0.3, 0.8), s: rr(0.5, 1), c: 0xff9ee8ff }); continue; }
     if (k === 'meteor') { part({ n: 'fx_meteor', x, y, vx: -7, vz: -11, x0: 1, m: 2, d: 1.3 / Math.max(1, App.speed), s: 1.1, z: 14, fade: 0, fall: 1, light: [1.4, 7] }); continue; }

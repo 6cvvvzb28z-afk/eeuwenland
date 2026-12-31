@@ -67,7 +67,7 @@ function ageNext() {
 }
 function agesClock() {
   if (!S) return; if (!S.age) ageInit(); let a = S.age; if (a.k === 'gewoon' && !a.god && a.until > 1e11 && agesOn()) a.until = (Math.floor(S.time / YEAR) + 1) * YEAR; if (S.time >= a.until) { ageSet(ageNext()); a = S.age; }
-  const A = AGES[a.k], dt = _ageT < 0 || S.time < _ageT ? 0 : Math.min(DAY, S.time - _ageT); _ageT = S.time;
+  const A = AGES[a.k], dt = (_ageT < 0 || S.time < _ageT ? 0 : Math.min(DAY, S.time - _ageT)) * (a.god ? 4 : 1); _ageT = S.time;       // when a god asks for it the sky obeys quickly, by nature it takes days
   if (S.sky === undefined) S.sky = A.sky; if (S.frost === undefined) S.frost = 0;
   S.sky += clamp(A.sky - S.sky, -dt / (DAY * 1.5), dt / (DAY * 1.5));
   if (A.frost < 0) { const y = yearFrost(); S.frost += clamp(y - S.frost, -dt / (DAY * 0.3), dt / (DAY * 0.3)); } else S.frost += clamp(A.frost - S.frost, -dt / (DAY * 2.2), dt / (DAY * 1.7));
@@ -79,7 +79,7 @@ const ageYear = () => S && S.age ? Math.floor((S.time - S.age.t0) / YEAR) + 1 : 
 /* for the painter: [season to draw, how far the change from the season before has come (0 .. 1.5), a number that changes whenever plants must be drawn again] */
 function seasonLook() {
   const a = S.age, f = (S.time % DAY) / DAY; if (!a || a.k === 'gewoon') return [dayNow() % 4, f * 1.5, dayNow() * 7 + (f * 7 | 0)];
-  const pr = clamp((S.time - a.t0) / DAY * 0.8, 0, 1.5); return [AGES[a.k].s, pr, 1e6 + a.n * 4096 + Math.round((S.frost || 0) * 12) * 16 + Math.min(8, pr * 6 | 0)];
+  const pr = clamp((S.time - a.t0) / DAY * (a.god ? 2.6 : 0.8), 0, 1.5); return [AGES[a.k].s, pr, 1e6 + a.n * 4096 + Math.round((S.frost || 0) * 12) * 16 + Math.min(8, pr * 6 | 0)];
 }
 /* where we are in the round of the seasons, as a number from 0 (spring) to 4, for the colour of the grass */
 function seasonTurnAt() { const a = S.age; if (!a || a.k === 'gewoon') return dayNow() % 4 + (S.time % DAY) / DAY; const s = AGES[a.k].s, p = clamp((S.time - a.t0) / (DAY * 1.2), 0, 1); return p < 1 ? (s + 3 + 0.35 + p * 0.65) % 4 : s + 0.2; }
