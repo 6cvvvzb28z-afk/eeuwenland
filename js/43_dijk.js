@@ -44,7 +44,7 @@ function dykeStart(t, why) {
 function dykeOpen(t) { const d = t.dk; if (!d) return; for (const i of d.sl || (d.sl = [])) if (G.terr[i] === T.RIVER && G.road[i] !== 3) { setRoad(i, 3); calcCost(i); } addLog('golf', d.sl.length ? `De dijk van ${t.name} is dicht, met een sluis in de rivier` : `De dijk van ${t.name} is klaar`, t.x, t.y, 1); }
 function dykeDay(t) {
   if (t.dk && t.dk.w && !workById(t.dk.w)) { t.dk.w = 0; dykeOpen(t); }
-  if ((t.day + t.id) % 9 || t.siege || t.people.length < 30 || t.race === RACE_ELF || (t.era || 0) < 1 || hardNow() || t.hunger > 1 || t.dk || (t.dkno || 0) > S.time || worksOf(t).length || !(t.geo && t.geo.coast) || t.food < t.eat * 1.4) return; if (t.hv && t.hv.w || havenGoal(t) > (t.hv ? t.hv.st : 0) && !((t.hvno || 0) > S.time)) return;
+  if ((t.day + t.id) % 9 || t.siege || t.people.length < 30 || t.race === RACE_ELF || (t.era || 0) < 1 || hardNow() || t.hunger > 1 || t.dk || (t.dkno || 0) > S.time || worksOf(t).length || !(t.geo && t.geo.coast) || t.food < t.eat * 1.4) return; if (havens(t).some(h => h.w) || havenGoal(t) > (t.hv ? t.hv.st : 0) && !((t.hvno || 0) > S.time)) return;
   if (!t.dkq) { if (floodRisk(t, 120) < 4) t.dkno = S.time + YEAR * 8; else t.dkq = 1; return; } t.dkq = 0; if (!dykeStart(t, 0)) t.dkno = S.time + YEAR * 8;      // first look how high the water comes, days later work out the line
 }
 { const f = townDay; townDay = function (t) { f(t); if (S.tById.get(t.id) === t && t.people.length) dykeDay(t); }; }

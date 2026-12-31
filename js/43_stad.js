@@ -221,7 +221,7 @@ function cityNow(t) {
 { const f = calcCost; calcCost = function (i) { f(i); if (G.str && G.str[i] === 8) G.cost[i] = 0; }; }
 /* a harbour may take lots that nobody has built on yet */
 let _lotsFree = 0;
-{ const f = havenLand; havenLand = function (t) { _lotsFree = 1; try { return f(t); } finally { _lotsFree = 0; } }; }
+{ const f = havenLand; havenLand = function (t, no) { _lotsFree = 1; try { return f(t, no); } finally { _lotsFree = 0; } }; }
 { const f = yards; let last = null, all = null, ver = ''; yards = function () { const s = f(); if (_lotsFree) return s; let v = ''; for (const t of S.towns) if (cityOn(t)) v += t.id + ':' + t.pl.c.o.length + ' '; if (s === last && v === ver) return all; last = s; ver = v; if (!v) return all = s; all = new Set(s); all.s = S; for (const t of S.towns) if (cityOn(t)) for (const [i, k] of cityOf(t).area) if (k !== 's' && k !== 'm') all.add(i); return all; }; }
 /* the market of the elves is paved, their courts stay green; elsewhere only the court of an elf is */
 { const f = greenT; greenT = (i, t) => { if (G.str[i] === 4 && cityOn(t)) { const k = cityOf(t).area.get(i); if (k === 'm') return false; if (k === 'c') return t.race === RACE_ELF; } return f(i, t); }; }

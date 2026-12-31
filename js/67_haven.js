@@ -4,15 +4,15 @@
 const HVPIC = new Map(); let _hvSpr = null;
 /* the picture of a building that belongs on a quay; until the painter has made it something that looks like it */
 function quayPic(b) {
-  if (b.type !== 'pakhuis' && b.type !== 'vismarkt' && b.type !== 'helling') return null; if (_hvSpr !== Spr) { _hvSpr = Spr; HVPIC.clear(); } const st = b.type === 'helling' ? hullStep(b) : 0, k = b.type + b.race + '_' + b.w + '_' + (b.v & 1) + st; let q = HVPIC.get(k); if (q !== undefined) return q; const r = b.race;
-  const L = b.type === 'pakhuis' ? [`pakhuis_${r}_${b.w}_${b.v & 1}`, `pakhuis_${r}_${b.w}_0`, `pakhuis_0_${b.w}_${b.v & 1}`, b.w === 3 ? `b_barracks_${r}_0` : `b_house_${r}_4`, 'b_house_0_4'] : b.type === 'vismarkt' ? ['vismarkt_' + r, 'vismarkt_0', `b_market_${r}_0`] : [`helling_${r}_${st}`, `helling_0_${st}`, `b_stal_${r}_0`];
+  if (b.type !== 'pakhuis' && b.type !== 'vismarkt' && b.type !== 'helling' && b.type !== 'kantoor' && b.type !== 'waag') return null; if (_hvSpr !== Spr) { _hvSpr = Spr; HVPIC.clear(); } const st = b.type === 'helling' ? hullStep(b) : 0, k = b.type + b.race + '_' + b.w + '_' + (b.v & 1) + st; let q = HVPIC.get(k); if (q !== undefined) return q; const r = b.race;
+  const L = b.type === 'pakhuis' ? [`pakhuis_${r}_${b.w}_${b.v & 1}`, `pakhuis_${r}_${b.w}_0`, `pakhuis_0_${b.w}_${b.v & 1}`, b.w === 3 ? `b_barracks_${r}_0` : `b_house_${r}_4`, 'b_house_0_4'] : b.type === 'kantoor' ? ['kantoor_' + r, `pakhuis_${r}_2_1`, `b_house_${r}_4`] : b.type === 'waag' ? ['waag_' + r, 'waag_0', 'vismarkt_' + r, 'vismarkt_0'] : b.type === 'vismarkt' ? ['vismarkt_' + r, 'vismarkt_0', `b_market_${r}_0`] : [`helling_${r}_${st}`, `helling_0_${st}`, `b_stal_${r}_0`];
   const n = L.find(n => Spr[n]); q = n ? { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} } : null; HVPIC.set(k, q); return q;
 }
 /* the ship on the slipway grows and is launched, again and again */
 const hullStep = b => ((S.time / (DAY * 5) + b.id * 0.37) | 0) % 4;
 { const f = bSprite; bSprite = function (b) { return quayPic(b) || f(b); }; }
 /* tiles of jetties: the ordinary bridges are not drawn there (64_draw.js) */
-let _prs = null; function pierAt(i) { if (!_prs || _prs.s !== S || _prs.n !== (G.roadN || 0)) { _prs = new Set(); _prs.s = S; _prs.n = G.roadN || 0; for (const t of S.towns) if (t.hv) for (const L of [t.hv.pier, t.hv.old && t.hv.old.pier]) for (const j of L || []) _prs.add(j); } return _prs.has(i); }
+let _prs = null; function pierAt(i) { if (!_prs || _prs.s !== S || _prs.n !== (G.roadN || 0)) { _prs = new Set(); _prs.s = S; _prs.n = G.roadN || 0; for (const t of S.towns) for (const h of havens(t)) for (const L of [h.pier, h.old && h.old.pier]) for (const j of L || []) _prs.add(j); } return _prs.has(i); }
 const kadIs = i => G.kad ? G.kad[i] : 0, pitIs = i => { const k = kadIs(i); return k === 6 || k === 7; };
 /* one set of edge pieces for everything that borders on water or on a pit: floor first, then n w o z, then the corners */
 function edgePieces(put, m, x, y, wet, h) {
@@ -55,6 +55,8 @@ function havenThings(t, hv) {
   // on the mole towards the sea: nets to dry, a boat upside down
   if (hv.gap && hv.st > 2) { const L = []; for (let y = hv.r[1]; y <= hv.r[3]; y++) for (let x = hv.r[0]; x <= hv.r[2]; x++) if (free(x, y) && (hv.dir === 2 ? y > Y1 : hv.dir === 0 ? y < Y : hv.dir === 1 ? x > X1 : x < X) && !wet(x + 1, y) && !wet(x - 1, y)) L.push([x, y]); L.sort((a, b) => hash2(a[0], a[1]) - hash2(b[0], b[1])); const Z = ['visnet_0', 'roeiboot_0', 'droogrek_0', 'fuik_0', 'roeiboot_1']; for (let k = 0; k < Z.length && k < L.length; k++) { const [x, y] = L[k]; if (o.some(q => Math.abs(q[1] - x - 0.5) < 1.6 && Math.abs(q[2] - y - 0.7) < 0.8)) continue; put(Z[k], x + 0.5, y + 0.7); } }
   if (hv.dam && !hv.w && kadIs(key(hv.dam[0], hv.dam[1])) === KD.dam) put(t.people.length >= 160 || hv.vt ? ['vuurtoren_' + r, 'vuurtoren_0', 'damlicht_0'] : ['damlicht_' + r, 'damlicht_0', 'citylamp_' + r], hv.dam[0] + 0.5, hv.dam[1] + 0.8, 0, 3);
+  // the banner of the league beside the harbour master's door and the weigh house (45_hanze.js)
+  if (!hv.w && typeof bondOf === 'function' && bondOf(t)) { const b = t.blds.find(b => b.kade && b.prog >= 1 && b.type === (hv === t.hv ? 'port' : 'waag')); if (b) for (const dx of [-0.22, b.w + 0.22]) put('bondvlag_0', b.x + dx, b.y + b.h + 0.2, dx > 0, 0, Spr.bondvlag_1 ? [Spr.bondvlag_0, Spr.bondvlag_1] : null); }
   // while the work goes on: ladders and a pump in the pit, heaps of earth beside it
   const wk = hv.w && workById(hv.w); if (wk) { let np = 0, nh = 0; for (let z = 0; z < wk.c.length; z++) { const i = wk.c[z], x = i % W, y = (i / W) | 0; if (!pitIs(i)) continue; if (np < 1 && kadIs(i) === 7 && !pitIs(i + 1)) { put('pomp_0', x + 0.5, y + 0.9, 0, 0, Spr.pomp_1 ? [Spr.pomp_0, Spr.pomp_1] : null); np++; } if (!pitIs(i - W) && rnd1(x, y, 8) < 0.16) put('put_ladder', x + 0.5, y + 0.55); if (rnd1(x, y, 9) < 0.10) put(['grondhoop_0'], x + 0.5, y + 0.8); if (rnd1(x, y, 10) < 0.05) put('kruiwagen_0', x + 0.5, y + 0.8); }
     // what is still to come is marked out with stakes and rope
@@ -63,8 +65,8 @@ function havenThings(t, hv) {
   return o;
 }
 function havenDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
-  if (s < 5) return; const night = Lit.night, tick = now * 0.4 | 0; for (const t of S.towns) {
-    const hv = t.hv; if (!hv || !hv.r || hv.r[2] + 9 < X0 || hv.r[0] - 9 > X1 || hv.r[3] + 9 < Y0 || hv.r[1] - 5 > Y1) continue; const k = (G.kadN || 0) + ':' + (G.roadN || 0) + ':' + t.blds.length + ':' + hv.st; if (hv._k !== k || !hv._f || hv._s !== Spr) { hv._k = k; hv._s = Spr; hv._f = havenFlat(t, hv); hv._o = havenThings(t, hv); }
+  if (s < 5) return; const night = Lit.night; for (const t of S.towns) for (const hv of havens(t)) {
+    if (!hv.r || hv.r[2] + 9 < X0 || hv.r[0] - 9 > X1 || hv.r[3] + 9 < Y0 || hv.r[1] - 5 > Y1) continue; const k = (G.kadN || 0) + ':' + (G.roadN || 0) + ':' + t.blds.length + ':' + hv.st + (typeof bondOf === 'function' && bondOf(t) ? 'b' : ''); if (hv._k !== k || !hv._f || hv._s !== Spr) { hv._k = k; hv._s = Spr; hv._f = havenFlat(t, hv); hv._o = havenThings(t, hv); }
     const busy = S.boats && S.boats.some(b => (b.st === 'laadt' || b.st === 'lost') && b.x > hv.b[0] - 2 && b.x < hv.b[2] + 3 && b.y > hv.b[1] - 2 && b.y < hv.b[3] + 3), winter = Bf.w > 0.02;
     for (const e of hv._f) { const x = e[1], y = e[2]; if (x < X0 - 1 || x > X1 + 1 || y < Y0 - 1 || y > Y1 + 2) continue; FL.add(e[0], x, y, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, winter ? snowBias(((y - 0.5) | 0) * G.W + (x | 0)) : BIAS0); }
     if (s > 8) for (const e of hv._o) { const x = e[1], y = e[2]; if (x < X0 - 2 || x > X1 + 2 || y < Y0 - 1 || y > Y1 + 4) continue; const fr = e[6], q = fr ? fr[e[4] === 4 ? (busy ? [0, 1, 2, 1][(now * 0.8 + x) & 3] : 0) : ((now * 1.6) | 0) % fr.length] : e[0]; B.add(q, x, y, 0, 1, 0, 0, e[3], 0, 255, WHITE, 0, 0, 0, 0, winter ? snowBias(((y - 0.4) | 0) * G.W + (x | 0)) : BIAS0); if ((e[4] === 2 || e[4] === 3) && night > 0.1) { if (e[5]) F.add(e[5], x, y, 0, 1, 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) { if (e[4] === 3) L.push(x, y - 2.4, 8, 0, 1, 0.86, 0.55, night * 0.42); else L.push(x, y - 0.8, 4.2, 0, 1, 0.76, 0.42, night * 0.5); } } }

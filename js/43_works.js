@@ -79,6 +79,8 @@ function worksDay(t) {
   // a tenth of the grown-ups dig, fewer when there is little to eat; never the people who bring in the food
   const can = t.people.filter(p => isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.preg && ({ ambacht: 1, bouw: 1, hout: 1, zoek: 1, mijn: 1 })[p.job]), ad = t.people.filter(p => isAdult(p)).length, want = Math.min(can.length, clamp(Math.round(ad * (t.food < t.eat ? 0.03 : t.food < t.eat * 2 ? 0.07 : 0.13)), 2, 20)); let n = 0; for (const p of can) if (p.dig && n < want) n++; else p.dig = 0;
   for (const g of [1, 0]) for (const p of can) if (!p.dig && n < want && (!g || p.job === 'bouw' || p.job === 'ambacht')) { p.dig = w.id; n++; }
+  // a work never stands still for years. What the diggers did not manage today (a wall in between, too far out in the sea) is done by men with ropes and boats whom you do not see
+  { const did = w.uit + w.inn, goal = Math.max(2, n) * 26; let lack = w.s0 === undefined ? 0 : goal - (did - w.s0); if (lack > 0 && !t.siege && t.hunger < 2 && !hardNow()) { let e = 0; for (let z = 0; z < w.c.length && lack > 0; z++) if (!w.cs[z]) { const m = workDig(w, z, lack); lack -= m; e += m; } if (e) workTip(w, Math.max(0, w.fs.findIndex(q => !q)), e); } w.s0 = w.uit + w.inn; }
   // everything is dug, but the quay or the breakwater is not high enough yet: dredge on, and then stones from the store
   if (w.cs.every(q => q) && !w.fs.every(q => q) && !t.people.some(p => p.earth)) {
     let lack = 0; for (let z = 0; z < w.f.length; z++) if (!w.fs[z]) lack += Math.max(0, w.fe[z] - G.elev[w.f[z]]); const m = w.c.length; if (lack > 0) moreEarth(t, w, lack); else for (let z = 0; z < w.f.length; z++) if (!w.fs[z]) w.fs[z] = 1;

@@ -21,6 +21,7 @@ const T = [
   ['soorten soldaten', 'sim_units.js', []],
   ['veldslagen', 'sim_battle.js', []],
   ['belegeringen', 'sim_siege.js', []],
+  ['veroverde steden', 'sim_spoils.js', []],
   ['polders', 'polder.js', ['5']],
   ['de zee', 'zee.js', ['12', '5', '0.5', '320', '448', 'eilanden', 'kort']],
 ];

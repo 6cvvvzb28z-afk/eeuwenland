@@ -61,6 +61,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `48_story.js` | teller en het geschreven verhaal |
 | `49_favs.js` | lievelingen |
 | `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
+| `49_spoils.js` | veroverde steden: sparen, plunderen of branden naar de haat (`hateOf`, `aftermath`), vluchtelingen, gezinnen van de nieuwe heer, langzaam verbouwen (`townShift`), herbouw op de resten (`S.burnt`), `townPast(stad)`, de eisen 'terug' en 'spaar', het gebed om vrijheid |
 | `50_art.js` t/m `55_blasts.js` | alle tekeningen, door code gemaakt: gebouwen, wezens, havens (53), stadsstukken (54), grote krachten (55). `pwa/art.js` tekent ze bij het uitbrengen en levert ze kant-en-klaar mee (`window.ART_FILE`) |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `61_film.js` | Meekijken: de camera zoekt zelf wat er te zien is |
