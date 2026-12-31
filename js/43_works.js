@@ -88,7 +88,9 @@ function worksDay(t) {
   if (w.cs.every(q => q) && w.fs.every(q => q === 2)) workOpen(w, t);
 }
 function workOpen(w, t) {
-  w.st = 2; w.t1 = S.time; let sea = 0; for (let z = 0; z < w.c.length; z++) { const i = w.c[z]; if (w.ck[z] !== 0) continue; if (!isWater(G.terr[i])) { landShoo(i); G.pit[i] = 0; G.str[i] = 0; G.wear[i] = 0; terrBox(i, T.SHALLOW); } G.pit[i] = 0; kadSet(i, 0); calcCost(i); sea = i; }
+  /* a basin dug beside a lake is filled by the lake, one beside the sea by the sea */
+  let wk = T.SHALLOW; for (const i of w.c) for (const o of [1, -1, G.W, -G.W]) if (G.terr[i + o] === T.LAKE) wk = T.LAKE;
+  w.st = 2; w.t1 = S.time; let sea = 0; for (let z = 0; z < w.c.length; z++) { const i = w.c[z]; if (w.ck[z] !== 0) continue; if (!isWater(G.terr[i])) { landShoo(i); G.pit[i] = 0; G.str[i] = 0; G.wear[i] = 0; terrBox(i, wk); } G.pit[i] = 0; kadSet(i, 0); calcCost(i); sea = i; }
   S.works = S.works.filter(q => q.st === 1 || S.time - (q.t1 || 0) < DAY); for (const p of S.people) if (p.dig === w.id) { p.dig = 0; p.earth = 0; } G.dirtyE = G.dirtyB = true; _ya = null; if (sea) fx('inflow', sea % G.W + 0.5, ((sea / G.W) | 0) + 0.5, 3); if (typeof havenReady === 'function' && w.k === 'haven') havenReady(w, t);
 }
 /* everything at once, for tests and for the pictures */

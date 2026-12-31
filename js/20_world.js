@@ -171,7 +171,7 @@ function genWorld(o) {
     if (!g.feat[i] && dw[i] <= 1 && t !== T.BEACH && t !== T.SNOW && rnd() < 0.2) { g.feat[i] = F.REED; g.grow[i] = 255; }
   }
   for (let i = 0; i < N; i++) calcCost(i);
-  delete g.cut; buildRegions();
+  delete g.cut; buildRegions(); seaFloor(g);
   return g;
 }
 

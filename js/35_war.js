@@ -5,7 +5,8 @@
      id, kind 'Leger', realm, realmId, foe, foeId (names and numbers of both realms), war (name of the war, '' for a raid), warId
      x, y           the middle of the army on the map
      n, n0          men now and at the start;  lost = n0 - n;  kills = enemies they brought down;  fighting = how many are in a fight at this moment
-     from, to       villages: where it comes from, what it is after;  state 'muster' | 'march' | 'siege' | 'attack' | 'home';  doing = that in words: 'belegert Lisdam'
+     from, to       villages: where it comes from, what it is after;  state 'muster' | 'march' | 'siege' | 'attack' | 'battle' | 'home';  doing = that in words: 'belegert Lisdam', 'vecht in de Slag bij Lisdam'
+     battle         battleInfo (35_battle.js) while it stands in the field, else null
      units          [{k, n, name 'zwaardvechters', role 'zwaard', roleName 'zwaardvolk', good 'hakt door speren heen', bad 'kwetsbaar voor schutters'}], many first
      roles          {zwaard: 6, speer: 8, ...};  wolves = tame wolves that run along
      gear           0..4 how good weapons and helmets are, gearName 'brons'
@@ -21,8 +22,8 @@
      armies         [armyInfo, ...]
 
    Both are worked out once for every moment, so a card may ask as often as it likes. */
-const ARMY_DOING = { muster: 'verzamelt zich', march: 'trekt op', siege: 'belegert', attack: 'valt aan', home: 'keert naar huis' };
-const ARMY_KIND = { leger: 'Leger', ontzet: 'Ontzettingsleger', hulp: 'Hulptroepen', plundertocht: 'Plundertocht', hinderlaag: 'Hinderlaag' };
+const ARMY_DOING = { muster: 'verzamelt zich', march: 'trekt op', siege: 'belegert', attack: 'valt aan', battle: 'staat in slagorde', home: 'keert naar huis' };
+const ARMY_KIND = { leger: 'Leger', ontzet: 'Ontzettingsleger', hulp: 'Hulptroepen', veld: 'Leger', mee: 'Bondgenoten', plundertocht: 'Plundertocht', hinderlaag: 'Hinderlaag' };
 const TELWAR = ['geen', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven'];
 const moraleName = m => m < 15 ? 'wil naar huis' : m < 32 ? 'wankelt' : m < 48 ? 'is moe' : m < 66 ? 'houdt vol' : m < 82 ? 'vol goede moed' : 'onverslaanbaar, denkt het zelf', foodName = d => d < 0.25 ? 'heeft niets meer te eten' : d < 1 ? 'eten voor minder dan een dag' : `eten voor ${TELWAR[Math.round(d)] || Math.round(d)} ${Math.round(d) === 1 ? 'dag' : 'dagen'}`;
 const gearAvg = L => { let s = 0; for (const p of L) s += gearOf(p); return L.length ? Math.round(s / L.length) : 0; };
@@ -38,8 +39,9 @@ const armyInfo = q => { const a = armyOf(q); return a ? infoOnce('a' + a.id, () 
 function armyTell(a) {
   const R = S.rById.get(a.realm), F1 = S.rById.get(a.foe), t = S.tById.get(a.tgt), s = S.tById.get(a.src), w = a.war && S.wars.find(z => z.id === a.war), L = menOf(a), m = mixOf(L), g = gearAvg(L), d = foodDays(a), mor = Math.round(a.mor === undefined ? 60 : a.mor); let f = 0, wolves = 0; for (const p of L) if (p.foe) f++; if (R && R.race === RACE_ORC) for (const b of S.animals) if (b.mee === a.id) wolves++;
   return { id: a.id, kind: ARMY_KIND[a.k] || 'Leger', realm: R ? R.name : '', realmId: a.realm, foe: F1 ? F1.name : '', foeId: a.foe, war: w ? w.name : '', warId: w ? w.id : 0, x: a.x, y: a.y, n: L.length, n0: a.n0, lost: Math.max(0, a.n0 - L.length), kills: a.kills || 0, fighting: f, from: s ? s.name : '', to: t ? t.name : '', state: a.state,
-    doing: (ARMY_DOING[a.state] || '') + (t && a.state !== 'home' && a.state !== 'muster' ? (a.state === 'march' ? ' naar ' : ' ') + t.name : ''), units: mixInfo(m.u), roles: m.r, wolves, gear: g, gearName: GEARNAME[g], morale: mor, moraleName: moraleName(mor), food: Math.round(d * 10) / 10, foodName: foodName(d), supply: supplyOf(d), leader: leadInfo(a), might: Math.round(armyMight(a)), loot: a.loot || {} };
+    battle: a.bat ? battleInfo(a.bat) : null, doing: a.hold ? 'wacht op bondgenoten' : a.bat ? battleDoing(a) : a.k === 'veld' ? 'gaat de vijand tegemoet' : (ARMY_DOING[a.state] || '') + (t && a.state !== 'home' && a.state !== 'muster' ? (a.state === 'march' ? ' naar ' : ' ') + t.name : ''), units: mixInfo(m.u), roles: m.r, wolves, gear: g, gearName: GEARNAME[g], morale: mor, moraleName: moraleName(mor), food: Math.round(d * 10) / 10, foodName: foodName(d), supply: supplyOf(d), leader: leadInfo(a), might: Math.round(armyMight(a)), loot: a.loot || {} };
 }
+const battleDoing = a => { const b = battleOf(a.bat); return !b || b.ph < 2 ? ARMY_DOING.battle : b.ph === 4 ? b.sd[b.lose].A.includes(a.id) ? 'slaat op de vlucht' : b.hunt ? 'achtervolgt de vijand' : 'heeft gewonnen' : `vecht in de ${b.name}`; };
 /* how one side of a war stands */
 function sideInfo(r, w) {
   const L = [], A1 = S.armies.filter(a => a.realm === r.id && a.war === w.id); let field = 0, home = 0, mor = 0, food = 99, led = null; for (const a of A1) { const M = menOf(a); field += M.length; mor += (a.mor === undefined ? 60 : a.mor) * M.length; food = Math.min(food, foodDays(a)); led = led || leadInfo(a); for (const p of M) L.push(p); }

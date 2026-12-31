@@ -241,6 +241,27 @@ Object.assign(ART_THINGS, {
 /* the tall shield, in the colours of the realm: called by artThings */
 const ART_SCHILD = ['.IIIIIiiu.', 'IMMMMCmnnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'IMCCCCccnu', 'ICCIIIiccu', 'ICCIuuicbu', 'ICCIuuicbu', 'ICCIIIiccu', 'IMCCCCccnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'IMMMCCmnnu', 'iMMMCCmnnu', '.iMMCCmnu.', '..iiiuuu..'];
 { const f = artThings; artThings = function (add) { f(add); const s = artThing(ART_SCHILD, 4, 8, { pal: ART_MPAL, rim: 0 }); artMOutline(s[0]); add('t_schild', s[0], s[1], s[2]); }; }
+/* ------------------------------------------------------------------ what a battle leaves behind: a burial mound (v_heuvel_0 small, _1 large; _s under snow), a broken spear, a sword and an arrow in the ground, a torn banner in the colours of the realm */
+Object.assign(ART_THINGS, {
+  v_speer: [['......S.', '.....oS.', '.....o..', '....o...', '....o...', '...p....', '...o....', '..o.....', '..o.....', '.p......', '.o......', 'q.......'], 1, 11],
+  v_zwaard: [['..Gf...', '..JJ...', '..hJ...', '..hJ...', 'GgffFF.', '..Iu...', '..iu...', '..Iu...', '..iU...', '..Iu...', '..iU...', '..uU...'], 3, 11],
+  v_pijl: [['wR.....', 'tw.....', '.oq....', '..oq...', '...oq..', '....oq.', '.....q.'], 5, 6],
+});
+const ART_MOUND = ['#31472f #456339 #618646 #86ab55 #aecb69 #d0e186', '#6f86b4 #9ab0d4 #c3d4ea #e2ecf7 #f6fbff #ffffff'];
+function artMound(big, snow) {
+  const rx = big ? 33 : 23, ry = big ? 20 : 14, cv = new PxCanvas(rx * 2 + 18, ry + 34), cx = rx + 9, yb = ry + 24, R = artRamp(ART_MOUND[snow]), G1 = artRamp(ART_MOUND[0]), S1 = artRamp('#2d3044 #4a5064 #6b7384 #8f98a5 #b4bcc3 #d8dcdb'), W1 = artRamp('#4a3036 #6d4a3d #92694a #b78d60 #d8b685 #f0d9ae');
+  for (let x = cx - rx; x < cx + rx; x++) {       /* a round back of grass, light from the upper left, blades drawn in short strokes */
+    const u = (x + 0.5 - cx) / rx, k = Math.sqrt(1 - u * u), top = Math.round(yb - ry * Math.pow(k, 1.2)), bot = Math.round(yb + 4.5 * k); for (let y = top; y <= bot; y++) { const v = (bot - y) / (bot - top + 1), n = hash2(x * 5 + big, (y + (x & 1)) >> 1), l = 0.3 - u * 0.27 + v * 0.46 + (n - 0.5) * 0.2, bare = snow && v < 0.16 + n * 0.12; cv.set(x, y, (bare ? G1 : R)[clamp((bare ? 0.34 : l) * 6 | 0, 0, 5)]); }
+  }
+  for (let i = 0; i < (big ? 26 : 14); i++) { const u = hash2(i, 41 + big) * 1.7 - 0.85, k = Math.sqrt(1 - u * u), x = Math.round(cx + u * rx), y = Math.round(yb + 3 * k - hash2(i, 43) * ry * k * 0.9); if (!cv.get(x, y - 1) || snow) continue; cv.set(x, y, G1[1]); cv.set(x, y - 1, G1[2]); cv.set(x + 1, y - 1, G1[4]); }
+  const pole = (x, y, dx, h) => { for (let i = 0; i <= h; i++) { const q = Math.round(x + dx * i / h); cv.set(q, y - i, i > h - 4 ? S1[i > h - 2 ? 5 : 4] : W1[3]); if (i === h - 3) { cv.set(q - 1, y - i, S1[3]); cv.set(q + 1, y - i, S1[2]); } } }; if (big) { pole(cx - 13, yb - ry + 7, -4, 17); pole(cx + 13, yb - ry + 7, 3, 14); } else pole(cx + 9, yb - ry + 5, 3, 13);
+  const w = big ? 5 : 4, h = big ? 15 : 11, y1 = yb - ry + 5; for (let y = 0; y < h; y++) for (let x = -w; x <= w; x++) { const a = w - (y > h - 4 ? (y - h + 4) * 0.9 : 0) - (y < 2 ? 0 : 0.6 * hash2(y >> 1, 7 + big)); if (Math.abs(x + 0.2) > a) continue; const l = 0.55 - x / w * 0.3 + (hash2(x + 20, (y >> 1) + big * 9) - 0.5) * 0.22 + (y > h - 4 ? 0.16 : 0); cv.set(cx + x, y1 - y, S1[clamp(l * 6 | 0, 1, 5)]); }       /* the standing stone, with three carved strokes */
+  for (const [a, b, n] of [[-2, 5, 3], [0, 4, 5], [2, 5, 3]]) for (let i = 0; i < n; i++) cv.set(cx + a, y1 - b - i, S1[1]); if (snow) for (let x = -w + 1; x < w; x++) { cv.set(cx + x, y1 - h + 1, R[4]); if (hash2(x + 9, 3) < 0.6) cv.set(cx + x, y1 - h + 2, R[3]); }
+  const m = big ? 9 : 7; for (let i = 0; i < m; i++) { const a = Math.PI * (i + 0.5) / m, x = cx + Math.cos(a) * rx * 0.99, y = yb + 1 + Math.sin(a) * 5; artStone(cv, x, y + 1, 2.6 + hash2(i, 5) * 1.2, 2.3 + hash2(i, 6), S1, 60 + i + big * 11, { sides: 6, tops: 3 }); if (snow) { cv.set(x | 0, (y - 3) | 0, R[4]); cv.set((x | 0) + 1, (y - 3) | 0, R[3]); } }       /* stones around its foot */
+  cv.outline(0.6, 0.42); artShade(cv, cx + 3, yb + 3, rx + 1, 5.5, 31 + big, 74); return [cv, cx, yb + 2];
+}
+const ART_VAAN = ['..oCc....C', '..oCCc.cCc', '..oMCCCCcb', '..oMMCCccb', '.oqMMcCcb.', '.oqnMc.cb.', '.oq.nc..b.', '.oq..b....', '.oq.......', 'oq........', 'oq........', 'oq........', 'oq........', 'pq........', 'pq........', 'q.........'];
+{ const f = artThings; artThings = function (add) { f(add); for (const b of [0, 1]) { add('v_heuvel_' + b, ...artMound(b, 0)); add(`v_heuvel_${b}_s`, ...artMound(b, 1)); } const s = artThing(ART_VAAN, 0, 15, { pal: ART_MPAL, rim: 0 }); artMOutline(s[0]); add('v_vaan', s[0], s[1], s[2]); }; }
 /* ------------------------------------------------------------------ animals: the colours they share and the poses
    letters a..f = coat from dark to light; the rest has fixed colours */
 const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };

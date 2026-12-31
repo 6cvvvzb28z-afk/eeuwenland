@@ -54,7 +54,7 @@ const unitOf = p => p.u ? UNIT[p.u] : undefined;
 const GEARNAME = ['leer en hout', 'brons', 'ijzer', 'staal', 'staal met goud'], gearOf = p => clamp(eraOf(p) - (p.armed || p.job === 'soldaat' || p.job === 'vorst' ? 0 : 1), 0, 4);
 /* the ground and the sky help or hinder: elves among trees, riders in the mud, bows in the rain or the mist */
 function groundEdge(p, U) {
-  const w = S.weather, i = (p.y | 0) * G.W + (p.x | 0), k = G.terr[i], bos = k === T.FOREST || k === T.JUNGLE || isTree(G.feat[i]); let m = 1; if (U.bos && bos) m *= U.bos; if (U.r === 'rij') { if (bos || k === T.SWAMP) m *= 0.7; if (w.rain > 0.4) m *= 0.8; } if (U.r === 'schut' && U.rng > 3) { if (w.rain > 0.4) m *= 0.8; if (w.fog > 0.4) m *= 0.7; } return m;
+  const i = (p.y | 0) * G.W + (p.x | 0), k = G.terr[i], bos = k === T.FOREST || k === T.JUNGLE || isTree(G.feat[i]); let m = 1; if (U.bos && bos) m *= U.bos; if (U.r === 'rij') { if (bos || k === T.SWAMP) m *= 0.7; if (wetHere(p.x, p.y)) m *= 0.75; if (snowHere(p.x, p.y)) m *= 0.85; } if (U.r === 'schut' && U.rng > 3) { if (wetHere(p.x, p.y)) m *= 0.62; if (S.weather.fog > 0.4) m *= 0.65; } return m;
 }
 /* an army with courage hits harder: 1 = an ordinary mood */
 const heartEdge = p => { const a = p.army && S.aById.get(p.army); return a && a.mor !== undefined ? 0.86 + a.mor * 0.0028 : 1; };
@@ -122,6 +122,6 @@ function wolvesAlong(a, src) {
 /* true = it knows what to do */
 function wolfAtWar(b, s) {
   const a = S.aById.get(b.mee), t = S.tById.get(b.own); if (!a || !t || a.state === 'home' && dist2(b.x, b.y, t.x, t.y) < 260) { b.mee = 0; return false; } const p = S.pById.get(a.ppl[b.id % a.ppl.length]); if (!p) { b.mee = 0; return false; }
-  if (a.state !== 'home' && a.state !== 'muster') { const q = nearest(b.x, b.y, 7, false, z => hostile(p, z)); if (q) { startChase(b, q, 1, 7); return true; } }
+  if (a.state !== 'home' && a.state !== 'muster' && !(a.bat && (battleOf(a.bat) || {}).ph < 3)) { const q = nearest(b.x, b.y, 7, false, z => hostile(p, z)); if (q) { startChase(b, q, 1, 7); return true; } }
   const d = dist2(b.x, b.y, p.x, p.y); if (d > 400) { b.x = p.x + rrange(-1.4, 1.4); b.y = p.y + rrange(-1, 1); b.tx = -1; } if (d > 5 && !walkTo(b, s, p.x + rrange(-1.5, 1.5), p.y + rrange(-1.1, 1.1), 1.25)) return true; b.act = p.act === A.SLEEP ? 2 : 0; b.w = S.time + 0.6 + rnd(); return true;
 }
