@@ -3,7 +3,7 @@
 
 /* Touch.pts = the fingers that take part, id -> {x, y, x0, y0, t0, moved}; Touch.rest = fingers that only lie on the glass (a thumb or palm on the edge of a phone that is
    held lying down): they do nothing until they start to move */
-const Touch = { pts: new Map(), rest: new Map(), mode: '', lead: 0, tr: [], pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null };
+const Touch = { pts: new Map(), rest: new Map(), mode: '', lead: 0, tr: [], pd: 0, px: 0, py: 0, tap: 0, tx: 0, ty: 0, lp: null, sel0: 'null' };
 
 function zoomAt(px, py, k) { const v = View, wx = v.wx(px), wy = v.wy(py); v.s = clamp(v.s * k, v.min, v.max); v.x = wx - (px - v.w / 2 - v.cx) / v.s; v.y = wy - (py - v.h / 2 - v.cy) / v.s; v.clampPos(); }
 function paintAt(px, py) {
@@ -40,12 +40,20 @@ function useRealms(t, px, py, say) {
   if (!App.pick || !S.rById.has(App.pick)) { App.pick = r.id; UI.refresh(true); return; } if (App.pick === r.id) { App.pick = 0; UI.refresh(true); return say('Kies twee verschillende volken.'); }
   const a = S.rById.get(App.pick); App.pick = 0; const L = relIf(a.id, r.id); if (t.k === 'oorlog') { if (L && L.war) say('Deze twee zijn al in oorlog.'); else godWar(a, r); } else if (t.k === 'vrede') { if (L && L.war) godPeace(a, r); else { godRelation(a, r, 30); say(`${a.name} en ${r.name} denken milder over elkaar.`); } } else if (t.k === 'verbond') godAlly(a, r); else if (t.k === 'twist') { godRelation(a, r, -35); say(`${a.name} en ${r.name} vertrouwen elkaar niet meer.`); } UI.refresh(true);
 }
+/* choosing countries (UI.sides): App.picks = {side: 'a' | 'b', a: [realm ids], b: [realm ids]}. A tap anywhere on the land of a country, on its name, a village or somebody who lives there
+   means the whole country. App.sides(null) ends it; the map colours side a orange and side b blue, the rest stays pale (upC in 64_draw.js) */
+function countryAt(px, py) {
+  const of = t => t && S.rById.get(t.realm) || null, L = labelAt(px, py); if (L) { if (L.k === 'realm') return S.rById.get(L.id) || null; if (L.k === 'town') return of(S.tById.get(L.id)); if (L.k === 'person') { const p = S.pById.get(L.id); return p ? realmOf(p) || null : null; } }
+  const x = View.wx(px), y = View.gy(px, py), X = clamp(x, 0, G.W - 1) | 0, Y = clamp(y, 0, G.H - 1) | 0, t = S.tById.get((typeof landOf === 'function' ? landOf() : G.own)[Y * G.W + X]); if (t) return of(t); let b = null, bd = 46; for (const q of S.towns) { const d = Math.hypot((q.x + 0.5 - x) * View.s, (q.y - y) * View.s) - (q.rad || 6) * View.s; if (d < bd) { bd = d; b = q; } } return of(b);
+}
+App.sides = function (p) { if (p && !App.picks) App.sidesMode = App.mode || ''; App.picks = p || null; if (p) App.mode = 'rijk'; else if (App.sidesMode !== undefined) { App.mode = App.sidesMode; App.sidesMode = undefined; } if (G) G.dirtyC = true; Lab.t = -9; };
 function tapAt(px, py) {
   const now = performance.now(), v = View; if (window.Tap && now - Tap.last < 550 && Math.hypot(px - Tap.lx, py - Tap.ly) < 34) return;       /* the second half of a double tap on a cross */
+  if (App.picks) { const r = countryAt(px, py); if (window.UI && UI.pickSide) UI.pickSide(r ? r.id : 0); return; }
   // a tap on the sign above someone who prays
   if (!App.tool && S.pleas) for (const q of S.pleas) { const p = S.pById.get(q.who); if (p && Math.abs(v.sx(p.x) - px) < 24 && Math.abs(v.ly(p.x, p.y) - 46 - py) < 30) { if (window.UI && UI.plea) UI.plea(q.id); else App.select({ k: 'person', id: p.id }); return; } }
   if (App.tool) { if (App.tool.cat === 'hand') { UI.toast('Leg je vinger op iemand en sleep.'); return; } App.use(px, py); return; }
-  if (now - Touch.tap < 300 && Math.hypot(px - Touch.tx, py - Touch.ty) < 36) { Touch.tap = 0; const wx = v.wx(px), wy = v.wy(py); v.fly(wx - 0.5, wy - 0.5, Math.min(v.max, v.s * 2.2)); return; } Touch.tap = now; Touch.tx = px; Touch.ty = py;
+  if (now - Touch.tap < 300 && Math.hypot(px - Touch.tx, py - Touch.ty) < 36) { Touch.tap = 0; if (App.sel && JSON.stringify(App.sel) !== Touch.sel0) { App.fromMap = 1; try { App.select(Touch.sel0 === 'null' ? null : JSON.parse(Touch.sel0)); } finally { App.fromMap = 0; } } /* a double tap is one thing: the card that the first half opened goes away again */ const wx = v.wx(px), wy = v.wy(py); v.fly(wx - 0.5, wy - 0.5, Math.min(v.max, v.s * 2.2)); return; } Touch.tap = now; Touch.tx = px; Touch.ty = py; Touch.sel0 = JSON.stringify(App.sel || null);
   const s = pickAt(px, py), was = window.UI && UI.beside ? UI.view : null; if (window.Sound && Sound.fx) Sound.fx('tap', 0, 1); App.follow(0); App.fromMap = 1; try { App.select(s); } finally { App.fromMap = 0; }
   if (was && UI.view === was) UI.beside();                      /* a tap beside an open card closes it */
 }
@@ -67,7 +75,7 @@ function touchMove(id, x, y) {
   const P = Touch.pts, now = performance.now(), v = View; let f = P.get(id);
   if (!f) { const q = Touch.rest.get(id); if (!q) return; if (Math.hypot(x - q.x0, y - q.y0) < 16) return; Touch.rest.delete(id); P.set(id, f = { x, y, x0: x, y0: y, t0: now, moved: 99 }); if (P.size === 1) { touchLead(id, f); Touch.mode = 'pan'; } else if (P.size === 2) { if (Touch.mode === 'paint' || Touch.mode === 'hand') { P.delete(id); Touch.rest.set(id, q); return; } Touch.mode = 'pinch'; for (const o of P.values()) o.moved = 99; touchPinch(); } return; }       /* it was resting and now it moves: it takes part */
   const dx = x - f.x, dy = y - f.y; if (!dx && !dy) return; f.x = x; f.y = y; f.moved = Math.max(f.moved, Math.hypot(x - f.x0, y - f.y0));
-  if (Touch.mode === 'pinch') { if (P.size < 2) return; const pd = Touch.pd, x0 = Touch.px, y0 = Touch.py; touchPinch(); v.x -= (Touch.px - x0) / v.s; v.y -= (Touch.py - y0) / v.s; zoomAt(Touch.px, Touch.py, clamp(Touch.pd / pd, 0.7, 1.4)); if (App.followId) App.follow(0); return; }
+  if (Touch.mode === 'pinch') { if (P.size < 2) return; const pd = Touch.pd, x0 = Touch.px, y0 = Touch.py; touchPinch(); v.x -= (Touch.px - x0) / v.s; v.y -= (Touch.py - y0) / v.s; zoomAt(Touch.px, Touch.py, clamp(Touch.pd / pd, 0.7, 1.4)); return; }        /* coming closer with two fingers does not lose whoever is followed; only dragging does */
   if (id !== Touch.lead) return;
   if (Touch.mode === 'wait' && (f.moved > 7 || now - f.t0 > 160) && now - f.t0 > 55) { Touch.mode = 'paint'; paintAt(f.x0, f.y0); }
   if (Touch.mode === 'hand') { if (App.held) handMove(App.held, v.wx(x), v.gy(x, y) + 0.6); return; }

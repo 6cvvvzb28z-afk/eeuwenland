@@ -19,8 +19,9 @@ function personSprites(p, B, F, now, s) {
   const child = !isAdult(p), base = child ? 'c_' + RK[p.race] + '_' : 'p_' + RK[p.race] + (p.male ? '_m' : '_f') + (p.id & 1 ? 'b_' : '_'), L = lookOf(p); let pose = 'a0', tool = '', beat = 0, act = p.act;
   if (p.path) { pose = 'w' + ((p.ph * 3.4 | 0) & 3); if (p.army || p.job === 'soldaat') tool = WEAP[p.race]; else if (p.job === 'oud') tool = 't_cane'; else if (p.job === 'priest') tool = 't_staff'; else if (p.job === 'herder' && Spr.t_staf) tool = 't_staf'; act = A.WALK; }
   else { const q = POSE[act]; if (q) { const ph = now * q[2] + p.id * 0.37; beat = ph - Math.floor(ph); pose = beat < 0.5 ? q[0] : q[1]; tool = q[3]; if (act === A.FIGHT || act === A.TRAIN) tool = p.race === RACE_ELF ? 't_bow' : WEAP[p.race]; else if (act === A.GUARD && p.g === 'herd') tool = 't_staf'; } else if (p.army || p.job === 'soldaat') tool = WEAP[p.race]; }
+  const LK = p.u && !child ? unitLook(p, act, B, now, s) : null; if (LK) { tool = LK.tool; if (LK.pose) pose = LK.pose; }       /* a soldier looks like his kind (69_war.js) */
   if (child && !Spr[base + pose]) pose = pose[0] === 'k' ? 'a0' : pose === 'r0' ? 's0' : 'a0';
-  const q = sp2(base, pose); if (!q) return; let sc = child ? 0.62 + 0.42 * clamp(ageOf(p) / RACES[p.race].adult, 0, 1) : 0.94 + hash2(p.id, 31) * 0.12; if (p.job === 'vorst') sc *= 1.06; if (s < 11) sc *= 1 + 0.2 * clamp((11 - s) / 4, 0, 1); const flip = p.dir < 0, k = flip ? -1 : 1, hop = act === A.DANCE || act === A.PLAY ? Math.abs(Math.sin(now * 7 + p.id)) * 0.12 : p.path ? Math.abs(Math.sin(p.ph * 5.3)) * 0.035 : 0, x = p.x, y = p.y + 0.02;
+  const q = sp2(base, pose); if (!q) return; let sc = child ? 0.62 + 0.42 * clamp(ageOf(p) / RACES[p.race].adult, 0, 1) : 0.94 + hash2(p.id, 31) * 0.12; if (p.job === 'vorst') sc *= 1.06; if (s < 11) sc *= 1 + 0.2 * clamp((11 - s) / 4, 0, 1); const flip = p.dir < 0, k = flip ? -1 : 1, hop = act === A.DANCE || act === A.PLAY ? Math.abs(Math.sin(now * 7 + p.id)) * 0.12 : (p.path && !(LK && LK.ride) ? Math.abs(Math.sin(p.ph * 5.3)) * 0.035 : 0) + (LK ? LK.ride : 0), x = p.x, y = p.y + 0.02;
   // what follows behind: the pack donkey of a trader
   if (p.trip && p.trip.k === 'trade' && s > 7) { const d = sp2('donkey_', (p.path ? (p.ph * 3 | 0) & 3 : 0) + ''); if (d) B.add(d, x - k * 0.95, y - 0.05, 0, 0.9, 0, 0, flip, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   if (act === A.FISH && S.frost > 0.9 && s > 9 && p.gi && !p.path && iceAt(p.gi)) { const hx = p.gi % G.W + 0.5, hy = ((p.gi / G.W) | 0) + 0.55, z = Spr.ice_hole_0; if (z) Bf.flat.add(z, hx, hy + 0.3, 0, 0.9, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }       // a hole in the ice to fish in
@@ -29,11 +30,12 @@ function personSprites(p, B, F, now, s) {
   const torch = Lit.night > 0.42 && !child && (p.path || act === A.GUARD || p.army) && act !== A.SLEEP && !p.held; if (torch && Bf.lights.length < 1500) Bf.lights.push(x + k * 0.3, y - 0.5, 2.7, 0, 1, 0.64, 0.27, Math.min(1, Lit.night * 1.15) * (0.17 + 0.03 * Math.sin(now * 11 + p.id * 3)));
   if (s < 10) return;
   const M = SprM[base + pose]; if (!M || pose === 'z0') { if (act === A.SLEEP && s > 14 && ((now * 0.6 + p.id) % 3) < 1.4) F.add(sp2('fx_', 'zzz'), x + 0.3 * k, y, 0.5 + ((now * 0.6 + p.id) % 3) * 0.2, 0.7, 0, 2, 0, 0, 200, WHITE, 0, 0, 0, 0, BIAS0); return; }
-  const at = (pt, n, r, m, b, c2, c3) => { const t = Spr[n]; if (!t || !pt) return; const lx = (pt[0] - q[4]) * sc / 32, ly = (q[5] - pt[1]) * sc / 32; B.add(t, x + lx * k, y, ly + hop, sc, r, m, flip, 0, 255, m === 1 ? c2 : WHITE, c3 || 0, c2 || 0, c3 || 0, 0, BIAS0 + b); };
+  const at = (pt, n, r, m, b, c2, c3) => { const t = Spr[n]; if (!t || !pt) return; const lx = (pt[0] - q[4]) * sc / 32, ly = (q[5] - pt[1]) * sc / 32; B.add(t, x + lx * k, y, ly + hop, sc, r, m, flip, 0, 255, m === 1 ? c2 : c2 || WHITE, c3 || 0, c2 || 0, c3 || 0, 0, BIAS0 + b); };
   if (p.hero) { const h = Spr.fx_halo || Spr.fx_star; if (h) F.add(h, x + (M.head[0] - q[4]) * sc / 32 * k, y, (q[5] - M.head[1]) * sc / 32 + hop + 0.12 + Math.sin(now * 2.4) * 0.02, 0.9, 0, 2, 0, 0, 235, WHITE, 0, 0, 0, 0, BIAS0); if (Bf.lights.length < 1500) Bf.lights.push(x, y - 0.4, 2.2, 0, 1, 0.85, 0.5, 0.10 + Lit.night * 0.18); if (Math.random() < 0.02) part({ n: 'fx_spark', m: 2, x: x + rr(-0.3, 0.3), y, z: rr(0.1, 0.8), vz: 0.4, d: 0.8, s: 0.6 }); }
   // hats tell you who is who
-  if (!child || p.prophet) { const hat = p.job === 'vorst' ? 'hat_crown' : p.army || p.job === 'soldaat' ? 'hat_helm' : p.prophet ? 'hat_wreath' : p.job === 'priest' ? 'hat_hood' : p.race === RACE_GNOME ? '' : p.job === 'boer' ? 'hat_straw' : p.job === 'mijn' ? 'hat_miner' : ''; if (hat) at(M.head, hat, 0, 0, 1); }
-  if (tool && !child) { let r = 0; if (act === A.CHOP || act === A.MINE || act === A.BUILD || act === A.SMITH || act === A.FIGHT || act === A.TRAIN) { const t = beat < 0.5 ? beat * 2 : 1 - (beat - 0.5) * 2; r = tool === 't_bow' ? 0 : lerp(1.35, -0.75, t * t * (3 - 2 * t)); } else if (act === A.FARM || act === A.HARVEST) r = 1.9 + Math.sin(beat * 6.28) * 0.35; else if (tool === 't_rod') r = 0.95 + Math.sin(now * 1.4 + p.id) * 0.05; else if (p.path) r = 0.12 + Math.sin(p.ph * 5) * 0.06; at(M.hand, tool, flip ? -r : r, 0, 2); if ((act === A.FIGHT || p.army) && p.race !== RACE_ELF && s > 16) at([q[4] - 4, M.hand[1]], 't_shield', 0, 1, 1, L.c, L.d); }
+  if (!child || p.prophet) { const hat = p.job === 'vorst' ? 'hat_crown' : p.army || p.job === 'soldaat' ? helmOf(p) : p.prophet ? 'hat_wreath' : p.job === 'priest' ? 'hat_hood' : p.race === RACE_GNOME ? '' : p.job === 'boer' ? 'hat_straw' : p.job === 'mijn' ? 'hat_miner' : ''; if (hat) at(M.head, hat, 0, 0, 1, (p.army || p.job === 'soldaat') && hat !== 'hat_crown' && hat !== 'hat_miner' ? helmTint(p) : 0); }
+  if (LK) { if (tool && !LK.hide) at([M.hand[0] + LK.dx, M.hand[1] + LK.dy], tool, flip ? -LK.rot : LK.rot, 0, 2); if (LK.sh && s > 15) at(LK.sh > 1 ? [q[4] + 3, M.hand[1] + 1] : [q[4] - 4, M.hand[1]], LK.sh > 1 && Spr.t_schild ? 't_schild' : 't_shield', 0, 1, LK.sh > 1 ? 3 : 1, L.c, L.d); }
+  else if (tool && !child) { let r = 0; if (act === A.CHOP || act === A.MINE || act === A.BUILD || act === A.SMITH || act === A.FIGHT || act === A.TRAIN) { const t = beat < 0.5 ? beat * 2 : 1 - (beat - 0.5) * 2; r = tool === 't_bow' ? 0 : lerp(1.35, -0.75, t * t * (3 - 2 * t)); } else if (act === A.FARM || act === A.HARVEST) r = 1.9 + Math.sin(beat * 6.28) * 0.35; else if (tool === 't_rod') r = 0.95 + Math.sin(now * 1.4 + p.id) * 0.05; else if (p.path) r = 0.12 + Math.sin(p.ph * 5) * 0.06; at(M.hand, tool, flip ? -r : r, 0, 2); if ((act === A.FIGHT || p.army) && p.race !== RACE_ELF && s > 16) at([q[4] - 4, M.hand[1]], 't_shield', 0, 1, 1, L.c, L.d); }
   if (torch && M.hand) { const t = Spr.t_torch, fx0 = x + (M.hand[0] - q[4]) * sc / 32 * k, fz = (q[5] - M.hand[1]) * sc / 32 + hop; if (t && !tool) at(M.hand, 't_torch', 0.1, 0, 2); const fl = Spr['fx_flame_' + ((now * 9 + p.id) & 3)] || Spr.fx_spark; if (fl) F.add(fl, fx0 + 0.03 * k, y, fz + (t ? t[3] / 32 * sc * 0.72 : 0.22), fl === Spr.fx_spark ? 0.8 : 0.34, 0, 2, 0, 0, 255, 0xff9fdcff, 0, 0, 0, 0, BIAS0); }
   const ck = p.cn > 0 ? p.ck : p.bn > 0 ? p.ck : ''; if (ck) { const it = ck === 'food' ? (p.job === 'vis' ? 'i_fish' : p.job === 'jacht' ? 'i_meat' : 'i_food') : 'i_' + ck; at([M.head[0] - 2, M.hand[1] - 2], it, 0, 0, -1); }
   // little balloons: always for the chosen one, now and then for others
@@ -42,6 +44,8 @@ function personSprites(p, B, F, now, s) {
 
 /* a world wonder. While the work goes on you see only the part that stands, behind scaffolding that grows with it, with a crane on top; the light of the lighthouse turns at night */
 const _wond = []; function wonderPic(r) { let q = _wond[r]; if (!q) { const n = 'w_' + r + '_0'; if (!Spr[n]) return null; q = _wond[r] = { s: Spr[n], w: Spr[n + '_w'] || null, m: SprM[n] || {} }; } return q; }
+/* a prophet walks in a soft light, so you find him back in a crowd */
+function holyDraw(FL, L, p, s, now) { const k = clamp(26 / s, 1, 5), u = 0.9 + Math.sin(now * 1.7 + p.id) * 0.1; if (Spr.fx_glow) FL.add(Spr.fx_glow, p.x, p.y + 0.05, 0, 0.62 * k * u, 0, 0, 0, 0, 120, rgbA(255, 206, 92), 0, 0, 0, 0, BIAS0); if (Spr.fx_ring) FL.add(Spr.fx_ring, p.x, p.y + 0.1, 0, 0.52 * k, 0, 2, 0, 0, 200, 0xff3cc0ff, 0, 0, 0, 0, BIAS0); L.push(p.x, p.y - 0.3, 2.6 * Math.sqrt(k), 0, 1, 0.82, 0.46, 0.7 * u); }
 /* a threat hangs in the air: over the hall of a ruler who has not given in yet a dark cloud turns round and grumbles; the nearer the day, the darker */
 function omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now) {
   for (const q of S.threats) {
@@ -105,6 +109,7 @@ function buildScene(now, dt) {
   }
   if (typeof faunaDraw === 'function') faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt);     // birds in the air, fish, nests (69_fauna.js)
   if (typeof villageDraw === 'function') villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);
+  for (const p of Lab.holy || []) if (!p.inside && !p.dead && p.x > X0 && p.x < X1 && p.y > Y0 && p.y < Y1) holyDraw(FL, L, p, s, now);
   if (S.threats) omenDraw(FL, F, L, X0, X1, Y0, Y1, s, now);
   if (typeof warDraw === 'function') warDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);     /* rings, banners and roads of armies (69_war.js) */   // walls, yards and lanterns (67_village.js)
   // fires
@@ -126,7 +131,6 @@ function buildScene(now, dt) {
   for (const w of S.twisters || []) { const q = sp2('fx_twister_', ((now * 10) | 0) % 4 + ''); if (q) F.add(q, w.x, w.y, 0, Math.max(1.1 * (w.r || 1), 30 / (s * 3.4)), 0, Lit.night > 0.3 ? 2 : 0, 0, 0, 225, WHITE, 0, 0, 0, 0, BIAS0); if (Math.random() < dt * 12) part({ x: w.x, y: w.y, vx: rr(-4, 4), vy: rr(-1, 1), vz: rr(1, 5), g: 4, d: 1, s: rr(0.5, 1.2), c: 0xff6f8a9a }); }
   // markers that keep their size on screen, so the big picture never gets lost
   const mk = Math.max(1, 20 / s * 32 / 18), bob = Math.abs(Math.sin(now * 3)) * 2.5 / s;
-  for (const a of S.armies || []) { const R = S.rById.get(a.realm); if (!R || a.x < X0 - 2 || a.x > X1 + 2 || a.y < Y0 - 2 || a.y > Y1 + 4) continue; const q = Spr['banner_' + (R.flag || 0)] || Spr['flag_' + (R.flag || 0) + '_0']; if (q) F.add(q, a.x, a.y - 0.2, 0, Math.max(0.95, 34 / s * 32 / 44), 0, 1, 0, 0, 255, 0, 0, col(realmHex(R)), col(mixHex(realmHex(R), '#ffffff', 0.75)), 0, BIAS0); }
   if (s < 12) for (const t of S.towns) { if (t.x < X0 || t.x > X1 || t.y < Y0 || t.y > Y1 + 3) continue; const k = S.time < t.alarm ? 'fight' : t.hunger > 2 ? 'food' : S.plague && t.people.length && t.sickN > 3 ? 'sick' : t.feast === dayNow() && s > 4 ? 'music' : ''; if (!k) continue; const q = sp2('bub_', k); if (q) F.add(q, t.x + 0.5, t.y, 1.4 * big + bob, mk, 0, 2, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   // the chosen one
   // the reach of the chosen power, as a ring of dots
@@ -208,28 +212,58 @@ function drawFrame(now, dt) {
 /* ------------------------------------------------------------------ names on the map */
 /* Which names are shown is decided a few times a second (labelsPick); where they stand is set in every picture (labelsUpdate), from the same camera as the map, so that they sit
    fixed on the land. A name hangs on a thing of the world: put(key, thing with x and y, ox tiles to the right, oy = px below that spot (a number, or a function of the zoom), text, class, colour) */
+/* A country is more than the ground around its villages: the open land between them belongs to the nearest one, up to LANDFAR steps away. Rivers and mountains slow this down,
+   so borders come to lie along them. Only for the eye and for tapping: the simulation itself knows nothing of it. Looked up again when villages have changed, never more than once in a few seconds */
+const LANDFAR = 30, _land = { g: null, own: null, t: -99, key: '' };
+function landOf() {
+  const g = G, N = g.N, W = g.W, now = performance.now() / 1000; if (_land.g === g && _land.own && now - _land.t < (N > 9e5 ? 9 : 3.5)) return _land.own; let key = S.towns.length + ':'; for (const t of S.towns) key += t.id + '.' + t.realm + '.' + (t.rad | 0) + ','; if (_land.g === g && key === _land.key && now - _land.t < 25) return _land.own; _land.t = now; _land.key = key;
+  if (_land.g !== g || !_land.own) { _land.own = new Int32Array(N); _land.g = g; } const o = _land.own, own = g.own, r = g.terr, B = Array.from({ length: LANDFAR + 9 }, () => []); for (let i = 0; i < N; i++) o[i] = own[i];
+  for (let i = W; i < N - W; i++) if (own[i] && !(own[i - 1] && own[i + 1] && own[i - W] && own[i + W])) B[0].push(i);
+  for (let d = 0; d < LANDFAR; d++) { const L = B[d]; for (let k = 0; k < L.length; k++) { const i = L[k], x = i % W; if (x < 1 || x > W - 2 || i < W || i >= N - W) continue; const w = o[i] < 0 ? -o[i] : o[i]; o[i] = w; for (const j of [i - 1, i + 1, i - W, i + W]) { if (o[j]) continue; const t = r[j]; if (isWater(t) && t !== T.RIVER) continue; const c = t === T.RIVER ? 7 : t === T.MOUNTAIN || t === T.PEAK ? 4 : 1; o[j] = w; B[d + c].push(j); } } B[d] = null; }
+  return o;
+}
 const Lab = { pool: new Map(), root: null, t: -9 };
 function labelsUpdate(now) {
   if (!Lab.root) Lab.root = document.getElementById('labels'); if (now - Lab.t > 0.14 || now < Lab.t) { Lab.t = now; labelsPick(); }
   const v = View, s = v.s, q = Math.max(1, Math.min(3, window.devicePixelRatio || 1)); for (const e of Lab.pool.values()) { const o = e._o, X = o.x + e._x, y = v.ly(X, o.y) + (typeof e._y === 'function' ? e._y(s) : e._y), tx = Math.round(v.sx(X) * q) / q, ty = Math.round(y * q) / q; if (e._tx === tx && e._ty === ty) continue; e._tx = tx; e._ty = ty; e.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,-100%)`; }
 }
+/* where the buttons and cards lie: a name never hides half under one of them */
+function labelZones(now) {
+  if (Lab.zones && now - Lab.zt < 420) return Lab.zones; Lab.zt = now; const L = []; for (const e of document.querySelectorAll('#ui .tile, #ui .bar, #ui .tray, #ui .sheet, #ui .tb, #ui .nw, #ui .toast, #ui .laypop, #ui .legend > *')) { if (e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue; L.push([r.left - 3, r.top - 3, r.right + 3, r.bottom + 3]); }
+  /* the round corners of the glass and the camera are no place for a name either */
+  const w = View.w, h = View.h, q = window.UI && UI.safe ? UI.safe() : { t: 0, l: 0, r: 0, b: 0 }, c = Math.max(q.t, q.l, q.r) > 20 ? 42 : 0; if (c) { L.push([-99, -99, c, c], [w - c, -99, w + 99, c], [-99, h - c, c, h + 99], [w - c, h - c, w + 99, h + 99]); if (w > h) L.push([-99, h / 2 - 70, 46, h / 2 + 70], [w - 46, h / 2 - 70, w + 99, h / 2 + 70]); else L.push([w / 2 - 70, -99, w / 2 + 70, 50]); } return Lab.zones = L;
+}
+const LABICON = { kroon: 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)', ster: 'polygon(50% 0,62% 34%,98% 36%,69% 58%,80% 93%,50% 72%,20% 93%,31% 58%,2% 36%,38% 34%)' };
 function labelsPick() {
-  const v = View, s = v.s, keep = new Set(), used = []; const put = (key, o, ox, oy, txt, cls, color, crown = false) => {
-    let e = Lab.pool.get(key); const X = o.x + ox, x = v.sx(X), y = v.ly(X, o.y) + (typeof oy === 'function' ? oy(s) : oy), w = txt.length * (cls.startsWith('pn') ? 6.4 : 8) + (e ? 14 : 26), h = e ? 16 : 20; if (x < -90 || y < -12 || x > v.w + 90 || y > v.h + 30) return; for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return; used.push([x, y, w]); keep.add(key); const width = w;
-    if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } e._o = o; e._x = ox; e._y = oy; e._w = width; if (e._cr !== crown) { e._cr = crown; e.firstChild.style.clipPath = crown ? 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)' : ''; } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } };
+  const v = View, s = v.s, keep = new Set(), used = [], Z = labelZones(performance.now());
+  /* true when the name has found a place; oy may be a list: the first height where it fits is taken */
+  const put = (key, o, ox, oy, txt, cls, color, crown = false, must = false) => {
+    if (keep.has(key)) return true; if (Array.isArray(oy)) { for (const q of oy) if (put(key, o, ox, q, txt, cls, color, crown)) return true; return must ? put(key, o, ox, oy[0], txt, cls, color, crown, true) : false; }
+    let e = Lab.pool.get(key); const X = o.x + ox, x = v.sx(X), y = v.ly(X, o.y) + (typeof oy === 'function' ? oy(s) : oy), w = txt.length * (cls.startsWith('pn') ? 6.4 : 8) + (e ? 14 : 26), h = e ? 16 : 20; if (x < -90 || y < -12 || x > v.w + 90 || y > v.h + 30 || !must && (x - w / 2 < -14 || x + w / 2 > v.w + 14)) return false;
+    if (!must) for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return false; for (const q of Z) if (x + w / 2 > q[0] + 5 && x - w / 2 < q[2] - 5 && y > q[1] + 4 && y - 20 < q[3] - 4) return false; used.push([x, y, w]); keep.add(key); const width = w;
+    if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } e._o = o; e._x = ox; e._y = oy; e._w = width; if (e._cr !== crown) { e._cr = crown; e.firstChild.style.clipPath = crown ? LABICON[crown === true ? 'kroon' : crown] : ''; } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } return true; };
+  /* somebody of rank is found again from far away and from close by, on the square and indoors; when the name of the town is in the way his own name moves down or up */
+  const rank = (p, title, color, icon) => { const b = p.inside && S.bById.get(p.inside), y0 = b ? z => (b.h + 0.3) * z + 8 : z => Math.min(24, 14 + z * 0.4), alt = [y0, z => y0(z) + 18, z => -z * 1.7 - 6, z => y0(z) + 36]; return put('k' + p.id, b || p, b ? b.w / 2 : 0, alt, `${title} ${p.name}`, 'tn', color, icon, true); };
+  /* whoever is chosen always carries a name */
+  const c = App.sel && App.sel.k === 'person' && S.pById.get(App.sel.id), titled = p => { const r = realmOf(p); if (p.job === 'vorst' && r && r.ruler === p.id) return [cap1(jobName(p)), realmHex(r), 'kroon']; return p.prophet ? ['Profeet', '#f2b01e', 'ster'] : null; };
   if (S.favs) for (const f of S.favs) { const p = !f.died && S.pById.get(f.id); if (p) put('f' + p.id, p, 0, 20, p.name, 'pn fav', '#f2b01e'); }
-  /* every ruler carries his title, also while he is indoors, so you can always find and touch him */
-  if (s >= 6.5) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (!p) continue; const b = p.inside && S.bById.get(p.inside); if (b) put('k' + p.id, b, b.w / 2, z => (b.h + 0.3) * z + 8, `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); else put('k' + p.id, p, 0, z => Math.min(24, 14 + z * 0.4), `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); }
-  if (App.set.names) {
+  if (App.picks) { const P = App.picks; for (const r of S.realms.filter(r => r.alive && (!r.mini || P.a.includes(r.id) || P.b.includes(r.id))).sort((x, y) => (y.adults || 0) - (x.adults || 0))) { const t = S.tById.get(r.cap), k = P.a.includes(r.id) ? 1 : P.b.includes(r.id) ? 2 : 0; if (t) put('r' + r.id, t, 0.5, [townUp, 6, 26], r.name, 'tn cap' + (k ? ' kant' + k : ''), k === 1 ? '#ff6a13' : k === 2 ? '#1f63ff' : realmHex(r), false, k > 0); } }
+  else if (App.set.names) {
     const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 15) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, t, 0.5, townUp, t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r)); }
+  }
+  if (c && !c.fav) { const q = titled(c); if (q) rank(c, ...q); else if (s > 3) put('p' + c.id, c.inside && S.bById.get(c.inside) || c, 0, [20, 38], c.name, 'pn', lookOf(c).hex[2], false, true); }
+  Lab.holy = S.people.filter(p => p.prophet);
+  if (App.set.names && !App.picks) {
+    for (const p of Lab.holy.slice(0, 14)) if (!p.fav) rank(p, ...(titled(p) || ['Profeet', '#f2b01e', 'ster']));
+    if (s >= 6.5) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (p && !p.fav) rank(p, cap1(jobName(p)), realmHex(r), 'kroon'); }
     if (typeof warLabels === 'function') warLabels(put, v, s);
     if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, b, 3, z => 4 * z + 21, WONDER[b.race].n, 'tn', '#f2b01e'); }
-    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
+    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav && !keep.has('k' + p.id)) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
   }
   for (const [k, e] of Lab.pool) if (!keep.has(k)) { e.remove(); Lab.pool.delete(k); }
 }
 /* a tap on a name is a tap on what it belongs to */
-function labelAt(px, py) { let b = null, bd = 1e9; for (const [k, e] of Lab.pool) { if (e._tx === undefined) continue; const dx = Math.abs(px - e._tx), up = e._ty - py; if (dx > (e._w || 60) / 2 + 9 || up < -7 || up > 27) continue; const d = dx + Math.abs(up - 10) * 2; if (d < bd) { bd = d; b = k; } } if (!b) return null; const id = +b.slice(1), c = b[0]; if (c === 't' || c === 's') { const t = S.tById.get(id), a = c === 's' && t && t.siege && S.aById.get(t.siege), w = a && App.cards && App.cards.war && S.wars.find(q => (q.a === a.realm && q.b === t.realm) || (q.b === a.realm && q.a === t.realm)); return w ? { k: 'war', id: w.id } : t ? { k: 'town', id } : null; } if (c === 'w') return S.bById.has(id) ? { k: 'building', id } : null; if (c === 'a') { const a = S.aById.get(id); return a && a.ppl.length ? armySel(a) : null; } return S.pById.has(id) ? { k: 'person', id } : null; }
+function labelAt(px, py) { let b = null, bd = 1e9; for (const [k, e] of Lab.pool) { if (e._tx === undefined) continue; const dx = Math.abs(px - e._tx), up = e._ty - py; if (dx > (e._w || 60) / 2 + 9 || up < -7 || up > 27) continue; const d = dx + Math.abs(up - 10) * 2; if (d < bd) { bd = d; b = k; } } if (!b) return null; const id = +b.slice(1), c = b[0]; if (c === 'r') return S.rById.has(id) ? { k: 'realm', id } : null; if (c === 't' || c === 's') { const t = S.tById.get(id), a = c === 's' && t && t.siege && S.aById.get(t.siege), w = a && App.cards && App.cards.war && S.wars.find(q => (q.a === a.realm && q.b === t.realm) || (q.b === a.realm && q.a === t.realm)); return w ? { k: 'war', id: w.id } : t ? { k: 'town', id } : null; } if (c === 'w') return S.bById.has(id) ? { k: 'building', id } : null; if (c === 'a') { const a = S.aById.get(id); return a && a.ppl.length ? armySel(a) : null; } return S.pById.has(id) ? { k: 'person', id } : null; }
 const townUp = z => { const k = smooth(5, 10, z); return -9 * (1 - k) - z * 2.1 * k; };      /* above the roofs from close by, just above the dot from far away */
 const capOf = t => { const r = S.rById.get(t.realm); return r && r.cap === t.id; };
 

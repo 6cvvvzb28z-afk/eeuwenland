@@ -69,6 +69,7 @@ const story = (() => {
     [/^(.+) verklaart de oorlog aan (.+)\. Reden: (.+)$/, 'oorlog', 8, m => ({ a: m[1], b: m[2], why: m[3] })],
     [/^(.+) schiet bondgenoot (.+) te hulp$/, 'hulp', 1, m => ({ a: m[1], b: m[2], one: [m[1], 'schoot', `bondgenoot ${m[2]} te hulp`] })],
     [/^Een leger van (\d+) uit (.+) trekt op tegen (.+)$/, 'leger', 1, m => ({ n: +m[1], from: m[2], to: m[3], one: [`een leger van ${m[1]} krijgers uit ${m[2]}`, 'trok', `op tegen ${m[3]}`] })],
+    [/^(.+) leidt de eerste (.+) op$/, 'troep', 1.2, m => ({ one: [m[1], 'leidde', `de eerste ${m[2]} op`] })],
     [/^(.+) valt (.+) aan$/, 'aanval', 1.5, m => ({ a: m[1], to: m[2], one: [m[1], 'viel', m[2] + ' aan'] })],
     [/^(.+) verovert (.+?)(?: op (.+))?$/, 'verover', 5, m => ({ a: m[1], to: m[2], b: m[3] || '', one: [m[1], 'veroverde', m[2] + (m[3] ? ' op ' + m[3] : '')] })],
     [/^Het leger van (.+) slaat op de vlucht$/, 'vlucht', 0.5, m => ({ a: m[1], one: [`het leger van ${m[1]}`, 'sloeg', 'op de vlucht'] })],
