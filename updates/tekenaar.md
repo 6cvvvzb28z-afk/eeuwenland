@@ -113,3 +113,10 @@ Er is een scheepshelling waar je een schip ziet groeien, van kiel en spanten tot
 Het plaatje is een proefopstelling die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas klaar is met het graven en de kades.
 Nu bezig: een waterpoort, dijken en aarden wallen, en daarna de havens van elfen, orks en kabouters.
 Plaatjes: shots/art_haven_speler.png en shots/art_haven_speler_dwergen.png
+
+**31 dec, 16:43** – Klaar: ook de havens van de elfen, de orks en de kabouters.
+De elfen hebben kades van bleke steen met levende wortels, en hun kranen zijn bomen die een tak over het water buigen. De orks takelen met botten van een zeemonster en bewaren hun spullen in een walvisgeraamte waar je door de bek naar binnen gaat. De kabouters drijven op bonte planken met tonnen eronder, ze hebben pakhuizen in de vorm van een theepot en een kaars in een theekopje als havenlicht, en in het rad van hun kraan loopt een slak.
+Ook klaar: waterpoorten voor alle volken, dijken, aarden wallen met palen, en een sluisje.
+De plaatjes zijn proefopstellingen die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas klaar is met het graven en de kades.
+Nu bezig: nakijken hoe het in het echte spel staat, en daarna het rijtje dat nog op me wacht (oorlogsmachines, forten, lege tuinbedden).
+Plaatjes: shots/art_haven_speler_elfen.png, shots/art_haven_speler_orks.png en shots/art_haven_speler_kabouters.png
