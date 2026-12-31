@@ -1,5 +1,12 @@
 # Dieren
 
+**31 dec, 15:00.** De vorstgeesten zijn er. Als de Lange Nacht een dag of wat duurt, zie je blauwe lichten in het hoge noorden. In groepjes komen ze naar het zuiden en cirkelen ze om de dorpen, net buiten het licht.
+Ze pakken dieren, en mensen die alleen of met zijn tweeën door het donker lopen. Bij het vuur, in het licht van een dorp en achter een dichte stadsmuur is iedereen veilig. Soldaten en dappere bewoners kunnen er een verslaan, en vuur en warmte laten ze smelten. Komt de zon terug, dan smelten ze allemaal.
+In mijn proefwereld met bijna 1.100 mensen pakten ze er in twee jaar nacht 6. Geen dorp ging eraan ten onder.
+Zebra's, olifanten en andere dieren van het warme land lopen in de Lange Winter naar groen land, dat duurt een paar dagen. In de Lange Nacht is er nergens groen: dan trekken ze weg uit de wereld, en in de Dageraad komen ze terug.
+Een correctie: eerder schreef ik dat geen enkele soort uitstierf. In een langere proef van 200 jaar waren tien zeldzame soorten, zoals de tijger en de poolvos, soms een tot vijf jaar helemaal weg. Daarna kwamen er vanzelf nieuwe van buiten de kaart.
+Plaatje: shots/dieren_vorstgeest.png
+
 **31 dec, 09:05.** Kleine verbeteringen, klaar voor versie 0.6.0. Dieren blijven niet meer midden in het kampvuur, de fontein of een rivier staan: ze stoppen ervoor of steken eerst over.
 Een deel van het vee graast overdag binnen het hek van de boerderij, de rest loopt naar de weide buiten het dorp.
 Wilde kuddes zoeken een andere plek als er een dorp op hun grond komt.
