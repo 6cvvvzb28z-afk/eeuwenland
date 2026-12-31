@@ -87,7 +87,7 @@ function simAdvance(dt) {
   while (left > 1e-4) { const q = Math.min(st, left); simStep(q); left -= q; done += q; if (performance.now() - t0 > budget) break; } App.eff = lerp(App.eff, done / Math.max(1e-3, dt), 0.05);
 }
 function camera(dt) {
-  const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.exp(lerp(a, b, k)); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
+  const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.max(v.min, Math.exp(lerp(a, b, k) - (f.dip || 0) * Math.sin(Math.PI * k))); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
   else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : App.followKind === 'boat' ? (S.boats || []).find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3 - liftAt(o.x, o.y), k); } }
   else if (Math.abs(v.vx) + Math.abs(v.vy) > 4 && !Touch.pts.size) { v.x += v.vx * dt / v.s; v.y += v.vy * dt / v.s; const k = Math.pow(0.02, dt); v.vx *= k; v.vy *= k; }
   // centre things in the part of the screen that is not covered
@@ -100,7 +100,7 @@ function soundInfo() {
 function frame(ms) {
   requestAnimationFrame(frame); const now = ms / 1000, raw = (ms - Loop.last) / 1000; Loop.last = ms; if (!S || !GL.ok || document.hidden) return; const dt = clamp(raw, 0.001, 0.05); Loop.frames++; const c0 = performance.now();
   try {
-    if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); camera(dt); if (!App.busy) { drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); } } /* while a world catches up the map is hidden: all power goes to the years */
+    if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); if (Film.on) filmTick(now, dt); camera(dt); if (!App.busy) { drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); } } /* while a world catches up the map is hidden: all power goes to the years */
     if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
     if (now - Loop.sav > (S && S.people.length > 1200 ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
   } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }

@@ -49,6 +49,7 @@ function inputInit(cv) {
   document.addEventListener('pointerdown', first, true); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, { passive: false }); cv.addEventListener('touchstart', stop, { passive: false }); cv.addEventListener('touchmove', stop, { passive: false }); cv.addEventListener('contextmenu', stop);
   const pinch = () => { const [a, b] = [...P.values()]; Touch.pd = Math.max(12, Math.hypot(a[0] - b[0], a[1] - b[1])); Touch.px = (a[0] + b[0]) / 2; Touch.py = (a[1] + b[1]) / 2; };
   cv.addEventListener('pointerdown', e => {
+    if (App.filming) { App.film(false); if (e.cancelable) e.preventDefault(); return; }       /* a touch gives the camera back */
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } P.set(e.pointerId, pos(e)); View.f = null; View.vx = View.vy = 0; if (P.size === 1) { [Touch.sx, Touch.sy] = pos(e); Touch.t0 = performance.now(); Touch.moved = 0; Touch.lp = null; Touch.mode = App.tool && App.tool.brush ? 'wait' : 'pan'; Touch.lt = Touch.t0; if (App.tool && App.tool.cat === 'hand') { const h = handPick(View.wx(Touch.sx), View.gy(Touch.sx, Touch.sy) + 0.35); if (h) { Touch.mode = 'hand'; App.held = h; } } } else if (P.size === 2) { if (App.held) { handDrop(App.held); App.held = null; } Touch.mode = 'pinch'; Touch.moved = 99; pinch(); }
   });
   cv.addEventListener('pointermove', e => {

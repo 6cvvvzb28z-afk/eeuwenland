@@ -225,3 +225,5 @@ p.nogl { position: fixed; inset: 0; z-index: 99; margin: auto; width: min(330px,
 /* the long times lying down: everything in sight without scrolling, also on 343 points */
 .laag .duur { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; } .laag .duur .knop { min-height: 52px; padding: 5px 2px; font-size: 14px; letter-spacing: -.3px; justify-content: flex-start; } .laag .duur small { font-size: 12px; line-height: 1.12; text-align: center; letter-spacing: 0; } .laag .tijden .kt { margin: 5px 0 5px; } .laag .tijden .pad { padding-top: 5px; padding-bottom: 5px; } .laag .tijden .tekst { font-size: 14.5px; line-height: 1.32; } .laag .tijden .tijdl { height: 13px; margin: 0; } .laag .tijden .tijdl .ic, .laag .tijden .baanl { display: none; } .laag .tijden .in { padding-bottom: 6px; }
 .versie.meting { max-width: 300px; padding: 0 0 4px; text-wrap: balance; }
+/* lying down, with a panel open on the start screen: no half covered buttons */
+#ui.begin.breed.open .startk, #ui.begin.breed.open .midden .ond { visibility: hidden; }

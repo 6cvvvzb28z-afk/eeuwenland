@@ -85,3 +85,9 @@ Ook klaar: dunne regen in plaats van dikke strepen, akkers met een donkere rand 
 Elk volk heeft nu een derde huisje, dat nog aan het spel gekoppeld moet worden: een okergeel boerderijtje, een boomhut voor de elfen, een hut van gestapelde stenen voor de dwergen, een ronde orkenhut van palen, en voor de kabouters een reusachtige verloren klomp met een voordeur erin.
 Daarna: schepen, voor elk volk een eigen. Het voorstel ligt bij de coördinator.
 Plaatjes: shots/art_bruggen.png en shots/art_huisjes.png
+
+**31 dec, 06:38** – Klaar: voor elk volk een eigen schip om de zee mee over te steken. De mensen varen in een ronde kogge met kasteeltjes, de elfen in een zwaan met een zeil als een blad, de dwergen in een ijzeren schip met schoorsteen en scheprad, de orks in een langschip met schilden, riemen en een schedel op de boeg, en de kabouters in een halve walnoot met een theedoek als zeil. Het zeil krijgt de kleur van het rijk, en je ziet de echte bewoners aan dek staan.
+Ook klaar: voor elk volk een klein vissersbootje, en moestuintjes op ware grootte: leeg, onder de sneeuw, en met kolen, wortels en bonen.
+De schepen gaan varen zodra Sietske de zee heeft gemaakt. De bootjes en de begroeide tuintjes moeten nog gekoppeld worden.
+Ik heb in het echte spel gekeken: de derde huisjes, de bruggen, de lege tuintjes en de dunne regen staan er goed bij. Alleen de boomhut van de elfen heb ik nog niet in beeld gehad.
+Plaatjes: shots/art_schepen.png en shots/art_kabouterdorp.png (voor dit plaatje heb ik alle huizen klein gemaakt)
