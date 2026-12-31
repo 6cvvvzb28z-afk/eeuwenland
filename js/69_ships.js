@@ -39,7 +39,8 @@ function shipOne(b, B, F, L, s, now, dt) {
   const lay = (p, n, m, r) => { if (p) B.add(p, x, y, 0, sc, r, m, flip, 0, 255, m ? 0 : WHITE, 0, m ? c[0] : 0, m ? c[1] : 0, 0, BIAS0 + n | snow); };
   if (q) { lay(q.a, 0, 0, rot); if (!b.dry) lay(q.z[fz], 1, 1, rot); }
   /* the real people on board, and what lies on deck */
-  if (s > 6.5) {
+  if (s > 6.5 && q && (b.k === 'oorlog' || b.vl) && typeof deckCrew === 'function') deckCrew(b, q, B, F, s, now, sc, x, y, k, c);
+  else if (s > 6.5) {
     const P = q ? q.crew : O.crew, D = q ? q.hold : O.crew, n0 = q ? 2 : -1, it = b.load ? Spr['i_' + b.load] || Spr.crate_0 : null, room = P.length - (it && P.length > 1 ? 1 : 0); let n = 0;
     for (const id of b.crew || []) {
       if (n >= room) break; const p = S.pById.get(id); if (!p) continue; const pt = P[n++], kid = !isAdult(p), row = b.r === RACE_ORC && go && !fish, pose = kid ? 'a0' : row ? (f ? 'k1' : 's0') : b.st === 'vist' ? 's0' : 'a0';
@@ -61,5 +62,5 @@ function shipOne(b, B, F, L, s, now, dt) {
 }
 function shipsDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   const A1 = S.boats; SHOW.ships = 0; if (!A1 || !A1.length) return;
-  for (const b of A1) { if (b.hid || b.x < X0 - 3 || b.x > X1 + 3 || b.y < Y0 - 1 || b.y > Y1 + 4 || (s < 2 && b.k === 'visser')) continue; SHOW.ships++; shipOne(b, B, F, L, s, now, dt); }
+  for (const b of A1) { if (b.hid || b.x < X0 - 3 || b.x > X1 + 3 || b.y < Y0 - 1 || b.y > Y1 + 4 || (s < 2 && b.k === 'visser')) continue; SHOW.ships++; shipOne(b, B, F, L, s, now, dt); } if (typeof fleetDraw === 'function') fleetDraw(B, FL, F, X0, X1, Y0, Y1, s, now, dt);
 }

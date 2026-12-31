@@ -7,3 +7,8 @@ De mensen aan boord zijn echte bewoners, met een naam en een familie. Elk schip 
 Bij storm blijft iedereen binnen. In de Lange Winter liggen de schepen op het strand tot het ijs breekt, en in de Lange Nacht vaart niemand uit.
 Laat je een eiland oprijzen onder een schip? Dan zoekt het een andere weg.
 Straks: grote handelssteden aan zee, en schepen die onbekende eilanden ontdekken.
+
+**1 jan. Vloten.** Oorlog gaat nu ook over zee. Een rijk met een haven bouwt een paar oorlogsschepen: mensen een kasteelkogge, elfen een zwanenschip, dwergen een pantserboot, orks een langschip en kabouters een bijenboot.
+Woont de vijand op een ander eiland? Dan verzamelt het leger zich op de kade en stapt aan boord. De vloot steekt de zee over en loopt op het strand. De soldaten springen eraf en trekken op naar de stad, net als een gewoon leger. Na de oorlog varen ze weer naar huis.
+Bondgenoten komen ook over zee te hulp als een stad belegerd wordt.
+Volken op twee eilanden horen nu van elkaar. Soms worden ze vrienden, soms krijgen ze ruzie.
