@@ -3,7 +3,7 @@
 const DUUR = +(process.argv[2] || 300), { open, W, H } = require('./ui_shot.js');
 (async () => {
   const T = await open({ hash: '', clock: true, wait: 200 }), p = T.p, lying = W > H; await p.clock.pauseAt(new Date(Date.now() + 5000));
-  await T.ev(`{ window.__L=[]; window.__t=()=>performance.now()/1000; window.__z=__t(); const say=(k,t)=>{ if(t) __L.push([+(__t()-__z).toFixed(1),k,t.replace(/\s+/g,' ').trim()]) };
+  await T.ev(`{ window.__L=[]; window.__t=()=>performance.now()/1000; window.__z=__t(); const say=(k,t)=>{ if(t) __L.push([+(__t()-__z).toFixed(1),k,t.split(' ').filter(Boolean).join(' ')]) };
     const toast=document.querySelector('.toast'); let o=''; new MutationObserver(()=>{ const n=toast.hidden||toast.classList.contains('uit')?'':toast.textContent; if(n!==o){ if(n) say('melding',n); else if(o) say('weg',''); o=n } }).observe(toast,{attributes:true,childList:true,subtree:true,characterData:true});
     new MutationObserver(ms=>{ for(const m of ms) for(const e of m.addedNodes) say(e.classList.contains('lfn')?'lieveling':e.classList.contains('groot')?'NIEUWS':'nieuws',e.textContent) }).observe(document.querySelector('.news'),{childList:true});
     const bid=document.querySelector('.bid'); let b=bid.hidden; new MutationObserver(()=>{ if(bid.hidden!==b){ b=bid.hidden; say('gebed',b?'geen gebed meer':'gevouwen handen verschijnen') } }).observe(bid,{attributes:true});
