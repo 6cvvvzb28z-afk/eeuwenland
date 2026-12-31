@@ -43,7 +43,7 @@ function buildScene(now, dt) {
   const v = View, s = v.s, hw = v.w / 2 / s + 2.5, hh = v.h / 2 / s, ox = v.cx / s, oy = v.cy / s, X0 = v.x - ox - hw, X1 = v.x - ox + hw, Y0 = v.y - oy - hh - 1.5, Y1 = v.y - oy + hh + 5 + Rel.max, B = Bf.main, FL = Bf.flat, F = Bf.fx, L = Bf.lights; B.n = FL.n = F.n = 0; L.length = 0;
   const night = Lit.night, far = s < 6.5, acts = SHOW.acts = {}; let inview = 0, fight = 0, built = 0; SHOW.anim = {};
   // who is awake indoors: their windows are lit
-  const lit = Bf.lit; lit.clear(); if (s > 2.4) for (const p of S.people) if (p.inside && p.act !== A.SLEEP) lit.add(p.inside);
+  const lit = Bf.lit; lit.clear(); if (s > 2.4) { const lamp = (S.sky || 0) < -0.6 ? 0.55 : 0.2, dn = dayNow(); for (const p of S.people) if (p.inside && (p.act !== A.SLEEP || hash2(p.inside, dn) < lamp)) lit.add(p.inside); }       // some leave a lamp burning, in the Long Night half the village does
   const big = s < 6 ? lerp(1.75, 1, clamp((s - 1.6) / 4.4, 0, 1)) : 1;
   // what is left of houses that burnt or fell down, until the village has cleared and rebuilt them
   if (!far) for (const t of S.towns) if (t.rebuild && t.rebuild.length) for (const q of t.rebuild) { if (q.x < X0 - 3 || q.x > X1 + 1 || q.y < Y0 - 3 || q.y > Y1 + 1 || G.bld[q.y * G.W + q.x]) continue; const d = BT[q.type], z = Spr['debris_' + q.x % 3]; if (z && d && d.solid) B.add(z, q.x + d.w / 2, q.y + d.h - 0.12, 0, 0.95, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, 0); }

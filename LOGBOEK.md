@@ -2,6 +2,22 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.5.0 (31 december 2026)
+
+Lange tijden, levende dieren, boerendorpen en gebeden.
+
+- **Lange tijden.** De wereld kent geen gewone jaren meer, maar jaren van dag, jaren van sneeuw en soms een Lange Nacht waarin de zon niet opkomt. Niemand weet hoelang ze duren. Bij Hemel kies jij welke tijd begint en voor hoelang
+- Volken bereiden zich voor: ze leggen voorraad aan, delen kleine porties uit, vissen door het ijs en lopen over bevroren rivieren. Een vorst die zijn volk er goed doorheen helpt, krijgt een bijnaam. Onder een slechte sterven er veel meer mensen
+- Sneeuw op de daken, rook uit de schoorstenen, fakkels in het donker en noorderlicht in de Lange Nacht
+- **45 soorten dieren**, elk op zijn eigen plek: rendieren en mammoeten in het noorden, leeuwen en zebra's op de savanne, tijgers en apen in het oerwoud, walvissen in zee
+- Vogels die echt vliegen, roofdieren die jagen, prooien die vluchten, jongen die hun moeder volgen
+- **Boerendorpen rond de steden**: veedorpen, graandorpen, vissersdorpen en mijnwerkersdorpen, die hun waar met karren naar de stad brengen
+- Herders die melken, scheren en kaas maken, stallen en weiden met vee
+- Kathedralen en kastelen in de grootste steden
+- **Gebeden.** Bewoners vragen jou om hulp. Je verhoort ze, laat ze gaan of straft ze, en naar wat je doet geven de volken jou een naam
+- Water breekt nu echt een krater binnen en stroomt naar het diepste punt. Wie een ramp overleeft, sticht een nieuw dorp met de oude naam erin
+- Liggend staat wie je volgt nu midden in het vrije deel van het scherm
+
 ## 0.4.0 (30 december 2026)
 
 Bergen met echte hoogte, steden, zwaardere krachten en een scherm voor liggend spelen.

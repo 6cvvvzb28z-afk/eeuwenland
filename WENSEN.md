@@ -10,9 +10,9 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Bossen en bergen die je van ver ziet, met meer detail van dichtbij | Klaar |
 | Een landschap waarin elke plek een eigen hoogte heeft, bergen als deel van de kaart | Klaar |
 | Kraters die blijven en vollopen als het regent | Klaar |
-| Lange tijden zoals jaren van dag, jaren van nacht en jaren van sneeuw | Bezig: te zien, de volken leren er nog mee leven |
-| Als god kiezen welke tijd begint | Bezig |
-| Alles vult het hele scherm, niets afgesneden door de ronde hoeken | Bezig |
+| Lange tijden zoals jaren van dag, jaren van nacht en jaren van sneeuw | Klaar |
+| Als god kiezen welke tijd begint | Klaar |
+| Alles vult het hele scherm, niets afgesneden door de ronde hoeken | Klaar, wacht op jouw oordeel |
 | Belangrijke dingen blijven zichtbaar als je ver uitzoomt | Klaar |
 | Rivieren die natuurlijk kronkelen | Klaar |
 | Logisch klimaat: regen, droogte, sneeuw, woestijn, moeras | Klaar |
@@ -33,13 +33,14 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | Eerst modderpaden, later grind en steen | Klaar |
 | Geloofwaardige dorpen, per volk anders aangelegd | Klaar, steden worden nog mooier |
 | Na brand en rampen zelf opruimen en herbouwen | Klaar |
-| Elk volk eigen huizen, landbouw, oorlogslust en handel | Bezig |
-| Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderd jaar goed |
+| Elk volk eigen huizen, landbouw, oorlogslust en handel | Klaar |
+| Dorpen die gezond doorgroeien, ook na honderden jaren | Bezig: eerste honderdvijftig jaar goed |
 | Een echte stad met dorpen eromheen die hem voeden | Klaar: 350 tot 550 inwoners in de proeven |
-| Meer dieren die bij hun streek passen, ook vogels | Bezig: alle tekeningen klaar |
-| Roofdieren die jagen, dieren die jongen krijgen | Bezig |
-| Vee houden en fokken, boerendorpen rond de steden | Bezig |
-| Lievelingen: iemand bewaren en volgen | Bezig: in de volgende versie |
+| Meer dieren die bij hun streek passen, ook vogels | Klaar: 45 soorten |
+| Roofdieren die jagen, dieren die jongen krijgen | Klaar |
+| Vee houden en fokken, boerendorpen rond de steden | Bezig: dorpen, herders en stallen zijn er, het fokken komt nog |
+| Lievelingen: iemand bewaren en volgen | Klaar |
+| Bewoners die tot je bidden en om hulp vragen | Klaar |
 
 ## Rijken
 
@@ -57,12 +58,12 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 |---|---|
 | Regen, bliksem, storm, droogte, aardbeving, meteoor | Klaar |
 | Vulkaan: een berg barst open | Klaar |
-| Oogst laten slagen of mislukken | Bezig: moet meer gevolgen krijgen |
+| Oogst laten slagen of mislukken | Klaar: kleinere porties en soms honger |
 | Ziekte zaaien en genezen | Klaar |
 | Zelf kiezen hoe groot de cirkel van een kracht is | Klaar |
 | Iedereen profeet kunnen maken | Klaar |
 | Atoombom | Klaar |
-| Nog meer vernieling: laser, zwart gat, zinkgat, sprinkhanen, zandstorm | Bezig |
+| Nog meer vernieling: laser, zwart gat, zinkgat, sprinkhanen, zandstorm | Klaar |
 | Oorlog en vrede laten beginnen | Klaar |
 | Gum voor dode en verbrande bomen | Klaar |
 | Eigen ideeën: oppakken met de hand, liefdespijl, halfgod, vloedgolf, goudregen, zonsverduistering | Klaar |
@@ -73,11 +74,11 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 |---|---|
 | Tijd stil, langzaam, snel tot 100 keer | Klaar |
 | In pauze staat echt alles stil, ook wat je neerzet | Klaar |
-| Liggend spelen met weinig knoppen in beeld | Bezig |
-| Kruisjes die altijd werken | Bezig |
+| Liggend spelen met weinig knoppen in beeld | Klaar |
+| Kruisjes die altijd werken | Klaar |
 | Teller van alle levende wezens, per volk | Klaar |
 | Tab "Verhaal": de geschiedenis als verhaal | Klaar |
-| Terugkijken naar de kaart van vroeger | Bezig |
+| Terugkijken naar de kaart van vroeger | Klaar: "Toen en nu" bij Verhaal |
 | Geluid en muziek zonder auteursrechtproblemen | Klaar, nog te beluisteren op een echte iPhone |
 
 ## Als echte app
