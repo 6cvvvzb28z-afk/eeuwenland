@@ -10,7 +10,7 @@ function simStep(dt) {
   if (G.regionDirty) { buildRegions(); RT.clear(); RTV++; }
   if (S.lastSeason !== day) { S.lastSeason = day; seasonTurn(); }
   const P = S.people; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p) stepPerson(p, dt); }
-  const N = S.animals; for (let i = N.length - 1; i >= 0; i--) { const a = N[i]; if (a) stepAnimal(a, dt); }
+  animalsStep(dt);
   for (let i = S.towns.length - 1; i >= 0; i--) { const t = S.towns[i]; if (!t) continue; if (t.day !== day && h >= 4.4 + (t.id % 14) * 0.09) townDay(t); else if (S.time > t.plan) planBuild(t); }
   for (let i = S.realms.length - 1; i >= 0; i--) { const r = S.realms[i]; if (r && r.day !== day && h >= 2.6 + (r.id % 11) * 0.1) realmDay(r); }
   for (let i = S.armies.length - 1; i >= 0; i--) { const a = S.armies[i]; if (a) armyTick(a, dt); }

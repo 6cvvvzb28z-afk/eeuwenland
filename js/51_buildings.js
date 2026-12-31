@@ -1777,6 +1777,22 @@ function artFolkSign(r) {
   return artDone(cv, 8, 890 + r, { sr: 3 });
 }
 function artFolkThings(add) { const put = (n, cv) => add(n, cv, cv.cx, cv.gy); for (let r = 1; r < 5; r++) { put('bench_' + r, artBench(r)); put('signpost_' + r, artFolkSign(r)); for (let v = 0; v < 3; v++) put(`tub_${r}_${v}`, artFolkTub(r, v)); } }
+/* ------------------------------------------------------------------ garden plots of one tile at their true size: 24 x 23 in a frame of planks, 30 x 30 in all, so that two neighbours just do not touch
+   tuin_leeg_0 dug over, tuin_sneeuw_0 under snow, tuin_<v>_0 young and tuin_<v>_1 ripe (v 0 cabbages, 1 carrots, 2 beans on poles) */
+function artTuin(k, st) {
+  const cv = artSheet(56, 60, 28, 48), g = cv.gy, cx = cv.cx, O = ARB.oak, S = ARB.soil, L = ART_CROP, cold = k === 'sneeuw', W = 24, x0 = cx - 12, y0 = g - 24, f = artField(3.2, 2.4, 0.45, 62), r = artRng(st * 7 + (k === 'leeg' ? 3 : cold ? 5 : k * 11 + 9)), rows = [y0 + 5, y0 + 11, y0 + 17, y0 + 22];
+  for (let y = 0; y < 24; y++) for (let x = 0; x < W; x++) { const q = ((y + y0) % 96) * 96 + (x + x0) % 96, v = (y + 1) % 6; let T = v < 1 ? 1 : v < 2 ? 1.9 : v < 4 ? 3.5 : 2.6; T += (f.rr[q] - 0.5) * 1.1 - (y < 2 || x < 1 ? 1 : 0); cv.set(x0 + x, y0 + y, cold ? ART_SNOW[clamp(Math.round(T * 0.75 + 1), 1, 4)] : S[clamp(Math.round(T), 0, 5)]); }
+  /* the frame, with a peg at every corner */
+  for (let i = -2; i < W + 2; i++) { cv.set(x0 + i, y0 - 2, O[5]); cv.set(x0 + i, y0 - 1, O[i % 13 === 11 ? 1 : 3]); cv.set(x0 + i, g, O[5]); cv.set(x0 + i, g + 1, O[i % 13 === 11 ? 0 : 2]); } for (let j = -1; j < 24; j++) { cv.set(x0 - 2, y0 + j, O[5]); cv.set(x0 - 1, y0 + j, O[3]); cv.set(x0 + W, y0 + j, O[4]); cv.set(x0 + W + 1, y0 + j, O[2]); } for (const a of [-2, W - 1]) for (const b of [y0 - 3, g - 2]) { cv.rect(x0 + a, b, 3, 4, O[3]); cv.rect(x0 + a, b, 1, 4, O[5]); cv.rect(x0 + a, b, 3, 1, O[5]); }
+  const m = (rw, x, yb) => cv.map(rw, { ...ART_BPAL, L: L[5], l: L[4], k: L[3], K: L[2], n: L[1], c: pxHex('#f08a3a'), C: pxHex('#ffb45c'), t: pxHex('#c9582a'), r: pxHex('#e04a3a'), R: pxHex('#ff8a70') }, x, yb - rw.length + 1);
+  if (k === 'leeg') { for (let i = 0; i < 9; i++) cv.set(x0 + 2 + r() * 20 | 0, y0 + 3 + r() * 19 | 0, i % 3 ? S[5] : ARB.stone[4]); artP(cv, ['.ooo.', '..o..', '..o..', '..o..', '..o..', '.IiU.', '.IiU.', '..U..'], x0 + 17, y0 + 9); }
+  if (cold) { for (const [a, b] of [[4, 0], [12, 1], [19, 2], [8, 3], [16, 3]]) { cv.set(x0 + a, rows[b], ARB.thatch[2]); cv.set(x0 + a, rows[b] - 1, ARB.thatch[3]); cv.set(x0 + a + 1, rows[b] - 2, ARB.thatch[3]); } for (let x = 0; x < cv.w; x++) for (let y = 0; y < g + 3; y++) { const c = cv.get(x, y); if (c === O[5]) cv.set(x, y, ART_SNOW[4]); } }
+  if (k === 0) for (const y of rows) for (let x = 0; x < 4; x++) st ? m([['.lLl..', 'lLlkl.', 'lkLlkK', 'KklkKn', '.nKKn.'], ['..lLl.', '.lklLl', 'KkLlkl', 'nKklkK', '.nKKn.']][(x + y) & 1], x0 + x * 6, y) : m(['l.l', '.k.', '.K.'], x0 + 1 + x * 6 + (r() * 1.6 | 0), y);
+  if (k === 1) for (const y of rows) for (let x = 0; x < 6; x++) st ? m(['L.l.L', '.lkl.', 'l.k.K', '.cCc.', '.tct.'], x0 + x * 4, y + 1) : m(['l.l', '.K.'], x0 + 1 + x * 4 + (r() * 1.4 | 0), y);
+  if (k === 2) for (const y of [y0 + 12, y0 + 23]) for (let x = 0; x < 3; x++) { const X = x0 + 4 + x * 8; for (const s of [-1, 1]) cv.line(X + s * 3, y, X - s, y - 12, O[s < 0 ? 4 : 2]); if (st) { m(['...l....', '..lLk...', '.kLlkr..', '.lRkLk..', 'kLlkKlk.', 'lkKrLlkK', 'KlLkkRkn', '.nKkKKn.'], X - 4, y); m(['.lk.', 'lLkK', '.kKn'], X - 2, y - 8); } else m(['..l.', '.kL.', 'l.k.', '.lK.'], X - 2, y); }
+  return cv.outline(0.6, 0.45);
+}
+function artGardens(add) { const p = (n, c) => add(n, c, c.cx, c.gy); p('tuin_leeg_0', artTuin('leeg', 0)); p('tuin_sneeuw_0', artTuin('sneeuw', 0)); for (let v = 0; v < 3; v++) for (let s = 0; s < 2; s++) p(`tuin_${v}_${s}`, artTuin(v, s)); }
 function artWalls(add) { artWallHuman(add); artWallDwarf(add); artWallOrc(add); artWallElf(add); artWallGnome(add); }
 const ART_BTYPES = [['store', 0], ['fish', 0], ['mine', 0], ['smith', 0], ['market', 0], ['barracks', 0], ['inn', 0], ['school', 0], ['mill', 0], ['tower', 0], ['port', 0], ['temple', 0], ['temple', 1], ['hall', 0], ['hall', 1]];
 function artBuildings(add) {
@@ -1784,5 +1800,5 @@ function artBuildings(add) {
   [artHumanHouse, artElfHouse, artDwarfHouse, artOrcHouse, artGnomeHouse].forEach((f, r) => J.push(() => { for (let t = 0; t < 4; t++) { put(`b_house_${r}_${t}`, f(t, 0)); if (t === 1 || t === 2) put(`b_house_${r}_${t}_b`, f(t, 1)); if (t === 1) put(`b_house_${r}_1_c`, artCottageC(r)); } }));
   [[artHumanCity, 0], [artElfCity, 1], [artDwarfCity, 2], [artOrcCity, 3], [artGnomeCity, 4]].forEach(([f, r]) => J.push(() => { for (const t of [4, 5]) { put(`b_house_${r}_${t}`, f(t, 0)); put(`b_house_${r}_${t}_b`, f(t, 1)); } }));
   [artHumanBuild, artElfBuild, artDwarfBuild, artOrcBuild, artGnomeBuild].forEach((f, r) => J.push(() => { for (const [k, t] of ART_BTYPES) put(`b_${k}_${r}_${t}`, f(k, t)); })); for (const [f, r] of [[artHumanBig, 0], [artElfBig, 1], [artDwarfBig, 2], [artOrcBig, 3], [artGnomeBig, 4]]) J.push(() => { for (const [k, n] of [['temple', 'temple_big'], ['hall', 'castle']]) { put(`b_${k}_${r}_2`, f(k)); add.alias(`${n}_${r}`, `b_${k}_${r}_2`); add.alias(`${n}_${r}_w`, `b_${k}_${r}_2_w`); } });
-  J.push(() => artWalls(add), () => artStreetThings(add), () => artFolkThings(add), () => artSites(add, put), () => artFarm(add, put), () => artTrades(add), () => artBridges(add), () => artFarmProps(add, put)); return J;
+  J.push(() => artWalls(add), () => artStreetThings(add), () => artFolkThings(add), () => artSites(add, put), () => artFarm(add, put), () => artTrades(add), () => artGardens(add), () => artBridges(add), () => artFarmProps(add, put)); return J;
 }

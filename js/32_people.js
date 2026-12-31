@@ -590,6 +590,14 @@ function moodGoal(p, t) {
   m += (t.feast >= DN - 1 ? 9 : 0) - (p.grief > S.time ? 20 : 0) - (S.time < t.alarm ? 10 : 0) - (t.siege ? 8 : 0) - (p.sick ? 15 : 0) + (p.bless > S.time ? 22 : 0) - (t.captured > S.time ? 10 : 0) - (t.cold ? 9 : 0) + (p.job === 'kind' ? 8 : 0) + (p.wishT ? 4 : 0) + (has(p, 'vriend') ? 4 : 0) - (has(p, 'drift') ? 5 : 0);
   if (p.faith && t.faith && p.faith !== t.faith) m += t.minor || 0; return m;
 }
+/* A long winter takes the old first, then the sick, the smallest and whoever has no roof. How many depends on how the village has prepared: t.hs = hardship, 0 = food, wood and houses for everybody, 1.5 = small portions,
+   3 = small portions and a cold hearth. A healthy grown-up in a warm house with food on the table does not die of the cold */
+function winterTakes(p, t, age) {
+  const h = p.home && S.bById.get(p.home), H = (t.hs || 0) + (h ? HOUSE[h.tier].q < 0 ? 0.5 : HOUSE[h.tier].q < 3 ? 0.2 : 0 : 0.8), old = isOld(p), kid = !isAdult(p), weak = has(p, 'teer');
+  let c = old ? 0.011 + 0.03 * H : age < 2 ? 0.003 + 0.013 * H : kid ? 0.0018 * Math.max(0, H - 0.3) : 0.0034 * Math.max(0, H - 0.6); if (weak && !old) c += 0.0015 + 0.008 * H; if (p.sick) c += 0.02 + 0.03 * H; if (!h) c += 0.014;
+  if (!chance(c * (warmth(t) > 120 ? 0.5 : 1) * clamp(S.people.length / 250, 0.75, 1.3))) return false;
+  const u = p.male ? 'zijn' : 'haar'; life(p, !h ? 'had geen dak boven het hoofd toen de winter kwam' : t.cold ? 'zat zonder brandhout in de ergste kou' : p.sick ? 'werd ziek toen de sneeuw het hoogst lag' : old ? H > 1.2 ? `gaf ${u} eten aan de kinderen` : 'was te oud voor nog een winter' : age < 2 ? 'was te klein voor zoveel kou' : H > 1.2 ? 'at te weinig om de winter door te komen' : `was altijd al teer, en deze winter was te lang`); die(p, 'kou'); return true;
+}
 function dailyPerson(p) {
   const R = RACES[p.race], age = ageOf(p), t = p.town ? S.tById.get(p.town) : null;
   if (age > p.life) return die(p, 'ouderdom');
@@ -602,9 +610,9 @@ function dailyPerson(p) {
   p.luck = p.luck * 0.8 + gauss() * 4.5; p.mood = clamp(lerp(p.mood, moodGoal(p, t), 0.35), 2, 100);
   if (p.faith) { p.dev = clamp(p.dev + (has(p, 'vroom') ? 1.5 : has(p, 'twijfel') ? -2 : -0.5) + (p.bless > S.time ? 3 : 0), 0, 100); if (p.dev <= 0 && !p.prophet && chance(0.15)) { p.faith = 0; p.sched = null; life(p, 'verloor het geloof'); } }
   // illness: now and then on its own, often when a fever goes round
-  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (CN === 3 ? hardNow() ? 1.9 : 1.6 : 1) * (t.cold ? 3 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
+  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (CN === 3 ? hardNow() ? 1.2 + 2.6 * (t.hs || 0) : 1.6 : 1) * (t.cold ? 1.6 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
   if (S.plague && p.sick > 0) near(p.x, p.y, 3, false, q => { if (!q.sick && q.imm < S.time && chance(0.12)) q.sick = 2 + rnd() * 2; });
-  if (hardNow() && !p.sick) { const w = isOld(p) ? 0.05 : age < 2 ? 0.022 : has(p, 'teer') ? 0.014 : 0.0046, h = p.home && S.bById.get(p.home); if (chance(w * (t.cold ? 3.5 : 1) * (t.ration < 0.7 ? 2.2 : t.ration < 0.9 ? 1.1 : 0.55) * (S.frost > 1.3 ? 1.4 : 1) * clamp(S.people.length / 250, 0.75, 1.3) * (!h ? 2 : HOUSE[h.tier].q < 3 ? 1.15 : 0.8) * (warmth(t) > 120 ? 0.5 : 1))) return die(p, 'kou'); }
+  if (hardNow() && winterTakes(p, t, age)) return;
   // love that takes too long finds a way
   if (p.love) { const q = S.pById.get(p.love); if (!q || q.love !== p.id || q.spouse) p.love = 0; else if (S.time - p.loveT > DAY * 5 && !p.trip && !q.trip && !p.army && !q.army && p.town === q.town && p.id < q.id) marry(p, q); else if (S.time - p.loveT > DAY * 14) { p.love = 0; q.love = 0; } }
   if (p.wish && !p.wishT) { if (p.wish === 'gezin' && p.kids.length > 4) granted(p, 'gezin', 'kreeg het grote gezin waar het hart naar uitging'); else if (p.wish === 'huis') { const b = p.home && S.bById.get(p.home); if (b && b.tier > 1) granted(p, 'huis', `ging wonen in een ${bName(b)}`); } else if (p.wish === 'kennis' && p.know + (age - R.adult) * 0.6 > 40) granted(p, 'kennis', 'wist alles wat er te weten viel'); }

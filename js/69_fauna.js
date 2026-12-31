@@ -4,7 +4,9 @@
    faunaOne draws one animal and is called from the animal loop of the scene; faunaDraw draws everything around them. Only Math.random here, never rnd. */
 
 /* ---- which picture. This is the one place where a missing picture is replaced by one of about the same size ---- */
-const FA_BACK = ['konijn', 'konijn', 'schaap', 'hert', 'koe', 'beer', 'beer'], FA_YOUNG = { lam: 1, kalf: 1, kuiken: 1, veulen: 1 };
+const FA_BACK = ['konijn', 'konijn', 'schaap', 'hert', 'koe', 'beer', 'beer'], FA_YOUNG = { lam: 1, kalf: 1, kuiken: 1, veulen: 1, big: 1, frisling: 1, geitje: 1, hertkalf: 1, witkalf: 1 };
+/* coats: a colour that is laid over the picture (0xAABBGGRR) */
+const FA_TINT = [0xffffffff, 0xffb4d0ee, 0xff90b2e0, 0xffa8acb6], FA_SOFT = [0xffffffff, 0xffdce6f6, 0xffc4d4ea, 0xffd0d2d8], FA_WILD = [0xffffffff, 0xffeef4ff, 0xffdfe8f6, 0xffe9e9ec], FA_TAM = { koe: FA_TINT, schaap: FA_TINT, geit: FA_TINT, paard: FA_TINT, kip: FA_TINT, konijn: FA_TINT, varken: FA_SOFT, hond: FA_SOFT, zwijn: FA_SOFT };
 const _fa = new Map();
 /* the picture of look kd (kind k) in frame f: its own, else that of the plain kind, else its standing frame, else an animal of the same size */
 function faPic(kd, k, f) {
@@ -16,8 +18,8 @@ function faPic(kd, k, f) {
 /* the look of this animal: the tame cow is spotted, the ram has horns, the young have their own picture where the painter made one */
 function faKind(a, s, age) {
   const k = a.k, yg = age < s.adult * 0.6;
-  if (a.own) { switch (k) { case 'koe': return yg ? 'kalf' : 'tamkoe'; case 'paard': return yg ? 'veulen' : 'tampaard'; case 'schaap': return yg ? 'lam' : CN === 1 ? 'kaalschaap' : 'schaap'; case 'kip': return yg ? 'kuiken' : a.male ? 'haan' : 'kip'; case 'hert': return a.male && !yg ? 'tamhert' : 'tamhinde'; case 'geit': return 'tamgeit'; case 'wolf': return 'tamwolf'; case 'zwijn': return 'tamzwijn'; } return k; }
-  switch (k) { case 'hert': return a.male && !yg ? 'hert' : 'hinde'; case 'leeuw': return a.male && !yg ? 'leeuw' : 'leeuwin'; case 'schaap': return yg ? 'lam' : 'schaap'; case 'kip': return yg ? 'kuiken' : a.male ? 'haan' : 'kip'; } return k;
+  if (a.own) { switch (k) { case 'koe': return yg ? 'kalf' : 'tamkoe'; case 'paard': return yg ? 'veulen' : 'tampaard'; case 'schaap': return yg ? 'lam' : CN === 1 ? 'kaalschaap' : 'schaap'; case 'kip': return yg ? 'kuiken' : a.male ? 'haan' : 'kip'; case 'hert': return yg ? 'witkalf' : a.male ? 'tamhert' : 'tamhinde'; case 'geit': return yg ? 'geitje' : 'tamgeit'; case 'wolf': return 'tamwolf'; case 'zwijn': return yg ? 'frisling' : 'tamzwijn'; case 'varken': return yg ? 'big' : 'varken'; } return k; }
+  switch (k) { case 'hert': return yg ? 'hertkalf' : a.male ? 'hert' : 'hinde'; case 'zwijn': return yg ? 'frisling' : k; case 'geit': return yg ? 'geitje' : k; case 'varken': return yg ? 'big' : k; case 'leeuw': return a.male && !yg ? 'leeuw' : 'leeuwin'; case 'schaap': return yg ? 'lam' : 'schaap'; case 'kip': return yg ? 'kuiken' : a.male ? 'haan' : 'kip'; } return k;
 }
 /* for others: the picture of an animal in a frame ('w0' stands, 'g0' eats, 'z0' sleeps), and the name of its portrait */
 function faunaSpr(a, f) { const s = SPEC[a.k]; return s ? faPic(faKind(a, s, (S.time - a.born) / YEAR), a.k, f) : null; }
@@ -55,7 +57,8 @@ function faunaOne(a, B, FL, F, s, now, asc) {
   }
   let f = a.tx >= 0 ? 'w' + ((now * k.sp * (a.run ? 3.6 : 2.3) + a.id) & 3) : a.act === 2 ? 'z0' : a.act === 3 ? 'g0' : 'w0';
   if (k.amph && G.terr[(y | 0) * G.W + (x | 0)] <= T.LAKE) f = 'z0';       // floating
-  const q = faPic(kd, a.k, f); if (!q) return; B.add(q, x, y, 0, sc, 0, 0, flip, 0, 255, WHITE, 0, 0, 0, 0, BIAS0);
+  const tint = a.own ? FA_TAM[a.k] ? FA_TAM[a.k][a.v & 3] : WHITE : FA_WILD[a.v & 3]; if (a.own) sc *= 0.87 + (a.q || 30) * 0.0027;       // well bred cattle is bigger, and its coat runs in the family
+  const q = faPic(kd, a.k, f); if (!q) return; B.add(q, x, y, 0, sc, 0, 0, flip, 0, 255, tint, 0, 0, 0, 0, BIAS0);
   if (a.act === 2 && s > 20 && k.size > 2 && ((now * 0.5 + a.id) % 6) < 1.3) { const z = Spr.fx_zzz; if (z) F.add(z, x + 0.3, y, q[3] / 32 + 0.15 + ((now * 0.5 + a.id) % 6) * 0.15, 0.7, 0, 2, 0, 0, 190, WHITE, 0, 0, 0, 0, BIAS0); }
 }
 
@@ -87,7 +90,7 @@ function faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   // the coop, the hutch and the beehives of every village that keeps animals (barns and pens are drawn by the village, 67_village.js)
   if (s > 4.5) for (const t of S.towns) {
     if (!t.stock || t.x < X0 - 18 || t.x > X1 + 18 || t.y < Y0 - 18 || t.y > Y1 + 18) continue; const st = t.stock; let any = 0; for (const k in st) any += st[k]; if (!any) continue;
-    if (s > 7) { const sp = faSpots(t); let n = 0; if (st.kip > 0 && sp[n] !== undefined && !doneB(t, 'hok')) { const j = sp[n++]; add(Spr.hok_kip, j % W + 0.5, ((j / W) | 0) + 0.9); } if (st.konijn > 0 && sp[n] !== undefined) { const j = sp[n++]; add(Spr.hok_konijn, j % W + 0.5, ((j / W) | 0) + 0.9); } if (t.race === RACE_GNOME && t.people.length >= 8 && sp[n] !== undefined && !doneB(t, 'bijenkorf')) { const j = sp[n++]; add(Spr.bijenkorf_0, j % W + 0.5, ((j / W) | 0) + 0.9); if (CN < 2 && Lit.night < 0.3 && s > 16 && Math.random() < dt * 3) part({ n: 'fx_dot', m: 3, x: j % W + 0.5 + rr(-0.4, 0.4), y: ((j / W) | 0) + 0.7, z: rr(0.2, 0.7), vx: rr(-0.5, 0.5), vy: rr(-0.2, 0.2), vz: rr(-0.1, 0.2), d: rr(0.8, 1.6), s: 0.3, c: 0xff30c8f0 }); } }
+    if (s > 7) { const sp = faSpots(t); let n = 0; if (st.kip > 0 && sp[n] !== undefined && !farmsOf(t).length) { const j = sp[n++]; add(Spr.hok_kip, j % W + 0.5, ((j / W) | 0) + 0.9); } if (st.konijn > 0 && sp[n] !== undefined && !farmsOf(t).length) { const j = sp[n++]; add(Spr.hok_konijn, j % W + 0.5, ((j / W) | 0) + 0.9); } if (t.race === RACE_GNOME && t.people.length >= 8 && sp[n] !== undefined && !doneB(t, 'bijenkorf')) { const j = sp[n++]; add(Spr.bijenkorf_0, j % W + 0.5, ((j / W) | 0) + 0.9); if (CN < 2 && Lit.night < 0.3 && s > 16 && Math.random() < dt * 3) part({ n: 'fx_dot', m: 3, x: j % W + 0.5 + rr(-0.4, 0.4), y: ((j / W) | 0) + 0.7, z: rr(0.2, 0.7), vx: rr(-0.5, 0.5), vy: rr(-0.2, 0.2), vz: rr(-0.1, 0.2), d: rr(0.8, 1.6), s: 0.3, c: 0xff30c8f0 }); } }
   }
   // a horse before the cart of whoever drives one, when the village has horses
   if (s > 7) for (const p of S.people) {

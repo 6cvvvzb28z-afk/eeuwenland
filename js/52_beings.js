@@ -600,6 +600,136 @@ function artFrostMelt() {
   for (const [x, y] of [[-6, 2], [-5, 2], [-3, 3], [2, 2], [3, 2]]) li.set(X + x, cy + y, pxAlpha(L1, 90)); ob.free(); return [cv, X, G, null, li];
 }
 function artFrost(add) { for (const p of ['w0', 'w1', 'w2', 'w3', 'g0']) add('a_vorstgeest_' + p, ...artFrostGhost(p)); add('a_vorstgeest_z0', ...artFrostMelt()); }
+/* ------------------------------------------------------------------ ships: one kind for every people, bow to the right
+   Layers with one anchor (middle of the ship, on the waterline), from the back to the front:
+     schip_<r>_a       mast, far side, inside of the hull. M.crew = three places for feet, M.load = the same three a little higher, for goods, M.chim = chimney (dwarves)
+     schip_<r>_z<f>    the sail in the colours of the realm (material codes like flags: 3 main, 4 second)
+     (your own people or goods on M.crew)
+     schip_<r>_<f>     near side; oars and paddle wheel move. _w = its lamps
+     schip_<r>_golf_<f> foam; leave it out for a ship that lies still or on the beach */
+const ART_SHIP_G = 84, ART_SHIP_X = 52, artShipCv = () => new PxCanvas(108, 100);
+/* planks that follow the upper edge s(x); the ends lean in towards the water */
+function artHullSide(cv, o) {
+  const X = ART_SHIP_X, g = ART_SHIP_G; for (let x = o.a; x <= o.b; x++) { const t = Math.round(g - o.s(x)), H = g - t + 0.5; for (let y = t; y <= g; y++) {
+    const j = y - t, v = j / H, L = o.a + (o.wa - o.a) * Math.pow(v, o.pa || 1), Q = o.b + (o.wb - o.b) * Math.pow(v, o.pb || 1); if (x < L - 0.5 || x > Q + 0.5) continue; const h = o.h || 3, i = Math.floor(j / h), f = j % h, u = (x - o.a) / (o.b - o.a); let T = (o.tone || 3.5) - v * 1.1 - (u - 0.4) * 0.8 + (o.skin ? o.skin(x, j, i, f) : (hash2(i * 3 + (((x + 60 + i * 11) / 27) | 0), o.sd || 5) - 0.5) * 0.7 + (f === 0 ? 0.6 : f === h - 1 ? -1.5 : 0) - ((x + 60 + i * 11) % 27 === 0 && f < h - 1 ? 0.7 : 0)) - (x > Q - 1.5 ? 0.8 : 0) + (x < L + 1.5 ? 0.4 : 0); if (y > g - 2) T -= 1; let R = o.R; if (o.band && i === o.band[0]) R = o.band[1]; cv.set(X + x, y, R[clamp(Math.round(T), 0, 5)]); } }
+  for (let x = o.a - 1; x <= o.b + 1; x++) { const t = Math.round(g - o.s(clamp(x, o.a, o.b))); cv.set(X + x, t - 1, (o.rim || o.R)[5]); cv.set(X + x, t, (o.rim || o.R)[3]); }
+}
+/* the inside of the far side, seen over the near one */
+function artHullIn(cv, o, d0 = 9) { const X = ART_SHIP_X, g = ART_SHIP_G, m = (o.a + o.b) / 2, w = (o.b - o.a) / 2; for (let x = o.a + 1; x < o.b; x++) { const t = Math.round(g - o.s(x)), d = Math.round(d0 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs((x - m) / w), 3)))); for (let y = t - d; y < t + 3; y++) { const j = y - t + d; cv.set(X + x, y, o.R[j === 0 ? 5 : j === 1 ? 3 : clamp(Math.round(1.9 - (j > d - 2 ? 0.9 : 0) + ((x + 60) % 7 === 0 ? 1.2 : 0) - (j === 2 ? 0.8 : 0)), 0, 5)]); } } }
+/* a sail in material codes: edge(j) = [left, right] on row j of h, two(u, v) = in the second colour?, hole(u, v) */
+function artSail(cv, y0, h, edge, two, f, o = {}) {
+  const X = ART_SHIP_X; for (let j = 0; j < h; j++) { const [a, b] = edge(j / (h - 1), j); for (let i = Math.round(a); i <= Math.round(b); i++) { const u = (i - a) / (b - a || 1), v = j / (h - 1); if (o.hole && o.hole(u, v, i, j)) continue; let sh = 134 + Math.sin(u * Math.PI * 0.95 + 0.25) * 22 - u * 34 + Math.sin(u * 13 + v * 2 + f * 2.2) * (o.fold === undefined ? 8 : o.fold) - (j < 2 ? 20 : 0) - (j > h - 3 ? 22 : 0) + Math.sin(v * Math.PI) * 10; if (o.seam && j % o.seam === o.seam - 1) sh -= 14; const m = o.mat && o.mat(u, v, i, j) || (two(u, v, i, j) ? 4 : 3); cv.set(X + i, y0 + j, pxRGB(clamp(Math.round(m === 4 ? sh * 0.94 : sh), 60, 190), m * 16, 0)); } }
+}
+const artPennant = (cv, x, y, f, L = 12) => { for (let i = 0; i < L; i++) { const dy = Math.round(Math.sin(i * 0.7 + f * Math.PI) * 1.2), n = Math.max(1, Math.round(5 - i * 4.4 / L)); for (let j = 0; j < n; j++) cv.set(x + i, y + dy + j + (i >> 2), pxRGB(j === 0 ? 150 : 118 - i, 48, 0)); } };
+const artRopeLine = (cv, x0, y0, x1, y1, c = ARB.hide[2]) => cv.line(ART_SHIP_X + x0, ART_SHIP_G + y0, ART_SHIP_X + x1, ART_SHIP_G + y1, c);
+/* lamp on a ship; the light goes to the _w picture */
+const ART_SHIPLAMP = ['.u.', 'uUu', 'YYY', 'YwY', 'YYY', 'uUu'];
+function artShip(r, part, f = 0) {
+  const cv = artShipCv(), X = ART_SHIP_X, g = ART_SHIP_G, meta = {}, P = (rows, x, yb) => cv.map(rows, ART_BPAL, X + x, g + yb - rows.length + 1), O = ARB.oak, T = ARB.timber, I = ARB.iron; let crew = null;
+  const done = () => { cv.outline(0.66, 0.5); return [cv, X, g, meta]; };
+  if (r === 0) {   // the cog: round, high, with a small castle at both ends
+    const h = { a: -32, b: 32, wa: -22, wb: 23, s: x => 17 + 6 * Math.pow(Math.abs(x / 32), 2.4), R: ARB.brown, rim: O, tone: 3.5, sd: 5, band: [1, ARB.cream] }, dA = 27, dF = 28;
+    if (part === 'a') {
+      artHullIn(cv, h); for (const [x0, x1, y] of [[-34, -16, dA], [18, 34, dF]]) { for (let x = x0; x <= x1; x++) for (let j = 0; j < 12; j++) cv.set(X + x, g - y + j, j < 1 ? O[2] : ARB.brown[(x - x0) % 6 === 0 ? 2 : 1]); for (let x = x0 + 1; x < x1; x++) { for (let j = 0; j < 4; j++) cv.set(X + x, g - y - 4 + j, O[(x + 60) % 4 === 0 ? 2 : j ? 4 : 3]); for (let j = 0; j < 4; j++) cv.set(X + x, g - y - 8 + j, O[j === 0 ? 4 : 2]); } }
+      for (let y = g - 71; y < g - 14; y++) for (let i = 0; i < 3; i++) cv.set(X - 1 + i, y, O[[5, 3, 2][i] - (y < g - 60 ? 0 : 0)]); for (const s of [-1, 1]) { artRopeLine(cv, 0, -59, s * 15, -20); artRopeLine(cv, 0, -59, s * 11, -19); for (let k = 1; k < 5; k++) artRopeLine(cv, s * (15 - 3 * k), -20 - 8 * k, s * (11 - 2.4 * k), -19 - 8 * k); artRopeLine(cv, 0, -69, s * 22, -62); }
+      for (let i = -24; i <= 24; i++) { cv.set(X + i, g - 63, O[5]); cv.set(X + i, g - 62, O[2]); } for (let i = -5; i < 6; i++) for (let j = 0; j < 5; j++) cv.set(X + i, g - 70 + j, O[j === 0 ? 5 : (i + 60) % 3 === 0 ? 2 : 4 - (i > 2 ? 1 : 0)]); meta.crew = [[X - 11, g - 13], [X + 2, g - 12], [X + 14, g - 13]]; return done();
+    }
+    if (part === 'z') { artSail(cv, g - 61, 35, v => { const b = Math.sin(v * Math.PI * 0.9) * (4 + f * 1.4); return [-22 + b * 0.45, 21 + b]; }, u => Math.floor(u * 5) % 2 === 1, f, { seam: 9 }); artPennant(cv, X + 2, g - 76, f); artMOutline(cv); return [cv, X, g, null]; }
+    artHullSide(cv, h); cv.line(X + 32, g - 25, X + 23, g, O[2]); cv.line(X + 33, g - 25, X + 24, g, O[4]);
+    for (let j = 0; j < 17; j++) for (let i = 0; i < 4; i++) cv.set(X - 34 + Math.round(j * 0.55) + i, g - 16 + j, j % 7 === 3 ? I[3] : O[[4, 3, 3, 1][i]]);      // rudder
+    for (const [x0, x1, y, n] of [[-35, -15, dA, 4], [17, 35, dF, 3]]) {
+      for (const p of [x0 + 1, (x0 + x1) >> 1, x1 - 2]) for (let q = g - y + 2; q < g - h.s(clamp(p, -32, 32)); q++) { cv.set(X + p, q, O[4]); cv.set(X + p + 1, q, O[2]); } for (let x = x0; x <= x1; x++) { for (let j = 0; j < 3; j++) cv.set(X + x, g - y + j, O[[5, 3, 1][j]]); const mer = (x - x0) % 6 < 4; for (let j = 0; j < 8; j++) if (j > 2 || mer) cv.set(X + x, g - y - 8 + j, (j < 1 || j === 3 && !mer ? ARB.cream[4] : (x - x0) % 6 === 5 ? O[1] : ARB.brown[4 - (x > (x0 + x1) / 2 ? 1 : 0)])); } }
+    for (const x of [-25, 25]) P(['.brb.', 'brGrb', 'rGgGr', 'brGrb', '.nbn.'].map(q => q.replace(/r/g, 'B')), x - 2, -dA - 1); P(['..u..', '.uUu.', '..u..', '..u..', 'u.u.u', 'uuuuU', '.uUU.'], 22, -7); P(ART_SHIPLAMP, -37, -dA - 6); cv.rect(X - 36, g - dA - 5, 1, 5, I[2]); return done();
+  }
+  if (r === 3) {   // the longship: low, dark, shields on the rail, oars, and the skull of something large
+    const D = ARB.dark, bo = ARB.bone, h = { a: -36, b: 34, wa: -26, wb: 25, pa: 0.7, pb: 0.7, s: x => 11 + (x < 0 ? 11 * Math.pow(-x / 36, 3) : 12 * Math.pow(x / 34, 3)), R: D, rim: T, tone: 3.7, sd: 9, band: [0, ARB.rust] };
+    if (part === 'a') {
+      artHullIn(cv, h, 8); artLimb(cv, [[X - 34, g - 20], [X - 40, g - 27], [X - 39, g - 35], [X - 34, g - 37]], 4, 1.6, bo, { hi: 5, lo: 2, thin: 4 }); for (let y = g - 60; y < g - 8; y++) for (let i = 0; i < 3; i++) cv.set(X - 4 + i, y, T[[5, 3, 1][i]]);
+      artLimb(cv, [[X - 27, g - 51], [X - 14, g - 54], [X + 10, g - 54], [X + 23, g - 50]], 3.4, 2.6, bo, { hi: 5, lo: 2, thin: 4 }); for (const [a, b] of [[-27, -14], [21, -13]]) { artRopeLine(cv, -3, -58, a * 0.9, b); } artRopeLine(cv, -3, -58, -13, -12); artRopeLine(cv, -3, -58, 9, -12); artSkull(cv, X - 3, g - 65, 2); meta.crew = [[X - 17, g - 8], [X + 5, g - 7], [X + 16, g - 8]]; return done();
+    }
+    if (part === 'z') {
+      artSail(cv, g - 52, 33, v => { const b = Math.sin(v * Math.PI * 0.85) * (4 + f * 1.4); return [-24 + b * 0.5 + (hash2(Math.floor(v * 9), 3) < 0.3 ? 2 : 0), 19 + b - (hash2(Math.floor(v * 11), 4) < 0.35 ? 2 : 0)]; }, (u, v) => { const q = u + v * 0.42; return v > 0.16 && v < 0.8 && [0.36, 0.56, 0.76].some(c => Math.abs(q - c) < 0.052 * Math.sin((v - 0.12) / 0.7 * Math.PI)); }, f,
+        { fold: 9, hole: (u, v, i, j) => j > 32 - (hash2((i + 60) >> 1, 7) * 7 | 0) - ((i + 60) % 9 < 2 ? 3 : 0) || Math.pow((u - 0.14) * 1.4, 2) + Math.pow(v - 0.72, 2) < 0.0035 || Math.pow((u - 0.88) * 1.3, 2) + Math.pow(v - 0.3, 2) < 0.003, mat: (u, v) => u > 0.03 && u < 0.2 && v > 0.28 && v < 0.5 || u > 0.7 && u < 0.86 && v > 0.62 && v < 0.8 ? 5 : 0 });
+      artMOutline(cv); return [cv, X, g, null];
+    }
+    /* oars: back in one picture, forward in the other */
+    artHullSide(cv, h); const w = f ? 5 : -7; for (let k = 0; k < 6; k++) { const x = -24 + k * 9, y0 = -5; cv.line(X + x, g + y0, X + x + w, g + 6, O[4]); cv.line(X + x + 1, g + y0, X + x + w + 1, g + 6, O[2]); cv.rect(X + x + w - 1, g + 6, 4, 4, O[3]); cv.rect(X + x + w - 1, g + 6, 1, 4, O[5]); for (const q of [-2, 3]) cv.set(X + x + w + q, g + 10, pxAlpha(pxHex('#e6f6fa'), 200)); }
+    for (let k = 0; k < 6; k++) { const x = -25 + k * 9; artShieldP(cv, X + x, Math.round(g - h.s(x + 3)) - 2, [ARB.rust, ARB.hide, D][k % 3], bo); }
+    /* the bow post with its skull in profile, horns swept back, a torch in the jaws */
+    artLimb(cv, [[X + 27, g - 9], [X + 34, g - 19], [X + 34, g - 30], [X + 32, g - 38]], 5.6, 4, T, { hi: 4, lo: 1 }); artLimb(cv, [[X + 32, g - 41], [X + 27, g - 46], [X + 21, g - 44], [X + 18, g - 49]], 3.6, 1, bo, { hi: 5, lo: 3, thin: 5 }); cv.map(['...5555....', '.45555554..', '455500555..', '4550005555.', '34550055554', '.3455555555', '..3444.5.5.', '..344......', '...344544..', '....33333..'], { 0: pxHex('#3a2230'), 3: bo[2], 4: bo[3], 5: bo[4] }, X + 28, g - 45); cv.set(X + 33, g - 42, pxHex('#f2812c')); for (let k = 0; k < 3; k++) cv.rect(X + 32, g - 30 + k * 4, 5, 1, ARB.hide[k & 1 ? 5 : 3]); artRag(cv, X + 29, g - 27, 7, 9, 21); artTorch(cv, X - 38, g - 14, 8); return done();
+  }
+  if (r === 2) {   // the iron ship: plates with rivets, a wheel that beats the water, and a chimney
+    const C = ARB.copper, plate = (x, j) => { const i = (j / 6) | 0, f = j % 6, k = (x + 60 + (i & 1 ? 5 : 0)) % 11; return (hash2(((x + 60 + (i & 1 ? 5 : 0)) / 11) | 0, i + 3) - 0.5) * 1 + (f === 0 ? 0.8 : f === 5 ? -1.3 : 0) - (k === 0 ? 1.2 : 0) + ((k === 2 || k === 9) && f === 2 ? 1.7 : (k === 2 || k === 9) && f === 3 ? -0.9 : 0); };
+    const h = { a: -32, b: 33, wa: -28, wb: 30, s: x => 14 + (x > 18 ? Math.pow((x - 18) / 15, 2) * 5 : 0) + (x < -20 ? Math.pow((-20 - x) / 12, 2) * 2 : 0), R: I, rim: C, tone: 3.5, skin: plate };
+    if (part === 'a') {
+      artHullIn(cv, h, 8); for (let y = g - 55; y < g - 11; y++) for (let i = 0; i < 3; i++) cv.set(X - 5 + i, y, T[[5, 3, 1][i]]); for (const [a, b] of [[-19, -14], [9, -14]]) artRopeLine(cv, -4, -53, a, b); for (let i = -20; i <= 11; i++) { cv.set(X + i, g - 50, I[5]); cv.set(X + i, g - 49, I[2]); } for (const x of [-20, 10]) cv.rect(X + x, g - 51, 2, 4, C[4]);
+      /* boiler and chimney */
+      cv.ell(X + 21, g - 17, 7.5, 6, (x, y, u, v) => C[clamp(Math.round(3.6 - u * 1.3 - v * 1.4 - (Math.round(x) % 5 === 0 ? 0.8 : 0)), 0, 5)]); for (let y = g - 48; y < g - 20; y++) { const e = (g - 20 - y) % 9 === 8; for (let i = -3 - (e ? 1 : 0); i < 4 + (e ? 1 : 0); i++) cv.set(X + 21 + i, y, e ? I[i < 0 ? 5 : 3] : C[clamp(Math.round(3.9 - (i + 3) * 0.5), 1, 5)]); } for (let i = -5; i < 6; i++) { cv.set(X + 21 + i, g - 49, C[i < 0 ? 5 : 3]); cv.set(X + 21 + i, g - 48, C[1]); } cv.rect(X + 18, g - 50, 7, 1, C[0]); meta.chim = [X + 21, g - 51]; meta.crew = [[X - 15, g - 9], [X - 1, g - 9], [X + 11, g - 9]]; return done();
+    }
+    if (part === 'z') { artSail(cv, g - 48, 24, v => { const b = Math.sin(v * Math.PI * 0.85) * (3 + f * 1.2); return [-19 + b * 0.4, 10 + b]; }, (u, v) => u < 0.07 || u > 0.93 || v < 0.1 || (v > 0.5 && v < 0.84 && Math.abs(((u * 4.99) % 1) - 0.5) * 2 > (v - 0.5) / 0.34) || v >= 0.92, f, { fold: 5 }); artPennant(cv, X - 3, g - 59, f, 10); artMOutline(cv); return [cv, X, g, null]; }
+    artHullSide(cv, h); for (let x = -31; x < 32; x++) { const t = Math.round(g - h.s(x)), k = Math.abs(((x + 60) % 8) - 4); for (let j = 1; j < 5; j++) cv.set(X + x, t + j, C[j - 1 === k ? 5 : j - 1 > k ? 3 : 1]); }
+    cv.poly([[X + 29, g - 8], [X + 38, g - 1], [X + 29, g + 1]], (x, y) => C[y < g - 4 ? 5 : y < g - 1 ? 3 : 1]);
+    /* the wheel: half a turn of one paddle between the two pictures */
+    const wx = X - 7, wy = g - 4, R = 11, w0 = f * Math.PI / 8; for (let a = 0; a < 8; a++) { const t = w0 + a * Math.PI / 4, c = Math.cos(t), n = Math.sin(t); cv.line(wx, wy, Math.round(wx + c * R), Math.round(wy + n * R), T[n < 0 ? 4 : 2]); for (let k = -2; k <= 2; k++) for (let q = 0; q < 3; q++) cv.set(Math.round(wx + c * (R - q) - n * k), Math.round(wy + n * (R - q) + c * k), O[clamp(4 - q - (n > 0.3 ? 1 : 0), 0, 5)]); } for (let t = 0; t < 6.283; t += 0.05) { cv.set(Math.round(wx + Math.cos(t) * 8), Math.round(wy + Math.sin(t) * 8), I[Math.sin(t + 0.7) < 0 ? 5 : 2]); } cv.ell(wx + 0.5, wy + 0.5, 3, 3, (x, y, u, v) => C[clamp(Math.round(3.8 - u * 1.4 - v * 1.4), 1, 5)]); for (const [x, y] of [[-9, 8], [-3, 9], [5, 8], [10, 5]]) cv.set(wx + x, wy + y - f, pxAlpha(pxHex('#e6f6fa'), 220));
+    /* cabin at the stern with a round lit window */
+    for (let x = -34; x < -20; x++) for (let y = 0; y < 13; y++) cv.set(X + x, g - 28 + y, I[clamp(Math.round(3.7 - (x + 34) / 14 * 1.2 - (y === 0 ? 1.4 : 0) - ((x + 40) % 7 === 0 ? 1 : 0)), 0, 5)]); for (let x = -36; x < -18; x++) for (let j = 0; j < 5; j++) if (x + 36 >= 3 - j && -18 - x > 3 - j) cv.set(X + x, g - 33 + j, C[j === 0 ? 5 : j === 4 ? 1 : 4 - (x > -26 ? 1 : 0)]); cv.ell(X - 26.5, g - 21.5, 4, 4, (x, y, u, v) => u * u + v * v > 0.5 ? C[u + v < 0 ? 5 : 2] : ART_LAMP); P(['..CC.', '.CddC', 'CdGGd', '.CddC', '..CC.'], 25, -5); return done();
+  }
+  if (r === 1) {   // the swan: a hull of one pale curve, the bow bends up into neck and head
+    const W = ARB.pale, SW = artRamp('#6f7d9a #a3b1c8 #cfd9e6 #eaf0f6 #ffffff #ffffff'), SV = ARB.silver, LF = ART_ELEAF, h = { a: -31, b: 28, wa: -21, wb: 19, pa: 0.8, pb: 0.8, s: x => 11 + (x < 0 ? 9 * Math.pow(-x / 31, 2.6) : 7 * Math.pow(x / 28, 2.4)), R: W, rim: SV, tone: 4, sd: 13 };
+    if (part === 'a') { artHullIn(cv, h, 8); artLimb(cv, [[X - 4, g - 9], [X - 6, g - 30], [X - 2, g - 52], [X + 5, g - 67]], 3.4, 1.4, W, { hi: 5, lo: 2, thin: 4 }); artRopeLine(cv, 4, -66, 25, -18, W[1]); artRopeLine(cv, -3, -55, -27, -18, W[1]); artLimb(cv, [[X - 5, g - 21], [X + 6, g - 22], [X + 18, g - 20]], 1.8, 1.4, W, { hi: 5, lo: 2, thin: 4 }); meta.crew = [[X - 17, g - 8], [X - 3, g - 7], [X + 11, g - 8]]; return done(); }
+    if (part === 'z') { artSail(cv, g - 65, 45, v => { const q = Math.pow(Math.sin(Math.pow(v, 0.72) * Math.PI * 0.965), 0.85), c = 4 - v * 9 + Math.sin(v * Math.PI) * -2, b = f * 1.6 * Math.sin(v * Math.PI); return [c - 13 * q - (v < 0.04 ? 0 : 1), c + 21 * q + b]; }, (u, v) => { const m = 0.38, d = Math.abs(u - m); return d < 0.035 + (1 - v) * 0.01 || ((v * 7.2 + d * 3.4) % 1) < 0.17 && d < 0.5; }, f, { fold: 3 }); artMOutline(cv); return [cv, X, g, null]; }
+    artHullSide(cv, h);
+    /* a folded wing along the side */
+    for (let q = 0; q < 3; q++) for (let k = 0; k < 7 - q; k++) { const x = X - 9 + k * 5 + q * 3, y = g - 11 + q * 3; cv.map([['.544.', '5443.', '443..'], ['.554.', '5544.', '554..'], ['.543.', '5432.', '432..']][q], { 2: SW[1], 3: SW[2], 4: SW[3], 5: SW[4] }, x, y); }
+    artLimb(cv, [[X + 21, g - 12], [X + 31, g - 17], [X + 36, g - 27], [X + 31, g - 38], [X + 27, g - 46], [X + 31, g - 53], [X + 35, g - 52]], 7, 4.4, SW, { hi: 4, lo: 1 }); cv.map(['..5554...', '.555544..', '5554#4oo.', '55544ooOo', '.5543#OO.', '..43.....'], { 3: SW[2], 4: SW[3], 5: SW[4], '#': PX_INK, o: pxHex('#f0a02c'), O: pxHex('#c86a1e') }, X + 29, g - 57); cv.map(['g.G.g', 'gGGgf'], ART_BPAL, X + 30, g - 59);
+    artLimb(cv, [[X - 28, g - 17], [X - 37, g - 22], [X - 40, g - 32], [X - 34, g - 38], [X - 30, g - 34]], 4, 1.4, W, { hi: 5, lo: 2, thin: 4 }); for (const [x, y] of [[-41, -27], [-38, -36], [-36, -21]]) cv.map(['.4.', '453', '.3.'], { 3: LF[3], 4: LF[4], 5: LF[5] }, X + x, g + y); cv.set(X - 30, g - 33, SV[2]); P(ART_SHIPLAMP, -31, -27); return done();
+  }
+  if (r === 4) {   // half a walnut, a twig with a leaf left on it, a chequered tea towel, and a wooden spoon to steer with
+    const N = artRamp('#3a2418 #623c22 #8e5c30 #b98248 #dcae72 #f3d6a2'), h = { a: -21, b: 21, wa: -12, wb: 12, pa: 1.7, pb: 1.7, s: x => 14 + 1.6 * Math.pow(Math.abs(x / 21), 3), R: N, rim: ARB.cream, tone: 3.4, skin: (x, j) => { const q = Math.sin(x * 0.62 + Math.sin(j * 0.55 + x * 0.1) * 1.5 + 0.6); return q > 0.72 ? 0.9 : q < -0.55 ? -1.2 : 0; } };
+    if (part === 'a') { artHullIn(cv, h, 7); artLimb(cv, [[X - 1, g - 9], [X - 2, g - 28], [X, g - 49]], 2.6, 1.6, T, { hi: 5, lo: 2, thin: 4 }); artLimb(cv, [[X, g - 47], [X + 5, g - 51]], 1.2, 1, T, { thin: 3 }); cv.map(['...445.', '.44553.', '445533.', '45333..', '.33....'], { 3: ARB.leaf[2], 4: ARB.leaf[3], 5: ARB.leaf[4] }, X + 4, g - 56); artLimb(cv, [[X - 17, g - 44], [X, g - 45], [X + 16, g - 43]], 1.8, 1.4, T, { hi: 5, lo: 2, thin: 4 }); artRopeLine(cv, -1, -47, -18, -15); artRopeLine(cv, 0, -47, 18, -15); meta.crew = [[X - 12, g - 10], [X + 1, g - 9], [X + 13, g - 10]]; return done(); }
+    if (part === 'z') { artSail(cv, g - 43, 25, v => { const b = Math.sin(v * Math.PI * 0.85) * (3 + f * 1.2); return [-16 + b * 0.4, 14 + b]; }, (u, v) => (Math.floor(u * 6) + Math.floor(v * 5)) % 2 === 1, f, { fold: 6, mat: (u, v) => { const a = u > 0.56 && u < 0.88 && v > 0.5 && v < 0.84; return a ? (u < 0.6 || u > 0.84 || v < 0.55 || v > 0.79 ? ((Math.round(u * 40) + Math.round(v * 30)) % 3 === 0 ? 5 : 7) : 7) : 0; } }); artMOutline(cv); return [cv, X, g, null]; }
+    artHullSide(cv, h); artLimb(cv, [[X - 19, g - 20], [X - 22, g - 10], [X - 24, g - 1]], 2, 1.8, O, { hi: 5, lo: 2, thin: 4 }); cv.ell(X - 24.5, g + 1, 3.4, 4.2, (x, y, u, v) => O[clamp(Math.round(3.8 - u * 1.2 - v), 1, 5)]);
+    artLimb(cv, [[X + 18, g - 14], [X + 22, g - 22], [X + 26, g - 23]], 1.6, 1, ARB.leaf, { hi: 4, lo: 2, thin: 3 }); P(['.UU.', 'uYYu', 'YwYY', 'uYYu', '.uu.'], 24, -18); cv.line(X + 12, g - 13, X + 15, g - 5, ARB.cream[2]); P(['...i', 'i..i', 'iu.i', '.iii'], 13, -1); return done();
+  }
+  return done();
+}
+function artShipFoam(r, f) { const cv = new PxCanvas(108, 24), X = ART_SHIP_X, g = 10, w = [[-23, 24], [-22, 20], [-29, 34], [-26, 26], [-13, 13]][r], F = a => pxAlpha(pxHex('#f2fbff'), a), B = a => pxAlpha(pxHex('#bfe3ee'), a); for (let x = w[0] - 6; x <= w[1] + 2; x++) { const y = g + Math.round(Math.sin(x * 0.55 + f * 2.4) * 0.9), q = hash2(x + 60, f + r * 3); if (q < 0.84) cv.set(X + x, y, F(235)); if (q < 0.5) cv.set(X + x, y + 1, B(190)); if (q > 0.6) cv.set(X + x, y + 2, B(110)); }
+  for (let i = 0; i < 9; i++) { const a = i / 8, x = X + w[1] + 1 + Math.round(a * 6), y = g + 1 - Math.round(Math.sin(a * Math.PI) * (4 + f)); cv.set(x, y, F(240)); cv.set(x, y + 1, F(200)); if (i < 6) cv.set(x, y + 2, B(150)); } cv.set(X + w[1] + 8, g - 3 - f, F(210)); cv.set(X + w[1] + 5, g - 6 + f, F(190)); for (const [a, b, n] of [[-9, 0, 7], [-13, 2, 9], [-8, 4, 6], [-17, 3 - f, 5]]) for (let i = 0; i < n; i++) if (hash2(i + a + 40, f + 5) < 0.8) cv.set(X + w[0] + a - i + (f ? 2 : 0), g + b, B(200 - i * 14)); return [cv, X, g]; }
+function artShips(add) {
+  const lamps = cv => { const l = new PxCanvas(cv.w, cv.h); for (let i = 0; i < cv.d.length; i++) if (cv.d[i] === ART_LAMP) l.d[i] = ART_GLOWC[0]; return l; };
+  for (const r of ART_SHIPS_DONE) { const [c, x, y, m] = artShip(r, 'a'); m.load = m.crew.map(q => [q[0], q[1] - 5]); add(`schip_${r}_a`, c, x, y, m); for (const f of [0, 1]) { const [n, nx, ny] = artShip(r, 'n', f); add(`schip_${r}_${f}`, n, nx, ny, null, lamps(n)); const [z, zx, zy] = artShip(r, 'z', f); add(`schip_${r}_z${f}`, z, zx, zy); add(`schip_${r}_golf_${f}`, ...artShipFoam(r, f)); } }
+}
+const ART_SHIPS_DONE = [0, 1, 2, 3, 4];
+/* ------------------------------------------------------------------ small fishing boats, one for every people, bow to the right
+   boot_<r>_a = far side and what stands in the boat (M.crew = one place, M.chim for the dwarves), boot_<r>_<f> = near side with its ripples, two pictures */
+function artBootje(r, part, f = 0) {
+  const cv = artShipCv(), X = ART_SHIP_X, g = ART_SHIP_G, meta = {}, O = ARB.oak, T = ARB.timber, I = ARB.iron, C = ARB.copper, bo = ARB.bone, LF = ART_ELEAF, P = (rows, x, yb) => cv.map(rows, ART_BPAL, X + x, g + yb - rows.length + 1), near = part !== 'a';
+  const H = [
+    { a: -17, b: 18, wa: -13, wb: 12, s: x => 8 + (x > 0 ? 4 * Math.pow(x / 18, 2.2) : 1.5 * Math.pow(-x / 17, 2)), R: O, tone: 3.6, sd: 3, band: [0, ARB.blue] },
+    { a: -17, b: 18, wa: -11, wb: 10, pa: 0.8, pb: 0.8, s: x => 7 + 6 * Math.pow(Math.abs(x / 18), 2.4), R: LF, rim: LF, tone: 3.4, skin: (x, j) => ((x + 60 + j * 2) % 6 === 0 ? 1.1 : (x + 60 + j * 2) % 6 === 1 ? -0.5 : 0) },
+    { a: -16, b: 17, wa: -14, wb: 15, s: x => 9 + (x > 8 ? (x - 8) * 0.25 : 0), R: I, rim: C, tone: 3.6, skin: (x, j) => (((x + 60) % 9 === 0 ? -1.2 : 0) + (j % 5 === 4 ? -1.1 : j % 5 === 0 ? 0.7 : 0) + ((x + 60) % 9 === 2 && j % 5 === 2 ? 1.7 : 0)) },
+    { a: -16, b: 16, wa: -10, wb: 10, pa: 1.5, pb: 1.5, s: x => 9 + 2.4 * Math.pow(Math.abs(x / 16), 2.6), R: ARB.hide, rim: bo, tone: 3.3, skin: (x, j) => ((x + 60) % 8 === 0 ? -1.4 : (x + 60) % 8 === 1 ? 0.8 : (hash2(x >> 2, j >> 2) - 0.5) * 1.3) },
+    { a: -15, b: 15, wa: -10, wb: 10, pa: 2, pb: 2, s: () => 10, R: O, rim: O, tone: 3.6, h: 4, sd: 21 },
+  ][r];
+  if (!near) {
+    artHullIn(cv, H, r === 2 ? 6 : 5); let c = [5, 6];
+    if (r === 0) { cv.rect(X - 7, g - 30, 2, 26, O[4]); cv.rect(X - 6, g - 30, 1, 26, O[2]); cv.poly([[X - 5, g - 28], [X + 9, g - 14], [X - 5, g - 11]], (x, y) => ARB.cream[clamp(Math.round(4.6 - (x - X + 5) * 0.06 - ((x + y) % 7 === 0 ? 0.9 : 0)), 2, 5)]); cv.rect(X - 5, g - 11, 13, 1, O[3]); artNet(cv, X - 15, g - 11, 7, 6, 3); c = [7, 6]; }
+    if (r === 1) { artLimb(cv, [[X - 15, g - 11], [X - 21, g - 16], [X - 20, g - 23], [X - 15, g - 24]], 2.6, 1, LF, { hi: 5, lo: 2, thin: 4 }); artLimb(cv, [[X + 16, g - 11], [X + 22, g - 15], [X + 22, g - 21], [X + 18, g - 22]], 2.6, 1, LF, { hi: 5, lo: 2, thin: 4 }); c = [1, 5]; }
+    if (r === 2) { for (let y = g - 26; y < g - 6; y++) for (let i = 0; i < 5; i++) cv.set(X - 11 + i, y, C[[5, 4, 3, 2, 1][i]]); for (let i = -1; i < 6; i++) { cv.set(X - 11 + i, g - 27, C[i < 2 ? 5 : 3]); cv.set(X - 11 + i, g - 19, I[i < 2 ? 5 : 3]); } meta.chim = [X - 9, g - 28]; c = [4, 6]; }
+    if (r === 3) { for (const [a, b] of [[-13, -17], [-9, -8]]) { cv.line(X + a, g - 6, X + b, g - 27, O[4]); cv.map(['I.I.I', 'iIiIi', '..i..'], ART_BPAL, X + b - 2, g - 30); } c = [1, 6]; }
+    if (r === 4) { artLimb(cv, [[X - 9, g - 6], [X - 10, g - 17], [X - 8, g - 28]], 1.8, 1.2, T, { hi: 5, lo: 2, thin: 4 }); cv.map(['....5544..', '..55444433', '.554544333', '5444544332', '4454443322', '.44443322.', '..333322..'], { 2: LF[1], 3: LF[2], 4: LF[3], 5: LF[4] }, X - 8, g - 28); c = [6, 7]; }
+    meta.crew = [[X + c[0], g - c[1]]]; cv.outline(0.66, 0.5); return [cv, X, g, meta];
+  }
+  artHullSide(cv, H);
+  if (r === 0) { cv.line(X + 18, g - 13, X + 12, g, O[1]); cv.line(X + 2, g - 9, X - 8, g + 2, ARB.pale[4]); cv.line(X + 2, g - 8, X - 8, g + 3, ARB.pale[2]); }
+  if (r === 1) { for (let x = -13; x < 14; x++) cv.set(X + x, Math.round(g - H.s(x) * 0.5), LF[5]); P(ART_SHIPLAMP, 17, -11); }
+  if (r === 2) { for (let x = -15; x < 17; x++) { const t = Math.round(g - H.s(x)), k = Math.abs(((x + 60) % 6) - 3); for (let j = 1; j < 4; j++) cv.set(X + x, t + j, C[j - 1 === k ? 5 : j - 1 > k ? 3 : 1]); } cv.ell(X + 9.5, g - 3, 2.6, 2.6, (x, y, u, v) => u * u + v * v > 0.4 ? C[4] : ART_LAMP); }
+  if (r === 3) { for (const x of [-9, 0, 9]) artLimb(cv, [[X + x, g - 9], [X + x * 0.92, g - 4], [X + x * 0.7, g]], 1.8, 1.4, bo, { hi: 5, lo: 2, thin: 4 }); artSkull(cv, X + 18, g - 16, 1); }
+  if (r === 4) { for (const x of [-9, 0, 8]) for (let y = g - 10; y <= g; y++) if (cv.get(X + x, y)) { cv.set(X + x, y, I[4]); cv.set(X + x + 1, y, I[2]); } cv.ell(X + 13, g - 6, 3, 4.4, (x, y, u, v) => O[u * u + v * v > 0.6 ? 2 : 4]); P(['.ll.', 'lLLk', '.kk.'], -14, -10); }
+  cv.outline(0.66, 0.5); const F = a => pxAlpha(pxHex('#f2fbff'), a), B = a => pxAlpha(pxHex('#bfe3ee'), a); for (let x = H.wa - 4; x <= H.wb + 4; x++) { const y = g + Math.round(Math.sin(x * 0.6 + f * 2.6) * 0.8), q = hash2(x + 60, f + r * 5 + 30); if (q < 0.78) cv.set(X + x, y, F(230)); if (q < 0.4) cv.set(X + x, y + 1, B(170)); } for (const s of [-1, 1]) for (let i = 0; i < 5; i++) if (hash2(i + 9, f + s + 3) < 0.7) cv.set(X + (s < 0 ? H.wa - 6 - i : H.wb + 6 + i) + f * s, g + 1, B(150 - i * 20));
+  return [cv, X, g, meta];
+}
+function artBootjes(add) { const lamps = cv => { const l = new PxCanvas(cv.w, cv.h); let n = 0; for (let i = 0; i < cv.d.length; i++) if (cv.d[i] === ART_LAMP) { l.d[i] = ART_GLOWC[0]; n++; } return n ? l : undefined; }; for (let r = 0; r < 5; r++) { const [c, x, y, m] = artBootje(r, 'a'); add(`boot_${r}_a`, c, x, y, m); for (const f of [0, 1]) { const [n, nx, ny] = artBootje(r, 'n', f); add(`boot_${r}_${f}`, n, nx, ny, null, lamps(n)); } } }
 /* ------------------------------------------------------------------ pack donkey, boats */
 ART_BEAST.ezel = { ramp: '#473a42 #6e5f60 #93857e #b5a899 #d2c7b6 #ebe2d2', bx: -13, by: -20, body: ['.bccddddddddccb......', 'bccdddddddddddccb....', 'bccddddddddddddccb...', 'bcccdddddddddddccb...', 'bbccddddddddddcccb...', '.bbccccddddddcccb....', '..bbccccffffccbb.....', '...abbbfffffbba......'],
   head: ['...b..b....', '..bcb.cb...', '..bcb.cb...', '..bpc.pc...', '...bc.cb...', '..bcccdc...', '.abcdddddb.', 'abccdd#ddfe', 'abccdddfffe', 'abcc.ddfffn', 'abccc..eee.', 'abcccc.....', '.bcccc.....'], hx: 2, hy: -27, graze: [2, 6], sleep: [0, 5], tail: ['.c..', 'bc..', 'b...', 'b...', 'bb..', 'aa..', 'a...'], tx: -16, ty: -18, legs: [-10, -7, 2, 5], top: -13, lw: 2, leg: ['d', 'c'], hoof: 'n' };
@@ -719,4 +849,4 @@ function artEffects(add) {
   for (let i = 0; i < 2; i++) { c = new PxCanvas(20, 20); artStone(c, 10, 14, 5.4, 5.6, artRamp('#5a1c22 #a53224 #e8602a #ffa23c #ffdf74 #fffbd8'), 91 + i * 3, { sides: 6, tops: 3 }); c.outline(0.35, 0.2, pxHex('#7a1f22')); const r = artRng(i + 3); for (let k = 0; k < 5; k++) c.set(5 + r() * 11 | 0, 3 + r() * 5 | 0, ART_FIRE[3]); add('fx_lavaball_' + i, c, 10, 10); }
   for (const k in ART_FX) { const m = ART_FX[k], w = Math.max(...m.map(r => r.length)), solid = /spark|star|flake|halo/.test(k), a = artThing(m, w >> 1, m.length >> 1, { pal: ART_FXPAL, k: solid ? 0.35 : 0.72, lit: solid ? 0.2 : 0.6, rim: /bfly|flake/.test(k) ? 0 : 1 }); add(k, a[0], a[1], a[2]); }
 }
-function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => { artBirds(add); artFrost(add); }, () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }
+function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => { artBirds(add); artFrost(add); }, () => { artTravel(add); artShips(add); artBootjes(add); }, () => { artEffects(add); artWinter(add); }]; }

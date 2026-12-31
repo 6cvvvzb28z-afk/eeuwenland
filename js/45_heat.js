@@ -50,21 +50,20 @@ function seekWarmth(v) {
 
 /* ------------------------------------------------------------------ the powers in the long times */
 /* sun in winter: no heat wave, but one place where the clouds open and the roofs drip */
-{ const f = POWER.zon; POWER.zon = (x, y, R, t) => { if (S.sky < -0.7) return -1; const n = f(x, y, R, t); if (!isCold()) return n; warm(x, y, 14, 116, 2.4, 'zon'); fx('sunspot', x, y, 11); thaw(x, y, 10, 4); const q = townsIn(x, y, 12)[0]; if (q && fresh('winterzon' + q.id, 4)) addLog('zon', `De zon breekt door boven ${q.name}. De daken druipen`, x, y, 2); return n; }; POWER_INFO.zon.nee = 'De zon slaapt. Alleen de maan kan hem wekken.'; }
+{ const f = POWER.zon; POWER.zon = (x, y, R, t) => { if (S.sky < -0.7) return -1; const n = f(x, y, R, t); if (!isCold()) return n; warm(x, y, 14, 116, 2.4, 'zon'); fx('sunspot', x, y, 11); thaw(x, y, 10, 4); const q = townsIn(x, y, 12)[0]; if (q && fresh('winterzon' + q.id, 4)) addLog('zon', `De zon breekt door boven ${q.name}. De daken druipen`, x, y, 2); return n; }; POWER_INFO.zon.nee = ['De zon slaapt. Alleen de maan kan hem wekken.']; }
 /* snow outside the winter: the land turns white, water freezes, and next day everything drips */
 { const f = POWER.sneeuw; POWER.sneeuw = (x, y, R, t) => { const n = f(x, y, R, t); if ((S.frost || 0) < 0.9) { const r = POWER_RING.sneeuw(R); warm(x, y, r * 1.12 + 0.8, -127, 1.25, 'sneeuw'); later('sneeuwpret', 0.12, x, y, { r }); } return n; }; }
 GOALS.sneeuwpret = { at(p) { act(p, A.PLAY, 6 + rnd() * 6); }, end(p) { p.mood = Math.min(100, p.mood + 8); if (chance(0.15)) life(p, isAdult(p) ? 'gooide sneeuwballen, midden in de zomer' : 'zag voor het eerst sneeuw in de zomer'); } };
 LATER.sneeuwpret = q => { let c = 0; near(q.x, q.y, q.r + 8, false, p => { if (c > 26 || p.inside && !chance(0.7) || p.army || p.trip || p.trek || p.foe || p.held || p.act === A.SLEEP || ageOf(p) < 2 || isAdult(p) && chance(0.6)) return; const a = rnd() * 6.283, d = Math.sqrt(rnd()) * q.r * 0.8; dropGoal(p); p.inside = 0; if (go(p, clampX(q.x + Math.cos(a) * d), clampY(q.y + Math.sin(a) * d), 'sneeuwpret', 0, 1, 700)) c++; }); };
 POWER_INFO.regen.koud = POWER_INFO.storm.koud = 'Het is te koud voor regen. Het sneeuwt.';
 /* nothing grows in the deep winter, so nothing can wither */
-{ const f = POWER.droogte; POWER.droogte = (x, y, R, t) => deepCold() ? -1 : f(x, y, R, t); POWER_INFO.droogte.nee = 'Er groeit nu niets dat kan verdorren.'; }
+{ const f = POWER.droogte; POWER.droogte = (x, y, R, t) => deepCold() ? -1 : f(x, y, R, t); POWER_INFO.droogte.nee = ['Er groeit nu niets dat kan verdorren.']; }
 /* ripe grain in the snow is a miracle */
 { const f = POWER.oogst; POWER.oogst = (x, y, R, t) => { const n = f(x, y, R, t); if (n > 0 && deepCold()) { for (const b of fieldsIn(x, y, R).slice(0, 60)) warm(b.x + b.w / 2, b.y + b.h / 2, 2.6, 118, 1.6, 'akker'); const q = townsIn(x, y, R)[0]; if (q && fresh('winteroogst' + q.id, 2)) addLog('aar', `In de sneeuw bij ${q.name} staat opeens rijp graan. Mensen huilen van geluk`, x, y, BIG(4)); } return n; }; }
 
 /* In the Long Night there is no sun to darken. There the moon moves aside instead: a ring of fire stands in the sky, and for one day it is light. S.ring {t0, until} */
 function ringOfFire(x, y) {
   if (S.ring && S.time < S.ring.until) return -1; S.ring = { t0: S.time, until: S.time + clamp(26 * tempo(), DAY * 1.05, DAY * 4) }; fx('ring', x, y); addLog('zon', 'De maan schuift opzij. Een ring van vuur staat aan de hemel, en één dag is het licht', x, y, BIG(9));
-  for (const t of S.towns) warm(t.x + 0.5, t.y + 0.5, Math.min(17, (t.rad || 9) + 5), 112, 1.5, 'ring' + t.id); const L = []; for (const p of S.people) { p.mood = Math.min(100, p.mood + 18); if (p.faith) p.dev = Math.min(100, p.dev + 20); L.push(p); } rejoice(L, 'ring'); for (const a of S.animals) if (a.k === 'wolf' && !a.own) scare(a, a.hx === undefined ? x : a.hx, a.hy === undefined ? y : a.hy); return 1;
+  for (const t of S.towns) warm(t.x + 0.5, t.y + 0.5, Math.min(17, (t.rad || 9) + 5), 112, 1.5, 'ring' + t.id); for (const p of S.people) { p.mood = Math.min(100, p.mood + 18); if (p.faith) p.dev = Math.min(100, p.dev + 20); } for (const t of S.towns) rejoice(t.people, 'ring', t.x + 0.5, t.y + 0.5, 30); for (const a of S.animals) if (a.k === 'wolf' && !a.own) scare(a, a.hx === undefined ? x : a.hx, a.hy === undefined ? y : a.hy); return 1;
 }
 TICKS.push(() => { const r = S.ring; if (!r) return; if (S.time >= r.until) { S.ring = null; return; } if (DARK > 0.12) DARK = 0.12; });
-{ const f = POWER.eclips; if (f) POWER.eclips = (x, y, R, t) => ageNow() === 'nacht' ? ringOfFire(x, y) : f(x, y, R, t); }

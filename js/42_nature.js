@@ -11,7 +11,7 @@ function natureTick(dt) {
   freezeUp();
   const g = G, N = g.N, winter = CN === 3, hard = hardNow(), deep = S.frost > 1 ? 235 : 180, rain = S.weather.rain, step = N % 7919 ? 7919 : 7907; _natRest += N / DAY * dt; let n = Math.min(9000, _natRest | 0); _natRest = Math.min(9000, _natRest - n);
   while (n-- > 0) {
-    _natI += step; if (_natI >= N) _natI -= N; const i = _natI % N, t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep;
+    _natI += step; if (_natI >= N) _natI -= N; const i = _natI % N, t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep && !(g.heat && g.heat[i] > 50);
     if (f) {
       if (f <= F.WILLOW) {
         const w = g.grow[i]; if (w < 255 && !cold) { const nw = Math.min(255, w + 9); g.grow[i] = nw; if ((w < 60) !== (nw < 60) || (w < 130) !== (nw < 130) || (w < 90) !== (nw < 90)) { calcCost(i); markChunk(i); } }

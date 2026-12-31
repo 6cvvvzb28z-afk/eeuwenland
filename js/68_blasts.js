@@ -15,7 +15,8 @@ function heatRgb(h, o) { h = h < 0 ? 0 : h > 1 ? 1 : h; let k = 0; while (k < HE
   const f = artBeings; artBeings = add => [...f(add), () => artBlasts(add)];
 }
 /* The phone keeps the drawn pictures; the fingerprint of the art files does not cover these ones, so look whether they are all there. */
-const BLKEEP = ['bl_puff_2', 'bl_bomb', 'bl_void', 'bl_beam', 'bl_bug_1', 'bl_tulp_5'];
+const BLKEEP = ['bl_puff_2', 'bl_bomb', 'bl_void', 'bl_beam', 'bl_bug_1', 'bl_tulp_5', 'bub_wow'];
+ART_BUB.wow = ['.....ee.....', '....ePPe....', '....ePee....', '....eeee....', '....eeeE....', '.....eE.....', '.....eE.....', '............', '.....ee.....', '.....eE.....'];          // looking up, mouth open
 { const f = artThaw; artThaw = function (o) { return o && o.R && BLKEEP.some(n => !o.R[n]) ? null : f(o); }; }
 function artBlasts(add) {
   // tulips: three reds for the heart, three yellows for the sun
@@ -32,7 +33,7 @@ function artBlasts(add) {
 
 /* ------------------------------------------------------------------ effects from the queue */
 /* the sound of an effect, and what to play when the sound file does not know it */
-const BLASTSND = { nuke: ['nuke', 'boom'], nukefall: ['nukefall', 'meteor'], laser: ['laser', 'flame'], blackhole: ['blackhole', 'eclipse'], sinkhole: ['sinkhole', 'quake'], locusts: ['locusts', 'plague'], sandstorm: ['sandstorm', 'wave'], crumble: ['crumble', 'quake'], quake: ['quake'], gier: ['meteor'], heal: ['bless'], bless: ['bless'], inflow: ['crater', 'splash'], rise: ['quake'], comet: ['eclipse', 'bless'], bolt: ['bolt'], sun: ['bless'], cupid: ['love', 'heart'], ignite: ['flame'], wind: ['wave'], implode: ['boom'], boom: ['boom'], boomklein: ['boomje'], gold: ['gold'], plague: ['plague'], mark: ['drop'] };
+const BLASTSND = { nuke: ['nuke', 'boom'], nukefall: ['nukefall', 'meteor'], laser: ['laser', 'flame'], blackhole: ['blackhole', 'eclipse'], sinkhole: ['sinkhole', 'quake'], locusts: ['locusts', 'plague'], sandstorm: ['sandstorm', 'wave'], crumble: ['crumble', 'quake'], quake: ['quake'], gier: ['meteor'], heal: ['bless'], bless: ['bless'], inflow: ['crater', 'splash'], rise: ['quake'], comet: ['eclipse', 'bless'], ring: ['eclipse', 'bless'], bolt: ['bolt'], sun: ['bless'], cupid: ['love', 'heart'], ignite: ['flame'], wind: ['wave'], implode: ['boom'], boom: ['boom'], boomklein: ['boomje'], gold: ['gold'], plague: ['plague'], mark: ['drop'] };
 /* from high up everything is softer, but the great powers are always heard */
 function blastSnd(k, x, y, loud = 1) { const L = BLASTSND[k]; if (!L || !window.Sound || !Sound.fx) return; const d = clamp(dist(x, y, View.x, View.y) / (View.h / View.s) * 0.8, 0, 1), s = clamp(View.s / 24, 0.35, 1) * loud; if (!Sound.fx(L[0], d, s) && L[1]) Sound.fx(L[1], d, s); }
 /* the beam that is on right now (Eye.on = seconds left) and the furrow that still glows behind it */
@@ -68,6 +69,9 @@ function blastFx(k, x, y, a, b) {
     case 'wise': { blastSnd('bless', x, y); const c = 0xffffd89a; for (let z = 0; z < 9; z++) P({ n: 'bl_beam', m: 2, x, y, z: z * 2 * Math.max(1.2, Y1 * 0.8), d: 1.9 + z * 0.04, s: Math.max(1.2, Y1 * 0.8), a: 0.36, c }); P({ n: 'fx_glow', m: 2, x, y, d: 2.4, s: 1.2 * Y1, s1: 3 * Y1, a: 0.6, c, light: [1, 14] }); many(46, i => { const q = i * 0.42, w = 0.6 + i * 0.13; P({ n: i % 3 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.7, z: 0.2, vz: rr(0.8, 1.8), d: rr(1.4, 2.8), s: rr(0.7, 1.15) * Z, t: -i * 0.022, c: i % 2 ? 0xffffe2b0 : WHITE }); }); let n = 0; near(v.x, v.y, Math.min(60, v.w / v.s), false, p => { if (n++ > 70 || p.inside || !isAdult(p)) return; P({ n: 'fx_star', m: 2, x: p.x, y: p.y, z: 1.3, vz: 0.7, d: rr(1.2, 2), s: 0.7 * Z, t: -rr(0.4, 1.6), c: 0xffffd89a }); }); return true; }
     case 'rise': shake = Math.max(shake, seen ? 1 : 0.3); if (now3() - Eye.snd > 1.2) { Eye.snd = now3(); blastSnd('rise', x, y); } many(clamp(R * 7, 24, 100), (i, m) => { const q = i / m * 6.283 + rr(-0.05, 0.05), w = R * rr(0.95, 1.35), c = Math.cos(q), z = Math.sin(q); P({ n: 'bl_puff_' + i % 3, m: 0, c: i % 4 ? 0xfffff6ea : 0xffe8d2b0, x: x + c * w, y: y + z * w * 0.95, vx: c * 1.3, vy: z * 1.1, vz: rr(0.3, 1.2), d: rr(0.8, 1.7), s: 0.25 * Y1, s1: rr(0.6, 1.1) * Y1, a: 0.85, t: -rr(0, 0.25) }); if (i % 2) P({ x: x + c * w, y: y + z * w, vx: c * rr(0, 2), vz: rr(2, 6), g: 9, d: rr(0.6, 1.2), s: rr(0.9, 1.8) * Z ** 0.5, c: 0xfffff0d8 }); }); return true;
     case 'comet': blastSnd('comet', v.x, v.y); flash = Math.max(flash, 0.35); return true;
+    case 'munt': many(5, i => P({ n: 'fx_spark', m: 2, x: x + rr(-0.2, 0.2), y, z: rr(0.1, 0.4), vx: rr(-0.7, 0.7), vz: rr(0.7, 1.6), d: rr(0.4, 0.8), s: 0.7 * Z ** 0.7, c: 0xff6fdcff })); return true;
+    case 'sunspot': { blastSnd('sun', x, y); for (let q = 0; q < 5; q++) { const [dx, dy] = q ? inDisc(R * 0.8, 0.8) : [0, 0], w = rr(1.2, 2.2) * Math.max(1, 9 / v.s); for (let z = 0; z < 10; z++) P({ n: 'bl_beam', m: 2, x: x + dx + z * w * 0.55, y: y + dy, z: z * 1.95 * w, r: -0.27, d: 4.5 + rr(0, 1.5), s: w, a: 0.20, c: 0xffa8ecff, t: -q * 0.25 }); } P({ n: 'fx_glow', m: 2, x, y, d: 5.5, s: R * 0.35, s1: R * 0.6, a: 0.42, c: 0xff9ae4ff, light: [0.9, R * 1.6] }); many(30, () => { const [dx, dy] = inDisc(R); P({ n: 'fx_drop', m: 0, x: x + dx, y: y + dy, z: rr(0.6, 1.6), vz: 0, g: 5, d: rr(0.5, 0.9), s: 0.9 * Z ** 0.6, t: -rr(0.5, 4.5) }); }); return true; }
+    case 'ring': blastSnd('ring', v.x, v.y); flash = Math.max(flash, 0.7); return true;
     case 'idea': many(14, i => { const q = i / 14 * 6.283; P({ n: i % 2 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * 0.5, y, z: 1.4 + Math.sin(q) * 0.5, vx: Math.cos(q) * 0.9, vz: Math.sin(q) * 0.9 + 0.3, d: rr(0.9, 1.6), s: 0.8 * Z, c: 0xff9ae8ff }); }); return true;
     case 'ripe': many(5, i => P({ n: i ? 'fx_spark' : 'fx_star', m: 2, x: x + rr(-0.9, 0.9), y: y + rr(-0.7, 0.7), z: rr(0, 0.4), vz: rr(0.4, 1.2), d: rr(0.7, 1.5), s: rr(0.6, 1) * Z, t: -rr(0, 0.5), c: 0xff6fdcff })); return true;
     case 'wither': many(4, i => P({ n: 'fx_smoke_' + i % 3, m: 0, c: 0xff4f7090, x: x + rr(-0.8, 0.8), y: y + rr(-0.6, 0.6), vz: rr(0.2, 0.5), d: rr(0.9, 1.7), s: 0.5 * Y1, s1: 1.1 * Y1, a: 0.65 })); return true;
@@ -183,7 +187,7 @@ function bedDraw(B, FL, w, s, X0, X1, Y0, Y1) {
 }
 /* the daylight sinks for a while when the comet comes, so that everybody sees it; lamps go on in the houses */
 function dimLight(r, g, b, e) { if (e < 0.005) return; Lit.r = lerp(Lit.r, r, e); Lit.g = lerp(Lit.g, g, e); Lit.b = lerp(Lit.b, b, e); Lit.night = clamp((0.86 - (Lit.r + Lit.g) / 2) / 0.42, 0, 1); Lit.sun *= 1 - e * 0.7; }
-{ const f = lightNow; lightNow = function () { f(); const c = S.comet; if (c && S.time < c.until) { const v = tempo(), d = (S.time - c.t0) / v; dimLight(0.34, 0.32, 0.52, smooth(0, 2.4, d) * lerp(0.80, 0.30, clamp((d - 16) / 9, 0, 1)) * clamp((c.until - S.time) / v / 3, 0, 1) * (1 - Lit.night)); } }; }
+{ const f = lightNow; lightNow = function () { f(); const c = S.comet; if (c && S.time < c.until) { const v = tempo(), d = (S.time - c.t0) / v; dimLight(0.34, 0.32, 0.52, smooth(0, 2.4, d) * lerp(0.80, 0.30, clamp((d - 16) / 9, 0, 1)) * clamp((c.until - S.time) / v / 3, 0, 1) * (1 - Lit.night)); } const g = S.ring; if (g && S.time < g.until) { const v = tempo(), e = smooth(0, 3, (S.time - g.t0) / v) * clamp((g.until - S.time) / v / 4, 0, 1); dimLight(1.02, 0.84, 0.62, e * 0.88); Lit.sun = lerp(Lit.sun, 0.55, e); } }; }
 /* the comet stands in the sky itself, so it keeps its place on the screen and drifts very slowly; its tail points away from the sun */
 function cometDraw(F, L, w, s, now) {
   const g = Spr.fx_glow, d = Spr.fx_dot, v = View, u = clamp((S.time - w.t0) / Math.max(0.01, w.until - w.t0), 0, 1), al = clamp(Math.min(u * 14, (1 - u) * 10), 0, 1) * (0.72 + 0.28 * Lit.night); if (!g || !d || al < 0.02) return; F = air(F, 0);
@@ -193,6 +197,26 @@ function cometDraw(F, L, w, s, now) {
   for (let i = 0; i < 60; i++) { const q0 = H(i) + now * (0.05 + H(i + 90) * 0.06), q = q0 - Math.floor(q0), r = (H(i + 200) - 0.5) * m * 0.16 * q; put(d, dx * len * q - dz * r, dz * len * q + dx * r, dot * (1.5 + H(i + 300) * 1.6), 230 * (1 - q), i % 3 ? 0xffffffff : 0xffb0e4ff, 3); }
   const f = 0.94 + 0.06 * Math.sin(now * 7); put(g, 0, 0, m * 0.15 * k * f, 165, 0xffffd8b0, 2); put(g, 0, 0, m * 0.070 * k * f, 245, 0xfffff6e8, 2); put(g, 0, 0, m * 0.034 * k, 255, 0xffffffff, 2);
   for (let i = 0; i < 26; i++) { const X = (i / 25 - 0.5) * m * 0.13; put(d, X, 0, dot * 2.2 * (1 - Math.abs(X) / (m * 0.08)), 220, 0xffffffff, 3); put(d, 0, X, dot * 2.2 * (1 - Math.abs(X) / (m * 0.08)), 220, 0xffffffff, 3); }
+}
+/* the ring of fire: the sun behind the moon, only its edge burns. Like the comet it keeps its place on the screen */
+function ringDraw(F, L, w, s, now) {
+  const g = Spr.fx_glow, d = Spr.fx_dot, v = View, k0 = tempo(), al = clamp(Math.min((S.time - w.t0) / k0 / 2.5, (w.until - S.time) / k0 / 4), 0, 1); if (!g || !d || al < 0.02) return; F = air(F, 0);
+  const px = 1 / s, m = Math.min(v.w, v.h), R = m * 0.115, X0 = v.x - (v.cx || 0) * px - v.w * 0.24 * px, Y0 = v.y - (v.cy || 0) * px, Z0 = v.h * 0.27 * px, k = px * 32 / 64, dot = px * 8, H = i => hash2(i * 13 + 3, i * 7 + 1), put = (q, X, Z, sc, a, c, mode) => F.add(q, X0 + X * px, Y0, Z0 + Z * px, sc, 0, mode, 0, 0, clamp(a * al, 0, 255) | 0, c, 0, 0, 0, 0, BIAS0);
+  put(g, 0, 0, R * 3.6 * k, 120, 0xff5aa8ff, 2); put(g, 0, 0, R * 2.3 * k, 150, 0xff8ad0ff, 2);
+  for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + now * 0.05, l = 0.35 + 0.65 * Math.abs(Math.sin(a * 3 + now * 0.4 + H(i))) * (0.6 + H(i + 60) * 0.7); for (let q = 0; q < 6; q++) { const r = R * (1.04 + l * q * 0.19); put(g, Math.cos(a) * r, Math.sin(a) * r, R * (0.17 - q * 0.017) * k, 92 * (1 - q / 6.5), q < 2 ? 0xffc8f4ff : 0xff6cbcff, 2); } }
+  put(g, 0, 0, R * 1.5 * k, 255, rgbA(22, 16, 40), 0); for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const X = (i - 4) / 4.4, Y = (j - 4) / 4.4; if (X * X + Y * Y < 0.98) put(d, X * R * 0.97, Y * R * 0.97, dot * R / 14.5, 255, rgbA(18, 14, 34), 3); }
+  for (let i = 0; i < 120; i++) { const a = i / 120 * 6.283, f = 0.82 + 0.18 * Math.sin(a * 5 + now * 1.7); put(d, Math.cos(a) * R, Math.sin(a) * R, dot * 0.62 * f, 255, 0xffffffff, 3); put(g, Math.cos(a) * R, Math.sin(a) * R, R * 0.10 * k, 120 * f, 0xffa8e8ff, 2); } put(g, R * 0.72, R * 0.72, R * 0.62 * k, 255, 0xffffffff, 2);
+}
+/* a whirlwind: the drawn funnel, with dust that is torn from the ground around its foot and all kinds of things flying around in it */
+function twistDraw(F, w, s, now) {
+  const r = (w.r || 1) * clamp(11 / s, 1, 2.3), d = Spr.fx_dot, H = i => hash2(i * 13 + 3 + (w.a * 9 | 0), i * 7 + 1), n = 16, q = Spr['fx_twister_' + ((now * 10 | 0) & 3)]; if (r > 1.15 * (w.r || 1) && q) F.add(q, w.x, w.y, 0, 1.1 * r, 0, 0, 0, 0, 235, 0xffd4dcdc, 0, 0, 0, 0, BIAS0);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + now * 4.2, R1 = r * (0.95 + 0.35 * H(i)), wet = isWater(G.terr[clampY(w.y) * G.W + clampX(w.x)]); putPuff(F, i, w.x + Math.cos(a) * R1, w.y + Math.sin(a) * R1 * 0.5, 0.15 + H(i + 20) * 0.5, r * (0.42 + H(i + 40) * 0.3), wet ? 0xfffff4e4 : i % 2 ? 0xff7e94a8 : 0xff98aebe, 175, 0); }
+  if (d) for (let i = 0; i < 26; i++) { const u = (H(i + 60) + now * (0.22 + H(i + 80) * 0.2)) % 1, a = i * 2.4 + now * (5.5 - u * 2), R1 = r * (0.4 + u * 1.5); F.add(i % 5 ? d : Spr.fx_leaf || d, w.x + Math.cos(a) * R1, w.y + Math.sin(a) * R1 * 0.45, 0.2 + u * r * 4.4, clamp(17 / s, 0.8, 4) * (0.8 + H(i + 100) * 0.9), a, i % 5 ? 3 : 0, 0, 0, 255 * (1 - u * u) | 0, i % 5 ? [0xff2c4a30, 0xff3a5a7a, 0xff50606c, 0xff2a3a52][i % 4] : WHITE, 0, 0, 0, 0, BIAS0); }
+}
+/* coins on the ground until somebody picks them up, and the first moment of wonder above the heads of people */
+function coinsDraw(B, F, s, now, X0, X1, Y0, Y1) {
+  const q = Spr.fx_coin, g = Spr.fx_star; if (q) for (const c of S.coins || []) { if (S.time < c.t || c.x < X0 || c.x > X1 || c.y < Y0 || c.y > Y1) continue; B.add(q, c.x, c.y, 0.02, clamp(17 / s, 0.72, 2.6), 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); if (g && ((now * 0.9 + c.id * 0.37) % 1) < 0.16) F.add(g, c.x + 0.06, c.y, 0.16, clamp(15 / s, 0.55, 2), 0, 2, 0, 0, 230, 0xffb8f4ff, 0, 0, 0, 0, BIAS0); }
+  if (s > 8.5) for (const z of S.glee || []) { if (z.z !== 1) continue; const p = S.pById.get(z.id); if (!p || p.inside || p.path || p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue; const b = Spr.bub_wow; if (b) F.add(b, p.x + 0.1, p.y, (isAdult(p) ? 0.98 : 0.74), clamp(25 / s, 0.62, 1.2), 0, 2, 0, 0, 250, WHITE, 0, 0, 0, 0, BIAS0); }
 }
 /* a rainbow: seven soft bands from the ground to the ground */
 const BOW = [0xff4a4aff, 0xff3a96ff, 0xff40e6ff, 0xff62e27a, 0xffffb050, 0xffe8644a, 0xffd86ac8];
@@ -246,7 +270,7 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
   for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
   for (const w of S.bows || []) if (box(w.x, w.y, w.r)) bowDraw(F, w, s);
-  if (S.comet && S.time < S.comet.until) cometDraw(F, L, S.comet, s, now);
+  if (S.comet && S.time < S.comet.until) cometDraw(F, L, S.comet, s, now); if (S.ring) ringDraw(F, L, S.ring, s, now); coinsDraw(B, F, s, now, X0, X1, Y0, Y1); for (const w of S.twisters || []) if (box(w.x, w.y, 3)) twistDraw(F, w, s, now);
   if (typeof BEDS !== 'undefined') for (const w of S.beds || []) if (box(w.x, w.y, w.r + 1)) bedDraw(B, FL, w, s, X0, X1, Y0, Y1);
   if (live && s > 7) for (const w of S.springs || []) if (Math.random() < dt * 2.2 && box(w.x, w.y, 1)) part({ n: Math.random() < 0.3 ? 'fx_star' : 'fx_spark', m: 2, x: w.x + rr(-1, 1), y: w.y + rr(-0.7, 0.7), z: 0.1, vz: rr(0.3, 0.8), d: rr(1, 1.9), s: rr(0.6, 1), c: 0xffffe6c0 });
   for (const w of S.floods || []) tideDraw(F, w, s, now, X0, X1, Y0, Y1);

@@ -30,7 +30,7 @@ function lookOf(p) {
 /* ------------------------------------------------------------------ data pictures for the ground shader */
 const Tex = { a: null, b: null, c: null, tb: 0, tc: 0, rv: null };
 function texUp(tex, w, h, data, fmt, unit) { const gl = GL.gl; gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); }
-function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 255; } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
+function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 128 - (g.heat ? g.heat[i] : 0); } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
 /* which way does a bridge lead: along the shortest way to land on both sides */
 function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while (g.terr[a - d] === T.RIVER && c < 9) { a -= d; c++; } while (g.terr[b + d] === T.RIVER && c < 9) { b += d; c++; } return isWater(g.terr[a - d]) || isWater(g.terr[b + d]) ? 20 + c : c; }, h = run(1), v = run(g.W); if (h !== v) return h < v ? 3 : 6; return (g.road[i - 1] === 3 ? 1 : 0) + (g.road[i + 1] === 3 ? 1 : 0) >= (g.road[i - g.W] === 3 ? 1 : 0) + (g.road[i + g.W] === 3 ? 1 : 0) ? 3 : 6; }
 /* bridges are pictures (brug_<0 wood, 1 stone>_<h west to east, v north to south>_<0 begin, 1 middle, 2 end>); every run of bridge tiles is looked up again when a road has changed */
@@ -182,7 +182,7 @@ function fxTake() {
     if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
     if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking
       const n = AGE_KEYS[a], Z = Math.max(0.35, 13 / v.s), P = { dageraad: ['fx_leaf', 0, 0xffc8a8ff, 1], dag: ['fx_spark', 2, 0xff8fe4ff, 1.2], schemer: ['fx_leaf', 0, 0xff2f7be8, 1.2], winter: ['fx_flake', 0, WHITE, 1.5], nacht: ['fx_star', 2, 0xffffd9b0, 0.8], gewoon: ['fx_spark', 2, WHITE, 0.8] }[n]; if (!P) continue;
-      if (window.Sound && Sound.fx) Sound.fx({ dageraad: 'bless', dag: 'bless', schemer: 'gold', winter: 'freeze', nacht: 'eclipse', gewoon: 'bless' }[n], 0, 1); if (n === 'nacht') flash = -0.4;
+      if (window.Sound && Sound.fx) Sound.fx('age_' + n, 0, 1); if (n === 'nacht') flash = -0.4;
       const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), px: v.s, vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
     }
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);

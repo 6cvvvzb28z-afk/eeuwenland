@@ -175,7 +175,7 @@ const longNow = () => ageNow() !== 'gewoon';
 /* a winter that lasts for years, not the ordinary midwinter */
 const hardNow = () => CN === 3 && longNow();
 /* how warm a village is at this moment, on the scale of G.temp; from 185 on winter hardly matters */
-const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0);
+const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0) + (CN === 3 ? t.heat || 0 : 0);      // t.heat: snow that a god has melted, see 45_heat.js
 /* the old ones say that a Long Winter takes three years: how many days that leaves */
 const winterLeft = () => Math.max(3, 12 - (S.time - (S.win ? S.win.t : S.age.t0)) / DAY);
 /* how many days of food and firewood a village wants to have: in ordinary times a year and a half; in the Long Day more every year, because everybody knows what will come. Dwarves are careful, orks fetch it elsewhere */

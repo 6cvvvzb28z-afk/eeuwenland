@@ -64,6 +64,8 @@ void main(){
   if(s0>bw&&k.x>0.){bw=s0;bt=t.x;} if(s1>bw&&k.y>0.){bw=s1;bt=t.y;} if(s2>bw&&k.z>0.){bw=s2;bt=t.z;} if(s3>bw&&k.w>0.){bw=s3;bt=t.w;}
   if(bt>2.5&&bt<3.5) bt=6.;
   float temp=dot(w,vec4(a0.g,a1.g,a2.g,a3.g))/255., moist=dot(w,vec4(a0.b,a1.b,a2.b,a3.b))/255.;
+  // warm and cold spots (45_heat.js): lw = how deep the winter is right here
+  float ht=(dot(w,vec4(a0.a,a1.a,a2.a,a3.a))-128.)/127., lw=ht<0.?uWinter*(1.+ht)+ht*.55:max(uWinter,ht*1.5); if(bt>13.5&&bt<14.5&&ht+(n3-.5)*.25<-.35) bt=13.;
   vec2 uv=p/uWorld; float e=texture(uE,uv).r*255.;
   // rivers come from their own fine mask
   float rm=texture(uRv,uv).r + (n3-.5)*.10 + (n1-.5)*.07; bool river=!water&&rm>.5-uThin&&dot(rv,vec4(1.))>.5;
@@ -81,7 +83,7 @@ void main(){
     if(!river){ float l=max(0.,1.-W-dot(w,rv)); /* a river mouth is no coast */ float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
-    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
+    float ice=smoothstep(.10,.0,temp-lw*.24-max(0.,lw-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
@@ -130,7 +132,7 @@ void main(){
     }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
-    float cold=uWinter*.60+max(0.,uWinter-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); snw=cover*sn; }
+    float cold=lw*.60+max(0.,lw-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); snw=cover*sn; }
     // grass seen from high up: calmer, less bright green
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
     if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*max(rg,snw)); col*=shade;
