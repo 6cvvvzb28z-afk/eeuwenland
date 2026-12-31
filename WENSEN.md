@@ -133,6 +133,21 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | De zeebodem zien: vlak en licht bij de kust, dieper en donkerder verderop, met golven | Klaar (0.9.0) |
 | Donker thema | Klaar (0.9.0): licht, donker of wat de telefoon doet |
 
+## Afgesproken op 1 januari, 00:27: alles doen
+
+| Nr | Wat | Versie | Wie | Stand |
+|---|---|---|---|---|
+| 1 | In huizen kijken: het dak eraf, je ziet wie er slaapt, kookt of ruzie maakt; per volk een eigen interieur | 0.13 | Saskia, ik | Gepland |
+| 2 | Stoomtijdperk: treinen, fabrieken met rook, luchtballonnen, kanonnen, per volk anders | 1.0 | iedereen | Gepland |
+| 3 | Koloniën: schepen ontdekken onbekende kusten, stichten dorpen die later zelfstandig willen worden | 0.15 | Sietske | Gepland |
+| 4 | Koningshuizen: stambomen, huwelijken tussen rijken, strijd om de troon, vetes over generaties | 0.14 | Olaf, Femke | Gepland |
+| 5 | Terugspoelen: terug naar tien of vijftig jaar geleden en anders kiezen | 0.13 | ik | Gepland |
+| 6 | Timelapse: je stad in twintig seconden honderd jaar zien groeien, als filmpje om te delen | 0.14 | ik | Gepland |
+| 7 | Monsters en geheimen: zeemonsters, reuzen, spookruïnes, schatten waar helden naar zoeken | 0.15 | Jelle, Saskia | Gepland |
+| 8 | Uitdagingen: kant-en-klare werelden met een doel | 0.14 | Loes, Femke | Gepland |
+| 9 | De wind draaien met een veeg: schepen, vuur en rook gaan mee | 0.12 | Sjaak | Bezig |
+| 10 | Nieuws in de app: na elke update lezen wat er nieuw is | 0.12 | ik | Bezig |
+
 ## Als echte app
 
 | Wens | Stand |
@@ -146,7 +161,5 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 
 ## Ideeën voor later
 
-- Eilanden ontdekken en kolonies over zee (vissen en handelen met schepen kan al sinds 0.6.1)
-- Vetes tussen families die generaties duren
 - Wereldkaarten delen met vrienden
 - App in de App Store of via TestFlight (kost 99 dollar per jaar bij Apple)
