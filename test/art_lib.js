@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = req
 const ROOT = path.join(__dirname, '..');
 
 function load(over = {}) {
-  const names = ['00_core.js', '10_names.js', '50_art.js', '51_buildings.js', '52_beings.js'];
+  const names = ['00_core.js', '10_names.js', '50_art.js', '51_buildings.js', '52_beings.js', '53_harbour.js'];
   const dev = process.env.ART_DEV;   // directory with work-in-progress copies
   const src = names.map(n => over[n] || (dev && fs.existsSync(path.join(dev, n)) ? path.join(dev, n) : path.join(ROOT, 'js', n))).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8').replace(/^'use strict';/, '')).join('\n;\n');
   const ctx = vm.createContext({ console, performance });
@@ -37,7 +37,7 @@ function matColors(name, k = 0) {
   if (m) a = PEOPLE[RK[+m[1]]][k % 3]; else a = [['#e6b48a', '#6b4526', '#d8433b', '#f2d06a'], ['#e6b48a', '#6b4526', '#2f6fd6', '#f4f1ea'], ['#e6b48a', '#6b4526', '#1f9e8a', '#2c4f3a']][k % 3];
   const o = []; for (let i = 0; i < 16; i++) o.push(hex(FIXED[i] || '#ff00ff')); o[1] = hex(a[0]); o[2] = hex(a[1]); o[3] = hex(a[2]); o[4] = hex(a[3]); return o;
 }
-const isMat = n => /^(p|c)_\d/.test(n) || /^flag_/.test(n) || /^banner_/.test(n) || n === 't_shield';
+const isMat = n => /^(p|c)_\d/.test(n) || /^flag_/.test(n) || /^banner_/.test(n) || /^(schip|boot)_\d_z/.test(n) || n === 't_shield';
 
 /* cut one sprite out of the atlas as {w,h,d,ax,ay}; material sprites are coloured with sample set k */
 function cut(at, name, k = 0) {

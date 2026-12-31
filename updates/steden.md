@@ -1,5 +1,12 @@
 # Dorpen en steden
 
+**31 dec, 14:06.** Een stad houdt nu voor altijd haar eerste muur: dat wordt de binnenstad, met het plein, de rijke huizen, de kathedraal en het kasteel erbinnen. Buiten de poorten groeien voorsteden, en een heel grote stad bouwt daar later een tweede, wijdere muur omheen.
+Om de binnenstad graven de bouwers jarenlang een gracht. Ligt er een rivier, meer of zee in de buurt, dan loopt hij vol water en komen er bruggen voor de poorten; anders blijft het een droge greppel.
+Je oude werelden doen gewoon mee: steden met een muur beginnen vanzelf te graven. Ook voorbereid voor de oorlog: krijgt een stad later een ander volk als baas, dan blijven straten en muren staan en bouwt dat volk er op zijn eigen manier bij.
+Nog niet goed genoeg: waar huizen al vlak buiten de muur stonden, is de gracht daar onderbroken.
+Hierna: losse forten bij bruggen en grenzen, en grote werken zoals kanalen en havenkommen.
+Plaatje: shots/binnenstad.png
+
 **31 dec, 08:50.** Een nieuw volkje begint nu als een kampje: vijf mensen rond een vuur, met hun kar, hun bankjes en wat ze meenamen, en smalle paadjes van elke deur naar het vuur. Pas als ze met genoeg zijn wordt het een dorp met straten en een plein.
 Dorpen rond een stad hebben een eigen vak dat je van ver herkent: houtstapels en een zaagkuil, droogrekken en bootjes, een steenberg bij de mijn, een dorsvloer, een kruidentuin of weiden vol vee.
 Kabouters leggen hun moestuinen nu bij elkaar met een hekje erom, een haven krijgt een kade, en in de winter ligt er sneeuw op de bedden en bevriest de fontein.

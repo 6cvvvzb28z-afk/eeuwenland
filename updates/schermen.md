@@ -7,3 +7,8 @@ Plaatje: shots/schermen_iconen.png
 Net af: het begin van een nieuwe wereld. Eerst zag je na het plaatsen van je eerste mensen vier minuten lang niets nieuws. Nu komt er steeds iets voorbij (het eerste huis, een wedstrijdje armworstelen, het eerste kind) en krijg je korte tips, één tegelijk.
 Nu bezig: "Meekijken", waarbij het spel een film wordt en de camera zelf iets moois zoekt. Daarna: het overzicht van de lange winters en de kaart van vroeger nakijken in een wereld van 150 jaar.
 Plaatje: shots/ui_kaart0.jpg
+
+**31 dec, 15:30** – Klaar: de knoppen als je liggend speelt. Kruisjes zijn groter en liggen verder van de rand, een tik die een beetje schuift telt gewoon, en naast de klok staat een eigen knop voor de lange tijden ("Lange Nacht, kies een tijd").
+Getest met slordige duimen: liggend 1066 tikken op 174 knoppen, en elke knop ging precies één keer af. Dat is gemeten in een testbrowser, nog niet op een echte iPhone.
+Nu bezig: een kaart die laat zien wie tegen wie vecht. Daarna: het formulier voor een nieuwe wereld passend maken als je de telefoon rechtop houdt.
+Plaatje: shots/ui_rl_lopend.png

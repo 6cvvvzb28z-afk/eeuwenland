@@ -106,3 +106,10 @@ De vijf wereldwonderen heb ik nu in het echte spel gezien, ook in de nacht, en z
 Foutje van mij: tussen ongeveer 08:26 en 08:31 startte het spel niet op, omdat ik het grote tekenvel te klein had gemaakt. Dat is hersteld en kan nu niet meer gebeuren.
 Nu bezig: alles nog eens nakijken in het echte spel voordat versie 0.6.0 uitgaat.
 Plaatjes: shots/art_winterbomen.png en shots/art_dieren.png
+
+**31 dec, 16:30** – Klaar: nieuwe havens voor mensen en dwergen. Geen losse planken meer in het water, maar een echte kade met een muur, trappen, ladders en ringen om schepen vast te leggen.
+De mensen krijgen bakstenen pakhuizen met trapgevels en hijsbalken, houten kranen met een tredmolen en een vismarkt met een kat die op een visje hoopt. De dwergen krijgen stenen hallen met ronde gouden deuren en kranen met tandwielen en stoom.
+Er is een scheepshelling waar je een schip ziet groeien, van kiel en spanten tot klaar om te water te laten. Ook klaar: een strekdam van keien met een lichtje erop, een vuurtoren, lading, en alles om grond te verplaatsen (een bouwput met planken, kruiwagens, hopen aarde en een pomp).
+Het plaatje is een proefopstelling die ik zelf heb neergezet. In het echte spel zie je dit pas als Klaas klaar is met het graven en de kades.
+Nu bezig: een waterpoort, dijken en aarden wallen, en daarna de havens van elfen, orks en kabouters.
+Plaatjes: shots/art_haven_speler.png en shots/art_haven_speler_dwergen.png
