@@ -144,7 +144,7 @@ function wantFields(t) { const C = CULT[t.race], K = CROP[C.crop], per = K.y * K
 function planBuild(t) {
   t.plan = S.time + DAY / 4; const pop = t.people.length; if (!pop || t.siege) return; const R = realmOf2(t), big = pol(R, 'bouw'), open = t.blds.filter(b => b.prog < 1); if (t.rebuild && t.rebuild.length && open.length < 3 + pop / 10) { if (rebuildOne(t)) { t.plan = S.time + 4; return; } } else if (t.hurt) recovered(t);
   if (open.length >= 1 + Math.ceil(pop / 11) + (big ? 2 : 0)) return; const n = k => cntB(t, k), ok = k => !(t.nosite && t.nosite[k] > S.time), era = t.era, N = CULT[t.race].need, go1 = (k, o) => ok(k) && startB(t, k, o), opens = k => open.filter(b => b.type === k).length;
-  let beds = 0, hs = 0; for (const b of t.blds) if (b.type === 'house') { beds += HOUSE[b.tier].cap; hs++; } let pairs = 0; for (const p of t.people) if (p.male && p.spouse) pairs++;
+  let beds = 0, hs = 0; for (const b of t.blds) if (b.type === 'house') { beds += bedsIn(b); hs++; } let pairs = 0; for (const p of t.people) if (p.male && p.spouse) pairs++;
   if (!hs) return go1('house', { tier: 0 }); if (pop < 2) { if (n('field') < 2 && go1('field')) return; const b = doneB(t, 'house'); if (b && b.tier < 1 && t.wood > 16) upgrade(b, 1); return; }
   if (!n('store') && pop >= N.store && !(beds < pop && opens('house') < 1)) { if (go1('store')) return; }
   const heart = isHeart(t), room = pop + 2 + pop * 0.08 + (heart ? 4 : 0); if (pop > 90 && era >= 2 && beds < room && opens('house') < 1 + pop / 30 && chance(0.6) && betterHouse(t, 1)) return;
@@ -197,14 +197,16 @@ function shrink(t) {
   const want = wantFields(t), f = t.blds.filter(b => b.type === 'field'); if (f.length > want * 1.45 + 3) { const b = f.sort((p, q) => dist2(q.x, q.y, t.x, t.y) - dist2(p.x, p.y, t.x, t.y))[0]; if (b.st !== 2) removeBuilding(b, false, true); }
 }
 
+/* how many fires must be kept burning; houses in a row keep each other warm */
+const hearths = t => { let n = 0; for (const b of doneAll(t, 'house')) n += b.ry ? 0.6 : 1; return n; };
 /* ---- who lives where ---- */
 function assignHomes(t) {
-  const hs = t.blds.filter(b => b.type === 'house' && (b.prog >= 1 || b.up)); t.beds = 0; for (const b of hs) { b.res = b.res.filter(id => { const p = S.pById.get(id); return p && p.town === t.id && p.home === b.id; }); t.beds += HOUSE[b.tier].cap; }
-  const free = b => HOUSE[b.tier].cap - b.res.length, move = (p, b) => { if (p.home === b.id) return; const o = p.home && S.bById.get(p.home); if (o) { const k = o.res.indexOf(p.id); if (k >= 0) o.res.splice(k, 1); } p.home = b.id; b.res.push(p.id); };
+  const hs = t.blds.filter(b => (b.type === 'house' || b.type === 'pakhuis') && (b.prog >= 1 || b.up)); t.beds = 0; for (const b of hs) { b.res = b.res.filter(id => { const p = S.pById.get(id); return p && p.town === t.id && p.home === b.id; }); t.beds += bedsIn(b); }
+  const free = b => bedsIn(b) - b.res.length, move = (p, b) => { if (p.home === b.id) return; const o = p.home && S.bById.get(p.home); if (o) { const k = o.res.indexOf(p.id); if (k >= 0) o.res.splice(k, 1); } p.home = b.id; b.res.push(p.id); };
   for (const p of t.people) { const b = p.home && S.bById.get(p.home); if (p.home && (!b || b.town !== t.id || !b.res.includes(p.id))) p.home = 0; }
   const empty = () => hs.find(b => b.res.length === 0);
   for (const p of t.people) { if (!p.spouse || p.male) continue; const q = S.pById.get(p.spouse); if (!q || q.town !== t.id) continue; if (p.home && p.home === q.home) { const h = S.bById.get(p.home); if (free(h) >= 0 || !empty()) continue; } const e = empty(); let b = e; if (!b) for (const z of [p.home, q.home]) { const h = z && S.bById.get(z); if (h && free(h) >= 1) { b = h; break; } } if (!b) b = hs.find(z => free(z) >= 2); if (b) { move(p, b); move(q, b); } }
-  for (const p of t.people) { if (isAdult(p)) continue; const m = S.pById.get(p.ma) || S.pById.get(p.pa); if (m && m.home && m.home !== p.home && m.town === t.id) { const b = S.bById.get(m.home); if (b && b.res.length < HOUSE[b.tier].cap + 2) move(p, b); } }
+  for (const p of t.people) { if (isAdult(p)) continue; const m = S.pById.get(p.ma) || S.pById.get(p.pa); if (m && m.home && m.home !== p.home && m.town === t.id) { const b = S.bById.get(m.home); if (b && b.res.length < bedsIn(b) + 2) move(p, b); } }
   // the homeless go where there is a bed; after a disaster neighbours take them in
   for (const p of t.people) { if (p.home) continue; let b = null, bf = t.hurt || !isAdult(p) ? -3 : 0; for (const z of hs) { const f = free(z); if (f > bf) { bf = f; b = z; } } if (b) { const host = bf <= 0 && t.hurt && S.pById.get(b.res[0]); move(p, b); if (host && isAdult(p) && chance(0.4)) life(p, `vond onderdak bij ${host.name}`); } }
   for (const b of hs) { if (free(b) >= 0) continue; const e = hs.find(z => free(z) > 1); if (!e) break; const p = b.res.map(id => S.pById.get(id)).find(q => q && isAdult(q) && !q.spouse); if (p) move(p, e); }
@@ -224,7 +226,7 @@ function planJobs(t) {
   take('zoek', Math.max(n < 5 ? 1 : 0, Math.min(fr * bs / tot, 2 + (t.bush || 0) * 0.35))); take('vis', Math.min(fr * sh / tot, t.shore.length * 1.6)); take('jacht', Math.min(fr * game / tot, 1 + (t.game || 0) * 0.5)); take('herder', herdWant(t)); if (typeof seaCrew === 'function') take('vis', seaCrew(t) - (q.vis || 0)); const sp = t.spec || ''; if (sp === 'vis' && t.shore.length > 3) take('vis', 1 + n * 0.12); else if (sp === 'kruid') take('zoek', 1 + n * 0.12); else if (sp === 'jacht') take('jacht', 1 + n * 0.1);
   let open = 0, mat = 0, st = 0, wk = 0; for (const b of t.blds) if (b.prog < 1) { open++; mat += b.need.wood || 0; st += b.need.stone || 0; wk += b.work * (1 - b.prog); }
   if (open || t.pave.length > 3 || t.mess > 2) take('bouw', Math.min(n * 0.34, 1 + wk / 26 + (t.mess > 2 ? 1 : 0)) * (pol(R, 'bouw') ? 1.6 : 1));
-  t.wantW = 22 + mat + pop * 0.7 + (warm ? 0 : Math.min(t.cap * 0.75, doneAll(t, 'house').length * 1.35 * woodDays())); const log1 = (pol(R, 'kap') ? 2.4 : 1) * (sp === 'hout' ? 1.7 : 1); take('hout', t.wood < t.wantW * log1 ? (1 + n / (t.wood < t.wantW * 0.35 ? 6 : 11)) * log1 : n > 14 ? 1 : 0);
+  t.wantW = 22 + mat + pop * 0.7 + (warm ? 0 : Math.min(t.cap * 0.75, hearths(t) * 1.35 * woodDays())); const log1 = (pol(R, 'kap') ? 2.4 : 1) * (sp === 'hout' ? 1.7 : 1); take('hout', t.wood < t.wantW * log1 ? (1 + n / (t.wood < t.wantW * 0.35 ? 6 : 11)) * log1 : n > 14 ? 1 : 0);
   if ((t.era >= 1 || pop >= 12 || t.race === RACE_DWARF) && t.rock) take('mijn', (t.stone < 22 + st + pop * (sp === 'mijn' ? 1.6 : 0.4) || (t.era >= 1 && t.iron < 6) ? 1 + n / (sp === 'mijn' ? 5 : 11) : 0.4) * (sp === 'mijn' ? Math.max(1, C.mine) : C.mine));
   if (t.faith && t.fshare > 0.25 && pop > 9 && !busy) take('priest', Math.max(0, 1 + pop / 55 - prophets));
   if (R && !R.mini && pop >= 12) take('soldaat', Math.min(n * 0.34, n * (0.03 + R.aggro * 0.06 + (R.war ? 0.12 : 0) + (pol(R, 'leger') ? 0.13 : 0) + (pol(R, 'dicht') ? 0.05 : 0)) * C.sold * gov(R, 'army')));
@@ -323,7 +325,7 @@ function townDay(t) {
   t.mess = countTiles(t.x, t.y, Math.min(26, t.rad + 3), i => (G.feat[i] === F.RUIN || G.feat[i] === F.BURNT) && G.region[i] === reg);
   if (!t.leader || !S.pById.has(t.leader) || S.pById.get(t.leader).town !== t.id) { const k = R && R.ruler && S.pById.get(R.ruler); if (k && k.town === t.id) t.leader = k.id; else { let b = null; for (const p of t.people) if (isAdult(p) && !p.army && !p.prophet && !p.trip && (!b || p.cha + ageOf(p) * 0.004 + (p.wish === 'hoofd' ? 0.2 : 0) > b.cha + ageOf(b) * 0.004 + (b.wish === 'hoofd' ? 0.2 : 0))) b = p; if (b) { t.leader = b.id; b.job = 'leider'; b.sched = null; if (pop > 6) { life(b, `werd dorpshoofd van ${t.name}`); granted(b, 'hoofd', 'kreeg de leiding, zoals altijd gedroomd'); } } } }
   // winter: every house needs firewood
-  t.cold = 0; const wm = warmth(t), hard = hardNow(); if (CN === 3 && wm < 185) { const w = doneAll(t, 'house').length * (wm < 90 ? 1.8 : wm < 130 ? 1.45 : 1.1) * (S.year.k === 'streng' && !hard ? 1.6 : 1); if (t.wood >= w) t.wood -= w; else { t.wood = 0; if (pop > 6) t.cold = 1; } } t.tools *= 0.985; t.arms *= 0.996;
+  t.cold = 0; const wm = warmth(t), hard = hardNow(); if (CN === 3 && wm < 185) { const w = hearths(t) * (wm < 90 ? 1.8 : wm < 130 ? 1.45 : 1.1) * (S.year.k === 'streng' && !hard ? 1.6 : 1); if (t.wood >= w) t.wood -= w; else { t.wood = 0; if (pop > 6) t.cold = 1; } } t.tools *= 0.985; t.arms *= 0.996;
   // good and bad years for this village alone
   if (t.crop && t.crop.until < S.time) t.crop = null; t.fun = (doneB(t, 'inn') ? 2 : 0) + (doneB(t, 'market') ? 1 : 0) + (doneB(t, 'temple') ? 1.5 : 0) + (doneB(t, 'well') ? 1 : 0) + Math.min(3, doneAll(t, 'statue').length * 1.5) - (pol(R, 'belasting') ? 9 : 0) - (pol(R, 'graan') ? 3 : 0) + (pol(R, 'feest') ? 3 : 0) + (t.crop ? t.crop.v * 6 : 0) + (t.cloth > S.time ? 2 : 0); t.minor = pol(R, 'dwang') ? -14 : pol(R, 'vrij') ? 5 : 0;
   // mushrooms from the cellar: little, but it keeps a village alive when a winter does not end

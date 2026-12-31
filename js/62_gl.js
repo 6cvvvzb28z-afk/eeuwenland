@@ -47,6 +47,33 @@ vec4 B(ivec2 c){ return texelFetch(uB,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.;
 vec4 C(ivec2 c){ return texelFetch(uC,clamp(c,ivec2(0),ivec2(uWorld)-1),0)*255.; }
 bool wat(float t){ return t<4.5&&!(t>2.5&&t<3.5); }
 uniform float uDetS; vec3 det(vec2 p,float t){ return texture(uDet,vec3(p*uDetS,t)).rgb; }
+/* ground made by people (G.kad, 43_works.js): 1 brick quay, 2 timber quay, 3 breakwater of rubble, 4 dyke or earth wall, 5 quay of great blocks, 6 building pit, 7 the deep of the pit
+   d = distance to the water (or to the edge of the thing itself), in tiles */
+float wt5(float v){ return wat(mod(v,32.))?1.:0.; }
+vec3 madeTop(float k,vec2 p,float d,float n1,float n3){
+  float gr=h21(floor(p*32.)+11.), nr=smoothstep(9.,18.,uS); vec3 c;
+  if(k<1.5){ vec2 cp=p*vec2(5.,8.); cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float h=h21(floor(cp)), wn2=vn(p*.9+5.); c=mix(vec3(.545,.455,.395),vec3(.675,.585,.505),h)*(.90+.10*n3+.14*wn2); c=mix(c,vec3(.52,.51,.49)*(.9+.2*h),step(.62,wn2)*.35); c*=mix(1.,(cf.x<.13||cf.y<.2)?.78:1.,nr);
+    vec2 bd=abs(fract(p*vec2(.25,.5)+vec2(.02,.04))-.5); if(bd.x>.485||bd.y>.468) c=vec3(.62,.615,.60)*(.93+.12*h21(floor(p*vec2(3.,3.))))*(gr<.1?.85:1.); if(vn(p*2.7)>.80&&gr>.45) c=mix(c,vec3(.36,.42,.25),.45);
+    if(d<.21){ float s=h21(floor(vec2((p.x+p.y)*2.,7.))); c=mix(vec3(.66,.66,.65),vec3(.78,.77,.74),s)*(.96+.08*gr); if(d>.175) c*=.60; else if(d<.045) c*=1.15; else if(fract((p.x+p.y)*2.)<.09) c*=.78; } }
+  else if(k<2.5){ float a=floor(p.y*32.), s=floor(a/5.); float h=h21(vec2(s,floor(p.x*.7+h21(vec2(s,3.))*5.))); c=mix(vec3(.50,.36,.24),vec3(.66,.50,.34),h)*(.93+.13*h21(vec2(floor(p.x*10.),a))); if(mod(a,5.)<1.) c*=mix(1.,.66,nr); if(fract(p.x*.7+h21(vec2(s,3.))*5.)<.035) c*=.7;
+    if(d<.13){ c=mix(vec3(.40,.27,.17),vec3(.52,.36,.23),h21(floor(p*vec2(9.,9.)))); if(d>.10) c*=.62; else if(d<.04) c*=1.22; } }
+  else if(k<3.5){ vec2 q=p*4.2, i=floor(q), f=fract(q); float b1=9.,b2=9.,id=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o1=vec2(h21(i+g),h21(i+g+31.7)); vec2 r=g+o1*.8+.1-f; float e=dot(r,r); if(e<b1){ b2=b1; b1=e; id=h21(i+g+7.3); } else if(e<b2) b2=e; }
+    float ed=sqrt(b2)-sqrt(b1); c=mix(vec3(.46,.46,.47),vec3(.70,.69,.66),id); c*=.72+.42*smoothstep(.02,.38,ed); if(ed<.07) c*=.62; if(d<.2) c*=.86; c*=.96+.08*gr; }
+  else { vec2 cp=p*vec2(1.6,2.4); cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float h=h21(floor(cp)); c=mix(vec3(.50,.52,.56),vec3(.63,.645,.67),h)*(.95+.09*gr); float e=min(min(cf.x,1.-cf.x)*1.5,min(cf.y,1.-cf.y)); if(e<.05) c*=mix(1.,.66,nr); else if(e<.11) c*=1.09;
+    if(d<.30){ float s=h21(floor(vec2((p.x+p.y)*1.2,9.))); c=mix(vec3(.60,.62,.65),vec3(.72,.73,.74),s); if(d>.26) c*=.58; else if(d<.05) c*=1.16; else if(fract((p.x+p.y)*1.2)<.06) c*=.72; } }
+  return c;
+}
+/* how far is p from the line through the middle of all marked tiles around tile T? For things that run on in curves: a breakwater, a dyke */
+float netD(vec2 p,ivec2 T,float m[9]){ float b=9.; for(int j=0;j<9;j++){ if(m[j]<.5) continue; vec2 c=vec2(T+ivec2(j%3-1,j/3-1))+.5; b=min(b,length(p-c)); int x=j%3, y=j/3; for(int z=0;z<4;z++){ int n=-1; if(z==0&&x<2) n=j+1; else if(z==1&&y<2) n=j+3; else if(z==2&&x<2&&y<2) n=j+4; else if(z==3&&x>0&&y<2) n=j+2; if(n<0||m[n]<.5) continue; vec2 e=vec2(T+ivec2(n%3-1,n/3-1))+.5-c; float u=clamp(dot(p-c,e)/dot(e,e),0.,1.); b=min(b,length(p-c-e*u)); } } return b; }
+/* the front of a quay that looks to the south, seen above the water: v = depth below the edge, h = height of the wall, both in tiles */
+vec3 madeFront(float k,vec2 p,float v,float h,float n3){
+  float gr=h21(floor(p*32.)+5.); vec3 c;
+  if(k<1.5){ vec2 cp=vec2(p.x*5.,v*17.); cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float s=h21(floor(cp)); c=mix(vec3(.47,.25,.19),vec3(.62,.36,.27),s); if(cf.x<.13||cf.y<.24) c*=.72; if(v<.075) c=vec3(.74,.735,.72)*(.94+.1*gr); else if(v<.11) c*=.62; }
+  else if(k<2.5){ float a=floor(p.x*32.); float s=h21(vec2(floor(a/6.),2.)); c=mix(vec3(.36,.24,.15),vec3(.49,.34,.21),s); float m=mod(a,6.); c*=m<1.?.52:m<2.?1.16:m>4.?.80:1.; if(v<.07) c=vec3(.55,.39,.25)*(.94+.1*gr); else if(v<.10) c*=.55; }
+  else if(k<3.5){ vec2 q=vec2(p.x*4.,v*5.); float s=h21(floor(q+vec2(step(1.,mod(floor(q.y),2.))*.5,0.))); vec2 f=fract(q+vec2(step(1.,mod(floor(q.y),2.))*.5,0.)); c=mix(vec3(.38,.38,.40),vec3(.58,.57,.55),s); if(f.x<.12||f.y<.16) c*=.6; }
+  else { vec2 cp=vec2(p.x*1.6,v*7.); cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float s=h21(floor(cp)); c=mix(vec3(.38,.40,.44),vec3(.52,.54,.57),s); if(cf.x<.05||cf.y<.12) c*=.62; if(v<.09) c=vec3(.68,.69,.71)*(.95+.1*gr); else if(v<.12) c*=.6; }
+  float g=smoothstep(h*.50,h,v+(n3-.5)*.10); c=mix(c,vec3(.17,.25,.15),g*.72); c*=1.-.30*smoothstep(h-.07,h,v); return c;
+}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), wp=uCam+(px-uRes*.5)/uS, p=(floor(wp/uQ)+.5)*uQ;
   // High land stands up. We look at the world from the south at a slant, so a mountain rises on the screen and hides what lies behind it:
@@ -56,6 +83,13 @@ void main(){
   float n1=vn(p*2.3), n2=vn(p*2.3+41.7), n3=vn(p*6.1+9.3); r=clamp(r+(vec2(n1,n2)-.5)*.62+(n3-.5)*.16,0.,1.);
   vec4 a0=A(b),a1=A(b+ivec2(1,0)),a2=A(b+ivec2(0,1)),a3=A(b+ivec2(1,1));
   vec4 w=vec4((1.-r.x)*(1.-r.y),r.x*(1.-r.y),(1.-r.x)*r.y,r.x*r.y), t=floor(vec4(a0.r,a1.r,a2.r,a3.r)+.5);
+  // ground made by people keeps the exact edges of its tiles: kq = what this tile is, kn = what lies north of it, dw = how far the water is. Breakwaters and dykes run on in smooth curves: mD, mK, mG
+  vec4 k4=floor(t/32.); t-=k4*32.; float kq=0.,kn=0.,kw=0.,dw=9.,mD=9.,mK=0.; vec2 tq=fract(p),mG=vec2(0.); vec4 kz=vec4(0.);
+  if(dot(k4,vec4(1.))>.5){ vec4 k34=step(2.5,k4)*step(k4,vec4(4.5)); if(dot(k34,vec4(1.))>.5){ mK=max(max(k4.x*k34.x,k4.y*k34.y),max(k4.z*k34.z,k4.w*k34.w)); ivec2 T0=ivec2(floor(p)); float m[9]; for(int j=0;j<9;j++){ float v=floor(floor(A(T0+ivec2(j%3-1,j/3-1)).r+.5)/32.); m[j]=abs(v-mK)<.5||mK<3.5&&(v>.5&&v<2.5||abs(v-5.)<.5)?1.:0.; } mD=netD(p,T0,m); if(mD<1.) mG=vec2(netD(p+vec2(.14,0.),T0,m)-netD(p-vec2(.14,0.),T0,m),netD(p+vec2(0.,.14),T0,m)-netD(p-vec2(0.,.14),T0,m))/.28; vec4 dm=step(2.5,k4)*step(k4,vec4(3.5)); t=mix(t,vec4(2.),dm); k4*=1.-k34; }
+    if(dot(k4,vec4(1.))>.5){ vec2 st=step(.5,fract(f)); vec4 hot=vec4((1.-st.x)*(1.-st.y),st.x*(1.-st.y),(1.-st.x)*st.y,st.x*st.y); kq=dot(hot,k4); if(st.y>.5) kn=st.x>.5?k4.y:k4.x; if(st.x>.5) kw=st.y>.5?k4.z:k4.x;
+      if(kq>.5){ w=hot; ivec2 T0=ivec2(floor(p)); vec4 nb=floor(vec4(A(T0+ivec2(0,-1)).r,A(T0+ivec2(1,0)).r,A(T0+ivec2(0,1)).r,A(T0+ivec2(-1,0)).r)+.5); kz=floor(nb/32.); vec4 ds=vec4(tq.y,1.-tq.x,1.-tq.y,tq.x), wa=vec4(wt5(nb.x),wt5(nb.y),wt5(nb.z),wt5(nb.w)); ds+=(1.-wa)*9.; dw=min(min(ds.x,ds.y),min(ds.z,ds.w));
+        if(dw>1.){ vec4 dg=vec4(wt5(floor(A(T0+ivec2(1,-1)).r+.5)),wt5(floor(A(T0+ivec2(1,1)).r+.5)),wt5(floor(A(T0+ivec2(-1,1)).r+.5)),wt5(floor(A(T0+ivec2(-1,-1)).r+.5))); vec4 dc=vec4(max(1.-tq.x,tq.y),max(1.-tq.x,1.-tq.y),max(tq.x,1.-tq.y),max(tq.x,tq.y))+(1.-dg)*9.; dw=min(min(dc.x,dc.y),min(dc.z,dc.w)); } }
+      else { w*=1.-step(.5,k4); float ws=dot(w,vec4(1.)); w=ws>.01?w/ws:hot; } } }
   vec4 iw=vec4(wat(t.x),wat(t.y),wat(t.z),wat(t.w)), rv=vec4(equal(t,vec4(3.)));
   float W=dot(w,iw); bool water=W>.5;
   // best land (or water) kind by summed weight; river tiles borrow the look of their banks
@@ -73,7 +107,7 @@ void main(){
   if(wet){
     float deep; vec3 sh=vec3(.33,.68,.78), md=vec3(.175,.45,.68), dp=vec3(.115,.31,.555);
     if(river){ deep=clamp((rm-.5)*1.3,0.,1.)*.55; sh=vec3(.36,.66,.80); md=vec3(.24,.54,.76); }
-    else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
+    else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(kn+kw>.5&&max(kn,kw)<5.5) deep=max(deep,.30); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
     float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
     // moving glints
     vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); col+=(wv-.25)*.05;
@@ -84,6 +118,9 @@ void main(){
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
     float ice=smoothstep(.10,.0,temp-lw*.24-max(0.,lw-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
+    // quay walls: the front that looks to the south stands above the water, the west side throws a shadow on it
+    if(kn>.5&&kn<5.5){ float fh=kn<1.5?.54:kn<2.5?.42:.58; if(tq.y<fh) col=madeFront(kn,p,tq.y,fh,n3); else col*=mix(.62,1.,smoothstep(fh,fh+.34,tq.y)); }
+    if(kw>.5&&kw<5.5) col*=mix(.70,1.,smoothstep(0.,.26,tq.x));
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
@@ -130,6 +167,14 @@ void main(){
         else { vec2 cp=p*6.; cp.x+=step(1.,mod(floor(cp.y),2.))*.5; vec2 cf=fract(cp); float ch=h21(floor(cp)); vec3 st=mix(vec3(.52,.51,.52),vec3(.69,.67,.64),ch); if(uS>16.) st*=(cf.x<.15||cf.y<.17)?.72:1.; if(best>-.075&&uS>10.) st=mix(vec3(.60,.585,.56),vec3(.74,.72,.68),h21(floor(p*5.)))*(gr<.12?.8:1.); col=st; }
       } else if(best<.055&&bk!=5.&&uS>10.) col*=.80;
     }
+    // a dyke or a wall of earth: a grassy back that runs on in curves, bare earth as long as it is new, a footpath on top, light from the west
+    if(mK>3.5&&mD<.95){ float D=mD-.60+(n3-.5)*.08, we0=dot(w2,we); if(D<0.){ vec3 gs=det(p,6.)*mix(vec3(1.),uGrass,.85)*(.96+.10*n1), er=mix(vec3(.45,.335,.225),vec3(.58,.45,.31),n3)*(.92+.14*gr); col=mix(gs,er,smoothstep(.30,.75,we0+(n3-.5)*.5)); float sl=1.-smoothstep(.22,.50,-D); shade=1.12+.42*sl*dot(mG,vec2(-.82,-.42))-.05*sl; if(mD<.13&&(n1+gr*.4)>.45) col=mix(col,er*1.15,.6); inr=0.; } else if(D<.30) shade*=1.-.30*max(0.,dot(mG,vec2(.8,.55)))*(1.-smoothstep(0.,.30,D)); }
+    if(kq>.5){
+      if(kq<5.5){ col=madeTop(kq,p,dw,n1,n3); inr=1.; shade=1.; }
+      else { // the building pit, dry until the work is done: trodden earth, barrow tracks, planks against the sides
+        float dp=kq>6.5?1.:0.; col=mix(vec3(.47,.35,.235),vec3(.60,.465,.32),n3*.6+n1*.4)*(.93+.12*gr)*mix(1.,.80,dp); if(fract(p.y*2.+n1*.35)<.10) col*=.86; if(dp>.5&&vn(p*1.7+3.)>.70) col=mix(col,vec3(.36,.42,.46),.6); shade=1.; inr=.6;
+        if(kz.w<5.5) col*=mix(.62,1.,smoothstep(0.,.30,tq.x)); else if(kz.w<kq-.5) col*=mix(.80,1.,smoothstep(0.,.16,tq.x)); if(kz.y<kq-.5&&tq.x>.93) col*=1.18;
+        float fh=kz.x<5.5?mix(.26,.46,dp):kz.x<kq-.5?.22:0.; if(tq.y<fh){ float a=floor(p.x*32.); vec3 fr=mix(vec3(.36,.25,.16),vec3(.50,.36,.235),h21(vec2(floor(p.x*3.),floor(tq.y*14.))))*(.92+.14*gr); if(kz.x<5.5&&mod(a,16.)<2.) fr=vec3(.60,.44,.28); if(tq.y<.05) fr*=1.35; col=fr*(1.-.35*tq.y/max(fh,.01)); } else if(fh>0.) col*=mix(.70,1.,smoothstep(fh,fh+.2,tq.y)); } }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
     float cold=lw*.60+max(0.,lw-1.)*.6+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>-.17&&cold<.13&&bt<15.5){ /* around the snow lies a strip of pale, tired grass with hoarfrost in patches */ float rj=smoothstep(-.17,-.01,cold), lu2=dot(col,vec3(.30,.59,.11)); vec3 du=mix(vec3(lu2)*vec3(1.12,1.03,.84)+.03,vec3(.83,.88,.91),step(.86-rj*.42,gr*.42+vn(p*1.7+4.)*.58)*.55); col=mix(col,du,rj*.80*min(1.,lw*1.4)*(inr>.5?.35:1.)); }
@@ -138,6 +183,8 @@ void main(){
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
     if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*max(rg,snw)); col*=shade;
   }
+  // a breakwater of rubble: big stones, wet and dark at the foot, foam around it
+  if(mK>2.5&&mK<3.5&&mD<1.){ float D=mD-.52+(n3-.5)*.17+(n1-.5)*.10; float so=max(0.,mG.y); if(D<0.){ col=madeTop(3.,p,-D+.05,n1,n3); col*=1.+.26*dot(mG,vec2(-.8,-.45))*smoothstep(.34,.0,-D); if(D>-.13-.10*so) col*=mix(.62,.50,so); if(snw>0.) col=mix(col,vec3(.90,.93,.97),snw*.6); } else if(wet&&D<.12){ float fo=vn(p*5.+vec2(uTime*.5,0.)); if(fo>.52) col=mix(col,vec3(.86,.94,.96),.62*(1.-D/.12)); else col*=.80; } else if(wet&&D<.40) col*=mix(1.,.80,(1.-D/.40)*so); }
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
     for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;

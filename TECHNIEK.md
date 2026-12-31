@@ -33,6 +33,8 @@ Bedoeld voor wie verder bouwt (ook voor een volgende sessie die dit project nog 
 | `42_nature.js` | seizoenen, weer, brand, bosgroei |
 | `42_regrow.js` | verbrand land wordt weer groen: bloemen, struiken, jonge bomen (`S.regrow`, `S.burnAt`) |
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
+| `43_works.js` | grondwerk: `S.works` (graven, dragen, storten, boekhouding), `G.kad` (grond door mensen gemaakt: kade, dam, dijk, bouwput), `workStart(t, soort, graven, storten)` |
+| `43_haven.js`, `67_haven.js` | havens in drie stappen: `t.hv`, plek zoeken (`basinSite`), gebouwen en sjouwers op de kade; tekenen met `havenDraw` |
 | `43_wonder.js` | wereldwonderen: `WONDER`, `S.wonders`, `wonderInfo(b)`; getekend door `wonderDraw` in `65_scene.js` |
 | `44_powers.js`, `45_powers2.js`, `45_wrath.js`, `45_gifts.js`, `45_toys.js`, `68_blasts.js` | goddelijke krachten en hoe de zware eruitzien |
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |

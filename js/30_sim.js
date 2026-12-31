@@ -35,6 +35,8 @@ const HOUSE = [
   { cap: 10, q: 6, cost: { wood: 16, stone: 16 }, work: 44, era: 2, n: ['trapgevelhuis', 'woonboom', 'schoorsteenhal', 'ribbenhal', 'driehoedenhuis'] },
   { cap: 13, q: 9, cost: { wood: 22, stone: 30, gold: 2 }, work: 66, era: 3, n: ['hoekhuis', 'wentelhuis', 'koepelhuis', 'krijgerstoren', 'etagezwam'] },
 ];
+/* a house in a row is narrow: one family */
+const bedsIn = b => b.ry ? Math.min(b.tier > 2 ? 6 : 5, HOUSE[b.tier].cap) : HOUSE[b.tier].cap;
 const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold: 'goud', tools: 'gereedschap', arms: 'wapens' };
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
 /* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
@@ -256,7 +258,7 @@ function nearest(x, y, r, animals, test) {
 /* ---- buildings ---- */
 /* whoever stands where a house will come steps aside */
 function stepAside(b) { const dx = b.x + (b.w >> 1) + 0.5, dy = b.y + b.h + 0.5, f = q => { if (!q.inside && q.x > b.x - 0.1 && q.x < b.x + b.w + 0.1 && q.y > b.y - 0.1 && q.y < b.y + b.h + 0.1) { q.x = dx; q.y = dy; if (q.path) { if (q.tx !== undefined && q.g) { q.path = q.path.slice(q.pi).length ? findPath(dx, dy, q.tx, q.ty, 1400, q.tn) : null; q.pi = 0; } } } }; near(b.x + b.w / 2, b.y + b.h / 2, b.w + 1, false, f); near(b.x + b.w / 2, b.y + b.h / 2, b.w + 1, true, a => { if (a.x > b.x - 0.1 && a.x < b.x + b.w + 0.1 && a.y > b.y - 0.1 && a.y < b.y + b.h + 0.1) { a.x = dx; a.y = dy; a.tx = -1; } }); }
-const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0 });
+const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0, ry: '', vv: 0 });
 function addBuilding(type, x, y, town, o = {}) {
   const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
   for (let yy = 0; yy < (sz || d.h); yy++) for (let xx = 0; xx < (sz || d.w); xx++) { const z = G.bld[(y + yy) * G.W + x + xx], B = z && S.bById.get(z); if (B && B.type === 'field') removeBuilding(B, false, true); }      // a field makes way
@@ -277,7 +279,8 @@ function removeBuilding(b, ruin, gone) {
   G.dirtyB = true;
 }
 /* the tile in front of the door */
-const doorX = b => b.x + (b.w >> 1), doorY = b => b.y + b.h;
+const DOORRY = { a: [1, -1], w: [-1, 1], o: [2, 1] };      /* houses in a row that do not look to the south (43_stad.js) */
+const doorX = b => b.x + (b.ry && DOORRY[b.ry] ? DOORRY[b.ry][0] : b.w >> 1), doorY = b => b.y + (b.ry && DOORRY[b.ry] ? DOORRY[b.ry][1] : b.h);
 const DOORS = [[-1, 9], [9, 9], [0, 9], [-1, 8], [9, 8], [-1, 0], [9, 0], [0, -1], [1, -1], [-1, -1], [9, -1], [1, 9], [2, 9], [2, -1]];   // 9 = just outside, 8 = last row
 function doorOf(b) {
   const x = doorX(b), y = doorY(b); if (!BT[b.type].solid) return [b.x + (b.w >> 1), b.y + (b.h >> 1)]; if (inb(x, y) && G.cost[y * G.W + x]) return [x, y];

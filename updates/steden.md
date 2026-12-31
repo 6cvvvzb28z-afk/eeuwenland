@@ -1,5 +1,12 @@
 # Dorpen en steden
 
+**31 dec, 17:40.** De houten palen aan een lege kust zijn weg. Een dorp aan zee maakt nu eerst een aanlegplaats met bootjes op het zand, vanaf een mens of 28 een rechte houten kade met steigers en een kraan, en een stad graaft een echte haven.
+Dat graven gebeurt schep voor schep. Bewoners lopen met kruiwagens, de put blijft droog achter een plankenwand, en alle aarde komt ergens terecht: in de kades, in een dam de zee in met een vuurtoren, of in een heuvel buiten de stad. Als alles klaar is stroomt het water binnen. Een grote haven duurt ruim drie jaar.
+Aan de kade staan pakhuizen waar mensen boven wonen, een vismarkt, kranen en een helling met een schip in aanbouw. Sjouwers lopen heen en weer, schepen leggen echt aan. Alle vijf volken hebben hun eigen haven. Wat stukgaat wordt hersteld.
+Je oude werelden doen gewoon mee: hun steden beginnen vanzelf te graven.
+Nu bezig: een aarden wal langs de gracht en dijken tegen het water.
+Plaatje: shots/haven_stad.png
+
 **31 dec, 14:06.** Een stad houdt nu voor altijd haar eerste muur: dat wordt de binnenstad, met het plein, de rijke huizen, de kathedraal en het kasteel erbinnen. Buiten de poorten groeien voorsteden, en een heel grote stad bouwt daar later een tweede, wijdere muur omheen.
 Om de binnenstad graven de bouwers jarenlang een gracht. Ligt er een rivier, meer of zee in de buurt, dan loopt hij vol water en komen er bruggen voor de poorten; anders blijft het een droge greppel.
 Je oude werelden doen gewoon mee: steden met een muur beginnen vanzelf te graven. Ook voorbereid voor de oorlog: krijgt een stad later een ander volk als baas, dan blijven straten en muren staan en bouwt dat volk er op zijn eigen manier bij.

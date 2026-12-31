@@ -4,6 +4,7 @@
 //   env: WERELD=/tmp/stock21.json = a saved world of your own.
 //   env: STROOK=1 = the page is 59 points short, as iOS really does it for the app on the home screen.   GLAS=0 = without the round glass on the pictures
 //   env: W=393 H=852 DPR=3  JAREN=45 SEED=5  SAFE=1 (fakes notch and home indicator)
+//   env: KLEUR=donker or licht = the whole test in that set of colours (App.set.thema)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' }, E = process.env, W = +(E.W || 393), H = +(E.H || 852), DPR = +(E.DPR || 3), YRS = +(E.JAREN || 45), SEED = +(E.SEED || 5), TAG = E.TAG || '';
 const world = E.WERELD || `/tmp/ui/wereld_${SEED}_${YRS}.json`;
@@ -13,6 +14,7 @@ async function open(o = {}) {
   if (E.STROOK) await p.addInitScript(`Object.defineProperty(navigator,'standalone',{get:()=>true}); Object.defineProperty(screen,'width',{get:()=>${Math.min(W, H)}}); Object.defineProperty(screen,'height',{get:()=>${Math.max(W, H)}})`);
   await p.addInitScript(k => { const f = window.setTimeout; window.setTimeout = (fn, ms, ...a) => f(fn, ms > 1900 && ms < 9000 ? ms * k : ms, ...a); }, +(E.TRAAG || 1));
   await p.route(/fonts\.g/, r => r.abort()); p.on('console', m => { const t = m.text(); if (!/ERR_FAILED|404|GPU stall|WebGL-/.test(t)) logs.push(m.type() + ': ' + t); }); p.on('pageerror', e => logs.push('FOUT ' + e.message + '\n' + (e.stack || '').split('\n').slice(1, 5).join('\n')));
+  if (E.KLEUR) await p.addInitScript(k => { try { const q = JSON.parse(localStorage.getItem('eeuwenland-instellingen') || '{}'); q.thema = k; localStorage.setItem('eeuwenland-instellingen', JSON.stringify(q)); } catch (e) { /* no storage */ } }, E.KLEUR);
   if (o.init) await p.addInitScript(o.init);
   if (o.clock) await p.clock.install();
   await p.goto(`http://localhost:${srv.address().port}/index.html${o.hash === undefined ? '#test' : o.hash}`); await p.waitForFunction('typeof S !== "undefined" && S && App.started', null, { timeout: 240000 }).catch(async e => { console.log('het spel start niet:', [...new Set(logs)].slice(0, 6).join('\n')); await b.close(); srv.close(); process.exit(1); }); await p.waitForTimeout(o.wait || 900);
