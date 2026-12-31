@@ -31,7 +31,8 @@ function drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night) {
 }
 
 /* ------------------------------------------------------------------ yards
-   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or frost), 2 = lantern (gives light at night), 3 = lies flat on the ground, 4 = flowers (not when it freezes) */
+   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or frost), 2 = lantern (gives light at night), 3 = lies flat on the ground, 4 = flowers (not where snow lies), 6 = vegetable bed (under the snow in winter).
+   A seventh part is the glow at night, an eighth the name of a picture for the winter */
 /* does it freeze? */
 const frosty = () => (S.frost || 0) > 0.25 || CN === 3;
 /* a tile where something may stand: grass of the village, no path, no bush */
@@ -49,7 +50,7 @@ function yardOf(b, t) {
   if (b.type === 'house') {
     if (b.tier > 3) { if (h(1) < 0.55) put(ofRace('tub', b.race, h(2) < 0.5 ? 0 : 1), b.x + (h(3) < 0.5 ? 0.1 : 1.9), b.y + 2.16, 1, 0, 4); return o; } const door = b.x + (b.w >> 1), L = free(b.x - 1, b.y + 1), Rr = free(b.x + b.w, b.y + 1), left = L && Rr ? h(1) < 0.5 : L, side = L || Rr, sx = left ? b.x - 1 : b.x + b.w, used = {};
     if (side) {
-      const up = free(sx, b.y); if (R.garden && h(2) < R.garden && b.tier) { put('garden_' + (h(3) * 3 | 0), sx + 0.5, b.y + 1.93, 0.94); used.g = 1; if (up && h(4) < 0.6) put('garden_' + (h(5) * 3 | 0), sx + 0.5, b.y + 0.95, 0.94); else if (up && h(6) < R.wash) put('laundry_0', sx + 0.5, b.y + 0.95, 0.9, 0, 1); }
+      const up = free(sx, b.y); if (R.garden && h(2) < R.garden && b.tier) { put('garden_' + (h(3) * 3 | 0), sx + 0.5, b.y + 1.93, 0.94, 0, 6); used.g = 1; if (up && h(4) < 0.6) put('garden_' + (h(5) * 3 | 0), sx + 0.5, b.y + 0.95, 0.94, 0, 6); else if (up && h(6) < R.wash) put('laundry_0', sx + 0.5, b.y + 0.95, 0.9, 0, 1); }
       else if (h(6) < R.wash) put('laundry_0', sx + 0.5, b.y + 1.6, 0.92, h(7) < 0.5, 1); else if (h(8) < R.wood) put('woodpile_0', sx + (left ? 0.62 : 0.38), b.y + 1.86, 0.9, left);
       // a fence around it, open towards the house
       if (b.tier && h(9) < R.fence && used.g !== undefined || b.race === RACE_GNOME && b.tier && h(9) < R.fence) { const y0 = up ? b.y : b.y + 1, y1 = b.y + 2, ex = left ? sx : sx + 1; for (let y = y0; y < y1; y++) put('fence_v', ex + (left ? 0.03 : -0.03), y + 1, 1); put('fence_h', sx + 0.5, y1 + 0.02, 1); put('fence_h', sx + 0.5, y0 + 0.04, 1); }
@@ -79,7 +80,7 @@ function streetItems(t) {
   const o = [], P = t.pl, W = G.W; if (!P || !P.str) return o; const lamp = lampOf(t), q = lamp && Spr[lamp], qw = lamp && Spr[lamp + '_w'] || null, bench = Spr[ofRace('bench', t.race)], taken = [], far = (x, y, d) => taken.every(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) >= d), rb = P.rb || 6, big = cityLook(t), R = t.race, era = t.era || 0, pop = t.people.length;
   const put = (n, x, y, sc, fl, kind, w) => { const s = Spr[n]; if (s) o.push([s, x, y, sc || 1, fl || 0, kind || 0, w ? Spr[n + '_w'] || null : null]); return !!s; }, fire = t.blds.find(b => b.type === 'fire');
   // the heart of a town: a fountain (or the statue, tree or totem of this people) instead of the camp fire
-  if (fire) { const mon = big && put('square_' + R, t.x + 0.5, t.y + 1.2, 1, 0, 2, 1); fire._mon = mon ? 1 : 0; if (mon) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) taken.push([t.x + x, t.y + y]); }
+  if (fire) { const mon = big && put('square_' + R, t.x + 0.5, t.y + 1.2, 1, 0, 2, 1); if (mon) o[o.length - 1][7] = 'fountain_ijs_' + R; fire._mon = mon ? 1 : 0; if (mon) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) taken.push([t.x + x, t.y + y]); }
   // market stalls, lamps, benches and small trees round the square
   const sq = [], sx = STY[R].sq[0], sy = STY[R].sq[1]; for (let y = -Math.ceil(sy); y <= Math.ceil(sy); y++) for (let x = -Math.ceil(sx); x <= Math.ceil(sx); x++) { const i = (t.y + y) * W + t.x + x; if (G.str[i] === 4 && !G.bld[i]) sq.push([x, y, i]); }
   const edge = e => { let n = 0; for (let k = 0; k < 4; k++) { const s = G.str[e[2] + DIR8[k][0] + DIR8[k][1] * W]; if (s === 2 || s === 3 || s === 1) return 0; if (s === 4) n++; } return n < 4 ? 1 : 0; };
@@ -88,6 +89,9 @@ function streetItems(t) {
   if (era > 0) for (const e of sq) { if (!edge(e) || doorAt(e[2]) || !far(t.x + e[0], t.y + e[1], 2) || hash2(e[2], 9) > 0.4) continue; taken.push([t.x + e[0], t.y + e[1]]); if (big && hash2(e[2], 11) < 0.5) put(ofRace('tub', R, 2), t.x + e[0] + 0.5, t.y + e[1] + 0.8, 1, 0, 4); else put(ofRace('bench', R), t.x + e[0] + 0.5, t.y + e[1] + 0.7); }
   // the small squares of the later quarters
   if (big) for (const s of shapeOf(t)) if (s.sq && P.done['q' + s.k] === 1) { const e = s.pts[s.pts.length - 1], X = Math.round(e[0]), Y = Math.round(e[1]); for (const [dx, dy, n] of [[-1, -1, ofRace('tub', R, 2)], [1, -1, ofRace('tub', R, 2)], [1, 1, 'stall_' + R + '_0']]) { const i = (Y + dy) * W + X + dx; if (G.str[i] === 4 && !G.bld[i] && !doorAt(i) && far(X + dx, Y + dy, 2)) { taken.push([X + dx, Y + dy]); put(n, X + dx + 0.5, Y + dy + 0.8, 1, 0, n[0] === 's' ? 2 : 4, n[0] === 's'); } } }
+  // the avenue to a world wonder: little trees in tubs on both sides, two at the corners of the forecourt
+  if (P.won) { const v = P.won; for (const x of [v.X, v.X + v.w - 1]) { const i = (v.Y + 1) * W + x; if (!G.bld[i]) { taken.push([x, v.Y + 1]); put(ofRace('tub', R, 2), x + 0.5, v.Y + 1.8, 1.15, 0, 4); } } if (q) for (const x of [v.X + 1, v.X + v.w - 2]) { taken.push([x, v.Y + 2]); o.push([q, x + 0.5, v.Y + 2.8, 1, 0, 2, qw]); } }
+  if (P.ave) P.ave.forEach((i, k) => { if (k % 3 !== 1) return; const x = i % W, y = (i / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) { const j = i + a + b * W; if (!yardFree(j, t.id) || !far(x + a, y + b, 2) || doorAt(j)) continue; taken.push([x + a, y + b]); put(ofRace('tub', R, 2), x + a + 0.5 - a * 0.2, y + b + 0.8, 1, 0, 4); } });
   // the graveyard: a low wall with a gate in richer places, a wooden fence elsewhere, nothing for elves and orcs
   if (R !== RACE_ORC && R !== RACE_ELF) for (const y1 of [...(P.oy || []), ...(P.gy ? [P.gy] : [])]) { let n = 0, shut = 1; for (let y = 0; y < 4; y++) for (let x = 0; x < 7; x++) { const i = (y1.y + y) * W + y1.x + x; if (G.feat[i] === F.GRAVE) n++; if (G.bld[i] || G.str[i] > 1) shut = 0; }      // a graveyard that was built over long ago keeps its stones, not its wall
     if (n > 2 && shut) { const ok = (x, y) => { const j = y * W + x; return !G.bld[j] && !G.road[j] && !isWater(G.terr[j]); }, X0 = y1.x - 1, X1 = y1.x + 7, Y0 = y1.y - 1, Y1 = y1.y + 4, gx = y1.x + 3, stone = era >= 2 && pop >= 40 && R !== RACE_GNOME && Spr.yard_h && Spr.yard_v && Spr.yard_gate;
@@ -118,6 +122,19 @@ function gardenItems(t) {
     for (let x = 0; x < w; x++) { if (ok((Y - 1) * W + X + x)) put('fence_h', X + x + 0.5, Y + 0.05); if (x !== gx && ok((Y + h) * W + X + x)) put('fence_h', X + x + 0.5, Y + h + 0.1); } for (let y = 0; y < h; y++) { if (ok((Y + y) * W + X - 1)) put('fence_v', X - 0.02, Y + y + 1.05); if (ok((Y + y) * W + X + w)) put('fence_v', X + w + 0.02, Y + y + 1.05); }
   } return o;
 }
+/* What settlers bring with them stands around their fire: [picture, x, y from the fire, flip, 1 = only in the first three years]. When the hamlet has become a village it is tidied up */
+const CAMP = [
+  [['bench_0', -1.35, 0.75], ['bench_0', 1.4, 0.8], ['stump_0', 0.15, 1.75], ['cart_2', 2.75, -0.75, 1, 1], ['crate_0', 3.3, 0.1, 0, 1], ['barrel_0', 2.55, 0.25, 0, 1], ['prop_0_3', -2.7, -0.55], ['woodpile_0', -3.2, 0.2], ['laundry_0', -2.3, 2.1], ['prop_0_2', 1.9, 1.9]],
+  [['bench_1', -1.5, 0.8], ['bench_1', 1.55, 0.85], ['prop_1_1', -2.6, -0.35], ['prop_1_0', 2.7, -0.5], ['prop_1_0', -3.2, 1.9, 1], ['prop_1_2', 0.3, 2.1], ['prop_0_2', 2.4, 1.6, 0, 1], ['prop_0_2', 2.95, 1.85, 1, 1], ['bijenkorf_0', 3.4, 0.6]],
+  [['bench_2', -1.4, 0.8], ['bench_2', 1.45, 0.85], ['prop_2_0', 2.6, -0.4], ['prop_2_1', -2.5, -0.3], ['barrel_0', 3.1, 0.7], ['barrel_0', 3.4, 0.95], ['barrel_0', 3.0, 1.1], ['mijnkar_0', -3.2, 1.2, 1], ['crate_0', -2.2, 1.8, 0, 1], ['prop_0_3', 0.4, 1.9]],
+  [['bench_3', -1.5, 0.85], ['bench_3', 1.55, 0.9], ['prop_3_1', 1.7, -0.5], ['prop_3_3', -2.7, -0.4], ['woodpile_0', 2.9, 0.3], ['prop_3_2', -3.6, 1.4], ['prop_3_2', 3.7, 1.4], ['stump_1', -0.2, 2.0], ['crate_0', 2.7, 2.0, 0, 1]],
+  [['bench_4', -1.4, 0.75], ['bench_4', 1.45, 0.85], ['prop_4_3', 0.1, 1.7], ['prop_4_0', 2.4, -0.3], ['prop_4_1', 2.9, 0.4], ['bijenkorf_0', -2.7, -0.2], ['crate_0', -2.5, 1.4, 0, 1], ['prop_0_2', -3.1, 1.6, 0, 1], ['woodpile_0', 2.9, 1.7]],
+];
+function campItems(t) {
+  const o = [], P = t.pl, pop = t.people.length; if (!P || (t.era || 0) > 0 || pop > 24) return o; const W = G.W, young = S.time - t.founded < YEAR * 3 && !P.grown; CAMP[t.race].forEach(([n, x, y, f, first], k) => {
+    if (first && !young || P.grown && k > 5) return; const s = Spr[n], X = t.x + 0.5 + x, Y = t.y + 0.5 + y, i = Math.floor(Y - 0.3) * W + Math.floor(X); if (!s || !G.cost[i] || G.bld[i] || isWater(G.terr[i]) || isTree(G.feat[i]) || G.road[i] === 5 || G.str[i] > 0 && G.str[i] < 4 && G.road[i] || doorAt(i)) return; o.push([s, X, Y, 1, f || 0, n === 'laundry_0' ? 1 : n === 'prop_0_2' ? 4 : 0, null]); });
+  return o;
+}
 /* The working yard of a village with a trade (t.pl.work, made in 43_plan.js). It is laid out in four steps. When a drawing of the painter does not exist yet,
    something is put together from things that are there. Positions are in tiles from the top left corner of the yard */
 function workItems(t) {
@@ -137,7 +154,7 @@ function workItems(t) {
     step(1, () => heap(5.3, 1.7, 1)); step(2, () => heap(2.2, 2.6, 0)); step(3, () => { put(has('mijnkar_0') ? 'mijnkar_0' : 'crate_0', 1.2, 4.3); put('iron_0', 5.2, 3.8, 0.6); put('gold_0', 6, 4.1, 0.55); }); step(4, () => { put(has('mijnkar_0') ? 'mijnkar_0' : 'crate_0', 3.7, 4.5, 1, 1); if (has('puinberg_1')) put('puinberg_1', 6, 2.9, 0.8, 1); put('barrel_0', 0.5, 3.6); });
   } else if (w.k === 'kruid') {
     step(1, () => { for (let x = 0; x < w.w; x++) { put('fence_h', x + 0.5, 0.1); if (x !== 3) put('fence_h', x + 0.5, w.h); } put('fence_gate', 3.5, w.h); for (let y = 0; y < w.h; y++) { put('fence_v', 0.04, y + 1); put('fence_v', w.w - 0.04, y + 1); } });
-    const B = []; for (const y of [2.05, 3.05, 4.05]) for (const x of [1.1, 2.3, 4.7, 5.9]) B.push([x, y]); B.forEach(([x, y], k) => { if (k < w.n * 3) put('garden_' + (h(k) * 3 | 0), x, y, 1.05); }); step(3, () => { for (const x of [0.8, 1.8, 2.8, 3.8]) put('bijenkorf_0', x, 0.95); }); step(4, () => put(has('kruidrek_0') ? 'kruidrek_0' : 'bijenkorf_0', 5.6, 1));
+    const B = []; for (const y of [2.05, 3.05, 4.05]) for (const x of [1.1, 2.3, 4.7, 5.9]) B.push([x, y]); B.forEach(([x, y], k) => { if (k < w.n * 3) put('garden_' + (h(k) * 3 | 0), x, y, 1.05, 0, 6); }); step(3, () => { for (const x of [0.8, 1.8, 2.8, 3.8]) put('bijenkorf_0', x, 0.95); }); step(4, () => put(has('kruidrek_0') ? 'kruidrek_0' : 'bijenkorf_0', 5.6, 1));
   } else if (w.k === 'graan') {
     put('dorsvloer_0', 3, 2.6, 1, 0, 3); const H = [[0.6, 1.3], [1.6, 0.9], [4.5, 0.95], [5.4, 1.5], [0.5, 3.8], [5.6, 3.7], [1.4, 4.7], [4.7, 4.7]], m = [3, 5, 8, 6][CN]; H.forEach(([x, y], k) => { if (k < m && k < w.n * 2) put('haystack_0', x, y, 1.2, h(k) < 0.5); }); step(4, () => { put('cart_0', 3.1, 4.55); put('crate_0', 2.1, 1.5); });
   } return o;
@@ -158,11 +175,14 @@ function roadItems() {
 function villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
   const night = Lit.night; if (s > 2) for (const t of S.towns) if (t.wall && t.x > X0 - 34 && t.x < X1 + 34 && t.y > Y0 - 30 && t.y < Y1 + 30) drawWall(t, B, F, L, X0, X1, Y0, Y1, s, now, night);
   if (s < 9) return; const wet = S.weather.rain > 0.15 || (S.weather.snow || 0) > 0.15, tick = now * 0.4 | 0, age = tick > Vil.t || tick < Vil.t - 3 ? (Vil.t = tick, 1) : 0; let fresh2 = 40;
-  const cold = frosty(), draw = e => { const k = e[5]; if (k === 1 && (wet || cold) || k === 4 && cold) return; const x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; (k === 3 ? FL : B).add(e[0], x, y, 0, e[3], 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, cold ? snowBias(((y - 0.4) | 0) * G.W + (x | 0)) : BIAS0); if (k === 2 && night > 0.1) { if (e[6]) F.add(e[6], x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
+  const cold = frosty(), W = G.W, winter = Bf.w > 0.02, draw = e => {
+    const k = e[5], x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; let q = e[0], sc = e[3], bias = BIAS0, glow = e[6]; if (k === 1 && wet) return;
+    if (winter) { const i = ((y - 0.4) | 0) * W + (x | 0); if (i >= 0 && i < G.N && coldAt(i, Bf.w) > 0.03) { if (k === 1 || k === 4) return; if (k === 6) { q = Spr['prop_winter_' + (hash2(i, 41) < 0.5 ? 0 : 1)] || Spr.tuin_sneeuw_0; if (!q) return; } else if (e[7] && Spr[e[7]]) { q = Spr[e[7]]; glow = Spr[e[7] + '_w'] || glow; } } bias = snowBias(i); }
+    (k === 3 ? FL : B).add(q, x, y, 0, sc, 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, bias); if (k === 2 && night > 0.1) { if (glow) F.add(glow, x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
   for (const b of S.buildings) { if (b.x < X0 - 4 || b.x > X1 + 1 || b.y < Y0 - 3 || b.y > Y1 + 1 || b.type === 'fire') continue; if (b.prog < 1) { if (b.w === 4 && b.up && Spr.scaffold_3x3) B.add(Spr.scaffold_3x3, b.x + 2, b.y + 3, 0, 1.36, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0 + 2); continue; }
-    if (b.type === 'field') { if (b.w === 1 && !b.st && cold && Spr.field_5 && coldAt(b.y * G.W + b.x, Bf.w) > 0.05) FL.add(Spr.field_5, b.x + 0.5, b.y + 0.96, 0, 0.46, 0, 0, 0, 0, 235, WHITE, 0, 0, 0, 0, BIAS0); } const t = S.tById.get(b.town); if (!t) continue; if (!b._yd || (b._yt || 0) + 3 < tick && fresh2 > 0) { b._yd = yardOf(b, t); b._yt = tick + (b.id & 1); fresh2--; } for (const e of b._yd) draw(e);
+    const t = S.tById.get(b.town); if (!t) continue; if (!b._yd || (b._yt || 0) + 3 < tick && fresh2 > 0) { b._yd = yardOf(b, t); b._yt = tick + (b.id & 1); fresh2--; } for (const e of b._yd) draw(e);
     // in the cold every chimney smokes, also when nobody is up
     if (cold && b.type === 'house' && b.res && b.res.length) { const u = now * 0.05 + hash2(b.id, 17) * 40, on = Math.min(1, (0.5 - Math.abs(u % 1 - 0.5)) * 5), q = hash2(b.id, u | 0) < 0.85 && bSprite(b), c = q && q.m && q.m.chim, p = c && Spr['fx_plume_' + ((now * 2.2 + b.id) | 0) % 3]; if (p) B.add(p, b.x + b.w / 2 + (c[0] - q.s[4]) / 32, b.y + b.h, (q.s[5] - c[1]) / 32, 1 + 0.4 * on, 0, 0, 0, 14, (245 * on) | 0, 0xff94867a, 0, 0, 0, 0, BIAS0 + 3); } }      // a little grey, or it cannot be seen against the snow
   if (!Vil.road || Vil.roadT + 25 < tick || Vil.roadT > tick + 5 || Vil.roadS !== S) { Vil.road = roadItems(); Vil.roadT = tick; Vil.roadS = S; } for (const e of Vil.road) draw(e);
-  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t).concat(farmItems(t), workItems(t), gardenItems(t)); t._st = tick; } for (const e of t._sd) draw(e); }
+  for (const t of S.towns) { if (t.x < X0 - 28 || t.x > X1 + 28 || t.y < Y0 - 26 || t.y > Y1 + 26) continue; if (!t._sd || (t._st || 0) + 5 < tick) { t._sd = streetItems(t).concat(farmItems(t), workItems(t), gardenItems(t), campItems(t)); t._st = tick; } for (const e of t._sd) draw(e); }
 }

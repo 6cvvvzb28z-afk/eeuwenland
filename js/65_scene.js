@@ -93,7 +93,8 @@ function buildScene(now, dt) {
     if (M.flag && s > 3.4) { const t = S.tById.get(b.town), r = t && S.rById.get(t.realm); let c = r ? col(realmHex(r)) : 0, pt = r ? r.flag || 0 : 0, c2 = r ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0; if (b.type === 'temple') { const f = S.fById.get(b.faith); if (f) { c = col('#f1ead8'); c2 = col(f.color); pt = 4; } } if (c) { const [cx, cz] = off(M.flag), k = Spr['flag_' + pt + '_' + (((now * 3 + b.id) | 0) & 1)]; if (k) B.add(k, cx, y, cz, big, 0, 1, 0, 0, 255, 0, 0, c, c2, 0, BIAS0 + 2); } }
   }
   if (typeof faunaDraw === 'function') faunaDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt);     // birds in the air, fish, nests (69_fauna.js)
-  if (typeof villageDraw === 'function') villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);   // walls, yards and lanterns (67_village.js)
+  if (typeof villageDraw === 'function') villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);
+  if (typeof warDraw === 'function') warDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now);     /* rings, banners and roads of armies (69_war.js) */   // walls, yards and lanterns (67_village.js)
   // fires
   for (const f of S.fires) { const x = f.x + 0.5, y = f.y + 0.9; if (x < X0 || x > X1 || y < Y0 || y > Y1) continue; SHOW.fire = (SHOW.fire || 0) + 1; const k = sp2('fx_flame_', ((now * 10 + f.x * 3 + f.y) | 0) % 4 + ''); if (k) F.add(k, x, y, 0, Math.max(1.15, 9 / s), 0, 2, 0, 0, 250, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1600) L.push(x, y - 0.4, 3.6, 0, 1, 0.5, 0.18, 0.13); if (s > 5 && Math.random() < dt * 0.8) part({ n: 'fx_smoke_' + ((Math.random() * 3) | 0), m: 0, c: 0xff777777, x, y, z: 0.8, vz: 0.9, vx: 0.3, d: rr(1.5, 3), s: 0.7, s1: 2, a: 0.5 }); }
   // people
@@ -200,6 +201,7 @@ function labelsUpdate(now) {
   if (S.favs) for (const f of S.favs) { const p = !f.died && S.pById.get(f.id); if (p) put('f' + p.id, v.sx(p.x), v.ly(p.x, p.y) + 20, p.name, 'pn fav', '#f2b01e', 1); }
   if (App.set.names) {
     const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 15) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, v.sx(t.x + 0.5), v.ly(t.x + 0.5, t.y) - (s < 8 ? 9 : s * 2.1), t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r), 1); }
+    if (typeof warLabels === 'function') warLabels(put, v, s);
     if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, v.sx(b.x + 3), v.ly(b.x + 3, b.y + 4) + 21, WONDER[b.race].n, 'tn', '#f2b01e', 1); }
     if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav) put('p' + p.id, v.sx(p.x), v.ly(p.x, p.y) + 20, p.name, 'pn', lookOf(p).hex[2], 0); }
   }

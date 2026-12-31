@@ -208,6 +208,18 @@ const story = (() => {
     [/^(.+) is weer opgebouwd na (.+)$/, 'herstel', 2.4, m => ({ one: [m[1], 'was', `weer opgebouwd na ${m[2]}`] })],
     [/^De (.+) van (.+) is klaar$/, 'muur', 2.4, m => ({ one: [`de ${m[1]} van ${m[2]}`, 'kwam', 'klaar'] })],
     [/^(.+) is uit zijn (.+) gegroeid en legt een ruimere aan$/, 'muur', 1.6, m => ({ one: [m[1], 'groeide', `uit zijn ${m[2]} en legde een ruimere aan`] })],
+    // world wonders (43_wonder.js)
+    [/^(.+) begint aan de (Grote Vuurtoren|Moederboom|Berghal|Schedelarena|Sterrenkijker)\. Wie nu jong is, zal hem oud zien worden$/, 'wonder', 6, m => ({ one: [m[1], 'begon', `aan de ${m[2]}. Wie toen jong was, zou hem oud zien worden`] })],
+    [/^De (Grote Vuurtoren|Moederboom|Berghal|Schedelarena|Sterrenkijker) van (.+) is halverwege$/, 'wonderhalf', 1.8, m => ({ one: [`de ${m[1]} van ${m[2]}`, 'was', 'halverwege'] })],
+    [/^Na (\d+) jaar is de (Grote Vuurtoren|Moederboom|Berghal|Schedelarena|Sterrenkijker) van (.+) klaar\. .+$/, 'wonder', 9, m => ({ one: [`na ${m[1]} jaar`, 'kwam', `de ${m[2]} van ${m[3]} klaar. ${{ 'Grote Vuurtoren': 'Het licht was te zien tot aan de horizon', Moederboom: 'In de hoogste takken brandden lantaarns, en iedereen zong', Berghal: 'De gouden deuren gingen open, en het smidsvuur zou nooit meer doven', Schedelarena: 'De trommels waren drie dagen lang te horen', Sterrenkijker: 'De eerste nacht stond het hele dorp in de rij om door de koperen buis te kijken' }[m[2]]}`] })],
+    [/^De (half gebouwde )?(Grote Vuurtoren|Moederboom|Berghal|Schedelarena|Sterrenkijker) van (.+) is (ingestort|afgebrand)(\. Het werk van een heel mensenleven ligt in puin)?$/, 'wonderweg', 8, m => ({ w: m[1] ? 4 : 8, one: [`de ${m[1] || ''}${m[2]} van ${m[3]}`, m[4] === 'afgebrand' ? 'brandde' : 'stortte', (m[4] === 'afgebrand' ? 'af' : 'in') + (m[5] ? '. Het werk van een heel mensenleven lag in puin' : '')] })],
+    [/^(Schippers van ver|Verliefde paren van ver|Smeden van alle volken|Vechtersbazen uit alle windstreken|Dromers van alle volken) (zoeken|klimmen|reizen|komen|willen) (.+)$/, 'wondertocht', 0.9, m => ({ one: [lc(m[1]), { zoeken: 'zochten', klimmen: 'klommen', reizen: 'reisden', komen: 'kwamen', willen: 'wilden' }[m[2]], m[3]] })],
+    [/^Het verbrande bos bij (.+) is weer groen\. De jonge bomen staan al manshoog$/, 'weergroen', 2, m => ({ one: ['het verbrande bos bij ' + m[1], 'werd', 'weer groen. De jonge bomen stonden al manshoog'] })],
+    [/^Waar het bos brandde, staan weer jonge bomen$/, 'weergroen', 2, () => ({ one: ['waar het bos had gebrand,', 'stonden', 'weer jonge bomen'] })],
+    // animals in the long times (40_animals.js)
+    [/^Grote kuddes (.+) trekken naar het zuiden, weg van de sneeuw$/, 'trekkudde', 1.6, m => ({ one: ['grote kuddes ' + m[1], 'trokken', 'naar het zuiden, weg van de sneeuw'] })],
+    [/^Wolven huilen rond (.+)\. Niemand gaat nog alleen het bos in$/, 'wolven', 1.6, m => ({ one: ['wolven', 'huilden', `rond ${m[1]}, en niemand ging nog alleen het bos in`] })],
+    [/^De ooievaars zijn terug in (.+)\. Nu gelooft iedereen dat de winter voorbij is$/, 'lentebode', 2, m => ({ one: ['de ooievaars', 'keerden', `terug in ${m[1]}. Toen geloofde iedereen dat de winter voorbij was`] })],
     [/^De koorts heerst in (.+)$/, 'koorts', 2.2, m => ({ list: [m[1]], z: L => ['de koorts', 'heerste', `in ${lijst(L)}`] })],
     [/^Reizigers brengen de koorts van (.+) mee naar (.+)$/, 'koorts', 1.4, m => ({ list: [m[2]], z: L => ['de koorts', 'heerste', `in ${lijst(L)}`] })],
     [/^De koorts in (.+) is voorbij\. Er zijn (\d+) doden te betreuren$/, 'koortsweg', 2.8, m => ({ w: +m[2] > 9 ? 4.5 : 2.8, one: ['de koorts', 'trok', `weg uit ${m[1]}. Er waren ${tel(+m[2])} doden te betreuren`] })],

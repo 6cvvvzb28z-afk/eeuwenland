@@ -25,7 +25,6 @@ App.use = function (px, py) {
   if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) { const j = nearestTile(x | 0, y | 0, 7, q => G.cost[q] > 0 && G.terr[q] < T.MOUNTAIN && !isWater(G.terr[q])); if (j >= 0) n = godPeople(t.race, j % G.W + 0.5, ((j / G.W) | 0) + 0.5, t.count || 5); /* a finger is wide: just beside a mountain or a shore is good enough */ } if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) { const h = window.UI && UI.homeOf ? UI.homeOf(t.k) : ''; say('Daar kan dit dier niet leven.' + (h ? ` Het hoort thuis ${h}.` : '')); } } else if (t.cat === 'land') { godLand(t.k, x, y, App.REACH[App.reach].b); } else { App.showReach(x, y, 900); n = godAct(t.k, x, y, App.REACH[App.reach].r); const m = powerSay(t.k, n); if (m) say(m); }
   if (n && window.Sound && Sound.fx && (t.cat === 'leven' || t.cat === 'dier')) Sound.fx('spawn', 0, 1); App.touched = 1;
   // the very first people of a world: come and see them
-  if (n > 0 && t.cat === 'leven' && S.people.length === n && View.s < 11) { View.fly(x, y, 16); say('Daar zijn ze. Zoom uit als je ergens anders nog een volk wilt neerzetten.'); }
 };
 /* powers over whole peoples: choose one realm, or first one and then the other */
 App.pick = 0;

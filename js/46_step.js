@@ -14,7 +14,7 @@ function simStep(dt) {
   for (let i = S.towns.length - 1; i >= 0; i--) { const t = S.towns[i]; if (!t) continue; if (t.day !== day && h >= 4.4 + (t.id % 14) * 0.09) townDay(t); else if (S.time > t.plan) planBuild(t); }
   for (let i = S.realms.length - 1; i >= 0; i--) { const r = S.realms[i]; if (r && r.day !== day && h >= 2.6 + (r.id % 11) * 0.1) realmDay(r); }
   for (let i = S.armies.length - 1; i >= 0; i--) { const a = S.armies[i]; if (a) armyTick(a, dt); }
-  if (S.people.length <= 60 && S.time > (S.tellT || 0) && chance(dt * 0.05)) tale(); natureTick(dt); weatherTick(dt); fireTick(dt); eventsTick(dt); _fieldT += dt; if (_fieldT > 1.2) { fieldsTick(_fieldT); _fieldT = 0; }
+  if (chance(dt * (S.people.length > 60 ? 0.06 : 0.13))) tale(); if (typeof linesTick === 'function' && (S.time > (S.lineTk || 0) || S.lineTk > S.time + 5)) { S.lineTk = S.time + 0.9; linesTick(); } natureTick(dt); weatherTick(dt); fireTick(dt); eventsTick(dt); _fieldT += dt; if (_fieldT > 1.2) { fieldsTick(_fieldT); _fieldT = 0; }
   if (S.dday !== day && h > 1) { S.dday = day; if (day % 4 === 0) dryUp(); faithDay(); animalsDaily(); for (const k of S.treks) if (S.time >= k.until + DAY) S.kById.delete(k.id); S.treks = S.treks.filter(k => S.time < k.until + DAY); histPoint(); }
 }
 function histPoint() {

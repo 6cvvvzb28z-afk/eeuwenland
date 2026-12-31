@@ -99,3 +99,10 @@ De vuurtoren en de steiger staan al in het spel. De andere vier zitten in de spe
 Ook klaar: een bevroren fontein, kale winterbedjes, en een hakblok in plaats van de waslijn die 's winters buiten hing.
 Nu bezig: wolf, hert, bruin rund en konijn opnieuw tekenen, zodat ze net zo mooi worden als de nieuwe dieren.
 Plaatjes: shots/art_wonder0.png tot en met shots/art_wonder4.png
+
+**31 dec, 08:37** – Klaar en in het spel: de bomen uit warme landen hebben nu een echte winter. Het oerwoud krijgt dikke witte kappen met ijspegels aan de lianen, palmen laten hun bladeren hangen onder de sneeuw, acacia's krijgen een wit dak en cactussen een mutsje. Net buiten de sneeuw worden ze dof en bruin. Ook het riet is in de winter dood en geel.
+Ook klaar: wolf, hert, hinde, bruin rund, konijn, haas en de pakezel zijn helemaal opnieuw getekend. De wolf van de orks draagt een rood dek met een schedel, en het witte hert van de elfen heeft een open gouden gewei.
+De vijf wereldwonderen heb ik nu in het echte spel gezien, ook in de nacht, en ze staan er goed bij.
+Foutje van mij: tussen ongeveer 08:26 en 08:31 startte het spel niet op, omdat ik het grote tekenvel te klein had gemaakt. Dat is hersteld en kan nu niet meer gebeuren.
+Nu bezig: alles nog eens nakijken in het echte spel voordat versie 0.6.0 uitgaat.
+Plaatjes: shots/art_winterbomen.png en shots/art_dieren.png

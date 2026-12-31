@@ -1,0 +1,8 @@
+// node test/art_warm.js [out.png] [zoom] : the trees of warm lands, in their own weather, chilled just outside the snow, and under snow; bushes and reed too
+const L = require('./art_lib'), path = require('path'), [, , out = 'art_warm.png', zoom = 2] = process.argv, E = L.load(), at = E('buildAtlas()'), gr = E('buildGround()');
+const K = [['woudreus', 9, 62, 92], ['palm', 9, 62, 78], ['acacia', 10, 62, 72], ['cactus', 11, 44, 48]], CW = 200, H = K.reduce((s, k) => s + k[3], 0) + 44, im = L.image(CW * 3 + 8, H, '#ffffff');
+const ground = (l, x0, y0, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x0 + x, Y = y0 + y, p = (l * gr.size * gr.size + (Y % gr.size) * gr.size + X % gr.size) * 4, t = (Y * im.w + X) * 4; for (let k = 0; k < 3; k++) im.d[t + k] = gr.px[p + k]; im.d[t + 3] = 255; } };
+const put = (n, x, y) => { const s = L.cut(at, n); if (!s) { console.log('mist', n); return; } L.put(im, s, x - s.ax, y - s.ay); };
+let y = 0; for (const [k, l, w, h] of K) { [[l, 0], [13, 4], [14, 3]].forEach(([g, s], c) => { ground(g, c * (CW + 4), y, CW, h); for (let v = 0; v < 3; v++) put(`tree_${k}_${v}_${s}`, c * (CW + 4) + 36 + v * w, y + h - 10); }); y += h; }
+[[6, 0], [13, 2], [14, 1]].forEach(([g, s], c) => { ground(g, c * (CW + 4), y, CW, 44); put('bush_0_' + s, c * (CW + 4) + 30, y + 34); put('bush_1_' + s, c * (CW + 4) + 72, y + 34); put('reed_' + (s ? 2 : 0), c * (CW + 4) + 118, y + 36); put('reed_' + (s ? 3 : 1), c * (CW + 4) + 160, y + 36); });
+L.writePNG(path.join(L.ROOT, 'shots', out), +zoom > 1 ? L.zoom(im, +zoom) : im); console.log(out, im.w * zoom, im.h * zoom, 'rows', at.used, 'of', at.H);

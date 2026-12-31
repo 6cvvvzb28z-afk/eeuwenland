@@ -1,5 +1,11 @@
 # Leven in de wereld
 
+**31 dec, 08:45** – Het begin gaat sneller. Vijf bewoners zijn na 11 jaar nu met 27 tot 30, eerst waren dat er 11 tot 16. Na 40 jaar staan er meestal twee dorpen in plaats van één. De eerste gezinnen krijgen bijna elk jaar een kind, en soms een tweeling. In twee werelden met alle vijf de volken woonden er na 100 jaar 1141 en 1341 bewoners in 20 en 17 dorpen.
+In de Lange Winter komen mensen nu ook overdag om de beurt bij het vuur zitten, en niemand staat er meer middenin. Wie sterft er van de kou? Vooral ouderen, zieken en mensen zonder huis of hout. Een dorp dat zich goed heeft voorbereid verliest per winter nog geen 2 op de 100 bewoners, een slordig dorp 8 tot 10.
+De kleine verhalen passen nu bij de tijd: sneeuwpoppen in de winter, vlinders in de lente, uilen als het donker is. Een bijnaam als "de Winterkoning" moet je verdienen, met drie winters.
+Gezien: midden in een Lange Winter liep een koe het huis van Saskia binnen, en ze wilde er niet meer uit.
+Nu bezig: ruzies tussen twee families die jaren duren, met een verboden liefde erin. Jij kunt je ermee bemoeien.
+
 **31 dec, 04:55** – De Lange Winter leeft. In de Lange Dag groeit alles en leggen de dorpen elk jaar meer eten en hout klaar. Valt de winter in, dan groeit er buiten bijna niets meer en leven ze van hun voorraad, van vissen door een wak en van paddenstoelen uit de kelder. Een zuinig dorpshoofd scheelt levens, een gulzig dorpshoofd kost ze.
 Gemeten in 3 werelden van 150 jaar met elk 11 of 12 winters: drie groepjes van 5 werden samen 809, 1015 en 1255 bewoners. Een volwassen wereld verliest 5 tot 15 op de 100 bewoners in een Lange Winter en groeit daarna weer door. Geen enkel volk stierf uit.
 Mislukt een oogst, dan zijn de porties meteen kleiner. Mislukt hij twee keer, dan lijden de zwakste dorpen honger.

@@ -3,7 +3,7 @@
 
 /* rivers that are frozen thick enough carry people, wolves and armies. It changes only twice in a long winter, so the roads are worked out again only then */
 let _ice = 0;
-{ const f = calcCost; calcCost = function (i) { f(i); if (S && S.frost > 1 && G.terr[i] === T.RIVER && G.road[i] !== 3 && iceAt(i)) G.cost[i] = 6; }; }
+{ const f = calcCost; calcCost = function (i) { f(i); if (G.bld[i] && G.cost[i] && S && hearth(i)) G.cost[i] = 14; if (S && S.frost > 1 && G.terr[i] === T.RIVER && G.road[i] !== 3 && iceAt(i)) G.cost[i] = 6; }; }
 function freezeUp() { const l = S.frost > 1.3 ? 2 : S.frost > 1.04 ? 1 : 0; if (l === _ice) return; _ice = l; for (let i = 0; i < G.N; i++) if (G.terr[i] === T.RIVER) calcCost(i); RT.clear(); RTV++; WADE.clear(); }
 /* every tile gets its turn once a day, in a jumping order so nothing changes in stripes */
 let _natI = 0, _natRest = 0;

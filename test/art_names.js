@@ -5,7 +5,7 @@ function artNames() {
   const cols = { eik: '#3f7a36', berk: '#7fae4a', den: '#2c5a3f', palm: '#4f9a45', woudreus: '#2f6a34', acacia: '#7f8f3c', wilg: '#6a8a45', cactus: '#4f8a4a' };
   for (const k in cols) for (let v = 0; v < 3; v++) for (let s = 0; s < 4; s++) n(`tree_${k}_${v}_${s}`, k === 'cactus' ? 22 : 44, k === 'cactus' ? 34 : 60, s === 2 && k !== 'den' ? '#c9702c' : s === 3 ? '#a9a3a8' : cols[k]);
   for (let s = 0; s < 4; s++) { n(`sapling_loof_${s}`, 14, 18, '#5c9a3f'); n(`sapling_naald_${s}`, 14, 18, '#2c5a3f'); }
-  for (let i = 0; i < 2; i++) { n('stump_' + i, 16, 12, '#8d613b'); n('mush_' + i, 22, 24, i ? '#8d613b' : '#c8372f'); n('iron_' + i, 28, 22, '#9a5a42'); n('gold_' + i, 28, 22, '#d9b23c'); n('reed_' + i, 20, 24, '#7a8f4a'); for (let j = 0; j < 2; j++) n(`bush_${i}_${j}`, 26, 22, j ? '#9aa89a' : '#4a7a3a'); }
+  for (let i = 0; i < 2; i++) { n('stump_' + i, 16, 12, '#8d613b'); n('mush_' + i, 22, 24, i ? '#8d613b' : '#c8372f'); n('iron_' + i, 28, 22, '#9a5a42'); n('gold_' + i, 28, 22, '#d9b23c'); n('reed_' + i, 20, 24, '#7a8f4a'); n('reed_' + (i + 2), 20, 24, '#a48c5c'); for (let j = 0; j < 2; j++) n(`bush_${i}_${j}`, 26, 22, j ? '#9aa89a' : '#4a7a3a'); }
   for (let i = 0; i < 3; i++) { n('rock_' + i, 26, 20, '#8a8480'); n('grave_' + i, 14, 18, '#8a8f98'); n('ruin_' + i, 30, 24, '#7d736d'); }
   for (let i = 0; i < 4; i++) n('flower_' + i, 20, 14, ['#e86a8a', '#f2d06a', '#8a7ae0', '#f4f1ea'][i]);
   const ms = [[46, 32], [96, 78], [156, 132]]; for (let z = 0; z < 3; z++) for (let v = 0; v < 3; v++) for (let c = 0; c < 3; c++) n(`mount_${z}_${v}_${c}`, ms[z][0], ms[z][1], ['#837b73', '#dfe6ec', '#c98f5a'][c], ms[z][0] >> 1, ms[z][1] - 4);
@@ -60,6 +60,7 @@ function artNames() {
   for (let r = 0; r < 5; r++) { n(`b_house_${r}_1_c`, 62, 56, '#a67851'); n(`b_house_${r}_1_c_w`, 40, 20, '#ffd877'); }
   for (let r = 0; r < 5; r++) { n(`schip_${r}_a`, 60, 60, '#a67851'); for (const f of [0, 1]) { n(`schip_${r}_${f}`, 70, 34, '#a67851'); n(`schip_${r}_${f}_w`, 6, 6, '#ffd877'); n(`schip_${r}_z${f}`, 44, 40, '#803000'); n(`schip_${r}_golf_${f}`, 70, 10, '#f2fbff'); } }
   for (const k of ['leeg_0', 'sneeuw_0', '0_0', '0_1', '1_0', '1_1', '2_0', '2_1']) n('tuin_' + k, 30, 31, '#a67851'); for (let r = 0; r < 5; r++) { n(`boot_${r}_a`, 34, 26, '#a67851'); for (const f of [0, 1]) n(`boot_${r}_${f}`, 40, 16, '#a67851'); }
+  for (const k of ['palm', 'woudreus', 'acacia', 'cactus']) for (let v = 0; v < 3; v++) n(`tree_${k}_${v}_4`, k === 'cactus' ? 22 : 44, k === 'cactus' ? 34 : 60, '#7d7256');
   for (let k = 0; k < 3; k++) n('steiger_' + k, 64, 40, '#a67851'); for (const r of [0, 1, 2, 3, 4]) { n(`w_${r}_0`, 200, 224, '#e8dfd1'); n(`w_${r}_0_w`, 180, 200, '#ffd877'); }
   n('prop_winter_0', 30, 19, '#e6f0f8'); n('prop_winter_1', 30, 19, '#e6f0f8'); n('fountain_ijs_0', 62, 60, '#e3f2fa');
   n('voerbak_0', 20, 10, '#e3c17a'); n('t_staf', 7, 23, '#a67851', 3, 14); for (const k of ['geitje', 'hertkalf', 'witkalf', 'big', 'frisling']) for (const p of ['w0', 'w1', 'w2', 'w3', 'g0', 'z0']) n('a_' + k + '_' + p, 18, 16, '#dc9a9e');

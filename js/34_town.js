@@ -242,11 +242,11 @@ function setJob(p, k) { if (p.job === k) return; const first = p.job === ''; p.j
 function matchSingles(t) {
   const f = shuffle(t.people.filter(isFree)); if (!f.length) return; let out = 0;
   for (const p of f) {
-    if (!isFree(p)) continue; const wait = ageOf(p) - RACES[p.race].adult, picky = wait < 2 ? 1.6 : wait < 5 ? 0.9 : 0.25; let b = null, bv = picky; for (const q of f) { if (!isFree(q)) continue; const v = fitScore(p, q); if (v > bv) { bv = v; b = q; } }
+    if (!isFree(p)) continue; const wait = ageOf(p) - RACES[p.race].adult, picky = wait < 2 ? 1.6 : wait < 5 ? 0.9 : 0.25; let b = null, bv = picky; for (const q of f) { if (!isFree(q) || p.ln && p.ln === q.ln && typeof lineForbids === 'function' && lineForbids(p, q)) continue; const v = fitScore(p, q); if (v > bv) { bv = v; b = q; } }
     if (b) { fallInLove(p, b); continue; } if (out > 1 || t.siege || t.fever > S.time || !chance(0.5)) continue;
     let o = null; bv = 0.9; for (const z of S.towns) { if (z === t || z.siege || z.fever > S.time || t.noway[z.id] > S.time || dist2(z.x, z.y, t.x, t.y) > 5200 || !mayVisit(t, z) || G.region[z.y * G.W + z.x] !== G.region[t.y * G.W + t.x]) continue; if (z.realm !== t.realm) { const L = relIf(t.realm, z.realm); if (L && L.v < -30) continue; } const far = dist(z.x, z.y, t.x, t.y) * 0.012; for (const q of z.people) { if (!isFree(q)) continue; const v = fitScore(p, q) - far; if (v > bv) { bv = v; b = q; o = z; } } }
     if (b) { fallInLove(p, b); if (startTrip(p, 'court', o, { who: b.id, n: 9 })) { out++; p.oth = b.id; } else p.love = b.love = 0; continue; }
-    if (wait > 2.5 && t.day - (S.said.vreemd || -99) > 5 && (S.rcount ? S.rcount[p.race] : 0) < 70 && chance(0.12)) stranger(t, p);
+    const rc = S.rcount ? S.rcount[p.race] : 0; if (wait > (rc < 20 ? 0.9 : 2.5) && t.day - (S.said.vreemd || -99) > 3 && rc < 70 && chance(rc < 20 ? 0.3 : 0.12)) stranger(t, p);
   }
 }
 /* somebody from beyond the edge of the map walks in and stays; this keeps very small groups from dying out */
@@ -273,7 +273,7 @@ function toCity(t, c, n) {
 function planCarts(t, R, days) {
   t.cart = null; if (!R || R.mini || !(R.tn > 1) || t.siege || t.fever > S.time || t.people.length < 7) return; const sp = t.spec || '', size = 20 + 8 * t.era + (pol(R, 'handel') ? 8 : 0) + (sp ? 6 : 0), reg = G.region[t.y * G.W + t.x], mine = isHeart(t); let bs = 0.25;
   for (const o of S.towns) {
-    if (o === t || o.siege || o.fever > S.time || t.noway[o.id] > S.time || G.region[o.y * G.W + o.x] !== reg) continue; const d = dist(o.x, o.y, t.x, t.y), heart = R.cap === o.id, od = o.food / Math.max(1, o.eat);
+    if (o === t || o.siege || o.fever > S.time || t.noway[o.id] > S.time || G.region[o.y * G.W + o.x] !== reg || (t.feud || o.feud) && oldSore(t, o) < 0) continue; const d = dist(o.x, o.y, t.x, t.y), heart = R.cap === o.id, od = o.food / Math.max(1, o.eat);
     if (o.realm !== t.realm) { if (od < 0.8 && days > (hardNow() ? winterLeft() * 0.6 : 3) && d < 55 && o.people.length > 5) { const L = relIf(t.realm, o.realm); if (L && L.known && !L.war && (L.ally || L.v > 42) && t.food * 0.15 > bs * 4) { t.cart = { to: o.id, k: 'food', n: Math.floor(Math.min(size, t.food * 0.15)), aid: 1 }; bs = 1.5; } } continue; }
     if (d > (heart ? 110 : 60)) continue;
     const add = (k, n, s, aid) => { n = Math.floor(Math.min(size, n, maxOf(o, k) - o[k])); s -= d * 0.004; if (n < (k === 'iron' ? 3 : 7) || s <= bs) return; bs = s; t.cart = { to: o.id, k, n, aid }; };
@@ -400,10 +400,10 @@ function trekThink(p) {
   if (!go(p, k.x, k.y, 'trek', k.id, 2, 9000)) p.trek = 0;
 }
 /* settlers far from home, with a proud leader or a ruler nobody loves, start a country of their own */
-function ownLand(p, k, R) { const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, k.x, k.y) : 60, r = S.pById.get(R.ruler); return R.tn > 2 && chance((0.1 + (far > 48 ? 0.14 : 0) + (has(p, 'ambitie') || has(p, 'zwerf') ? 0.2 : 0) + (r && r.cha < 0.35 ? 0.12 : 0) + (p.faith && R.faith && p.faith !== R.faith ? 0.15 : 0)) * roomForRealm()); }
+function ownLand(p, k, R) { const c = S.tById.get(R.cap), far = c ? dist(c.x, c.y, k.x, k.y) : 60, r = S.pById.get(R.ruler); return R.tn > 2 && chance((0.1 + (far > 48 ? 0.14 : 0) + (has(p, 'ambitie') || has(p, 'zwerf') ? 0.2 : 0) + (r && r.cha < 0.35 ? 0.12 : 0) + (p.faith && R.faith && p.faith !== R.faith ? 0.15 : 0) + (k.feud && k.feud.v < 0 ? 0.5 : 0)) * roomForRealm()); }
 function freeLand(t, R, p) { const r = realmOf2(t); if (!r || r === R) return; r.era = R.era; t.era = R.era; r.know = Math.max(ERAS[R.era].k, R.know * 0.85); r.faith = p.faith || R.faith; r.faithT = S.time; addMod(r.id, R.id, 'aanspraak op het oude land', -12, 0.995); const L = addMod(r.id, R.id, 'weggelopen kolonisten', -14); L.known = 1; L.truce = S.time + YEAR * 6; addLog('vlag', `De kolonisten in ${t.name} willen geen heer boven zich: zij noemen hun land ${rN(r)}`, t.x, t.y, BIG(3.6), p.id); }
 function trekArrive(p) {
   const k = S.kById.get(p.trek); if (!k) { p.trek = 0; return; } if (k.town) return trekThink(p); if (!isAdult(p)) { p.g = 'trek'; act(p, A.IDLE, 3); return; }
   if (dist2(p.x, p.y, k.x, k.y) > 40) return; const R = S.rById.get(k.realm); if (S.towns.some(t => dist2(t.x, t.y, k.x, k.y) < 300) || G.bld[k.site]) { k.until = 0; p.trek = 0; return; }
-  const own = R && R.alive && ownLand(p, k, R), t = foundTown(p, k.x, k.y, own ? 'vrij' : R && R.alive ? R : null); if (own) freeLand(t, R, p); k.town = t.id; t.food += k.food; t.wood += k.wood;
+  const own = R && R.alive && ownLand(p, k, R), t = foundTown(p, k.x, k.y, own ? 'vrij' : R && R.alive ? R : null); if (own) freeLand(t, R, p); if (k.feud) t.feud = k.feud; k.town = t.id; t.food += k.food; t.wood += k.wood;
 }

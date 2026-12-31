@@ -1,4 +1,4 @@
-// All scripts share one scope: a name declared twice with const/let/class breaks the page. node test/sim_names.js [dir]
+// All scripts share one scope: a name declared twice with const/let/class breaks the page, and of two functions with one name the last one wins without a word. node test/sim_names.js [dir]
 const fs = require('fs'), path = require('path'), vm = require('vm'); const dir = process.argv[2] || path.join(__dirname, '..', 'js');
 const own = new Map(); let bad = 0;
 function tops(src) { // names declared at depth 0, skipping strings, comments, regexes and template texts
@@ -16,6 +16,6 @@ function tops(src) { // names declared at depth 0, skipping strings, comments, r
   }
   return out;
 }
-for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) for (const [n, k] of tops(fs.readFileSync(path.join(dir, f), 'utf8'))) { const o = own.get(n); if (o && o[0] !== f) { if (k === 'function' && o[1] === 'function') console.log('let op: functie dubbel  ' + n + '  in ' + o[0] + ' en ' + f); else { bad++; console.log('BOTSING ' + n + '  in ' + o[0] + ' en ' + f); } } else own.set(n, [f, k]); }
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) for (const [n, k] of tops(fs.readFileSync(path.join(dir, f), 'utf8'))) { const o = own.get(n); if (o && o[0] !== f) { bad++; console.log((k === 'function' && o[1] === 'function' ? 'BOTSING (functie, de laatste wint stil) ' : 'BOTSING ') + n + '  in ' + o[0] + ' en ' + f); } else own.set(n, [f, k]); }
 if (process.argv.includes('list')) console.log([...own].filter(e => e[1][0] >= '5').map(e => e[0]).join(' '));
 console.log(own.size + ' namen, ' + bad + ' botsingen'); process.exit(bad ? 1 : 0);
