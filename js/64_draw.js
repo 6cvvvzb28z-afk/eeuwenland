@@ -45,7 +45,7 @@ function drawBridges(B, FL, X0, X1, Y0, Y1, now) {
   if (Br.g !== G || (Br.n !== (G.roadN || 0) && Math.abs(now - Br.t) > 1.2)) { Br.n = G.roadN || 0; Br.t = now; findBridges(); } if (!Spr.brug_0_h_1) return; const cold = winterNow() > 0.05;
   for (const [x, y, n, h, m, lift, i0] of Br.list) {
     if (x > X1 + 1 || y > Y1 + 1 || x + (h ? n : 0) < X0 - 2 || y + (h ? 0 : n) < Y0 - 2) continue; const key = 'brug_' + m + (h ? '_h_' : '_v_'), bias = BIAS0 | (cold ? roofSnow(i0) << 8 : 0);
-    for (let k = -1; k <= n; k++) { const tx = h ? x + k : x, ty = h ? y : y + k, p = k < 0 ? 0 : k === n ? 2 : 1; if (p !== 1 && (!inb(tx, ty) || isWater(G.terr[ty * G.W + tx]))) continue; const q = Spr[key + p], f = h && Spr[key + p + '_f'], z = lift - liftAt(tx + 0.5, ty + 1); if (q) FL.add(q, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); if (f) B.add(f, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); }
+    for (let k = -1; k <= n; k++) { const tx = h ? x + k : x, ty = h ? y : y + k, p = k < 0 ? 0 : k === n ? 2 : 1; if (!inb(tx, ty)) continue; const q = Spr[key + p], f = h && Spr[key + p + '_f'], z = lift - liftAt(tx + 0.5, ty + 1); if (q) FL.add(q, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); if (f) B.add(f, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); }
   }
 }
 /* roads for the shader: green = surface (1 mud, 2 stone, 3 bridge west to east, 4 gravel, 5 footpath, 6 bridge north to south), blue = 1 when a road is near, plus twice the width class */

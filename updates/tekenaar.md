@@ -79,3 +79,9 @@ Plaatje: shots/art_dieren.png
 Wel in het spel: orkenkinderen dragen nu een hemdje in de kleur van hun rijk, zodat je ze op het gras ziet.
 Ik heb ook met de ogen van een nieuwe speler naar het echte spel gekeken. Wat het meest kan winnen: het water en de bruggen, de donkere ramen en de dikke regen, en de huisjes en akkers van een jong dorp. De voorstellen liggen bij de coördinator.
 Plaatjes: shots/art_ambacht.png en shots/art_zwak.png
+
+**31 dec, 06:14** – Klaar en in het spel: echte bruggen. Van hout met palen en een leuning, en van steen met bogen voor bestrate wegen. Mensen lopen achter de leuning langs.
+Ook klaar: dunne regen in plaats van dikke strepen, akkers met een donkere rand aarde en dieper groen, zodat je ze ook van een afstandje als akker herkent, en de dertien dingen voor dorpen met een eigen vak.
+Elk volk heeft nu een derde huisje, dat nog aan het spel gekoppeld moet worden: een okergeel boerderijtje, een boomhut voor de elfen, een hut van gestapelde stenen voor de dwergen, een ronde orkenhut van palen, en voor de kabouters een reusachtige verloren klomp met een voordeur erin.
+Daarna: schepen, voor elk volk een eigen. Het voorstel ligt bij de coördinator.
+Plaatjes: shots/art_bruggen.png en shots/art_huisjes.png

@@ -1459,7 +1459,8 @@ function artBridgeV(m) {
       for (const y of [Y0 + 3, Y1 - 1]) { for (let j = 0; j < 14; j++) for (let i = -2; i < 7; i++) cv.set(x + i, y - j, S[clamp(Math.round([4.4, 3.8, 3.6, 3.4, 3.2, 3, 2.8, 2.2, 1.4][i + 2] - (j % 5 === 4 ? 1.1 : 0)), 0, 5)]); for (let j = 0; j < 3; j++) for (let i = -3; i < 8; i++) cv.set(x + i, y - 14 - j, S[j === 2 ? 5 : j === 0 ? 1 : 4]); cv.ell(x + 2.5, y - 20, 3.4, 3.4, (X, Y, u, v) => S[clamp(Math.round(3.8 - u * 1.2 - v * 1.4), 0, 5)]); } }
   }
   cv.outline(0.66, 0.5); const E = cx + hw + (m ? 3 : 2); for (let y = A; y < B; y++) for (let x = E; x < E + 8; x++) if (!cv.get(x, y)) cv.set(x, y, pxAlpha(PX_SHADE, x < E + 5 ? 84 : 46));
-  for (let y = 0; y < 168; y++) for (let x = 0; x < 64; x++) { if (cv.get(x, y) >>> 24 !== 255) continue; const a = Math.abs(x + 0.5 - cx); if (a > hw - 2) { if (a < hw + 4) artMark(cv, x, y, 1); } else if (y >= Y0 && y < Y1 && a > hw - 6) artMark(cv, x, y, a > hw - 4 ? 2 : 3); }
+  /* snow: along the top of both railings, and a little at the sides of the deck where nobody walks */
+  for (let y = 0; y < 168; y++) for (let x = 0; x < 64; x++) { const c = cv.get(x, y); if (c >>> 24 !== 255) continue; const a = x + 0.5 - cx, L = m ? [-hw - 3, -hw + 1, hw - 2, hw + 2] : [-hw - 1, -hw + 1, hw - 1, hw + 1]; if (a > L[0] && a < L[1] || a > L[2] && a < L[3]) { const R = m ? S : O; if (c === R[5] || c === R[4]) artMark(cv, x, y, 1); } else if (y >= Y0 && y < Y1 && Math.abs(a) > hw - 6 && Math.abs(a) < hw - 2) artMark(cv, x, y, Math.abs(a) > hw - 4 ? 2 : 3); }
   return [cv, cx, A];
 }
 function artBridges(add) {
