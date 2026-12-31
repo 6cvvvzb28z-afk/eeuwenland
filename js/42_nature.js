@@ -3,7 +3,7 @@
 
 /* rivers that are frozen thick enough carry people, wolves and armies. It changes only twice in a long winter, so the roads are worked out again only then */
 let _ice = 0;
-{ const f = calcCost; calcCost = function (i) { f(i); if (S && S.frost > 1 && G.terr[i] === T.RIVER && G.road[i] !== 3 && iceAt(i)) G.cost[i] = 6; }; }
+{ const f = calcCost; calcCost = function (i) { f(i); if (G.bld[i] && G.cost[i] && S && hearth(i)) G.cost[i] = 14; if (S && S.frost > 1 && G.terr[i] === T.RIVER && G.road[i] !== 3 && iceAt(i)) G.cost[i] = 6; }; }
 function freezeUp() { const l = S.frost > 1.3 ? 2 : S.frost > 1.04 ? 1 : 0; if (l === _ice) return; _ice = l; for (let i = 0; i < G.N; i++) if (G.terr[i] === T.RIVER) calcCost(i); RT.clear(); RTV++; WADE.clear(); }
 /* every tile gets its turn once a day, in a jumping order so nothing changes in stripes */
 let _natI = 0, _natRest = 0;
@@ -11,7 +11,7 @@ function natureTick(dt) {
   freezeUp();
   const g = G, N = g.N, winter = CN === 3, hard = hardNow(), deep = S.frost > 1 ? 235 : 180, rain = S.weather.rain, step = N % 7919 ? 7919 : 7907; _natRest += N / DAY * dt; let n = Math.min(9000, _natRest | 0); _natRest = Math.min(9000, _natRest - n);
   while (n-- > 0) {
-    _natI += step; if (_natI >= N) _natI -= N; const i = _natI % N, t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep;
+    _natI += step; if (_natI >= N) _natI -= N; const i = _natI % N, t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep && !(g.heat && g.heat[i] > 50);
     if (f) {
       if (f <= F.WILLOW) {
         const w = g.grow[i]; if (w < 255 && !cold) { const nw = Math.min(255, w + 9); g.grow[i] = nw; if ((w < 60) !== (nw < 60) || (w < 130) !== (nw < 130) || (w < 90) !== (nw < 90)) { calcCost(i); markChunk(i); } }
@@ -55,7 +55,7 @@ function seasonTurn() {
 /* ---- weather ---- */
 const WEATHER = { helder: 'Helder', bewolkt: 'Bewolkt', regen: 'Regen', storm: 'Onweer', sneeuw: 'Sneeuw', mist: 'Mist' };
 function weatherTick(dt) {
-  const w = S.weather; if (S.time > w.until) { const s = CN, r = rnd(), dry = S.drought > S.time, wet = S.year.k === 'nat'; let k = s === 3 ? (r < (S.year.k === 'streng' ? 0.62 : 0.4) ? 'sneeuw' : r < 0.7 ? 'bewolkt' : r < 0.76 ? 'mist' : 'helder') : s === 1 ? (r < 0.62 ? 'helder' : r < 0.76 ? 'bewolkt' : r < 0.9 ? 'regen' : 'storm') : r < 0.42 ? 'helder' : r < 0.62 ? 'bewolkt' : r < 0.87 ? 'regen' : r < 0.93 ? 'storm' : 'mist'; if (dry && (k === 'regen' || k === 'storm')) k = chance(0.8) ? 'helder' : k; if (wet && k === 'helder' && chance(0.4)) k = 'regen'; w.k = k; w.until = S.time + DAY * (k === 'storm' ? 0.12 + rnd() * 0.15 : k === 'mist' ? 0.2 : 0.2 + rnd() * 0.7); }
+  const w = S.weather; if ((w.k === 'sneeuw' ? CN !== 3 : CN === 3 && (w.k === 'regen' || w.k === 'storm')) && w.until > S.time + 2) w.until = S.time + 2; /* a new season does not wait for the old weather */ if (S.time > w.until) { const s = CN, r = rnd(), dry = S.drought > S.time, wet = S.year.k === 'nat'; let k = s === 3 ? (r < (S.year.k === 'streng' ? 0.62 : 0.4) ? 'sneeuw' : r < 0.7 ? 'bewolkt' : r < 0.76 ? 'mist' : 'helder') : s === 1 ? (r < 0.62 ? 'helder' : r < 0.76 ? 'bewolkt' : r < 0.9 ? 'regen' : 'storm') : r < 0.42 ? 'helder' : r < 0.62 ? 'bewolkt' : r < 0.87 ? 'regen' : r < 0.93 ? 'storm' : 'mist'; if (dry && (k === 'regen' || k === 'storm')) k = chance(0.8) ? 'helder' : k; if (wet && k === 'helder' && chance(0.4)) k = 'regen'; w.k = k; w.until = S.time + DAY * (k === 'storm' ? 0.12 + rnd() * 0.15 : k === 'mist' ? 0.2 : 0.2 + rnd() * 0.7); }
   const goal = w.k === 'regen' ? 0.7 : w.k === 'storm' ? 1 : 0; w.rain += clamp(goal - w.rain, -dt * 0.25, dt * 0.25); const sn = w.k === 'sneeuw' ? 1 : 0; w.snow = (w.snow || 0) + clamp(sn - (w.snow || 0), -dt * 0.2, dt * 0.2); const cl = w.k === 'helder' ? 0.15 : w.k === 'mist' ? 0.5 : 1; w.cloud = w.cloud === undefined ? cl : w.cloud + clamp(cl - w.cloud, -dt * 0.2, dt * 0.2); w.fog = (w.fog || 0) + clamp((w.k === 'mist' ? 1 : 0) - (w.fog || 0), -dt * 0.15, dt * 0.15);
   if (w.k === 'storm' && rnd() < dt * 0.06) { const i = rint(G.N); if (!isWater(G.terr[i])) strike(i % G.W, (i / G.W) | 0, false); }
 }

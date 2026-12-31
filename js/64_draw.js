@@ -30,9 +30,24 @@ function lookOf(p) {
 /* ------------------------------------------------------------------ data pictures for the ground shader */
 const Tex = { a: null, b: null, c: null, tb: 0, tc: 0, rv: null };
 function texUp(tex, w, h, data, fmt, unit) { const gl = GL.gl; gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); if (fmt === 1) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data); }
-function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 255; } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
+function upA() { const g = G, N = g.N; if (!Tex.a || Tex.a.length !== N * 4) Tex.a = new Uint8Array(N * 4); const a = Tex.a; for (let i = 0, o = 0; i < N; i++, o += 4) { a[o] = g.terr[i]; a[o + 1] = g.temp[i]; a[o + 2] = g.moist[i]; a[o + 3] = 128 - (g.heat ? g.heat[i] : 0); } texUp(GL.tA, g.W, g.H, a); g.dirtyA = false; }
 /* which way does a bridge lead: along the shortest way to land on both sides */
 function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while (g.terr[a - d] === T.RIVER && c < 9) { a -= d; c++; } while (g.terr[b + d] === T.RIVER && c < 9) { b += d; c++; } return isWater(g.terr[a - d]) || isWater(g.terr[b + d]) ? 20 + c : c; }, h = run(1), v = run(g.W); if (h !== v) return h < v ? 3 : 6; return (g.road[i - 1] === 3 ? 1 : 0) + (g.road[i + 1] === 3 ? 1 : 0) >= (g.road[i - g.W] === 3 ? 1 : 0) + (g.road[i + g.W] === 3 ? 1 : 0) ? 3 : 6; }
+/* bridges are pictures (brug_<0 wood, 1 stone>_<h west to east, v north to south>_<0 begin, 1 middle, 2 end>); every run of bridge tiles is looked up again when a road has changed */
+const Br = { list: [], g: null, t: -9 };
+function findBridges() {
+  const g = G, W = g.W, seen = new Set(), L = [], way = i => bridgeWay(i) === 3; for (let i = W; i < g.N - W; i++) {
+    if (g.road[i] !== 3 || seen.has(i)) continue; const h = way(i), d = h ? 1 : W; let a = i, b = i; while (g.road[a - d] === 3 && !seen.has(a - d) && way(a - d) === h) a -= d; while (g.road[b + d] === 3 && !seen.has(b + d) && way(b + d) === h) b += d;
+    for (let j = a; j <= b; j += d) seen.add(j); L.push([a % W, (a / W) | 0, (b - a) / d + 1, h ? 1 : 0, g.road[a - d] === 2 || g.road[b + d] === 2 ? 1 : 0, liftAt(a % W + 0.5, ((a / W) | 0) + 1), a]);
+  } Br.list = L; Br.g = g;
+}
+function drawBridges(B, FL, X0, X1, Y0, Y1, now) {
+  if (Br.g !== G || (Br.n !== (G.roadN || 0) && Math.abs(now - Br.t) > 1.2)) { Br.n = G.roadN || 0; Br.t = now; findBridges(); } if (!Spr.brug_0_h_1) return; const cold = winterNow() > 0.05;
+  for (const [x, y, n, h, m, lift, i0] of Br.list) {
+    if (x > X1 + 1 || y > Y1 + 1 || x + (h ? n : 0) < X0 - 2 || y + (h ? 0 : n) < Y0 - 2) continue; const key = 'brug_' + m + (h ? '_h_' : '_v_'), bias = BIAS0 | (cold ? roofSnow(i0) << 8 : 0);
+    for (let k = -1; k <= n; k++) { const tx = h ? x + k : x, ty = h ? y : y + k, p = k < 0 ? 0 : k === n ? 2 : 1; if (!inb(tx, ty)) continue; const q = Spr[key + p], f = h && Spr[key + p + '_f'], z = lift - liftAt(tx + 0.5, ty + 1); if (q) FL.add(q, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); if (f) B.add(f, tx + 0.5, ty + 1, z, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bias); }
+  }
+}
 /* roads for the shader: green = surface (1 mud, 2 stone, 3 bridge west to east, 4 gravel, 5 footpath, 6 bridge north to south), blue = 1 when a road is near, plus twice the width class */
 function roadWide(i) { const k = G.str ? G.str[i] : 2; return G.road[i] === 5 || k === 1 ? 0 : k === 4 ? 3 : k === 3 ? 2 : 1; }
 function upB(part) {
@@ -83,7 +98,7 @@ function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); con
 function winterNow() { return S.frost === undefined ? yearFrost() : S.frost; }       // ordinary winters and the long ones: see 31_ages.js
 /* how thick the snow lies on a roof, 0 .. 255: a little in an ordinary winter, thick in the Long Winter, everything white in the Long Night */
 function roofSnow(i) { const c = coldAt(i, winterNow()); return c <= -0.04 ? 0 : (clamp((c + 0.04) * 2.7, 0, 0.5) + clamp((c - 0.15) * 0.9, 0, 0.5)) * 255 | 0; }
-function coldAt(i, w) { return w * 0.60 + Math.max(0, w - 1) * 1.7 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
+function coldAt(i, w) { return snowAt(i, w); }       /* above 0 there is snow: in an ordinary winter up to the middle of the world, in a Long Winter all but the warmest south, in the Long Night everywhere */
 const RELIEF = true;      // mountains are real land with a height, drawn by the ground itself; the old loose mountain pictures are no longer placed
 function buildChunk(ci, B) {
   const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(), [s, pr] = seasonLook(); B.n = 0;
@@ -102,15 +117,15 @@ function buildChunk(ci, B) {
       // one forest tile carries two or three trees: many small trees read as a real wood next to houses and people
       const kd = TREEK[f], cold = coldAt(i, w), leaf = f === F.OAK || f === F.BIRCH || f === F.WILLOW, tp = g.temp[i], solo = f === F.CACTUS || f === F.ACACIA, wood = t === T.FOREST || t === T.JUNGLE, num = gr < 60 ? 1 : solo ? 1 : gr > 165 && wood ? 3 : gr > 95 ? 2 : 1;
       for (let k = far2 ? 1 : 0; k < (far2 ? num : 1); k++) {
-        const h1 = hash2(x * 7 + k * 31, y * 3 + k), h2 = hash2(x * 3 + k, y * 7 + k * 17), h3 = hash2(x + k * 101, y + 23), z = h3 < pr ? s : (s + 3) % 4; let ss = z; if (cold > 0.02) ss = 3; else if (!leaf) ss = 1; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3) ss = tp > 172 ? 2 : 4; /* winter without snow, or a tree that has yet to turn green: bare branches */
+        const h1 = hash2(x * 7 + k * 31, y * 3 + k), h2 = hash2(x * 3 + k, y * 7 + k * 17), h3 = hash2(x + k * 101, y + 23), z = h3 < pr ? s : (s + 3) % 4; let ss = z; const cn = cold + (hash2(x >> 1, y >> 1) - 0.5) * 0.09 + (h1 - 0.5) * 0.06; if (cn > 0.02) ss = 3; else if (!leaf) ss = f !== F.PINE && w > 0.3 && cn > -0.11 ? 4 : 1; else if (w > 0.3 && cn > -0.11) ss = cn < -0.07 && h3 < 0.6 ? 2 : 4; else if (tp > 182) ss = z === 0 ? 0 : 1; else if (ss === 3) ss = tp > 172 ? 2 : 4; /* winter without snow, or a tree that has yet to turn green: bare branches */
         let kk = kd; if (wood && num > 1 && h1 < 0.13) kk = f === F.OAK ? 'berk' : f === F.BIRCH ? 'eik' : kd; let m; if (gr < 60) { m = 'sapling_' + (f === F.PINE ? 'naald' : 'loof') + '_' + (ss === 4 ? 2 : ss); sc = 0.6 + gr / 180; } else { m = 'tree_' + kk + '_' + ((h3 * 2.999) | 0) + '_' + ss; sc = (solo ? 0.62 : 0.5) + gr / 255 * 0.13 + h2 * 0.13; }
         const q = Spr[m]; if (q) B.add(q, x + (num === 1 ? 0.5 + (h1 - 0.5) * 0.6 : (k + 0.5) / num + (h1 - 0.5) * 0.34), y + (num === 1 ? 0.72 + (h2 - 0.5) * 0.4 : [0.42, 0.95, 0.68][k] + (h2 - 0.5) * 0.3), 0, sc, 0, 0, 0, f === F.CACTUS ? 0 : f === F.PALM ? 34 : 18, 255, WHITE, 0, 0, 0, 0, BIAS0);
       }
       continue;
     }
     if (f === F.STUMP) { if (gr > 120) { n = 'sapling_loof_' + (coldAt(i, w) > 0.02 ? 3 : s); sc = 0.6; } else { for (let k = 0; k < 2; k++) { const q = Spr['stump_' + (hash2(x + k, y) < 0.5 ? 0 : 1)]; if (q) B.add(q, x + 0.28 + k * 0.42 + (hash2(x * 7 + k * 31, y * 3 + k) - 0.5) * 0.3, y + 0.5 + k * 0.32 + (hash2(x * 3 + k, y * 7) - 0.5) * 0.25, 0, 0.5, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; } }
-    else if (f === F.BUSH) { n = 'bush_' + (gr > 150 ? 1 : 0) + '_' + (coldAt(i, w) > 0.02 ? 1 : 0); sc = 0.62 + v * 0.18; sw = 8; }
-    else if (f === F.ROCK) { n = 'rock_' + ((v * 3) | 0); sc = 0.66 + v * 0.3; } else if (f === F.IRON) { n = 'iron_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.GOLD) { n = 'gold_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.REED) { n = 'reed_' + (v < 0.5 ? 0 : 1); sw = 40; sc = 0.72; } else if (f === F.MUSH) { n = 'mush_' + (v < 0.5 ? 0 : 1); sc = 0.4 + gr / 900; } else if (f === F.GRAVE) { n = 'grave_' + ((v * 3) | 0); dx = 0.1; dy = 0.1; sc = 0.85; } else if (f === F.RUIN) { n = 'ruin_' + ((v * 3) | 0); sc = 0.9; } else if (f === F.FLOWER) { if (coldAt(i, w) > 0) continue; n = 'flower_' + ((v * 4) | 0); sc = 0.75; } else if (f === F.BURNT) { for (let k = 0; k < 2; k++) { const q = Spr['burnt_' + ((hash2(x + k * 9, y) * 3) | 0)]; if (q) B.add(q, x + 0.28 + k * 0.42 + (hash2(x * 7 + k * 31, y * 3 + k) - 0.5) * 0.3, y + 0.5 + k * 0.34, 0, 0.7 + hash2(x, y + k) * 0.25, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; }
+    else if (f === F.BUSH) { const cb = coldAt(i, w) + (v - 0.5) * 0.08; n = 'bush_' + (gr > 150 ? 1 : 0) + '_' + (cb > 0.02 ? 1 : w > 0.3 && cb > -0.08 && Spr.bush_0_2 ? 2 : 0); sc = 0.62 + v * 0.18; sw = 8; }
+    else if (f === F.ROCK) { n = 'rock_' + ((v * 3) | 0); sc = 0.66 + v * 0.3; } else if (f === F.IRON) { n = 'iron_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.GOLD) { n = 'gold_' + (v < 0.5 ? 0 : 1); sc = 0.8; } else if (f === F.REED) { n = 'reed_' + (v < 0.5 ? 0 : 1) ; if (Spr.reed_2 && coldAt(i, w) > -0.03) n = 'reed_' + (v < 0.5 ? 2 : 3); sw = 40; sc = 0.72; } else if (f === F.MUSH) { if (coldAt(i, w) > -0.02) continue; n = 'mush_' + (v < 0.5 ? 0 : 1); sc = 0.4 + gr / 900; } else if (f === F.GRAVE) { n = 'grave_' + ((v * 3) | 0); dx = 0.1; dy = 0.1; sc = 0.85; } else if (f === F.RUIN) { n = 'ruin_' + ((v * 3) | 0); sc = 0.9; } else if (f === F.FLOWER) { if (coldAt(i, w) > 0) continue; n = 'flower_' + ((v * 4) | 0); sc = 0.75; } else if (f === F.BURNT) { for (let k = 0; k < 2; k++) { const q = Spr['burnt_' + ((hash2(x + k * 9, y) * 3) | 0)]; if (q) B.add(q, x + 0.28 + k * 0.42 + (hash2(x * 7 + k * 31, y * 3 + k) - 0.5) * 0.3, y + 0.5 + k * 0.34, 0, 0.7 + hash2(x, y + k) * 0.25, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; }
     const q = Spr[n]; if (q) B.add(q, x + 0.5 + (hash2(x * 5 + 1, y) - 0.5) * dx, y + 0.72 + (hash2(x, y * 5 + 2) - 0.5) * dy, 0, sc, 0, 0, 0, sw, 255, WHITE, 0, 0, 0, 0, BIAS0);
   } }
 }
@@ -119,7 +134,14 @@ const DECO = { [T.GRASS]: ['gras', 0.62], [T.MEADOW]: ['weide', 0.85], [T.FOREST
 function buildDeco(ci, B) {
   const g = G, cx = ci % g.cw, cy = (ci / g.cw) | 0, x0 = cx * CH, y0 = cy * CH, x1 = Math.min(g.W, x0 + CH), y1 = Math.min(g.H, y0 + CH), w = winterNow(); B.n = 0; if (!Spr.deco_gras_0) return;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const i = y * g.W + x, D = DECO[g.terr[i]]; if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
+    const i = y * g.W + x, D = DECO[g.terr[i]];
+    if (w > 0.8 && isWater(g.terr[i])) { // cracks in the ice of lakes, rivers and the shore, and loose floes on the cold sea
+      if (!iceAt(i)) continue; const tt = g.terr[i], h = hash2(x * 7 + 3, y * 13 + 5), open = tt === T.SEA || tt === T.DEEP;
+      if (!open) { const q = Spr['ice_crack_' + (h * 1e4 & 1)]; if (h < (tt === T.RIVER ? 0.03 : 0.018) && q) B.add(q, x + 0.5, y + 0.9, 0, 0.8 + h * 6, 0, 0, h * 1e5 & 1, 0, 215, WHITE, 0, 0, 0, 0, 0); continue; }
+      if (h > 0.16) continue; let n = 0; for (const d of [g.W, 2 * g.W, 3 * g.W, -g.W, -2 * g.W, -2, 2, -1, 1]) { const t2 = g.terr[i + d]; if (t2 !== undefined && t2 !== T.SEA && t2 !== T.DEEP) n++; }
+      const q = h < (n ? 0.16 : 0.022) && Spr['ice_floe_' + (h * 1e4 % 3 | 0)]; if (q) B.add(q, x + 0.2 + (h * 1e3 % 1) * 0.6, y + 0.8, 0, 0.65 + (h * 1e5 % 1) * 0.55, 0, 0, h * 1e5 & 1, 0, 255, WHITE, 0, 0, 0, 0, 0); continue;
+    }
+    if (!D || g.bld[i] || g.road[i] || g.wear[i] > 60 || g.scorch[i] > 60) continue; const cold = coldAt(i, w) > 0.03 && g.terr[i] !== T.ASH, nm = cold ? 'sneeuw' : D[0], dn = cold ? 0.16 : D[1]; const patch = 0.55 + hash2(x >> 2, y >> 2) * 0.9;
     for (let k = 0; k < 3; k++) { const h = hash2(x * 13 + k * 57, y * 11 + k * 29); if (h > dn * patch * (k ? 0.62 : 1)) continue; const v = (hash2(x * 5 + k, y * 17 + k * 3) * 5.999) | 0, q = Spr['deco_' + nm + '_' + v]; if (q) B.add(q, x + hash2(x * 3 + k * 7, y * 5 + 1), y + 0.15 + hash2(x * 9 + 2, y * 3 + k * 5) * 0.85, 0, 0.72 + h * 0.3, 0, 0, hash2(x + k, y * 2) < 0.5, 10, 255, WHITE, 0, 0, 0, 0, BIAS0); }
   }
 }
@@ -160,7 +182,7 @@ function fxTake() {
     if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
     if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking
       const n = AGE_KEYS[a], Z = Math.max(0.35, 13 / v.s), P = { dageraad: ['fx_leaf', 0, 0xffc8a8ff, 1], dag: ['fx_spark', 2, 0xff8fe4ff, 1.2], schemer: ['fx_leaf', 0, 0xff2f7be8, 1.2], winter: ['fx_flake', 0, WHITE, 1.5], nacht: ['fx_star', 2, 0xffffd9b0, 0.8], gewoon: ['fx_spark', 2, WHITE, 0.8] }[n]; if (!P) continue;
-      if (window.Sound && Sound.fx) Sound.fx({ dageraad: 'bless', dag: 'bless', schemer: 'gold', winter: 'freeze', nacht: 'eclipse', gewoon: 'bless' }[n], 0, 1); if (n === 'nacht') flash = -0.4;
+      if (window.Sound && Sound.fx) Sound.fx('age_' + n, 0, 1); if (n === 'nacht') flash = -0.4;
       const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), px: v.s, vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
     }
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);

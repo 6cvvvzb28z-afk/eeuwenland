@@ -5,7 +5,7 @@
 const blankPerson = () => ({
   id: 0, race: 0, male: 0, name: '', fam: '', born: 0, life: 0, x: 0, y: 0, ox: 0, oy: 0, dir: 1, ph: 0, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: '', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: null, kids: null, hp: 1, mhp: 1, sat: 78, satT: 0, mood: 60, luck: 0, cha: 0, brave: 0, skill: 0, tr: null,
   act: 0, t: 0, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1, army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: 0, ha: 0, hs: 0, sched: null, lei: '', hist: null, day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: null, land: 0, wait: 0,
-  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0,
+  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, ln: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0,
 });
 function mkPerson(race, male, x, y, age, o = {}) {
   const R = RACES[race];
@@ -89,7 +89,11 @@ function act(p, code, secs) { p.act = code; p.t = secs; }
 const clampX = x => clamp(x | 0, 1, G.W - 2), clampY = y => clamp(y | 0, 1, G.H - 2);
 /* nobody stops in the middle of a stream: a goal in the water moves to the bank */
 function dryNear(x, y) { for (let k = 0; k < 8; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (!inb(X, Y)) continue; const i = Y * G.W + X; if (G.cost[i] && G.terr[i] !== T.RIVER && !(G.bld[i] && BT[S.bById.get(G.bld[i]).type].solid)) return i; } return -1; }
+/* the middle of a village is a fire, later a fountain: people stand around it, never in it */
+const hearth = i => { const b = G.bld[i] && S.bById.get(G.bld[i]); return !!b && b.type === 'fire'; };
+function asideOf(p, x, y) { let o = -1, bd = 1e9; for (const [dx, dy] of DIR8) { const X = x + dx, Y = y + dy, i = Y * G.W + X; if (!inb(X, Y) || !G.cost[i] || G.bld[i] || G.terr[i] === T.RIVER) continue; const d = dist2(p.x, p.y, X + 0.5, Y + 0.5) + rnd() * 5; if (d < bd) { bd = d; o = i; } } return o; }
 function go(p, x, y, g, gi = 0, near = 0, limit = 1400) {
+  if (near < 1 && hearth(y * G.W + x)) { const j = asideOf(p, x, y); if (j >= 0) { x = j % G.W; y = (j / G.W) | 0; } }
   if (G.terr[y * G.W + x] === T.RIVER && g !== 'pave') { const j = dryNear(x, y); if (j >= 0) { x = j % G.W; y = (j / G.W) | 0; } }
   const path = findPath(p.x, p.y, x, y, limit, near); if (!path) { p.fails++; return false; }
   p.path = path; p.pi = 0; p.g = g; p.gi = gi; p.tx = x; p.ty = y; p.tn = near; p.tries = 0; p.act = A.WALK; p.inside = 0; p.fails = 0; return true;
@@ -105,7 +109,7 @@ function moveP(p, dt) {
   let v = 3.3 * R.speed * SPD[G.cost[ti] & 31] * (f < 1 ? 0.62 + 0.38 * f : p.job === 'oud' ? 0.7 : 1) * (HASTE[p.g] || 1); if (p.cn > 0) v *= 0.88; if (p.sick) v *= 0.7;
   let d = v * dt; const path = p.path;
   while (d > 0 && p.pi < path.length) {
-    const i = path[p.pi]; if (G.cost[i] === 0 && p.pi < path.length - 1) return repath(p);
+    const i = path[p.pi]; if (p.pi === path.length - 1) { if (p.pi && G.bld[i] && hearth(i)) { p.pi++; break; } } else if (G.cost[i] === 0) return repath(p);      // a road to the heart of a village ends beside the fire
     const iy = (i / W) | 0, tx = i - iy * W + 0.5 + p.ox, ty = iy + 0.5 + p.oy, dx = tx - p.x, dy = ty - p.y, l = Math.sqrt(dx * dx + dy * dy); if (dx > 0.05) p.dir = 1; else if (dx < -0.05) p.dir = -1;
     if (l <= d) { p.x = tx; p.y = ty; d -= l; p.pi++; p.ph += l; tread(i); if (G.cost[i] > 25 && G.terr[i] === T.RIVER && G.road[i] !== 3) WADE.set(i, (WADE.get(i) || 0) + 1); } else { p.x += dx / l * d; p.y += dy / l * d; p.ph += d; d = 0; }
   }
@@ -148,19 +152,20 @@ function stepPerson(p, dt) {
   if (p.held) return; if (S.time - p.satT > 7 && !needs(p)) return;
   if (p.foe || p.foeA) { fightStep(p, dt); return; }
   if (p.path) { if (moveP(p, dt)) return; p.path = null; const g = GOALS[p.g]; if (!g) { p.g = ''; return; }
-    { const i = (p.y | 0) * G.W + (p.x | 0); if (G.cost[i] > 25 && G.terr[i] === T.RIVER && p.g !== 'pave' && p.g !== 'nap') { const j = dryNear(p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } }     // one more step to the bank
+    { const i = (p.y | 0) * G.W + (p.x | 0); if (G.bld[i] && !p.inside && hearth(i)) { const j = asideOf(p, p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } if (G.cost[i] > 25 && G.terr[i] === T.RIVER && p.g !== 'pave' && p.g !== 'nap') { const j = dryNear(p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } }     // one more step to the bank
     if (LAZY[p.g] && p.sched && !p.trip && schedIdx(p, HN) !== p.blk) { p.g = ''; p.t = 0; return; } p.t = 0.5; p.act = A.IDLE; if (g.at) { g.at(p); onClock(p); } return; }
   p.t -= dt; if (p.t > 0) return;
   if (p.g) { const g = GOALS[p.g]; p.g = ''; if (g && g.end) g.end(p); if (p.path || p.g || p.dead || p.t > 0) return; }
   if (!needs(p)) return;
   if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) return; }
   if (p.rs >= 0) { if (G.resv[p.rs] === p.id) G.resv[p.rs] = 0; p.rs = -1; }
+  { const i = (p.y | 0) * G.W + (p.x | 0); if (G.bld[i] && !p.inside && !p.held && hearth(i)) { const j = asideOf(p, p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; p.g = 'aside'; p.gi = 0; p.act = A.WALK; return; } } }
   if (p.oth) partBye(p); think(p); if (!p.path) onClock(p); if (!p.path && p.t <= 0) { p.t = 0.8 + rnd(); if (!p.g) p.act = A.IDLE; }
 }
 
 /* nobody forgets the time: when the next part of the day has begun on the way, people think again instead of starting (LAZY), and what someone does ends when the next part begins.
    Real work may be finished, but not for longer than twenty minutes */
-const LAZY = { plaza: 1, talk: 1, walk: 1, swim: 1, inn: 1, home: 1, rest: 1, music: 1, dance: 1, play: 1, story: 1, date: 1, help: 1, learn: 1, craft: 1, train: 1, patrol: 1, inspect: 1, rule: 1, teach: 1, serve: 1, smithy: 1, herd: 1, pray: 1, tend: 1, plant: 1 };
+const LAZY = { plaza: 1, talk: 1, walk: 1, swim: 1, inn: 1, home: 1, rest: 1, music: 1, dance: 1, play: 1, story: 1, date: 1, help: 1, learn: 1, craft: 1, train: 1, patrol: 1, inspect: 1, rule: 1, teach: 1, serve: 1, smithy: 1, herd: 1, pray: 1, tend: 1, plant: 1, warm: 1 };
 const FINISH = { chop: 1, twigs: 1, plant: 1, clear: 1, clearTree: 1, quarry: 1, mineIn: 1, build: 1, pave: 1, sow: 1, tend: 1, reap: 1, gather: 1, fish: 1, heal: 1, tame: 1 }, OWNTIME = { sleep: 1, eat: 1, haul: 1, nap: 1, hunt: 1, butcher: 1, fetch: 1, bring: 1, douse: 1, hide: 1, flee: 1 };
 const feastEnd = p => (S.time - p.born < RACES[p.race].adult * YEAR ? 20.2 : 21.5) + hash2(p.id, 31) * 0.8 + (has(p, 'laat') ? 0.9 : has(p, 'vroeg') ? -0.6 : 0);
 function onClock(p) {
@@ -183,6 +188,7 @@ function think(p) {
   if (t.feast === DN && h > 17.4 && h < feastEnd(p) && k !== 'wacht' && k !== 'eten' && f > 0.25 && !p.sick) k = 'feest';
   // meals: at their hour, or as soon as there is time when one was missed
   if (p.sat < 90) { let mb = -1; for (let j = bi; j >= 0; j--) if (p.sched[j][1] === 'eten') { mb = j; break; } const key = DN * 16 + mb; if ((mb >= 0 && p.ate < key && (k !== 'slaap' || p.sat < 30)) || p.sat < 18) { if (t.food > 0.2) { p.ate = Math.max(p.ate, key); return goEat(p, t); } if (p.sat < 45 && forage(p)) return; } }
+  if (p.ln && typeof lineScene === 'function' && lineScene(p, t)) return;
   if (k === 'eten') { k = p.sched[(bi + 1) % p.sched.length][1]; if (k === 'slaap' || k === 'eten') k = 'vrij'; }
   if (S.fires.length && f >= 1 && k !== 'slaap' && douse(p, t)) return;
   if (p.sick > 0.4 && goHome(p, t, 'sleep')) return;
@@ -190,15 +196,16 @@ function think(p) {
   switch (k) {
     case 'slaap': return goSleep(p, t);
     case 'werk':
+      if (S.frost > 0.9 && HN > 7 && chance(OUTDOOR[p.job] ? 0.26 : 0.1) && goWarm(p, t)) return;
       if (S.frost > 1.3 && OUTDOOR[p.job] && chance(0.3) && (goHome(p, t, 'home') || goPlaza(p, t, 'rest'))) return;
       if (S.weather.rain > 0.85 && chance(0.4) && goHome(p, t, 'home')) return; if (t.mess > 0 && !KEEPS[p.job] && chance(t.mess > 6 ? 0.55 : 0.12) && wClear(p, t)) return;
       if (t.ripe > 2 && !NOHARVEST[p.job] && chance(0.7) && wReap(p, t)) return; if (t.ease > 0 && hash2(p.id * 3 + bi, DN) < t.ease * (has(p, 'ijver') ? 0.5 : has(p, 'lui') ? 1.6 : 1) && !KEEPS[p.job]) return dayOff(p, t); if (work(p, t)) return; break;
     case 'bid': if (p.faith && p.prayed !== DN * 16 + bi) { p.prayed = DN * 16 + bi; if (goPray(p, t)) return; } break;
-    case 'vrij': if (S.frost > 1.3 && chance(p.faith ? 0.35 : 0.1) && goPray(p, t)) return; break;
+    case 'vrij': if (S.frost > 1.3 && chance(p.faith ? 0.35 : 0.1) && goPray(p, t) || S.frost > 0.9 && chance(0.55) && goWarm(p, t)) return; break;
     case 'gezin': if (p.love && chance(0.7) && goDate(p, t)) return; if (goHome(p, t, 'home')) return; break;
-    case 'spel': if (f > 0.5 && chance(0.18) && goHelp(p, t)) return; return goPlay(p, t);
+    case 'spel': if (S.frost > 0.9 && chance(0.22) && goWarm(p, t)) return; if (f > 0.5 && chance(0.18) && goHelp(p, t)) return; return goPlay(p, t);
     case 'leer': { const s = doneB(t, 'school'); if (s && goB(p, s, 'learn')) return; if (chance(0.5) ? goHelp(p, t) || goStory(p, t) : goStory(p, t) || goHelp(p, t)) return; return goPlay(p, t); }
-    case 'rust': if (chance(dist2(p.x, p.y, t.x, t.y) > 64 ? 0.85 : 0.5) && goBench(p, t) || goPlaza(p, t, 'rest')) return; break; case 'wandel': if (p.job === 'oud' ? chance(0.4) && goWalk(p, t, 5) || goBench(p, t) : goWalk(p, t)) return; break;
+    case 'rust': if (S.frost > 0.9 && chance(0.6) && goWarm(p, t)) return; if (chance(dist2(p.x, p.y, t.x, t.y) > 64 ? 0.85 : 0.5) && goBench(p, t) || goPlaza(p, t, 'rest')) return; break; case 'wandel': if (S.frost > 0.9 && chance(0.6) && goWarm(p, t)) return; if (p.job === 'oud' ? chance(0.4) && goWalk(p, t, 5) || goBench(p, t) : goWalk(p, t)) return; break;
     case 'wacht': if (patrol(p, t)) return; break; case 'feest': if (goPlaza(p, t, has(p, 'kunst') && chance(0.5) ? 'music' : 'dance')) return; break;
   }
   leisure(p, t);
@@ -216,6 +223,13 @@ function goPlaza(p, t, g) {
   const s = t.spots && g !== 'dance' && g !== 'pray' && t.spots.length > 1 ? t.spots[(hash2(p.id, DN * 7 + (HN | 0)) * t.spots.length) | 0] : null, a = rnd() * 6.283, n = t.people.length, r = s && s[2] ? 0.6 + rnd() * 1.8 : 1.3 + rnd() * (1.5 + Math.sqrt(n) * 0.22), cx = s ? s[0] : t.x, cy = s ? s[1] : t.y;
   return go(p, clampX(Math.round(cx + Math.cos(a) * r)), clampY(Math.round(cy + Math.sin(a) * r)), g, 0, 1) || go(p, t.x, t.y, g, 0, 2);
 }
+/* in the deep of winter people warm themselves at the fire, by day too, and in turns: t._ring remembers until when each of the places around it is taken */
+const RINGS = []; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) if ((x || y) && x * x + y * y < 7) RINGS.push([x, y]);
+function goWarm(p, t) {
+  if (S.frost < 0.9 || p.inside && p.job === 'waard' || dist2(p.x, p.y, t.x, t.y) > 1800) return false; const r = t._ring || (t._ring = RINGS.map(() => 0)), n = RINGS.length, k0 = rint(n);
+  for (let z = 0; z < 8; z++) { const k = (k0 + z * 7) % n, x = t.x + RINGS[k][0], y = t.y + RINGS[k][1], i = y * G.W + x; if (r[k] > S.time || !inb(x, y) || !G.cost[i] || G.cost[i] > 8 || G.bld[i]) continue; if (!go(p, x, y, 'warm', k + 1)) return false; r[k] = S.time + p.path.length / 2.6 + 9; return true; } return false;
+}
+DOING.warm = ['loopt naar het vuur', 'warmt de handen bij het vuur'];
 /* on the bench in front of the own house */
 function goBench(p, t) { const b = p.home && S.bById.get(p.home); if (!b) return false; const d = doorOf(b); return go(p, clampX(d[0] + (p.id & 1 ? 1 : -1)), d[1], 'rest', b.id, 1); }
 /* a stroll to a pretty place: water, flowers, old trees or a hill */
@@ -236,7 +250,7 @@ function leisure(p, t) {
   let l = rnd() < 0.55 ? p.lei : pick(['plein', 'plein', 'wandel', 'gezin', 'bezoek', 'herberg']); if (wet && l !== 'herberg' && chance(0.65)) l = 'gezin'; if (!p.spouse && !p.love && isAdult(p) && !isOld(p) && !wet && chance(0.4)) l = 'plein'; if (l === 'wandel' && (HN > 21 || HN < 5.5)) l = 'gezin';
   if (l === 'herberg') { const b = doneB(t, 'inn'); if (b && evening && goB(p, b, 'inn')) return; l = 'plein'; }
   if (l === 'muziek' && goPlaza(p, t, 'music')) return;
-  if (l === 'wandel' && SN === 1 && t.shore.length && S.weather.k === 'helder' && chance(0.3)) { const s = pick(t.shore); if (dist2(s[0] % G.W, (s[0] / G.W) | 0, p.x, p.y) < 200 && go(p, s[0] % G.W, (s[0] / G.W) | 0, 'swim', s[1])) return; }
+  if (l === 'wandel' && CN === 1 && S.frost < 0.2 && HN > 9 && DARK < 0.3 && t.shore.length && S.weather.k === 'helder' && chance(0.3)) { const s = pick(t.shore); if (dist2(s[0] % G.W, (s[0] / G.W) | 0, p.x, p.y) < 200 && go(p, s[0] % G.W, (s[0] / G.W) | 0, 'swim', s[1])) return; }
   if (l === 'wandel' && goWalk(p, t)) return; if (l === 'gezin' && goHome(p, t, 'home')) return;
   if (l === 'bezoek' && p.bonds.length) { const q = S.pById.get(pick(p.bonds).id); if (q && q.town === p.town && !q.army && !q.trip && !q.inside && dist2(p.x, p.y, q.x, q.y) < 500 && go(p, q.x | 0, q.y | 0, 'talk', q.id, 1)) return; }
   if (goPlaza(p, t, 'plaza')) return; p.g = 'rest'; p.gi = 0; act(p, A.SIT, 3 + rnd() * 3);
@@ -277,7 +291,7 @@ const TIMEOFF = { vrij: 1, gezin: 1, wandel: 1 };
 const atLeisure = q => !q.army && !q.trip && !q.trek && !q.foe && !q.foeA && !q.held && !q.sick && !q.cn && !q.bn && q.act !== A.SLEEP && q.act !== A.EAT && !!q.sched && !!TIMEOFF[q.sched[schedIdx(q, HN)][1]];
 /* two lovers go for a walk together: he fetches her or she fetches him, and they leave at the same moment */
 function goDate(p, t) {
-  const q = S.pById.get(p.love); if (!q || q.spouse || p.spouse || q.love !== p.id) { p.love = 0; p.dates = 0; return false; }
+  const q = S.pById.get(p.love); if (!q || q.spouse || p.spouse || q.love !== p.id) { p.love = 0; p.dates = 0; return false; } if (p.ln && typeof lineHolds === 'function' && lineHolds(p, q)) return false;
   if (q.town !== p.town || !atLeisure(q) || HN > 21.5 || HN < 5 || dist2(p.x, p.y, q.x, q.y) > 900) return false; const i = t.nice && t.nice.length ? t.nice[(hash2(Math.min(p.id, q.id), Math.max(p.id, q.id) + DN) * t.nice.length) | 0] : 0;
   const x = i && !G.bld[i] ? i % G.W : t.x, y = i && !G.bld[i] ? (i / G.W) | 0 : t.y + 1; if (!go(p, x, y, 'date', q.id, 1)) return false; dropGoal(q); if (!go(q, x, y, 'date', p.id, 1)) { p.path = null; p.g = ''; return false; } p.oth = q.id; q.oth = p.id; q.blk = schedIdx(q, HN); p.near = q.near = 0; return true;
 }
@@ -285,7 +299,7 @@ function goDate(p, t) {
 const kin = (p, q) => !!((p.ma && (p.ma === q.ma || p.ma === q.id)) || (p.pa && (p.pa === q.pa || p.pa === q.id)) || q.ma === p.id || q.pa === p.id || (p.gp && ((q.ma && p.gp.includes(q.ma)) || (q.pa && p.gp.includes(q.pa)) || p.gp.includes(q.id))) || (q.gp && ((p.ma && q.gp.includes(p.ma)) || (p.pa && q.gp.includes(p.pa)) || q.gp.includes(p.id))));
 const cousins = (p, q) => !!(p.gp && q.gp && p.gp.some(g => q.gp.includes(g)));
 const fancies = p => hash2(p.id, 404) < 0.05 ? p.male : 1 - p.male;
-const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6;
+const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6 && !(p.ln && typeof lineKeeps === 'function' && lineKeeps(p));
 /* how well two single people fit; -1 = never */
 function fitScore(p, q) {
   if (p.id === q.id || fancies(p) !== q.male || fancies(q) !== p.male || kin(p, q)) return -1; const gap = Math.abs(p.born - q.born) / YEAR / RACES[p.race].adult; if (gap > 1.1) return -1;
@@ -296,7 +310,7 @@ function marry(p, q) {
   for (const z of [p, q]) if (z.love && z.love !== p.id && z.love !== q.id) { const l = S.pById.get(z.love); if (l && l.love === z.id) { l.love = 0; l.grief = S.time + DAY; } }
   p.spouse = q.id; q.spouse = p.id; p.love = q.love = 0; p.sched = q.sched = null; life(p, 'trouwde met ' + fullName(q)); life(q, 'trouwde met ' + fullName(p)); granted(p, 'liefde', 'vond de ware liefde'); granted(q, 'liefde', 'vond de ware liefde'); p.mood = Math.min(100, p.mood + 18); q.mood = Math.min(100, q.mood + 18); fx('love', (p.x + q.x) / 2, Math.min(p.y, q.y));
   const t = S.tById.get(p.town); if (t) { t.wed++; if (p.job === 'vorst' || q.job === 'vorst') { const v = p.job === 'vorst' ? p : q, o = v === p ? q : p; t.feast = Math.max(t.feast, DN + (HN > 16 ? 1 : 0)); addLog('hart', `${cap1(jobName(v))} ${v.name} trouwt met ${fullName(o)} in ${t.name}`, p.x, p.y, 2, v.id); } }
-  if (t && t.people.length < 46 && first('bruiloft' + t.id)) small('hart', `Bruiloft in ${t.name}: ${p.name} en ${q.name} trouwen, en iedereen danst`, p, 1); if (p.town && q.town && p.town !== q.town) settleTogether(p, q);
+  if (t && t.people.length < 46 && first('bruiloft' + t.id)) small('hart', `Bruiloft in ${t.name}: ${p.name} en ${q.name} trouwen, en iedereen danst`, p, 1); if (p.town && q.town && p.town !== q.town) settleTogether(p, q); if (p.ln && typeof lineWed === 'function') lineWed(p, q);
 }
 /* a couple from two villages lives where there is most room */
 function settleTogether(p, q) {
@@ -442,6 +456,8 @@ const GOALS = {
   smithy: { at(p) { act(p, A.SMITH, 10); }, end(p) { const t = S.tById.get(p.town); if (!t || t.iron < 1) return; t.iron -= 1; learnBy(p, 0.006); const n = 2 + (p.skill > 0.5 ? 1 : 0); if (t.tools < t.people.length * 0.5 || !needArms(t)) give(t, 'tools', n); else give(t, 'arms', n - 1); } },
   rule: { at(p) { p.inside = p.gi; act(p, A.RULE, 12); }, end(p) { p.inside = 0; const r = realmOf(p); if (r) r.know += 0.06; } },
   inspect: { at(p) { act(p, A.GUARD, 4.5); }, end(p) { near(p.x, p.y, 4, false, q => { if (q.town === p.town) q.mood = Math.min(100, q.mood + 0.6 * p.cha); }); } },
+  aside: { at(p) { p.g = ''; p.t = 0; } },
+  warm: { at(p) { const t = S.tById.get(p.town), a = rnd(); if (t) p.dir = t.x + 0.5 >= p.x ? 1 : -1; act(p, p.job === 'oud' || a < 0.45 ? A.SIT : a < 0.65 ? A.TALK : A.IDLE, 5 + rnd() * 4); }, end(p) { const t = S.tById.get(p.town); if (t && t._ring && p.gi) t._ring[p.gi - 1] = 0; p.mood = Math.min(100, p.mood + 1.5); if (chance(0.3)) { meetNow(p); chat(p); } } },
   dance: { at(p) { act(p, A.DANCE, 6 + rnd() * 5); }, end(p) { p.mood = Math.min(100, p.mood + 2); if (chance(0.5)) { meetNow(p); chat(p); } } },
   music: { at(p) { act(p, A.MUSIC, 8 + rnd() * 5); }, end(p) { learnBy(p, 0.004); near(p.x, p.y, 5, false, q => { q.mood = Math.min(100, q.mood + 0.8); }); } },
   mourn: { at(p) { act(p, A.MOURN, 6); }, end(p) { p.grief -= DAY * 0.3; } },
@@ -506,7 +522,7 @@ function wChop(p, t) {
   if (i < 0) { if (dist2(p.x, p.y, t.x, t.y) > 60) return go(p, clampX(t.x + rint(5) - 2), clampY(t.y + 2), 'walk', 0, 1); return wPlant(p, t); }
   G.resv[i] = p.id; p.rs = i; if (go(p, i % W, (i / W) | 0, 'chop', i, 1)) return true; G.resv[i] = 0; p.rs = -1; return false;
 }
-function wPlant(p, t) { const elf = t.race === RACE_ELF, i = nearestTile(t.x + rint(17) - 8, t.y + rint(17) - 8, 6, j => !G.feat[j] && !G.bld[j] && !G.road[j] && G.wear[j] < 60 && TERR[G.terr[j]].fert > 0.2 && dist2(j % G.W, (j / G.W) | 0, t.x, t.y) > (elf ? 14 : 60)); if (i < 0) return false; t.cut = Math.max(0, t.cut - 1); return go(p, i % G.W, (i / G.W) | 0, 'plant', i); }
+function wPlant(p, t) { if (CN === 3 || S.frost > 0.4) return false; const elf = t.race === RACE_ELF, i = nearestTile(t.x + rint(17) - 8, t.y + rint(17) - 8, 6, j => !G.feat[j] && !G.bld[j] && !G.road[j] && G.wear[j] < 60 && TERR[G.terr[j]].fert > 0.2 && dist2(j % G.W, (j / G.W) | 0, t.x, t.y) > (elf ? 14 : 60)); if (i < 0) return false; t.cut = Math.max(0, t.cut - 1); return go(p, i % G.W, (i / G.W) | 0, 'plant', i); }
 /* clear away rubble and burnt trees in and around the village */
 function wClear(p, t) {
   const W = G.W, reg = G.region[t.y * W + t.x], R = (t.rad + 3) * (t.rad + 3), i = nearestTile(p.x, p.y, 20, j => { const f = G.feat[j]; if (f !== F.RUIN && f !== F.BURNT && f !== F.STUMP || G.resv[j] || G.region[j] !== reg) return false; const d = dist2(j % W, (j / W) | 0, t.x, t.y); return d < (f === F.STUMP ? 50 : R); });
@@ -549,7 +565,7 @@ function wMine(p, t) {
 }
 function wBuild(p, t) {
   let best = null, bs = 1e9;
-  for (const b of t.blds) { if (b.prog >= 1) { if (b.hp < 70 && b.hp > 0 && b.type !== 'field') { const s = dist(p.x, p.y, b.x, b.y) + 20; if (s < bs) { bs = s; best = b; } } continue; } if (b.crew > S.time && b.crewN >= 3 + (b.work > 60 ? 2 : 0)) continue; const s = dist(p.x, p.y, b.x, b.y) + (b.type === 'fire' ? -60 : b.type === 'field' ? 8 : 0) - b.prog * 10; if (s < bs) { bs = s; best = b; } }
+  for (const b of t.blds) { if (b.idle) continue; if (b.prog >= 1) { if (b.hp < 70 && b.hp > 0 && b.type !== 'field') { const s = dist(p.x, p.y, b.x, b.y) + 20; if (s < bs) { bs = s; best = b; } } continue; } if (b.crew > S.time && b.crewN >= 3 + (b.work > 60 ? 2 : 0)) continue; const s = dist(p.x, p.y, b.x, b.y) + (b.type === 'fire' ? -60 : b.type === 'field' ? 8 : 0) - b.prog * 10; if (s < bs) { bs = s; best = b; } }
   if (best) {
     const b = best; if (b.crew < S.time) b.crewN = 0; b.crew = S.time + 8; b.crewN = (b.crewN || 0) + 1;
     if (b.prog >= 1) return goB2(p, b, 'build');
@@ -590,6 +606,15 @@ function moodGoal(p, t) {
   m += (t.feast >= DN - 1 ? 9 : 0) - (p.grief > S.time ? 20 : 0) - (S.time < t.alarm ? 10 : 0) - (t.siege ? 8 : 0) - (p.sick ? 15 : 0) + (p.bless > S.time ? 22 : 0) - (t.captured > S.time ? 10 : 0) - (t.cold ? 9 : 0) + (p.job === 'kind' ? 8 : 0) + (p.wishT ? 4 : 0) + (has(p, 'vriend') ? 4 : 0) - (has(p, 'drift') ? 5 : 0);
   if (p.faith && t.faith && p.faith !== t.faith) m += t.minor || 0; return m;
 }
+/* A long winter takes the old first, then the sick, the smallest and whoever has no roof. How many depends on how the village has prepared: t.hs = hardship, 0 = food, wood and houses for everybody, 1.5 = small portions,
+   3 = small portions and a cold hearth. A healthy grown-up in a warm house with food on the table does not die of the cold */
+function winterTakes(p, t, age) {
+  const h = p.home && S.bById.get(p.home), H = (t.hs || 0) + (h ? HOUSE[h.tier].q < 0 ? 0.5 : HOUSE[h.tier].q < 3 ? 0.2 : 0 : 0.8), old = isOld(p), kid = !isAdult(p), weak = has(p, 'teer');
+  let c = old ? 0.011 + 0.03 * H : age < 2 ? 0.003 + 0.013 * H : kid ? 0.0018 * Math.max(0, H - 0.3) : 0.0034 * Math.max(0, H - 0.6); if (weak && !old) c += 0.0015 + 0.008 * H; if (p.sick) c += 0.02 + 0.03 * H; if (!h) c += 0.014;
+  if (!old) c *= 1 - 0.75 * fewOf(p.race); if (p.job === 'vorst') c *= 0.06; else if (p.job === 'leider') c *= 0.35;      // the first families share one blanket, and the ruler has the warmest house of the country
+  if (!chance(c * (warmth(t) > 120 ? 0.5 : 1) * clamp(S.people.length / 250, 0.75, 1.3))) return false;
+  const u = p.male ? 'zijn' : 'haar'; life(p, !h ? 'had geen dak boven het hoofd toen de winter kwam' : t.cold ? 'zat zonder brandhout in de ergste kou' : p.sick ? 'werd ziek toen de sneeuw het hoogst lag' : old ? H > 1.2 ? `gaf ${u} eten aan de kinderen` : 'was te oud voor nog een winter' : age < 2 ? 'was te klein voor zoveel kou' : H > 1.2 ? 'at te weinig om de winter door te komen' : `was altijd al teer, en deze winter was te lang`); die(p, 'kou'); return true;
+}
 function dailyPerson(p) {
   const R = RACES[p.race], age = ageOf(p), t = p.town ? S.tById.get(p.town) : null;
   if (age > p.life) return die(p, 'ouderdom');
@@ -602,34 +627,40 @@ function dailyPerson(p) {
   p.luck = p.luck * 0.8 + gauss() * 4.5; p.mood = clamp(lerp(p.mood, moodGoal(p, t), 0.35), 2, 100);
   if (p.faith) { p.dev = clamp(p.dev + (has(p, 'vroom') ? 1.5 : has(p, 'twijfel') ? -2 : -0.5) + (p.bless > S.time ? 3 : 0), 0, 100); if (p.dev <= 0 && !p.prophet && chance(0.15)) { p.faith = 0; p.sched = null; life(p, 'verloor het geloof'); } }
   // illness: now and then on its own, often when a fever goes round
-  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (CN === 3 ? hardNow() ? 1.9 : 1.6 : 1) * (t.cold ? 3 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
+  if (!p.sick && S.time > p.imm) { const weak = has(p, 'teer') ? 2.2 : 1, well = doneB(t, 'well') ? 0.6 : 1; if (chance((0.0013 * (t.people.length < 16 ? 0.5 : 1) * (1 - 0.6 * fewOf(p.race)) * (CN === 3 ? hardNow() ? 1.2 + 2.6 * (t.hs || 0) : 1.6 : 1) * (t.cold ? 1.6 : 1) + (t.fever > S.time ? 0.055 : 0)) * weak * well)) p.sick = 1.2 + rnd() * 2.4; }
   if (S.plague && p.sick > 0) near(p.x, p.y, 3, false, q => { if (!q.sick && q.imm < S.time && chance(0.12)) q.sick = 2 + rnd() * 2; });
-  if (hardNow() && !p.sick) { const w = isOld(p) ? 0.05 : age < 2 ? 0.022 : has(p, 'teer') ? 0.014 : 0.0046, h = p.home && S.bById.get(p.home); if (chance(w * (t.cold ? 3.5 : 1) * (t.ration < 0.7 ? 2.2 : t.ration < 0.9 ? 1.1 : 0.55) * (S.frost > 1.3 ? 1.4 : 1) * clamp(S.people.length / 250, 0.75, 1.3) * (!h ? 2 : HOUSE[h.tier].q < 3 ? 1.15 : 0.8) * (warmth(t) > 120 ? 0.5 : 1))) return die(p, 'kou'); }
+  if (hardNow() && winterTakes(p, t, age)) return;
   // love that takes too long finds a way
-  if (p.love) { const q = S.pById.get(p.love); if (!q || q.love !== p.id || q.spouse) p.love = 0; else if (S.time - p.loveT > DAY * 5 && !p.trip && !q.trip && !p.army && !q.army && p.town === q.town && p.id < q.id) marry(p, q); else if (S.time - p.loveT > DAY * 14) { p.love = 0; q.love = 0; } }
+  if (p.love) { const q = S.pById.get(p.love); if (!q || q.love !== p.id || q.spouse) p.love = 0; else if (p.ln && typeof lineHolds === 'function' && lineHolds(p, q)) p.loveT = S.time; else if (S.time - p.loveT > DAY * 5 && !p.trip && !q.trip && !p.army && !q.army && p.town === q.town && p.id < q.id) marry(p, q); else if (S.time - p.loveT > DAY * 14) { p.love = 0; q.love = 0; } }
   if (p.wish && !p.wishT) { if (p.wish === 'gezin' && p.kids.length > 4) granted(p, 'gezin', 'kreeg het grote gezin waar het hart naar uitging'); else if (p.wish === 'huis') { const b = p.home && S.bById.get(p.home); if (b && b.tier > 1) granted(p, 'huis', `ging wonen in een ${bName(b)}`); } else if (p.wish === 'kennis' && p.know + (age - R.adult) * 0.6 > 40) granted(p, 'kennis', 'wist alles wat er te weten viel'); }
   // children
   if (p.preg) { if (S.time >= p.preg && !p.trip) birth(p, t); } else if (!p.male && p.spouse && age >= R.adult + 1 && age < R.life * 0.56) tryChild(p, t, R, age);
 }
+/* how small a people still is: 1 = a handful, 0 = safe (from about 45 souls on) */
+const fewOf = race => clamp((45 - (S.rcount ? S.rcount[race] : 45)) / 15, 0, 1);
 function tryChild(p, t, R, age) {
   const h = S.pById.get(p.spouse); if (!h || !h.male || h.army || h.trip || p.trip || p.sick || (h.race !== p.race && chance(0.5))) return;
   const win = R.life * 0.56 - R.adult, food = t.food / Math.max(1, t.eat), rc = S.rcount ? S.rcount[p.race] : 20; let q = 5.4 * R.fert / (win * 4) * (age - R.adult < win * 0.5 ? 1.3 : 0.7);
   // a small people multiplies fast, a large one slowly; a full world comes to rest
   q *= (rc < 30 ? 1.9 : rc < 60 ? 1.5 : rc < 120 ? 1.15 : rc < 300 ? 0.95 : 0.86) * clamp((1.1 - S.people.length / S.cap) / 0.3, 0, 1); q *= food > 4 ? 1.15 : food > 2 ? 1 : food > 0.8 ? 0.55 : 0.1; if (t.beds < t.people.length) q *= 0.6; q *= p.mood > 62 ? 1.1 : p.mood > 40 ? 0.95 : 0.6; if (has(p, 'teer')) q *= 0.7; if (p.kids.length > 6) q *= 0.35; if (t.siege) q *= 0.2; if (t.fert > S.time) q *= 2.2; if (t.ration < 0.7) q *= 0.4; else if (t.ration < 0.9) q *= 0.75; if (longNow()) q *= CN === 3 ? 0.13 : CN === 0 ? 2.6 : 1.6;
+  // the first families of a people have a child almost every year, as long as there is something to eat
+  const few = fewOf(p.race); if (few > 0 && !t.siege) q = lerp(q, 0.62 * Math.sqrt(R.fert) * (food > 1.4 ? 1 : food > 0.5 ? 0.6 : 0.12) * (t.ration < 0.7 ? 0.5 : 1) * (hardNow() ? 0.5 : 1) * (p.kids.length > 9 ? 0.3 : 1), few);
   if (chance(q)) p.preg = S.time + DAY * (2.2 + rnd() * 0.8);
 }
 function birth(p, t) {
-  p.preg = 0; const h = S.pById.get(p.spouse), n = chance(0.015) ? 2 : 1;
+  p.preg = 0; const h = S.pById.get(p.spouse), few = fewOf(p.race), n = chance(0.015 + 0.09 * few) ? 2 : 1, twin = [];
   for (let z = 0; z < n; z++) {
     const race = h && h.race !== p.race && chance(0.5) ? h.race : p.race, c = mkPerson(race, chance(0.505), p.x, p.y, 0, { town: 1, fam: h ? h.fam : p.fam });
-    c.town = 0; joinTown(c, t, true); c.home = p.home; const b = p.home && S.bById.get(p.home); if (b) b.res.push(c.id); c.ma = p.id; c.maN = fullName(p); if (h) { c.pa = h.id; c.paN = fullName(h); h.kids.push({ id: c.id, n: c.name }); } c.gp = [p.ma, p.pa, h ? h.ma : 0, h ? h.pa : 0].filter(Boolean); p.kids.push({ id: c.id, n: c.name });
+    twin.push(c); c.town = 0; joinTown(c, t, true); c.home = p.home; const b = p.home && S.bById.get(p.home); if (b) b.res.push(c.id); c.ma = p.id; c.maN = fullName(p); if (h) { c.pa = h.id; c.paN = fullName(h); h.kids.push({ id: c.id, n: c.name }); } c.gp = [p.ma, p.pa, h ? h.ma : 0, h ? h.pa : 0].filter(Boolean); p.kids.push({ id: c.id, n: c.name });
     c.sk = chance(0.5) || !h ? p.sk % RACES[race].skins.length : h.sk % RACES[race].skins.length; c.ha = chance(0.5) || !h ? p.ha % RACES[race].hairs.length : h.ha % RACES[race].hairs.length; c.faith = p.faith && (!h || !h.faith || p.dev >= h.dev) ? p.faith : h ? h.faith : p.faith; c.dev = c.faith ? 35 : 0;
     if (chance(0.4) && p.tr.length) { const k = pick(p.tr); if (!c.tr.includes(k) && !TCLASH.some(q => (q[0] === k && c.tr.includes(q[1])) || (q[1] === k && c.tr.includes(q[0])))) c.tr.push(k); }
     const w = c.male ? 'zoon' : 'dochter'; life(c, `geboren in ${t.name}`); life(p, `kreeg een ${w}, ${c.name}`); if (h) life(h, `kreeg een ${w}, ${c.name}`); S.born++; t.births++; if (S.rcount) S.rcount[race]++;
+    if (typeof lineBaby === 'function') lineBaby(c, p, h, t);
     if (t.people.length < 46 && first('kind' + t.id)) small('hart', `Het eerste kind van ${t.name} is geboren: ${c.name}, ${w} van ${p.name}${h ? ' en ' + h.name : ''}`, p, 1);
     if (p.job === 'vorst' || (h && h.job === 'vorst')) { const r = realmOf(p), v = p.job === 'vorst' ? p : h; if (r && !r.mini) addLog('kroon', `${c.name} is geboren, kind van ${jobName(v)} ${v.name} van ${rN(r)}`, p.x, p.y, 1, c.id); }
   }
-  p.sched = null; fx('heart', p.x, p.y); if (chance(t.people.length < 16 ? 0.004 : doneB(t, 'temple') || t.era > 1 ? 0.008 : 0.013)) { p.hp = 0; die(p, 'het kraambed'); }
+  if (n > 1 && twin.length > 1) { life(twin[0], `heeft een ${twin[1].male ? 'tweelingbroer' : 'tweelingzus'}, ${twin[1].name}`); life(twin[1], `heeft een ${twin[0].male ? 'tweelingbroer' : 'tweelingzus'}, ${twin[0].name}`); if (S.people.length < 260 && fresh('tweeling' + t.id, 6)) small('hart', `Tweeling in ${t.name}: ${twin[0].name} en ${twin[1].name}. ${h ? h.name + ' moet er even bij gaan zitten' : 'Twee tegelijk'}`, p, 1); }
+  p.sched = null; fx('heart', p.x, p.y); if (chance(few > 0.3 ? 0.0012 : t.people.length < 16 ? 0.004 : doneB(t, 'temple') || t.era > 1 ? 0.008 : 0.013)) { p.hp = 0; die(p, 'het kraambed'); }
 }
 
 /* ------------------------------------------------------------------ the end */
@@ -658,17 +689,33 @@ const first = k => fresh('1e' + k, 1e7);
 /* one of these at a time; sure = tell it anyway */
 function small(k, text, p, sure) { if (!sure && (S.people.length > 70 || S.time < (S.tellT || 0))) return false; S.tellT = S.time + DAY * (0.22 + rnd() * 0.3); addLog(k, text, p.x, p.y, 2, p.id); return true; }
 const QUARREL = ['een geleende bijl', 'wie er mag koken', 'de beste slaapplek', 'een omgevallen pan soep', 'wie het hardst werkt', 'een gebroken belofte', 'de laatste plek bij het vuur', 'een grap die niet leuk was'];
-/* P = the person, Q = a friend, K = a child, T = the village, ZIJN = his or her, HIJ = he or she */
+/* P = the person, Q = a friend, K = a child, T = the village, ZIJN = his or her, HIJ = he or she. A word and a | in front: only when that is so (TALEWHEN) */
 const TALES = [
-  ['P heeft de soep laten aanbranden. Niemand durft het te zeggen', 'P heeft vannacht een vallende ster gezien en deed een wens', 'P snijdt een houten paardje voor K', 'P en Q zijn onafscheidelijk geworden', 'P valt in het water en lacht er zelf het hardst om', 'K is de hele middag zoek en ligt te slapen onder een struik', 'De kinderen van T bouwen samen een hut', 'P leert Q een liedje van vroeger', 'P kan niet slapen van de uilen', 'P vindt een plek waar altijd de zon schijnt', 'Q wint van P met armworstelen', 'P vertelt bij het vuur een verhaal waar niemand het einde van gelooft'],
-  ['P heeft een lied gemaakt over de eerste avond in T', 'P praat zachtjes met een oude boom', 'P vlecht bloemen in het haar van Q', 'Een hert laat zich aaien door K', 'P heeft de hele nacht naar de sterren gekeken', 'P en Q lopen hand in hand langs het water', 'P vindt een vogeltje met een gebroken vleugel en neemt het mee', 'K heeft een naam bedacht voor elke boom'],
-  ['P vindt een steen die glinstert in het donker en laat hem aan iedereen zien', 'P en Q wedden wie het meeste bier drinkt. Q verliest', 'P is ZIJN hamer kwijt. HIJ zit erop', 'P bromt dat het vroeger beter was. Vroeger was vorige week', 'P kamt ZIJN haar voor het eerst in een maand', 'K vindt een holte in de rots en noemt het een paleis', 'P zingt zo hard dat er stenen naar beneden komen'],
-  ['P en Q houden een wedstrijd boeren laten. P wint', 'P heeft Q een blauw oog geslagen. Ze zijn nu vrienden', 'P slaapt in een modderpoel en noemt het een bad', 'K heeft een zwijn gebeten. Het zwijn is geschrokken', 'P heeft een trommel gemaakt en houdt iedereen wakker', 'P schreeuwt tegen de maan. De maan zegt niets terug', 'Q eet voor de grap een laars op'],
-  ['P is ZIJN muts kwijt. Hij staat op ZIJN hoofd', 'P heeft een taart gebakken van dennenappels. Q neemt beleefd een tweede stuk', 'P en Q hebben een wedstrijd slakken gehouden', 'K heeft een kikker onder de deken van P gelegd', 'P heeft een bel aan elke deur gehangen', 'P telt de sterren en is bij driehonderd in slaap gevallen', 'P nodigt een egel uit voor het eten'],
+  ['P heeft de soep laten aanbranden. Niemand durft het te zeggen', 'ster|P heeft vannacht een vallende ster gezien en deed een wens', 'P snijdt een houten paardje voor K', 'P en Q zijn onafscheidelijk geworden', 'water|P valt in het water en lacht er zelf het hardst om', 'warm|K is de hele middag zoek en ligt te slapen onder een struik', 'warm|De kinderen van T bouwen samen een hut', 'P leert Q een liedje van vroeger', 'ster|P kan niet slapen van de uilen', 'bloei|P vindt een plek waar het altijd naar honing ruikt', 'Q wint van P met armworstelen', 'P vertelt bij het vuur een verhaal waar niemand het einde van gelooft',
+    'sneeuw|De kinderen van T hebben een sneeuwman gemaakt. Hij draagt de muts van P', 'sneeuw|P glijdt uit op het ijs en neemt Q mee', 'sneeuw|P heeft vannacht de sneeuw voor de deur van Q weggeschept. Q weet niet wie het was', 'sneeuw|Een sneeuwbal van K raakt P precies op de neus', 'sneeuw|P deelt de laatste warme deken met Q',
+    'donker|P heeft een lantaarn gemaakt voor K, die bang is in het donker', 'donker|P weet niet meer of het ochtend of avond is, en ontbijt voor de derde keer', 'donker|K is vergeten hoe de zon eruitziet. P tekent hem met een stok in de sneeuw', 'gras|K heeft nog nooit gras gezien en durft er niet op te lopen', 'zon|P zit de hele ochtend met gesloten ogen in de eerste zon', 'zon|P hangt alle dekens van T buiten. Het ruikt naar lente',
+    'lang|P heeft een doek voor het raam gehangen. De zon wil maar niet slapen', 'lang|De kinderen van T willen niet naar bed. Het is nog licht, zeggen ze', 'herfst|K springt in een hoop bladeren. Daar lag P net te slapen', 'herfst|P telt de zakken graan in de schuur. Dan nog een keer', 'brood|Heel T ruikt naar vers brood. Dat komt door P', 'brood|P heeft een brood gebakken, zo hard als een steen. Q slijpt er een mes op',
+    'kip|De haan van T kraait midden in de nacht. P zoekt de soeppan', 'koe|Een koe is het huis van P binnengelopen en wil er niet meer uit', 'geit|Een geit heeft de hoed van Q opgegeten', 'schaap|K heeft elk schaap van T een naam gegeven', 'water|P heeft de grootste vis ooit gevangen. Niemand was erbij', 'bloei|Er zit al een uur een vlinder op de neus van P, en P durft niet te bewegen', 'bloei|K brengt P een bos bloemen met een bij erin'],
+  ['P heeft een lied gemaakt over de eerste avond in T', 'P praat zachtjes met een oude boom', 'bloei|P vlecht bloemen in het haar van Q', 'warm|Een hert laat zich aaien door K', 'ster|P heeft de hele nacht naar de sterren gekeken', 'water|P en Q lopen hand in hand langs het water', 'bloei|P vindt een vogeltje met een gebroken vleugel en neemt het mee', 'K heeft een naam bedacht voor elke boom',
+    'sneeuw|P zingt zacht voor de bomen, zodat ze de winter doorkomen', 'sneeuw|P volgt een spoor van kleine pootjes in de sneeuw, en vindt een slapende vos', 'donker|P geeft elke ster een naam. Er zijn er nog veel over', 'zon|Bij de eerste zon dansen P en Q zonder muziek', 'lang|P ligt al drie dagen in het gras te luisteren hoe het groeit', 'herfst|P vangt een vallend blad en bewaart het in een boek', 'brood|P bakt brood met honing en rozenblaadjes. Er is niets van over'],
+  ['donker|P vindt een steen die glinstert in het donker en laat hem aan iedereen zien', 'P en Q wedden wie het meeste bier drinkt. Q verliest', 'P is ZIJN hamer kwijt. HIJ zit erop', 'P bromt dat het vroeger beter was. Vroeger was vorige week', 'P kamt ZIJN haar voor het eerst in een maand', 'K vindt een holte in de rots en noemt het een paleis', 'P zingt zo hard dat er stenen naar beneden komen',
+    'sneeuw|P zegt dat het diep in de berg altijd even warm is, en wint een weddenschap van Q', 'sneeuw|P heeft het bier laten bevriezen. Q hakt er een stuk af', 'donker|P vindt het eindelijk eens lekker donker', 'lang|P loopt met dichtgeknepen ogen rond. Al dat licht is nergens goed voor', 'zon|P kijkt naar de eerste zon en zegt: het kan slechter', 'brood|P heeft brood gebakken met steengruis erin. Q kauwt nog steeds'],
+  ['P en Q houden een wedstrijd boeren laten. P wint', 'P heeft Q een blauw oog geslagen. Ze zijn nu vrienden', 'warm|P slaapt in een modderpoel en noemt het een bad', 'K heeft een zwijn gebeten. Het zwijn is geschrokken', 'P heeft een trommel gemaakt en houdt iedereen wakker', 'ster|P schreeuwt tegen de maan. De maan zegt niets terug', 'Q eet voor de grap een laars op',
+    'sneeuw|P eet sneeuw en zegt dat het naar niets smaakt. Dan neemt P nog een hap', 'sneeuw|P rolt K door de sneeuw tot het een bal is', 'donker|P schreeuwt in het donker om te horen wie er terugschreeuwt. Het is Q', 'zon|P gromt tegen de zon, omdat die zo lang weg was', 'lang|P gooit een steen naar de zon. Mis', 'herfst|P danst met een pompoen op het hoofd', 'brood|P proeft voor het eerst brood en vraagt waar het vlees zit'],
+  ['P is ZIJN muts kwijt. Hij staat op ZIJN hoofd', 'P heeft een taart gebakken van dennenappels. Q neemt beleefd een tweede stuk', 'bloei|P en Q hebben een wedstrijd slakken gehouden', 'warm|K heeft een kikker onder de deken van P gelegd', 'P heeft een bel aan elke deur gehangen', 'ster|P telt de sterren en is bij driehonderd in slaap gevallen', 'warm|P nodigt een egel uit voor het eten',
+    'sneeuw|P heeft een tunnel door de sneeuw gegraven, recht naar de keuken van Q', 'sneeuw|De muts van P is bevroren en staat nu vanzelf overeind', 'donker|P heeft honderd lichtjes in de boom van T gehangen', 'donker|P leest K voor uit een boek met plaatjes van de zon', 'zon|P heeft een feestje gemaakt voor de zon. De zon kwam op tijd', 'lang|P heeft een parasol gemaakt van een paddenstoel', 'brood|P bakt een taart zo hoog dat Q op een ladder moet staan'],
 ];
-/* now and then on an ordinary day in a small world */
+const TALEWHEN = {
+  ster: () => (S.sky || 0) < 0.6 && S.weather.rain < 0.3, warm: () => CN !== 3 && S.frost < 0.3, water: t => CN !== 3 && S.frost < 0.3 && t.shore.length > 3, bloei: () => CN < 2 && S.frost < 0.1, herfst: () => CN === 2, sneeuw: () => CN === 3 && S.frost > 0.8, donker: () => ageNow() === 'nacht', lang: () => ageNow() === 'dag' && ageYear() > 0.6,
+  zon: () => ageNow() === 'dageraad' && ageYear() < 0.8 && !!S.winters && S.winters.length > 0, gras: (t, k) => TALEWHEN.zon() && !!k && !!S.win && k.born > S.win.t, brood: t => t.food > t.eat * 2 && cntB(t, 'field') > 1, kip: t => !!t.stock && t.stock.kip > 1, koe: t => !!t.stock && t.stock.koe > 0, geit: t => !!t.stock && t.stock.geit > 0, schaap: t => !!t.stock && t.stock.schaap > 1,
+};
+/* now and then on an ordinary day; often in a small world, seldom in a large one, and always about somebody the player follows */
 function tale() {
-  if (S.people.length > 60 || S.people.length < 2 || S.time < (S.tellT || 0) || HN < 7 || HN > 21.5 || CN === 3 && chance(0.5)) return; const p = S.people[rint(S.people.length)], t = p.town && S.tById.get(p.town); if (!t || !isAdult(p) || p.army || p.trip || p.sick || p.grief > S.time || t.siege) return;
-  const L = TALES[p.race], n = rint(L.length), key = 'tl' + p.race + '_' + n; let s = L[n]; const q = nearest(p.x, p.y, 30, false, z => z !== p && z.town === t.id && isAdult(z) && !z.army && !z.trip), k = nearest(t.x, t.y, 40, false, z => z.town === t.id && !isAdult(z) && ageOf(z) > RACES[z.race].adult * 0.2); if (/\bQ\b/.test(s) && !q || /\bK\b/.test(s) && !k || !fresh(key, 25)) return;
-  s = s.replace(/\bP\b/g, p.name).replace(/\bQ\b/g, q ? q.name : '').replace(/\bK\b/g, k ? k.name : '').replace(/\bT\b/g, t.name).replace(/ZIJN/g, p.male ? 'zijn' : 'haar').replace(/HIJ/g, p.male ? 'Hij' : 'Zij'); if (small('boekrol', s, p)) { life(p, 'werd besproken bij het vuur: ' + s.charAt(0).toLowerCase() + s.slice(1)); }
+  const N = S.people.length; if (N < 2 || HN < 7 || HN > 21.5) return; const F = S.favs && S.time > (S.favT || 0) ? S.favs.filter(f => !f.died).map(f => S.pById.get(f.id)).filter(p => p && p.town && !p.army && !p.trip && !p.sick) : [], big = N > 60, fav = F.length ? pick(F) : null; if (!fav && S.time < ((big ? S.taleT : S.tellT) || 0)) return;
+  let p = fav || S.people[rint(N)], k = null; const t = p.town && S.tById.get(p.town); if (!t || t.siege || S.time < t.alarm) return; if (!isAdult(p)) { if (!fav || ageOf(p) < RACES[p.race].adult * 0.2) return; k = p; p = nearest(k.x, k.y, 30, false, z => z.town === t.id && isAdult(z) && !z.army && !z.trip); if (!p) return; }
+  if (p.army || p.trip || p.sick || p.grief > S.time) return; const L = TALES[p.race], n = p.race && chance(0.4) ? rint(L.length) : -1, M = n < 0 ? TALES[0] : L, i = n < 0 ? rint(M.length) : n; if (n < 0 && p.race && i < 12 && !chance(0.4)) return; const key = 'tl' + (n < 0 ? 0 : p.race) + '_' + i, m = /^(?:([a-z]+)\|)?(.*)$/.exec(M[i]); let s = m[2];
+  const q = nearest(p.x, p.y, 30, false, z => z !== p && z.town === t.id && isAdult(z) && !z.army && !z.trip); if (!k) k = nearest(t.x, t.y, 40, false, z => z.town === t.id && !isAdult(z) && (m[1] === 'gras' ? S.win && z.born > S.win.t && ageOf(z) > 0.8 : ageOf(z) > RACES[z.race].adult * 0.2)); else if (!/\bK\b/.test(s)) return;
+  if (/\bQ\b/.test(s) && !q || /\bK\b/.test(s) && !k || /^De kinderen/.test(s) && t.people.filter(z => !isAdult(z)).length < 3 || m[1] && !TALEWHEN[m[1]](t, k) || !fresh(key, big ? 40 : 25)) return;
+  s = s.replace(/\bP\b/g, p.name).replace(/\bQ\b/g, q ? q.name : '').replace(/\bK\b/g, k ? k.name : '').replace(/\bT\b/g, t.name).replace(/ZIJN/g, p.male ? 'zijn' : 'haar').replace(/HIJ/g, p.male ? 'Hij' : 'Zij'); const told = 'werd besproken bij het vuur: ' + (/^(De|Een|Er|Heel|Bij) /.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  if (big && fav) addLog('boekrol', s, fav.x, fav.y, 1, fav.id); else if (!small('boekrol', s, p, 1)) return; if (fav) S.favT = S.time + DAY * (2.5 + rnd() * 4); if (big && !fav) S.taleT = S.time + DAY * (4 + rnd() * 7); life(fav || p, told);
 }

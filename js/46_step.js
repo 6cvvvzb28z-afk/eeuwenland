@@ -2,7 +2,7 @@
 /* The heartbeat: one simulation step, statistics, a fresh world, saving and loading. */
 
 function newGame(o) {
-  S = null; genWorld(o); seedRnd((o.seed * 2654435761) | 0); S = newState(o.seed); S.opt = o; S.pending = []; S.twisters = []; S.cap = o.cap || Math.min(4400, Math.round(1300 * G.N / 71680)); S.title = o.title || ''; GR.t = -1; GR.head = null; RT.clear(); RTV++; WADE.clear(); tickClock(); for (let i = 0; i < G.N; i++) calcCost(i); seedAnimals(); animalsDaily(); S.nextHist = S.time; S.lastSeason = DN; return S;
+  S = null; genWorld(o); seedRnd((o.seed * 2654435761) | 0); S = newState(o.seed); S.opt = o; S.pending = []; S.twisters = []; S.cap = o.cap || Math.min(G.N > 1e6 ? 6000 : 4400, Math.round(1300 * G.N / 71680));       /* how many people the world can carry; a Giga world a little more */ S.title = o.title || ''; GR.t = -1; GR.head = null; RT.clear(); RTV++; WADE.clear(); tickClock(); for (let i = 0; i < G.N; i++) calcCost(i); seedAnimals(); animalsDaily(); S.nextHist = S.time; S.lastSeason = DN; return S;
 }
 let _fieldT = 0;
 function simStep(dt) {
@@ -10,11 +10,11 @@ function simStep(dt) {
   if (G.regionDirty) { buildRegions(); RT.clear(); RTV++; }
   if (S.lastSeason !== day) { S.lastSeason = day; seasonTurn(); }
   const P = S.people; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p) stepPerson(p, dt); }
-  const N = S.animals; for (let i = N.length - 1; i >= 0; i--) { const a = N[i]; if (a) stepAnimal(a, dt); }
+  animalsStep(dt);
   for (let i = S.towns.length - 1; i >= 0; i--) { const t = S.towns[i]; if (!t) continue; if (t.day !== day && h >= 4.4 + (t.id % 14) * 0.09) townDay(t); else if (S.time > t.plan) planBuild(t); }
   for (let i = S.realms.length - 1; i >= 0; i--) { const r = S.realms[i]; if (r && r.day !== day && h >= 2.6 + (r.id % 11) * 0.1) realmDay(r); }
   for (let i = S.armies.length - 1; i >= 0; i--) { const a = S.armies[i]; if (a) armyTick(a, dt); }
-  if (S.people.length <= 60 && S.time > (S.tellT || 0) && chance(dt * 0.05)) tale(); natureTick(dt); weatherTick(dt); fireTick(dt); eventsTick(dt); _fieldT += dt; if (_fieldT > 1.2) { fieldsTick(_fieldT); _fieldT = 0; }
+  if (chance(dt * (S.people.length > 60 ? 0.06 : 0.13))) tale(); if (typeof linesTick === 'function' && (S.time > (S.lineTk || 0) || S.lineTk > S.time + 5)) { S.lineTk = S.time + 0.9; linesTick(); } natureTick(dt); weatherTick(dt); fireTick(dt); eventsTick(dt); _fieldT += dt; if (_fieldT > 1.2) { fieldsTick(_fieldT); _fieldT = 0; }
   if (S.dday !== day && h > 1) { S.dday = day; if (day % 4 === 0) dryUp(); faithDay(); animalsDaily(); for (const k of S.treks) if (S.time >= k.until + DAY) S.kById.delete(k.id); S.treks = S.treks.filter(k => S.time < k.until + DAY); histPoint(); }
 }
 function histPoint() {

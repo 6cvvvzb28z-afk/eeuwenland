@@ -64,6 +64,8 @@ const Loop = { last: 0, acc: 0, ui: 0, snd: 0, sav: 0, ft: 16, bad: 0, cpu: 0, f
    repair that, so we measure honestly, keep everything inside what is really there, and tell the player the one thing that helps.
    App.band: {k: '' | 'onder' (lost strip below, upright) | 'draai' (short while lying down), px}. */
 App.band = { k: '', px: 0 };
+/* one line about how the game runs on this phone, for the menu: the player can read it out or send a picture of it */
+App.tech = () => { const n = (x, d) => x.toFixed(d === undefined ? 0 : d).replace('.', ','); return `Versie ${App.version} · ${n(Math.min(120, 1000 / Math.max(1, Loop.ft)))} beelden per seconde · scherpte ${n(View.dpr, 1)} · rekentijd ${n(Loop.cpu, 1)} ms · scherm ${Math.round(View.w)} × ${Math.round(View.h)}, strook ${Math.round(App.band.px || 0)}`; };
 App.screen = function () {
   const w = innerWidth, h = innerHeight, b = App.band; b.k = ''; b.px = 0;
   if (navigator.standalone === true && window.screen && w && h) {
@@ -85,8 +87,8 @@ function simAdvance(dt) {
   while (left > 1e-4) { const q = Math.min(st, left); simStep(q); left -= q; done += q; if (performance.now() - t0 > budget) break; } App.eff = lerp(App.eff, done / Math.max(1e-3, dt), 0.05);
 }
 function camera(dt) {
-  const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.exp(lerp(a, b, k)); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
-  else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3 - liftAt(o.x, o.y), k); } }
+  const v = View; if (v.f) { const f = v.f; f.t += dt / f.d; const t = clamp(f.t, 0, 1), k = t * t * (3 - 2 * t); const a = Math.log(f.s0), b = Math.log(f.s1); v.s = Math.max(v.min, Math.exp(lerp(a, b, k) - (f.dip || 0) * Math.sin(Math.PI * k))); v.x = lerp(f.x0, f.x1, k); v.y = lerp(f.y0, f.y1, k); if (t >= 1) v.f = null; }
+  else if (App.followId) { const o = App.followKind === 'animal' ? S.animals.find(a => a.id === App.followId) : App.followKind === 'boat' ? (S.boats || []).find(a => a.id === App.followId) : S.pById.get(App.followId); if (!o) App.follow(0); else { const k = 1 - Math.pow(0.002, dt); v.x = lerp(v.x, o.x, k); v.y = lerp(v.y, o.y - 0.3 - liftAt(o.x, o.y), k); } }
   else if (Math.abs(v.vx) + Math.abs(v.vy) > 4 && !Touch.pts.size) { v.x += v.vx * dt / v.s; v.y += v.vy * dt / v.s; const k = Math.pow(0.02, dt); v.vx *= k; v.vy *= k; }
   // centre things in the part of the screen that is not covered
   const c = window.UI && UI.covered ? UI.covered() : { top: 0, bottom: 0 }, on = App.sel || App.followId, q = 1 - Math.pow(0.001, dt), gy = on ? (c.top - c.bottom) / 2 : 0, gx = on ? ((c.left || 0) - (c.right || 0)) / 2 : 0; v.cy += (gy - v.cy) * q; v.cx += (gx - v.cx) * q; if (Math.abs(gy - v.cy) < 0.3) v.cy = gy; if (Math.abs(gx - v.cx) < 0.3) v.cx = gx; if (!App.followId) v.clampPos();
@@ -98,9 +100,9 @@ function soundInfo() {
 function frame(ms) {
   requestAnimationFrame(frame); const now = ms / 1000, raw = (ms - Loop.last) / 1000; Loop.last = ms; if (!S || !GL.ok || document.hidden) return; const dt = clamp(raw, 0.001, 0.05); Loop.frames++; const c0 = performance.now();
   try {
-    if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); camera(dt); drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); }
+    if (Loop.frames % 20 === 0) App.sizeWatch(); if (App.started && !App.paused) simAdvance(dt); if (Film.on) filmTick(now, dt); camera(dt); if (!App.busy) { drawFrame(now, dt); if (now - Loop.lab > 0.03 || !Loop.lab) { Loop.lab = now; labelsUpdate(now); } } /* while a world catches up the map is hidden: all power goes to the years */
     if (now - Loop.ui > 0.25) { Loop.ui = now; if (window.UI && UI.refresh) UI.refresh(); } if (now - Loop.snd > 0.2) { Loop.snd = now; if (window.Sound && Sound.update) Sound.update(soundInfo()); }
-    if (now - Loop.sav > (S && S.people.length > 1200 ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
+    if (now - Loop.sav > (S && (S.people.length > 1200 || G.N > 1e6) ? 150 : 75)) { if (Loop.sav && App.started && !App.demo) App.save(); Loop.sav = now; }
   } catch (e) { Loop.err = (Loop.err || 0) + 1; if (Loop.err < 4) console.error(e); }
   // picture quality follows what the phone can handle
   Loop.cpu = lerp(Loop.cpu, performance.now() - c0, 0.05); Loop.ft = lerp(Loop.ft, raw * 1000, 0.04); if (Loop.frames % 90 === 0) { const v = View, mx = Math.min(devicePixelRatio || 1, App.set.hq ? 2.5 : 1.5); if (Loop.ft > 27 && Loop.cpu < 14 && v.dpr > 1.25) { v.dpr = Math.max(1.25, v.dpr - 0.25); Loop.bad++; resize(); } else if (Loop.ft < 17.6 && v.dpr < mx - 0.01 && Loop.bad < 2) { v.dpr = Math.min(mx, v.dpr + 0.25); resize(); } }

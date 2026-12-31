@@ -37,12 +37,12 @@ LATER.goudbeeld = q => { const t = S.tById.get(q.id); if (!t || t.people.length 
 { const f = LATER.overvloed; LATER.overvloed = q => { f(q); const t = S.tById.get(q.id); if (t && t.people.length > 8 && t.food > t.eat * 4 && t.blds.filter(b => b.type === 'store').length < 1 + t.people.length / 30) startB(t, 'store'); }; }
 
 /* ------------------------------------------------------------------ a rainbow, when the sun comes back after rain */
-function rainbow(x, y, r) { if (DARK > 0.3 || (S.frost || 0) > 0.6) return; if (!S.bows) S.bows = []; S.bows.push({ x, y, r, t0: S.time, until: S.time + 16 * clamp(tempo(), 1, 12) }); if (S.bows.length > 5) S.bows.shift(); near(x, y, r + 6, false, p => { p.mood = Math.min(100, p.mood + 7); if (!p.inside && !p.path && !p.army && !p.foe && chance(0.35)) { p.act = A.IDLE; p.t = 3 + rnd() * 3; p.g = ''; } }); const t = townsIn(x, y, r)[0]; if (t && fresh('regenboog' + t.id, 8)) addLog('zon', `Een regenboog staat boven ${t.name}`, x, y, 1); }
+function rainbow(x, y, r) { if (DARK > 0.3 || (S.frost || 0) > 0.6) return; if (!S.bows) S.bows = []; S.bows.push({ x, y, r, t0: S.time, until: S.time + 16 * clamp(tempo(), 1, 12) }); if (S.bows.length > 5) S.bows.shift(); near(x, y, r + 6, false, p => { p.mood = Math.min(100, p.mood + 7); if (!p.inside && !p.path && !p.army && !p.foe && chance(0.35)) { p.act = A.IDLE; p.t = 3 + rnd() * 3; p.g = ''; } }); let c = 0; near(x, y, r + 14, false, p => { if (c > 13 || isAdult(p) || ageOf(p) < 3 || p.inside && chance(0.4) || p.held || p.act === A.SLEEP || p.foe) return; const X = clampX(x + (p.x < x ? -1 : 1) * r + rrange(-1.5, 1.5)), Y = clampY(y + rrange(-0.5, 1.5)); dropGoal(p); p.inside = 0; if (go(p, X, Y, 'boogvoet', 0, 2, 1200)) c++; }); const t = townsIn(x, y, r)[0]; if (t && fresh('regenboog' + t.id, 8)) addLog('zon', `Een regenboog staat boven ${t.name}`, x, y, 1); }
 let _wet = 0;
 TICKS.push(dt => { const w = S.weather.rain, L = S.bows; if (w > 0.35) _wet = Math.min(20, _wet + dt); else if (w < 0.08 && _wet > 0) { if (_wet > 8 && S.towns.length && chance(0.5)) { const t = S.towns[rint(S.towns.length)]; rainbow(clampX(t.x + rint(13) - 6), clampY(t.y + rint(9) - 4), 9 + rnd() * 5); } _wet = 0; } if (L && L.length && S.time > L[0].until) L.shift(); });
 
 /* ------------------------------------------------------------------ an island rises from the sea in five jolts; a year later it is green */
-Object.assign(POWER_INFO, { eiland: { n: 'Eiland', uitleg: 'Een nieuw eiland rijst op uit de zee.', reach: true, nee: 'Kies een plek op zee.' }, komeet: { n: 'Staartster', uitleg: 'De hele wereld kijkt omhoog en ziet er een teken in.', reach: false } });
+Object.assign(POWER_INFO, { eiland: { n: 'Eiland', uitleg: 'Een nieuw eiland rijst op uit de zee.', reach: true, nee: ['Kies een plek op zee.'] }, komeet: { n: 'Staartster', uitleg: 'De hele wereld kijkt omhoog en ziet er een teken in.', reach: false } });
 POWER_RING.eiland = R => byReach(R, [2.8, 4.6, 7.5, 12, 18]) * 1.1;
 const ISLN = ['Nieuwoog', 'Zeerug', 'Vogelwaard', 'Walvisrug', 'Schuimoord', 'Godsoog', 'Zilterland', 'Verrezen Land', 'Meeuwenrust', 'Paarlzand'];
 POWER.eiland = (x, y, R) => {
@@ -51,8 +51,14 @@ POWER.eiland = (x, y, R) => {
 };
 EVENT.oprijzen = q => {
   const left = 5 - q.z, top = SEA_LEVEL + 9 + q.r * 1.9, e = landHeight(q.x, q.y), h = Math.max(4, (top - e) / left); heap(q.x, q.y, q.r * (1.45 - q.z * 0.04), h); fx('rise', q.x, q.y, q.r); for (const b of (S.boats || []).slice()) if (dist(b.x, b.y, q.x, q.y) < q.r * 1.3) { const j = nearestTile(b.x, b.y, 30, k => G.terr[k] === T.SEA || G.terr[k] === T.DEEP); if (j >= 0) { b.x = j % G.W + 0.5; b.y = ((j / G.W) | 0) + 0.5; } }
+  if (q.z > 2) softLand(q.x, q.y, q.r * 1.6, 2);
   if (q.z === 4) disc(q.x, q.y, q.r * 1.6, (i, X, Y) => { if (isWater(G.terr[i])) return; let sea = 0; for (let k = 0; k < 8; k++) if (isWater(G.terr[i + DIR8[k][0] + DIR8[k][1] * G.W])) sea++; if (sea && G.terr[i] < T.HILL) setTerr(i, T.BEACH); else if (G.terr[i] !== T.BEACH && chance(0.05)) setFeat(i, F.ROCK, 255); });
 };
+/* new land gets soft slopes and a round coast; land that belongs to someone keeps its shape */
+function softLand(x, y, r, n) {
+  const W = G.W, L = []; disc(x, y, r, i => { if (!G.own[i] && !G.bld[i] && !G.road[i] && !(G.pit && G.pit[i])) L.push(i); }); const v = new Float32Array(L.length); for (let z = 0; z < n; z++) { for (let k = 0; k < L.length; k++) { const i = L[k], e = G.elev; v[k] = (e[i] * 4 + (e[i - 1] + e[i + 1] + e[i - W] + e[i + W]) * 2 + e[i - W - 1] + e[i - W + 1] + e[i + W - 1] + e[i + W + 1]) / 16; } for (let k = 0; k < L.length; k++) G.elev[L[k]] = Math.round(v[k]); }
+  for (const i of L) { const e = G.elev[i], t = G.terr[i]; if (e > SEA_LEVEL) { if (isWater(t)) { setTerr(i, e < SEA_LEVEL + 5 ? T.BEACH : baseTerr(i)); landShoo(i); } } else if (!isWater(t)) { if (G.feat[i]) setFeat(i, 0, 0); landShoo(i); setTerr(i, T.SHALLOW); } else if (t <= T.SHALLOW) { const s = e < 50 ? T.DEEP : e < 78 ? T.SEA : T.SHALLOW; if (s !== t) setTerr(i, s); } } G.dirtyE = true;
+}
 LATER.eilandgroen = q => {
   let n = 0; disc(q.x + 0.5, q.y + 0.5, q.r * 1.5, i => { const t = G.terr[i]; if (isWater(t) || G.feat[i] || G.bld[i] || t >= T.HILL && t <= T.PEAK) return; const warm = G.temp[i] > 165; if (t === T.BEACH) { if (warm && chance(0.10)) setFeat(i, F.PALM, 110 + rint(140)); return; } if (chance(0.30)) setFeat(i, warm && chance(0.6) ? F.PALM : wildTree(t, G.temp[i]), 60 + rint(150)); else if (chance(0.25)) setFeat(i, chance(0.5) ? F.FLOWER : F.BUSH, 255); n++; }); if (n < 4) return;
   if (q.r > 4) for (const k of ['konijn', 'meeuw', 'schaap']) try { godAnimal(k, q.x + 0.5, q.y + 0.5, 3); } catch (e) { /* not every world knows every animal */ } addLog('bloem', `Op ${q.n} groeit gras. De eerste vogels broeden er`, q.x, q.y, 2);
@@ -64,7 +70,7 @@ POWER.komeet = (x, y) => {
   for (const p of S.people) { if (ageOf(p) < 3) continue; const t = p.town && S.tById.get(p.town); if (p.faith) p.dev = Math.min(100, p.dev + 10); else if (t && t.faith && chance(0.12)) { p.faith = t.faith; p.dev = 35; p.sched = null; life(p, 'begon te geloven toen de staartster verscheen'); } if (!p.inside && !p.path && !p.army && !p.foe && !p.trip && chance(0.6)) { p.act = chance(0.3) ? A.PRAY : A.IDLE; p.t = 2 + rnd() * 5; p.g = ''; } }
   later('teken', 0.5, x, y, {}); later('sterrenkind', 1 + rnd(), x, y, {}); return 1;
 };
-POWER_INFO.komeet.nee = 'Er staat al een staartster aan de hemel.';
+POWER_INFO.komeet.nee = ['Er staat al een staartster aan de hemel.'];
 LATER.teken = () => {
   let told = 0; for (const w of S.wars.slice()) { if (!chance(0.45)) continue; const a = S.rById.get(w.a), b = S.rById.get(w.b); if (!a || !b) continue; endWar(w, 0); if (told++ < 2) addLog('duif', `Onder de staartster leggen ${rN(a)} en ${rN(b)} de wapens neer`, 0, 0, BIG(5)); }
   let n = 0; for (const r of shuffle(S.realms.filter(z => z.alive !== false && !z.mini))) { const c = S.tById.get(r.cap); if (!c) continue; const good = chance(clamp(0.72 - r.aggro * 0.5, 0.2, 0.8)); for (const t of townsOf(r)) { if (good) t.feast = Math.max(t.feast, DN + (HN > 18 ? 1 : 0)); for (const p of t.people) p.mood = clamp(p.mood + (good ? 9 : -6), 5, 100); } if (!good) for (const o of S.realms) { const L = o !== r && !o.mini && relIf(r.id, o.id); if (L && L.known && !L.ally) addMod(r.id, o.id, 'het kwade teken', -7, 0.97); } if (n++ < 3) addLog(good ? 'feest' : 'zwaard', good ? `${RN(r)} ziet in de staartster een belofte en viert feest` : `${RN(r)} leest oorlog in de staartster en scherpt de zwaarden`, c.x, c.y, 2); }

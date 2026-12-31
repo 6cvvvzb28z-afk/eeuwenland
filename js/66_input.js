@@ -11,6 +11,7 @@ function paintAt(px, py) {
 /* what is under the finger */
 function pickAt(px, py) {
   const s = View.s, x = View.wx(px), y = View.gy(px, py), r = Math.max(0.55, 20 / s), i = (clamp(y, 0, G.H - 1) | 0) * G.W + (clamp(x, 0, G.W - 1) | 0); let b = null, bd = 1e9;
+  for (const q of S.boats || []) if (!q.hid) { const wide = Math.max(1.15, 22 / s), high = Math.max(1.9, 26 / s); if (Math.abs(q.x - x) < wide && y > q.y - high && y < q.y + Math.max(0.4, 14 / s)) { const d = Math.abs(q.x - x) + Math.abs(q.y - 0.7 - y) * 0.6; if (d < bd) { bd = d; b = { k: 'boat', id: q.id }; } } } if (b) return b;       /* ships lie on the water, nothing else does */
   if (s < 7) { let t = null, td = 1e9; for (const q of S.towns) { const d = Math.hypot((q.x + 0.5 - x) * s, (q.y - y) * s); if (d < td) { td = d; t = q; } } for (const a of S.armies) { const d = Math.hypot((a.x - x) * s, (a.y - y) * s + 12); if (d < 20 && a.ppl.length) return { k: 'person', id: a.ppl[0] }; } for (const a of S.animals) if (a.k === 'draak' && Math.hypot((a.x - x) * s, (a.y - 2 - y) * s) < 30) return { k: 'animal', id: a.id }; { let w = null, wd = 20; for (const p of S.people) if (!p.town && !p.inside) { const d = Math.hypot((p.x - x) * s, (p.y - 0.2 - y) * s); if (d < wd) { wd = d; w = p; } } if (w && wd < td) return { k: 'person', id: w.id }; } if (t && td < 30) return { k: 'town', id: t.id }; const o = S.tById.get(G.own[i]); if (o) return App.mode ? { k: 'realm', id: o.realm } : { k: 'town', id: o.id }; return { k: 'tile', i }; }
   for (const p of S.people) { if (p.inside) continue; const d = Math.hypot(p.x - x, (p.y - 0.4 - y) * 0.85); if (d < r && d < bd) { bd = d; b = { k: 'person', id: p.id }; } }
   for (const a of S.animals) { const d = a.k === 'draak' ? Math.hypot(a.x - x, a.y - 2.6 - y) * 0.4 : Math.hypot(a.x - x, a.y - 0.3 - (a._s && a._s.fly ? birdZ(a) : 0) - y) + 0.12; if (d < r && d < bd && a.st !== 3) { bd = d; b = { k: 'animal', id: a.id }; } }
@@ -24,7 +25,6 @@ App.use = function (px, py) {
   if (t.cat === 'leven') { n = godPeople(t.race, x, y, t.count || 5); if (!n) { const j = nearestTile(x | 0, y | 0, 7, q => G.cost[q] > 0 && G.terr[q] < T.MOUNTAIN && !isWater(G.terr[q])); if (j >= 0) n = godPeople(t.race, j % G.W + 0.5, ((j / G.W) | 0) + 0.5, t.count || 5); /* a finger is wide: just beside a mountain or a shore is good enough */ } if (!n) say('Daar kan niemand staan. Kies een plek op het land.'); } else if (t.cat === 'dier') { n = godAnimal(t.k, x, y, t.k === 'draak' ? 1 : t.count || 5); if (!n) { const h = window.UI && UI.homeOf ? UI.homeOf(t.k) : ''; say('Daar kan dit dier niet leven.' + (h ? ` Het hoort thuis ${h}.` : '')); } } else if (t.cat === 'land') { godLand(t.k, x, y, App.REACH[App.reach].b); } else { App.showReach(x, y, 900); n = godAct(t.k, x, y, App.REACH[App.reach].r); const m = powerSay(t.k, n); if (m) say(m); }
   if (n && window.Sound && Sound.fx && (t.cat === 'leven' || t.cat === 'dier')) Sound.fx('spawn', 0, 1); App.touched = 1;
   // the very first people of a world: come and see them
-  if (n > 0 && t.cat === 'leven' && S.people.length === n && View.s < 11) { View.fly(x, y, 16); say('Daar zijn ze. Zoom uit als je ergens anders nog een volk wilt neerzetten.'); }
 };
 /* powers over whole peoples: choose one realm, or first one and then the other */
 App.pick = 0;
@@ -48,6 +48,7 @@ function inputInit(cv) {
   document.addEventListener('pointerdown', first, true); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, { passive: false }); cv.addEventListener('touchstart', stop, { passive: false }); cv.addEventListener('touchmove', stop, { passive: false }); cv.addEventListener('contextmenu', stop);
   const pinch = () => { const [a, b] = [...P.values()]; Touch.pd = Math.max(12, Math.hypot(a[0] - b[0], a[1] - b[1])); Touch.px = (a[0] + b[0]) / 2; Touch.py = (a[1] + b[1]) / 2; };
   cv.addEventListener('pointerdown', e => {
+    if (App.filming) { App.film(false); if (e.cancelable) e.preventDefault(); return; }       /* a touch gives the camera back */
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } P.set(e.pointerId, pos(e)); View.f = null; View.vx = View.vy = 0; if (P.size === 1) { [Touch.sx, Touch.sy] = pos(e); Touch.t0 = performance.now(); Touch.moved = 0; Touch.lp = null; Touch.mode = App.tool && App.tool.brush ? 'wait' : 'pan'; Touch.lt = Touch.t0; if (App.tool && App.tool.cat === 'hand') { const h = handPick(View.wx(Touch.sx), View.gy(Touch.sx, Touch.sy) + 0.35); if (h) { Touch.mode = 'hand'; App.held = h; } } } else if (P.size === 2) { if (App.held) { handDrop(App.held); App.held = null; } Touch.mode = 'pinch'; Touch.moved = 99; pinch(); }
   });
   cv.addEventListener('pointermove', e => {
@@ -60,7 +61,7 @@ function inputInit(cv) {
     if (Touch.mode === 'pan' && Touch.moved > 7) { if (App.followId) App.follow(0); const t = performance.now(), q = Math.max(4, t - Touch.lt); Touch.lt = t; v.x -= dx / v.s; v.y -= dy / v.s; v.vx = lerp(v.vx, -dx / q * 1000, 0.4); v.vy = lerp(v.vy, -dy / q * 1000, 0.4); v.clampPos(); }
   });
   const up = e => {
-    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 450; if (Touch.mode === 'hand') { if (App.held) handDrop(App.held); App.held = null; Touch.mode = ''; return; }
+    if (!P.has(e.pointerId)) return; const n = pos(e); P.delete(e.pointerId); if (P.size === 1 && Touch.mode === 'pinch') { Touch.mode = 'after'; return; } if (P.size) return; const quick = performance.now() - Touch.t0 < 1200;       /* a finger that rests a little longer on someone still taps */ if (Touch.mode === 'hand') { if (App.held) handDrop(App.held); App.held = null; Touch.mode = ''; return; }
     if (e.type === 'pointerup' && Touch.mode !== 'pinch' && Touch.mode !== 'after' && Touch.moved <= 7 && (quick || Touch.mode === 'wait')) tapAt(n[0], n[1]); else if (Touch.mode === 'pan') { if (performance.now() - Touch.lt > 90) View.vx = View.vy = 0; } else View.vx = View.vy = 0; Touch.mode = ''; Touch.lp = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);

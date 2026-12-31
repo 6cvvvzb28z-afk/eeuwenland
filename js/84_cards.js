@@ -218,8 +218,20 @@ var Cards = (() => {
   }
 
   /* ================================================================ building, animal, grave, ground */
+  /* a world wonder: the part that stands is clear, the rest is still a shadow of itself */
+  const wonderPic = (race, part, h) => { const n = `w_${race}_0`, R = typeof GL !== 'undefined' && GL.atlas && GL.atlas.R[n]; if (!R) return icon('ster', min(40, h)); const [, , w, hh] = R, c = el('canvas', 'wond'), src = document.createElement('canvas'); src.width = c.width = w; src.height = c.height = hh; c.style.height = h + 'px'; c.style.width = round(w * h / hh) + 'px'; try { App.drawSprite(n, src); const x = c.getContext('2d'), y = round(hh * (1 - part)); x.imageSmoothingEnabled = false; if (y > 0) { x.globalAlpha = 0.2; x.drawImage(src, 0, 0, w, y, 0, 0, w, y); x.globalAlpha = 1; } if (y < hh) x.drawImage(src, 0, y, w, hh - y, 0, y, w, hh - y); } catch (e) { /* the frame stays empty */ } return c; };
+  const wonderWord = p => p < 0.12 ? 'net begonnen' : p < 0.45 ? 'nog niet halverwege' : p < 0.55 ? 'ongeveer halverwege' : p < 0.9 ? 'over de helft' : 'bijna klaar';
+  const wonderLine = w => w.done ? `Klaar in het jaar ${fmt(w.done)}, na ${plural(max(1, w.years), 'jaar', 'jaar')} bouwen.${w.by ? ` ${w.by} gaf ooit de opdracht.` : ''}` : `Begonnen in het jaar ${fmt(w.since)}${w.by ? ` door ${w.by}` : ''}. ${w.years < 1 ? 'Nog geen jaar bezig' : plural(w.years, 'jaar', 'jaar') + ' bezig'}, ${wonderWord(w.part)}.${w.idle ? ' De winter houdt het werk nu tegen.' : ''}`;
+  function wonder(b, sel) {
+    const w = () => wonderInfo(b), t = () => S.tById.get(b.town); return { key: 'building' + b.id, sel, size: 'auto', cls: 'wonder', make(V) {
+      V.head({ title: () => w().name, sub: () => `wereldwonder${t() ? ' van ' + t().name : ''}` }); watchGone(V, sel, 'Dit wereldwonder is verwoest.'); const pic = el('div', 'wondp'); V.live.list(pic, () => floor(w().part * 40) + '', () => wonderPic(b.race, w().part, 150)); const m = meter(V, 'hamer', 'Bouw', () => w().part * 100, () => `${floor(w().part * 100)}%`, 0), l = el('p', 'tekst'); V.live.text(l, () => wonderLine(w()), true); V.live.show(m, () => !w().done, true);
+      V.bd.append(pic, el('section', 'sec eerste', m, l), el('div', 'pad', t() ? townRow(t()) : note('Er woont hier niemand meer.')));
+    } };
+  }
+  /* all wonders of this world, also those that were lost */
+  const wonderRows = () => Object.values(S.wonders || {}).filter(q => q && q.t0).sort((a, b) => a.t0 - b.t0).map(q => { const b = !q.lost && S.bById.get(q.b), w = b ? wonderInfo(b) : null, t = S.tById.get(q.town), tn = t ? t.name : q.tn || ''; return row({ pic: el('span', 'wondk', wonderPic(q.race, w ? w.part : 0, 44)), t: WONDER[q.race].n, s: q.lost ? `verwoest in jaar ${fmt(yearOf(q.lost))}${tn ? ', stond in ' + tn : ''}` : w && w.done ? `${tn}, klaar sinds jaar ${fmt(w.done)}` : `${tn}, ${w ? wonderWord(w.part) : 'in aanbouw'}` }, () => jump(b ? { k: 'building', id: b.id } : { k: 'town', id: q.town })); });
   function building(sel) {
-    const b = S.bById.get(sel.id); if (!b) return null; const t = () => S.tById.get(b.town), field = b.type === 'field';
+    const b = S.bById.get(sel.id); if (!b) return null; if (b.type === 'wonder' && typeof wonderInfo === 'function') return wonder(b, sel); const t = () => S.tById.get(b.town), field = b.type === 'field';
     return { key: 'building' + b.id, sel, size: 'auto', make(V) {
       V.head({ pic: el('span', 'pc', bPic(b, 60, 60)), title: () => cap1(bName(b)), sub: () => { const q = t(); return `${b.prog < 1 ? (b.up ? 'wordt verbouwd' : 'in aanbouw') : 'gebouwd in jaar ' + yearOf(b.done || b.built)}${q ? ', ' + q.name : ''}`; } }); watchGone(V, sel, 'Dit gebouw staat er niet meer.');
       V.bd.append(el('section', 'sec eerste', b.prog < 1 ? meter(V, 'hamer', 'Bouw', () => b.prog * 100, () => b.prog >= 1 ? 'klaar' : `${floor(b.prog * 100)}%`, 0) : null, field ? meter(V, 'aar', 'Gewas', () => b.st === 2 ? 100 : b.st === 0 ? 0 : b.gr * 100, () => b.st === 2 ? 'rijp, klaar om te oogsten' : b.st === 0 ? 'niet ingezaaid' : b.gr > 0.6 ? 'staat er goed bij' : 'komt net op', 0) : meter(V, 'huis', 'Staat', () => b.hp, () => b.hp > 90 ? 'stevig' : b.hp > 55 ? 'beschadigd' : 'bouwvallig', 40)));
@@ -290,5 +302,5 @@ var Cards = (() => {
       const s = p.spouse && S.pById.get(p.spouse); if (s) s.exs = p.id; S.pastN = (S.pastN || 0) + 1; if (S.pastN > 1700) { const k = Object.keys(P).filter(q => !P[q].big).sort((a, b) => P[a].died - P[b].died); for (const q of k.slice(0, max(0, k.length - 1300))) delete P[q]; S.pastN = Object.keys(P).length; }
     },
   });
-  return { view, row, sec, act, acts, note, leeg, face, draw, jump, fly, showMap, personRow, realmRow, faithRow, townRow, relRow, scoreBar, meter, bar, doing, lineOf, aged, nog, geleden, uur, sign, STATE, meer, cvs, sprite, anyone, slider, facts, govName, govIcon, soort, isStad, plaatsen, telPlaats, doingIcon, CAUSE_: w => CAUSE[w] || 'stierf' };
+  return { view, row, sec, act, acts, note, leeg, face, draw, jump, fly, showMap, personRow, realmRow, faithRow, townRow, relRow, scoreBar, meter, bar, doing, lineOf, aged, nog, geleden, uur, sign, STATE, meer, cvs, sprite, anyone, slider, facts, govName, govIcon, wonderRows, soort, isStad, plaatsen, telPlaats, doingIcon, CAUSE_: w => CAUSE[w] || 'stierf' };
 })();

@@ -39,7 +39,7 @@ const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold:
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
 /* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
 const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'], HALLNAME2 = ['burcht', 'kroonpaleis', 'troonvesting', 'krijgsburcht', 'reuzenstronk'];
-const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+const bName = b => b.type === 'wonder' ? WONDER[b.race].n : b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
 const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
@@ -175,7 +175,7 @@ const longNow = () => ageNow() !== 'gewoon';
 /* a winter that lasts for years, not the ordinary midwinter */
 const hardNow = () => CN === 3 && longNow();
 /* how warm a village is at this moment, on the scale of G.temp; from 185 on winter hardly matters */
-const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0);
+const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0) + (CN === 3 ? t.heat || 0 : 0);      // t.heat: snow that a god has melted, see 45_heat.js
 /* the old ones say that a Long Winter takes three years: how many days that leaves */
 const winterLeft = () => Math.max(3, 12 - (S.time - (S.win ? S.win.t : S.age.t0)) / DAY);
 /* how many days of food and firewood a village wants to have: in ordinary times a year and a half; in the Long Day more every year, because everybody knows what will come. Dwarves are careful, orks fetch it elsewhere */

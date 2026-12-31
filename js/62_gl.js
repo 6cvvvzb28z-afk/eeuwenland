@@ -37,7 +37,7 @@ float lift(vec2 q){ return max(0.,hgt(q)-uRel.x)*uRel.y; }`;
 /* The ground. Every art pixel looks at the four nearest tiles and lets them vote, so borders are round and ragged instead of square. */
 const FS_GROUND = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
-uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines;
+uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines,uBar;
 uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx,uAur;
 out vec4 o;${HGT}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -64,6 +64,8 @@ void main(){
   if(s0>bw&&k.x>0.){bw=s0;bt=t.x;} if(s1>bw&&k.y>0.){bw=s1;bt=t.y;} if(s2>bw&&k.z>0.){bw=s2;bt=t.z;} if(s3>bw&&k.w>0.){bw=s3;bt=t.w;}
   if(bt>2.5&&bt<3.5) bt=6.;
   float temp=dot(w,vec4(a0.g,a1.g,a2.g,a3.g))/255., moist=dot(w,vec4(a0.b,a1.b,a2.b,a3.b))/255.;
+  // warm and cold spots (45_heat.js): lw = how deep the winter is right here
+  float ht=(dot(w,vec4(a0.a,a1.a,a2.a,a3.a))-128.)/127., lw=ht<0.?uWinter*(1.+ht)+ht*.55:max(uWinter,ht*1.5); if(bt>13.5&&bt<14.5&&ht+(n3-.5)*.25<-.35) bt=13.;
   vec2 uv=p/uWorld; float e=texture(uE,uv).r*255.;
   // rivers come from their own fine mask
   float rm=texture(uRv,uv).r + (n3-.5)*.10 + (n1-.5)*.07; bool river=!water&&rm>.5-uThin&&dot(rv,vec4(1.))>.5;
@@ -74,12 +76,14 @@ void main(){
     else { float land=1.-W; float edge=min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y)); deep=clamp((96.-e)/62.,0.,1.); deep=max(deep,smoothstep(16.,-3.,edge+(vn(p*.13)-.5)*14.)*.64); deep=min(deep,.62+(vn(p*.04)-.5)*.06); deep=max(deep,.06)*(1.-smoothstep(.12,.5,land)*.75); if(bt>3.5) { sh=vec3(.34,.62,.80); md=vec3(.22,.50,.74); deep*=.6; } }
     float dz=(h21(floor(p*32.))-.5)*.10+(vn(p*.7+uTime*.02)-.5)*.10*smoothstep(4.,30.,uS); float dd=clamp(deep+dz,0.,1.); dd=floor(dd*9.+.5)/9.; col=dd<.45?mix(sh,md,dd/.45):mix(md,dp,(dd-.45)/.55);
     // moving glints
-    vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); if(uS>9.) col+=step(.50,wv)*vec3(.09,.12,.12)*(river?.8:1.); else col+=(wv-.25)*.05;
+    vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); col+=(wv-.25)*.05;
+    // drawn waves: two copies of a sheet slide past each other, their light and dark lie over the colour of the depth
+    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
     // surf along the coast
-    if(!river){ float l=1.-W; float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
+    if(!river){ float l=max(0.,1.-W-dot(w,rv)); /* a river mouth is no coast */ float sw=sin(uTime*1.1+vn(p*.6)*9.)*.045; float fo=step(.40+sw,l)*step(l,.46+sw)+step(.475,l); if(bt<3.5) col=mix(col,vec3(.86,.95,.96),clamp(fo,0.,1.)*.75); else col=mix(col,vec3(.70,.84,.90),step(.45,l)*.5); }
     else col=mix(col,vec3(.62,.82,.90),step(rm,.565)*.45*step(9.,uS));
     // ice in hard winters
-    float ice=smoothstep(.10,.0,temp-uWinter*.24-max(0.,uWinter-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if(river||bt>1.5) col=mix(col,vec3(.80,.89,.94)+(n3-.5)*.06,ice*.9);
+    float ice=smoothstep(.10,.0,temp-lw*.24-max(0.,lw-1.)*2.6+(river?0.02:0.05)+(n1-.5)*.08); if((river||bt>1.5)&&ice>.004){ float crk=uS>7.?dot(det(p*vec2(1.,1.)+11.3,2.),vec3(.30,.59,.11))/.567:1.; vec3 ic=vec3(.80,.89,.94)+(n3-.5)*.05; ic*=mix(1.,crk,.42*smoothstep(7.,13.,uS)); float ia=uS>9.?floor(ice*5.+h21(floor(p*16.)+3.)*.98)/5.:ice; col=mix(col,min(ic,vec3(.97,.99,1.)),clamp(ia,0.,1.)*.93); }
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
@@ -128,7 +132,8 @@ void main(){
     }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
-    float cold=uWinter*.60+max(0.,uWinter-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); snw=cover*sn; }
+    float cold=lw*.60+max(0.,lw-1.)*.6+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>-.17&&cold<.13&&bt<15.5){ /* around the snow lies a strip of pale, tired grass with hoarfrost in patches */ float rj=smoothstep(-.17,-.01,cold), lu2=dot(col,vec3(.30,.59,.11)); vec3 du=mix(vec3(lu2)*vec3(1.12,1.03,.84)+.03,vec3(.83,.88,.91),step(.86-rj*.42,gr*.42+vn(p*1.7+4.)*.58)*.55); col=mix(col,du,rj*.80*min(1.,lw*1.4)*(inr>.5?.35:1.)); }
+    if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); snw=cover*sn; }
     // grass seen from high up: calmer, less bright green
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
     if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*max(rg,snw)); col*=shade;
@@ -136,8 +141,8 @@ void main(){
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
     for(int i=-1;i<=1;i++){ ivec2 c1=tc+ivec2(i,0), c2=tc+ivec2(0,i); float g1=B(c1).g, g2=B(c2).g;
-      if(g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
-      if(g2>5.5&&g2<6.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
+      if(uBar>.5&&g1>2.5&&g1<3.5){ float l=p.x-float(c1.x), d=p.y-float(c1.y)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.x; kd=1.; } }
+      if(uBar>.5&&g2>5.5&&g2<6.5){ float l=p.y-float(c2.y), d=p.x-float(c2.x)-.5; if(l>-.44&&l<1.44&&abs(d)<abs(bd)){ bd=d; al=p.y; kd=2.; } } }
     if(kd>.5){ float a=floor(al*32.); if(abs(bd)<bw2){ vec3 wd=mix(vec3(.52,.36,.22),vec3(.66,.48,.30),h21(vec2(floor(a/4.),kd*7.)))*(.95+.1*h21(vec2(a,floor(bd*32.)))); if(mod(a,4.)<1.) wd*=.70; if(abs(bd)>bw2-.075){ wd=vec3(.43,.29,.18)*(bd<0.?1.3:1.05); if(mod(a,11.)<3.) wd*=1.3; } col=wd; }
       else if(kd<1.5&&bd>0.&&bd<bw2+.085) col=vec3(.27,.18,.12); else if(wet&&(kd<1.5?bd>0.&&bd<bw2+.24:bd>0.&&bd<bw2+.14)) col*=.66; } }
   // who owns the land
@@ -185,6 +190,7 @@ void main(){
   if(vF.x>.5&&vF.x<1.5){ vec2 a=dFdx(vUV)*.25, b=dFdy(vUV)*.25, ts=vec2(textureSize(uT,0))*4.; if(max(length(a*ts),length(b*ts))>1.06){ c=(man(vUV+a+b)+man(vUV+a-b)+man(vUV-a+b)+man(vUV-a-b))*.25; if(c.a<.3) discard; } /* seen small: the average colour of four spots, so nothing flickers */ else { c=man(vUV); if(c.a<.5) discard; } }
   else if(vF.x>2.5){ c=vec4(v0.rgb,1.); }
   else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb;
+    if(vX.w>0.&&c.a>.985&&c.a<.9985){ float q=vX.w*2.-1.; c.rgb*=vec3(1.+q*.13,1.+q*.015,1.-q*.09)*(1.04-.20*fract(vX.w*7.3)); } /* every roof has its own age: redder or browner, lighter or darker */
     if(vX.z>0.&&c.a>.985&&c.a<.9985){ float r=(1.-c.a)*255., k=clamp(vX.z*3.4-r+.4,0.,1.)*min(r,1.)*.94, l=dot(c.rgb,vec3(.30,.55,.15)); c.rgb=mix(c.rgb,mix(vec3(.60,.70,.88),vec3(.96,.98,1.),smoothstep(.10,.50,l)),k); } } /* snow on roofs: the depth of a roof pixel is in its alpha, 254 near the top, 252 at the eaves */
   if(vX.x>0.&&vH>vX.x) discard;
   if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
@@ -211,7 +217,7 @@ class Batch {
     f[o] = x; f[o + 1] = y; f[o + 2] = z; f[o + 3] = sc; f[o + 4] = rot; u[o + 5] = s[0] | s[1] << 16; u[o + 6] = s[2] | s[3] << 16; u[o + 7] = (s[4] & 0xffff) | s[5] << 16; u[o + 8] = mode | (flip ? 256 : 0) | sway << 16 | alpha << 24; u[o + 9] = c0; u[o + 10] = c1; u[o + 11] = c2; u[o + 12] = c3; u[o + 13] = clip | bias << 8;
   }
 }
-const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer; add roofSnow(tile) << 8 for a building with snow on its roof
+const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer; add roofSnow(tile) << 8 for a building with snow on its roof, and 1 .. 255 << 16 for a tint of its own on the roof
 function spriteAttribs(gl) {
   const st = SW * 4, a = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, st, o); gl.vertexAttribDivisor(l, 1); };
   a(1, 4, gl.FLOAT, false, 0); a(2, 1, gl.FLOAT, false, 16); a(3, 4, gl.UNSIGNED_SHORT, false, 20); a(4, 2, gl.SHORT, false, 28); a(5, 4, gl.UNSIGNED_BYTE, false, 32); a(6, 4, gl.UNSIGNED_BYTE, true, 36); a(7, 4, gl.UNSIGNED_BYTE, true, 40); a(8, 4, gl.UNSIGNED_BYTE, true, 44); a(9, 4, gl.UNSIGNED_BYTE, true, 48); a(10, 4, gl.UNSIGNED_BYTE, true, 52);
