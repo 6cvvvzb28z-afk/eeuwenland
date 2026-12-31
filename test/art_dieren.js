@@ -2,7 +2,7 @@
 const A = require('./art_scene'), { L, at, gr, S } = A; const [, , out = 'art_dieren.png', zoom = 3] = process.argv;
 const B = k => [`a_${k}_sit`, `a_${k}_fly_0`, `a_${k}_fly_1`], Wb = k => [`a_${k}_swim`, `a_${k}_fly_0`, `a_${k}_fly_3`], q = (k, ...p) => (p.length ? p : ['w0']).map(f => `a_${k}_${f}`);
 const REG = [
-  ['bos', 8, [...q('hert'), ...q('hinde', 'g0'), ...q('zwijn'), ...q('wolf', 'w1'), ...q('beer'), ...q('vos', 'w0', 'z0'), ...q('eekhoorn', 'w0', 'g0'), ...B('uil')]],
+  ['bos', 8, [...q('hert'), ...q('hinde', 'g0'), ...q('hertkalf'), ...q('zwijn'), ...q('frisling'), ...q('wolf', 'w1'), ...q('beer'), ...q('vos', 'w0', 'z0'), ...q('eekhoorn', 'w0', 'g0'), ...B('uil')]],
   ['grasland', 6, [...q('paard', 'w0', 'g0'), ...q('koe'), ...q('schaap'), ...q('haas', 'w0', 'w1'), ...q('konijn')]],
   ['toendra en sneeuw', 13, [...q('mammoet', 'w0'), ...q('rendier', 'w0', 'g0'), ...q('poolvos')], 14, [...q('ijsbeer', 'w0'), ...B('sneeuwuil')]],
   ['bergen', 15, [...q('geit', 'w0', 'g0'), ...B('arend')]],
@@ -12,8 +12,8 @@ const REG = [
   ['moeras, rivier en meer', 12, [...q('krokodil', 'w0'), ...B('reiger'), ...q('bever', 'w0', 'g0'), 'a_eend_sit'], 4, [...Wb('eend'), ...Wb('zwaan')]],
   ['kust en zee', 5, [...q('zeehond', 'w0', 'z0'), ...B('meeuw')], 1, ['a_meeuw_swim', ...q('vis', 'w0'), ...q('haai', 'w0'), ...q('walvis', 'w1', 'w3')]],
   ['bij de mensen', 7, ['nest_ooievaar', ...B('ooievaar'), ...B('kraai'), ...B('zwaluw'), ...q('hond', 'w0', 'z0')]],
-  ['vee', 6, [...q('tamkoe', 'w0', 'g0'), ...q('kalf'), ...q('tampaard'), ...q('veulen'), 'cart_2', ...q('kaalschaap'), ...q('lam'), ...q('varken', 'w0', 'g0'), ...q('tamgeit'), ...q('kip', 'w0', 'g0'), ...q('haan'), ...q('kuiken')]],
-  ['vee van orks, elfen en kabouters', 6, [...q('tamwolf'), ...q('tamzwijn'), ...q('tamhert'), 'a_zwaan_sit', ...q('konijn', 'g0'), 'bijenkorf_0', 'hok_konijn', 'hok_kip']],
+  ['vee', 6, [...q('tamkoe', 'w0', 'g0'), ...q('kalf'), ...q('tampaard'), ...q('veulen'), 'cart_2', ...q('schaap'), ...q('kaalschaap', 'z0'), ...q('lam'), ...q('varken', 'w0', 'g0'), ...q('big'), ...q('tamgeit'), ...q('geitje'), ...q('kip', 'w0', 'g0'), ...q('haan'), ...q('kuiken')]],
+  ['vee van orks, elfen en kabouters', 6, [...q('tamwolf'), ...q('tamzwijn'), ...q('tamhert', 'w0', 'z0'), ...q('witkalf'), 'a_zwaan_sit', ...q('konijn', 'g0'), 'bijenkorf_0', 'hok_konijn', 'hok_kip']],
   ['de boerderij', 7, ['b_stal_0_0', 'b_stal_2_0', 'b_stal_3_0', 'b_stal_4_0', 'b_stal_1_0', 'hooiberg_0', 'drinkbak_0', 'melkbus_0', 'ploeg_0', 'fence_gate', 'fence_c']],
 ];
 const W = 660, rows = []; let H = 0;

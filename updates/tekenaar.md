@@ -68,3 +68,9 @@ Plaatje: shots/art_straten.png
 **31 dec, 04:51** – Klaar: sneeuw op alle daken voor de Lange Winter, zonder dat het spel er zwaarder van wordt. Eerst ligt er sneeuw op het bovenste deel van een dak, en hoe dieper de winter, hoe verder hij naar de dakrand kruipt. Het werkt ook op tempels, kastelen, stallen en boomhuizen. Dit moet nog aan het spel gekoppeld worden.
 Ook klaar, en meteen in het spel: een nieuwe beer en een nieuw wild zwijn met borstels op de rug, een oorlogszwijn met zadel voor de orks, en paarden, koeien, geiten, zebra's, kamelen en rendieren die nu echt gaan liggen, met gevouwen poten en het hoofd omhoog.
 Plaatjes: shots/art_sneeuw.png en shots/art_dieren.png
+
+**31 dec, 05:04** – Klaar, en in het spel: een nieuw, wolliger schaap en jonge dieren met een eigen tekening: een biggetje, een gestreept zwijntje, een geitje, een hertenkalfje met witte stippen en een wit kalfje voor de herten van de elfen. Kalf, lam, veulen en kuiken waren er al. Ook nieuw: een voerbak met hooi en een herdersstaf met een krul.
+De sneeuw blijft nu ook liggen op stadsmuren, heggen, marktkramen, hooibergen en mijnen, en er ligt een randje op schoorstenen en hoorns.
+De jonge dieren, de voerbak en de staf moeten nog gekoppeld worden.
+Nu bezig: kijken of je de mensjes van een afstandje nog goed kunt zien.
+Plaatje: shots/art_dieren.png

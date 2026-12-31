@@ -310,7 +310,7 @@ window.UI = (() => {
 
   /* ------------------------------------------------ for the rest of the game */
   return {
-    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, homeOf, favNews, clean,
+    init, layout, place, refresh, log, toast, race, clearNews, safe: () => safe, covered: () => begin || !ready ? NONE : cov, isSide: () => side, hush() { toastE.hidden = true; }, homeOf, favNews, clean,
     /* a new prayer: the folded hands pulse softly, nothing covers the map */
     pleaNew() { if (!ready || begin) return; refresh(true); pleaB.classList.remove('klopt'); void pleaB.offsetWidth; pleaB.classList.add('klopt'); once('bede', 'bede', 'Iemand bidt tot jou. Tik op de gevouwen handen om te antwoorden.', 400); }, get bare() { return bare; },
     /* open a card. A tap on the map beside an open sheet closes it; on bare ground a small line appears */

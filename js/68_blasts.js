@@ -59,6 +59,9 @@ function blastFx(k, x, y, a, b) {
       if (R > 1.5) many(clamp(R * 4, 14, 72), (i, m) => { const q = i / m * 6.283; P({ n: 'fx_star', m: 2, x: x + Math.cos(q) * R, y: y + Math.sin(q) * R, z: 0.1, vz: 0.25, d: 1.8, s: 0.62 * Z, t: -0.25 - (i % 5) * 0.05, c }); });
       many(clamp(20 + R * R * 0.45, 22, 130), i => { const [dx, dy] = inDisc(R); P({ n: g && i % 4 === 0 ? 'fx_heart' : i % 4 ? 'fx_spark' : 'fx_star', m: 2, x: x + dx, y: y + dy, z: rr(0, 0.6), vz: rr(0.6, 1.7), d: rr(1.2, 2.6), s: rr(0.6, 1.05) * Z, t: -rr(0, 0.8), c: g && i % 4 ? 0xffb0ffc0 : WHITE }); }); return true;
     }
+    // wisdom: a cool light, and stars that rise from the heads of the people
+    case 'wise': { blastSnd('bless', x, y); const c = 0xffffd89a; for (let z = 0; z < 9; z++) P({ n: 'bl_beam', m: 2, x, y, z: z * 2 * Math.max(1.2, Y1 * 0.8), d: 1.9 + z * 0.04, s: Math.max(1.2, Y1 * 0.8), a: 0.36, c }); P({ n: 'fx_glow', m: 2, x, y, d: 2.4, s: 1.2 * Y1, s1: 3 * Y1, a: 0.6, c, light: [1, 14] }); many(46, i => { const q = i * 0.42, w = 0.6 + i * 0.13; P({ n: i % 3 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * w, y: y + Math.sin(q) * w * 0.7, z: 0.2, vz: rr(0.8, 1.8), d: rr(1.4, 2.8), s: rr(0.7, 1.15) * Z, t: -i * 0.022, c: i % 2 ? 0xffffe2b0 : WHITE }); }); let n = 0; near(v.x, v.y, Math.min(60, v.w / v.s), false, p => { if (n++ > 70 || p.inside || !isAdult(p)) return; P({ n: 'fx_star', m: 2, x: p.x, y: p.y, z: 1.3, vz: 0.7, d: rr(1.2, 2), s: 0.7 * Z, t: -rr(0.4, 1.6), c: 0xffffd89a }); }); return true; }
+    case 'idea': many(14, i => { const q = i / 14 * 6.283; P({ n: i % 2 ? 'fx_spark' : 'fx_star', m: 2, x: x + Math.cos(q) * 0.5, y, z: 1.4 + Math.sin(q) * 0.5, vx: Math.cos(q) * 0.9, vz: Math.sin(q) * 0.9 + 0.3, d: rr(0.9, 1.6), s: 0.8 * Z, c: 0xff9ae8ff }); }); return true;
     case 'ripe': many(5, i => P({ n: i ? 'fx_spark' : 'fx_star', m: 2, x: x + rr(-0.9, 0.9), y: y + rr(-0.7, 0.7), z: rr(0, 0.4), vz: rr(0.4, 1.2), d: rr(0.7, 1.5), s: rr(0.6, 1) * Z, t: -rr(0, 0.5), c: 0xff6fdcff })); return true;
     case 'wither': many(4, i => P({ n: 'fx_smoke_' + i % 3, m: 0, c: 0xff4f7090, x: x + rr(-0.8, 0.8), y: y + rr(-0.6, 0.6), vz: rr(0.2, 0.5), d: rr(0.9, 1.7), s: 0.5 * Y1, s1: 1.1 * Y1, a: 0.65 })); return true;
     case 'sun': flash = Math.max(flash, 0.35); blastSnd(k, v.x, v.y); many(40, () => { P({ n: 'fx_spark', m: 2, x: v.x + rr(-0.5, 0.5) * v.w / v.s, y: v.y + rr(-0.5, 0.5) * v.h / v.s, z: rr(0, 1), vz: 0.4, d: rr(0.8, 1.6), s: rr(0.7, 1.2) * Z, t: -rr(0, 0.7), c: 0xff8fe4ff }); }); return true;
@@ -161,6 +164,12 @@ function boltDraw(F, L, b, s) {
 /* A flood is real water on the screen: the ground map gets it for as long as it lasts, while the land below keeps its own nature. */
 const tideWet = (f, fn) => { const n = Math.min(f.k, f.z); for (let k = 0; k < n; k += 2) fn(f.q[k], f.q[k + 1]); };
 { const f = upA; upA = function () { const L = []; for (const w of S.floods || []) if (w.q) tideWet(w, (i, a) => { if (isWater(G.terr[i])) return; L.push(i, G.terr[i]); G.terr[i] = a < (w.l && w.T > w.l ? w.lev : w.a) * 0.42 - 1 ? T.SEA : T.SHALLOW; }); f(); for (let k = L.length - 2; k >= 0; k -= 2) G.terr[L[k]] = L[k + 1]; }; }
+/* a rainbow: seven soft bands from the ground to the ground */
+const BOW = [0xff4a4aff, 0xff3a96ff, 0xff40e6ff, 0xff62e27a, 0xffffb050, 0xffe8644a, 0xffd86ac8];
+function bowDraw(F, w, s) {
+  const g = Spr.fx_glow, u = clamp(Math.min((S.time - w.t0) / Math.max(0.01, w.until - w.t0) * 6, (w.until - S.time) / Math.max(0.01, w.until - w.t0) * 4), 0, 1) * clamp(1.2 - Lit.night * 2, 0, 1); if (!g || u < 0.02) return; F = air(F, 0); const n = clamp(Math.round(w.r * 7), 44, 130), th = w.r * 0.034;
+  for (let b = 0; b < 7; b++) { const R = w.r * (1.02 - b * 0.036); for (let i = 0; i <= n; i++) { const a = i / n * 3.1416, z = Math.sin(a) * R * 0.86; F.add(g, w.x + Math.cos(a) * R, w.y, z + 0.1, th * 0.62, 0, 2, 0, 0, 78 * u * clamp(0.35 + z / w.r * 1.3, 0, 1) | 0, BOW[b], 0, 0, 0, 0, BIAS0); } }
+}
 /* the crest of the wave: foam and spray, first over the sea, then over the land */
 function tideDraw(F, w, s, now, X0, X1, Y0, Y1) {
   if (!w.q || w.l) return; const W = G.W, th = clamp(9 / s, 1.1, 2.6), H = (i, k) => hash2(i * 7 + k, i % 977), crest = (i, a) => { const x = i % W + 0.5, y = ((i / W) | 0) + 0.5; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 2) return; const u = clamp((w.a - a) / th, 0, 1), up = Math.sin(u * 3.14), k = (0.34 + up * 0.36) * clamp(12 / s, 0.8, 2.2) * (0.8 + H(i, 3) * 0.5); putPuff(F, i, x + (H(i, 5) - 0.5) * 0.7, y + (H(i, 9) - 0.5) * 0.5, up * 0.7 + 0.1 * Math.sin(now * 6 + i), k, u < 0.5 ? 0xffffffff : 0xfff4dcb0, (235 - u * 120) | 0, 0); if (!App.paused && Math.random() < 0.05) part({ n: 'fx_drop', m: 0, x, y, z: 0.4, vx: rr(-0.8, 0.8), vz: rr(1, 3.2), g: 6, d: 0.7, s: 1.2 }); };
@@ -206,6 +215,8 @@ function blastDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now, dt) {
   if (Embers.length || Eye.on > 0) beamDraw(FL, F, L, s, now, live, Y0);
   for (const w of S.swarms || []) if (box(w.x, w.y, w.r + 2)) { swarmDraw(FL, F, w, s, now); if (live && now3() - Eye.bug > 1.2) { Eye.bug = now3(); blastSnd('locusts', w.x, w.y); } }
   for (const w of S.sands || []) if (box(w.x, w.y, w.w + 8)) { sandDraw(FL, F, w, s, now); if (live && now3() - Eye.sand > 1.4) { Eye.sand = now3(); blastSnd('sandstorm', w.x, w.y); } }
+  for (const w of S.bows || []) if (box(w.x, w.y, w.r)) bowDraw(F, w, s);
+  if (live && s > 7) for (const w of S.springs || []) if (Math.random() < dt * 2.2 && box(w.x, w.y, 1)) part({ n: Math.random() < 0.3 ? 'fx_star' : 'fx_spark', m: 2, x: w.x + rr(-1, 1), y: w.y + rr(-0.7, 0.7), z: 0.1, vz: rr(0.3, 0.8), d: rr(1, 1.9), s: rr(0.6, 1), c: 0xffffe6c0 });
   for (const w of S.floods || []) tideDraw(F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.showers || []) if (box(w.x, w.y, w.r + 4)) showerDraw(FL, F, w, s, now, X0, X1, Y0, Y1);
   for (const w of S.dries || []) if (box(w.x, w.y, w.r) && Spr.fx_glow) FL.add(Spr.fx_glow, w.x, w.y, 0, w.r * 0.6, 0, 0, 0, 0, 70 * clamp(Math.min((S.time - w.t0) / 8 + 0.2, (w.until - S.time) / 20), 0, 1) | 0, rgbA(244, 196, 84), 0, 0, 0, 0, BIAS0);

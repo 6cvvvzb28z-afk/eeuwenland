@@ -38,7 +38,7 @@ const ACTING = ['kijkt even om zich heen', 'is onderweg', 'slaapt', 'eet', 'hakt
 function doingText(p) {
   if (p.foeA) { const a = S.nById.get(p.foeA); return a ? `vecht met een ${SPEC[a.k].n}` : 'vecht'; } if (p.foe) { const q = S.pById.get(p.foe); return q ? `vecht met ${q.name}` : 'vecht'; }
   if (p.job === 'kind' && ageOf(p) < RACES[p.race].adult * 0.1) return p.act === A.SLEEP ? 'slaapt in de wieg' : 'ligt in de wieg'; const d = doingOf(p); if (!d) return ACTING[p.act] || ACTING[0];
-  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth); if (p.g === 'craft' && !p.path) return craftOf(p)[2]; if (p.g === 'chores' && !p.path) return choreOf(p)[0]; if (p.g === 'tend2' && !p.path) return herdJobOf(p)[0]; if (p.g === 'fish' && !p.path && S.frost > 1 && iceAt(p.gi)) return 'vist bij een wak in het ijs'; if (p.g === 'story' && !p.path && (ageNow() === 'schemer' || ageNow() === 'dag' && ageYear() > 3)) return 'luistert naar verhalen over de Lange Winter'; if (k && k.cart && k.back && p.g === 'tradeBack' && p.path) return k.n2 ? `rijdt met ${RES[k.good2]} terug naar huis` : k.cloth ? 'rijdt met nieuwe stoffen terug naar huis' : 'rijdt met de lege kar naar huis';
+  const b = S.bById.get(p.gi), k = p.trip, to = S.tById.get(k ? k.to : p.gi), q = p.oth && S.pById.get(p.oth); if (p.g === 'craft' && !p.path) return craftOf(p)[2]; if (p.g === 'chores' && !p.path) return choreOf(p)[0]; if (p.g === 'tend2' && !p.path) return herdJobOf(p)[0]; if (p.act === A.SIT && !p.path && (p.g === 'plaza' || p.g === 'talk' || p.g === 'visit')) return p.g === 'plaza' ? 'zit op het plein en kijkt naar de mensen' : 'zit even uit te rusten'; if (p.g === 'fish' && !p.path && S.frost > 1 && iceAt(p.gi)) return 'vist bij een wak in het ijs'; if (p.g === 'story' && !p.path && (ageNow() === 'schemer' || ageNow() === 'dag' && ageYear() > 3)) return 'luistert naar verhalen over de Lange Winter'; if (k && k.cart && k.back && p.g === 'tradeBack' && p.path) return k.n2 ? `rijdt met ${RES[k.good2]} terug naar huis` : k.cloth ? 'rijdt met nieuwe stoffen terug naar huis' : 'rijdt met de lege kar naar huis';
   return (p.path ? d[0] : d[1]).replace('{c}', RES[p.ck] || (k && (k.what || RES[k.good])) || 'spullen').replace('{b}', b ? deB(b) : 'een gebouw').replace('{o}', q && !(k && k.k !== 'court') ? q.name : to ? to.name : 'iemand');
 }
 
@@ -147,13 +147,15 @@ function eatMeal(p, t) { const late = t.feed < 1 && feedRank(p) > t.feed ? 0.3 :
 function stepPerson(p, dt) {
   if (p.held) return; if (S.time - p.satT > 7 && !needs(p)) return;
   if (p.foe || p.foeA) { fightStep(p, dt); return; }
-  if (p.path) { if (moveP(p, dt)) return; p.path = null; const g = GOALS[p.g]; if (!g) { p.g = ''; return; } if (LAZY[p.g] && p.sched && !p.trip && schedIdx(p, HN) !== p.blk) { p.g = ''; p.t = 0; return; } p.t = 0.5; p.act = A.IDLE; if (g.at) { g.at(p); onClock(p); } return; }
+  if (p.path) { if (moveP(p, dt)) return; p.path = null; const g = GOALS[p.g]; if (!g) { p.g = ''; return; }
+    { const i = (p.y | 0) * G.W + (p.x | 0); if (G.cost[i] > 25 && G.terr[i] === T.RIVER && p.g !== 'pave' && p.g !== 'nap') { const j = dryNear(p.x | 0, p.y | 0); if (j >= 0) { p.path = [j]; p.pi = 0; p.tries = 9; return; } } }     // one more step to the bank
+    if (LAZY[p.g] && p.sched && !p.trip && schedIdx(p, HN) !== p.blk) { p.g = ''; p.t = 0; return; } p.t = 0.5; p.act = A.IDLE; if (g.at) { g.at(p); onClock(p); } return; }
   p.t -= dt; if (p.t > 0) return;
   if (p.g) { const g = GOALS[p.g]; p.g = ''; if (g && g.end) g.end(p); if (p.path || p.g || p.dead || p.t > 0) return; }
   if (!needs(p)) return;
   if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) return; }
   if (p.rs >= 0) { if (G.resv[p.rs] === p.id) G.resv[p.rs] = 0; p.rs = -1; }
-  p.oth = 0; think(p); if (!p.path) onClock(p); if (!p.path && p.t <= 0) { p.t = 0.8 + rnd(); if (!p.g) p.act = A.IDLE; }
+  if (p.oth) partBye(p); think(p); if (!p.path) onClock(p); if (!p.path && p.t <= 0) { p.t = 0.8 + rnd(); if (!p.g) p.act = A.IDLE; }
 }
 
 /* nobody forgets the time: when the next part of the day has begun on the way, people think again instead of starting (LAZY), and what someone does ends when the next part begins.
@@ -294,7 +296,7 @@ function marry(p, q) {
   for (const z of [p, q]) if (z.love && z.love !== p.id && z.love !== q.id) { const l = S.pById.get(z.love); if (l && l.love === z.id) { l.love = 0; l.grief = S.time + DAY; } }
   p.spouse = q.id; q.spouse = p.id; p.love = q.love = 0; p.sched = q.sched = null; life(p, 'trouwde met ' + fullName(q)); life(q, 'trouwde met ' + fullName(p)); granted(p, 'liefde', 'vond de ware liefde'); granted(q, 'liefde', 'vond de ware liefde'); p.mood = Math.min(100, p.mood + 18); q.mood = Math.min(100, q.mood + 18); fx('love', (p.x + q.x) / 2, Math.min(p.y, q.y));
   const t = S.tById.get(p.town); if (t) { t.wed++; if (p.job === 'vorst' || q.job === 'vorst') { const v = p.job === 'vorst' ? p : q, o = v === p ? q : p; t.feast = Math.max(t.feast, DN + (HN > 16 ? 1 : 0)); addLog('hart', `${cap1(jobName(v))} ${v.name} trouwt met ${fullName(o)} in ${t.name}`, p.x, p.y, 2, v.id); } }
-  if (p.town && q.town && p.town !== q.town) settleTogether(p, q);
+  if (t && t.people.length < 46 && first('bruiloft' + t.id)) small('hart', `Bruiloft in ${t.name}: ${p.name} en ${q.name} trouwen, en iedereen danst`, p, 1); if (p.town && q.town && p.town !== q.town) settleTogether(p, q);
 }
 /* a couple from two villages lives where there is most room */
 function settleTogether(p, q) {
@@ -404,12 +406,12 @@ const GOALS = {
   pave: { at(p) { act(p, A.BUILD, 1.8); }, end(p) { const t = S.tById.get(p.town), i = p.gi; if (!t) return; if (G.terr[i] === T.RIVER) { if (t.wood >= 3) { t.wood -= 3; setRoad(i, 3); } } else if (t.stone >= 1 && !G.bld[i] && !isWater(G.terr[i])) { const k = typeof roadKind === 'function' ? roadKind(i, t) : 2; t.stone -= k === 2 ? 0.8 : 0.4; setRoad(i, k); } if (t.pave.length && chance(0.85)) { const j = t.pave[0]; if (dist2(j % G.W, (j / G.W) | 0, p.x, p.y) < 14 && (t.stone > 6 || G.terr[j] === T.RIVER)) { t.pave.shift(); if (go(p, j % G.W, (j / G.W) | 0, 'pave', j, 1)) return; } } } },
   sow: { at(p) { act(p, A.FARM, 6); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 0) { b.st = 1; b.gr = 0; b.vis = 1; } learnBy(p, 0.004); if (t && workLeft(p) > 1.5) wFarm(p, t, 8); } },
   tend: { at(p) { act(p, A.FARM, 6.5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 1) b.gr = Math.min(1, b.gr + 0.06); learnBy(p, 0.003); if (t && workLeft(p) > 2) wFarm(p, t, 8); } },
-  reap: { at(p) { act(p, A.HARVEST, 5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 2 && t) { const C = CROP[b.kind] || CROP.graan; b.st = C.sow ? 0 : 1; b.gr = C.stay; b.vis = 1; if (t.ripe > 0) t.ripe--; { const h = harvestOf(b, t); p.ck = 'food'; p.cn += h; t.harv = (t.harv || 0) + h; } learnBy(p, 0.004); if (p.cn < 20 && (workLeft(p) > 1.5 || p.cn < 6 && HN < 18) && wReap(p, t, 7)) return; } } },
+  reap: { at(p) { act(p, A.HARVEST, 5); }, end(p) { const b = S.bById.get(p.gi), t = S.tById.get(p.town); if (b && b.st === 2 && t) { const C = CROP[b.kind] || CROP.graan; b.st = C.sow ? 0 : 1; b.gr = C.stay; b.vis = 1; if (t.ripe > 0) t.ripe--; { const h = harvestOf(b, t); p.ck = 'food'; p.cn += h; t.harv = (t.harv || 0) + h; if (t.people.length < 46 && first('oogst' + t.id)) small('aar', `De eerste oogst van ${t.name} is binnen`, p, 1); } learnBy(p, 0.004); if (p.cn < 20 && (workLeft(p) > 1.5 || p.cn < 6 && HN < 18) && wReap(p, t, 7)) return; } } },
   gather: { at(p) { faceTile(p, p.gi); act(p, A.GATHER, 6); }, end(p) { const i = p.gi; if ((G.feat[i] === F.BUSH || G.feat[i] === F.MUSH) && G.grow[i] > 120) { G.grow[i] = 20; markChunk(i); p.ck = 'food'; p.cn += (G.feat[i] === F.MUSH ? 3 : 2) + (CULT[p.race].gather > 1.5 ? 1 : 0); learnBy(p, 0.003); const t = S.tById.get(p.town); if (t && p.cn < 8 && (workLeft(p) > 2 || p.cn < 4 && HN < 17) && wGather(p, t, 6)) return; } } },
   forage: { at(p) { faceTile(p, p.gi); act(p, A.GATHER, 3); }, end(p) { const i = p.gi; if ((G.feat[i] === F.BUSH || G.feat[i] === F.MUSH) && G.grow[i] > 120) { G.grow[i] = 20; markChunk(i); p.sat = Math.min(100, p.sat + 60); } } },
-  fish: { at(p) { faceTile(p, p.gi); act(p, A.FISH, 8); }, end(p) { p.ck = 'food'; { const t = S.tById.get(p.town), q = t && t.fsh !== undefined ? t.fsh : 1; p.cn += Math.floor((3 + rnd() * 3 + (p.skill > 0.5 ? 1 : 0)) * (S.frost > 1 && iceAt(p.gi) ? 0.65 : 1) * (0.16 + 0.84 * q) + rnd()); if (t) t.fsh = Math.max(0, q - 0.17 / Math.max(4, t.shore.length)); } learnBy(p, 0.004); fx('splash', p.gi % G.W + 0.5, ((p.gi / G.W) | 0) + 0.5); if (p.cn < 8 && workLeft(p) > 5) { p.g = 'fish'; act(p, A.FISH, 8); onClock(p); } } },
+  fish: { at(p) { faceTile(p, p.gi); act(p, A.FISH, 8); }, end(p) { p.ck = 'food'; { const t = S.tById.get(p.town), q = t && t.fsh !== undefined ? t.fsh : 1; p.cn += Math.floor((3 + rnd() * 3 + (p.skill > 0.5 ? 1 : 0)) * (S.frost > 1 && iceAt(p.gi) ? 0.65 : 1) * (0.16 + 0.84 * q) + rnd()); if (t) t.fsh = Math.max(0, q - 0.17 / Math.max(4, t.shore.length)); } learnBy(p, 0.004); { const t = S.tById.get(p.town); if (t && t.people.length < 30 && first('vis' + t.id)) small('vis', `${p.name} vangt de eerste vis van ${t.name}`, p); } fx('splash', p.gi % G.W + 0.5, ((p.gi / G.W) | 0) + 0.5); if (p.cn < 8 && workLeft(p) > 5) { p.g = 'fish'; act(p, A.FISH, 8); onClock(p); } } },
   hunt: { at(p) { const a = S.nById.get(p.gi); if (!a) return giveUp(p); if (dist2(p.x, p.y, a.x, a.y) > 30) { if (p.near++ < 3 && go(p, clampX(a.x), clampY(a.y), 'hunt', a.id, 4)) return; return giveUp(p); } p.dir = a.x >= p.x ? 1 : -1; act(p, A.HUNT, 1.4); },
-    end(p) { const a = S.nById.get(p.gi); if (!a) return; fx('arrow', p.x, p.y, a.x, a.y); if (chance(0.66 + p.skill * 0.25)) { const n = SPEC[a.k].meat; learnBy(p, 0.008); killAnimal(a); if (go(p, clampX(a.x), clampY(a.y), 'butcher', n, 1)) return; } else scare(a, p.x, p.y); } },
+    end(p) { const a = S.nById.get(p.gi); if (!a) return; fx('arrow', p.x, p.y, a.x, a.y); if (chance(0.66 + p.skill * 0.25)) { const n = SPEC[a.k].meat; learnBy(p, 0.008); if (fresh('jacht1', 6)) small('hert', `${p.name} komt thuis van de jacht met een ${SPEC[a.k].n}`, p); killAnimal(a); if (go(p, clampX(a.x), clampY(a.y), 'butcher', n, 1)) return; } else scare(a, p.x, p.y); } },
   butcher: { at(p) { act(p, A.LOAD, 2.4); }, end(p) { p.ck = 'food'; p.cn = p.gi; } },
   herd: { at(p) { act(p, A.GUARD, 6 + rnd() * 4); }, end(p) { learnBy(p, 0.004); } }, tend2: { at(p) { act(p, A[herdJobOf(p)[1]] || A.GATHER, 5 + rnd() * 3); }, end(p) { learnBy(p, 0.006); } },
   tame: { at(p) { const a = S.nById.get(p.gi), t = S.tById.get(p.town); if (!a || !t || a.own) return giveUp(p); if (dist2(p.x, p.y, a.x, a.y) > 12) { if (p.near++ < 4 && go(p, clampX(a.x), clampY(a.y), 'tame', a.id, 1.5)) return; return giveUp(p); } a.t = 5; a.tx = -1; a.act = 0; act(p, A.GATHER, 4); }, end(p) { const a = S.nById.get(p.gi), t = S.tById.get(p.town); if (a && t && !a.own) { a.own = t.id; t.herd = (t.herd || 0) + 1; learnBy(p, 0.02); if (chance(0.25)) life(p, `temde een wild ${a.k === 'koe' ? 'rund' : 'schaap'}`); } } },
@@ -420,7 +422,7 @@ const GOALS = {
   hide: { at(p) { insideOf(p); act(p, A.IDLE, 5 + rnd() * 3); } },
   flee: { at(p) { act(p, A.IDLE, 2); } },
   plaza: { at(p) { meet(p); }, end(p) { chat(p); } },
-  talk: { at(p) { const q = S.pById.get(p.gi); if (q && dist2(p.x, p.y, q.x, q.y) < 9 && !q.inside && q.act !== A.SLEEP) { p.oth = q.id; p.dir = q.x >= p.x ? 1 : -1; act(p, A.TALK, 5 + rnd() * 3); if (!q.path && !q.foe && q.act !== A.FIGHT) q.dir = -p.dir; } else meet(p); }, end(p) { chat(p); } },
+  talk: { at(p) { const q = S.pById.get(p.gi); if (q && dist2(p.x, p.y, q.x, q.y) < 6.5 && chatty(q)) talkTo(p, q, 5 + rnd() * 3); else meet(p); }, end(p) { chat(p); } },
   walk: { at(p) { act(p, A.SIT, 4 + rnd() * 4); }, end(p) { p.mood = Math.min(100, p.mood + (has(p, 'groen') ? 1.5 : 0.6)); } },
   swim: { at(p) { faceTile(p, p.gi); act(p, A.PLAY, 5 + rnd() * 4); fx('splash', p.gi % G.W + 0.5, ((p.gi / G.W) | 0) + 0.5); }, end(p) { p.mood = Math.min(100, p.mood + 1.5); } },
   inn: { at(p) { p.inside = p.gi; act(p, A.DRINK, 7 + rnd() * 5); }, end(p) { p.inside = 0; p.mood = Math.min(100, p.mood + 1.5); const t = S.tById.get(p.town), q = t && t.people.find(z => z.act === A.DRINK && z.gi === p.gi && z.id !== p.id); if (q) social(p, q, 1); } },
@@ -562,12 +564,18 @@ function wSoldier(p, t) { const b = doneB(t, 'barracks'), r = rnd(); if (spotBea
 function patrol(p, t) { const tw = doneAll(t, 'tower'); if (tw.length && chance(0.35)) return goB2(p, pick(tw), 'patrol'); const a = rnd() * 6.283, r = t.rad * (0.5 + rnd() * 0.4), x = clampX(Math.round(t.x + Math.cos(a) * r)), y = clampY(Math.round(t.y + Math.sin(a) * r)), i = y * G.W + x; if (!G.cost[i] || G.cost[i] > 9 || G.region[i] !== G.region[t.y * G.W + t.x]) return go(p, clampX(t.x + rint(9) - 4), clampY(t.y + rint(9) - 4), 'patrol', 0, 1); return go(p, x, y, 'patrol', 0, 1); }
 
 /* ------------------------------------------------------------------ meeting, friendship */
-function meetNow(p) { const q = nearest(p.x, p.y, 3, false, z => z.id !== p.id && !z.inside && !z.path && (z.act === A.SIT || z.act === A.TALK || z.act === A.IDLE || z.act === A.DANCE) && !z.army); if (q) p.oth = q.id; return q; }
-function meet(p) { const q = meetNow(p); if (q) { p.dir = q.x >= p.x ? 1 : -1; if (q.act !== A.DANCE) { q.dir = -p.dir; if (q.act === A.SIT) { q.act = A.TALK; q.oth = p.id; } } act(p, A.TALK, 4 + rnd() * 3.5); } else act(p, A.SIT, 3.5 + rnd() * 3); }
+/* somebody close by who has time for a chat */
+const chatty = z => !z.inside && !z.path && !z.army && !z.held && !z.foe && (z.act === A.SIT || z.act === A.TALK || z.act === A.IDLE || z.act === A.DANCE);
+function meetNow(p) { const q = nearest(p.x, p.y, 2.4, false, z => z.id !== p.id && chatty(z) && !(z.act === A.TALK && z.oth && z.oth !== p.id && z.t > 1)); if (q) p.oth = q.id; return q; }
+/* both stop, look at each other and are done at the same moment */
+function talkTo(p, q, secs) { p.oth = q.id; p.dir = q.x >= p.x ? 1 : -1; act(p, A.TALK, secs); onClock(p); if (q.act === A.DANCE) return; q.oth = p.id; q.dir = -p.dir; q.act = A.TALK; if (q.sched) { const l = blockLeft(q, HN, schedIdx(q, HN)); if (l < p.t) p.t = Math.max(0.6, l); } q.t = p.t + 0.05; }
+function meet(p) { const q = meetNow(p); if (q) talkTo(p, q, 4 + rnd() * 3.5); else act(p, A.SIT, 3.5 + rnd() * 3); }
+/* who walks away ends the talk */
+function partBye(p) { const o = S.pById.get(p.oth); if (o && o.oth === p.id && o.act === A.TALK && !o.path && o.t > 0.3) o.t = 0.3; p.oth = 0; }
 function chat(p) { const q = p.oth && S.pById.get(p.oth); if (q) social(p, q, 1); p.oth = 0; }
 function bond(p, q, n) { let b = p.bonds.find(z => z.id === q.id); if (!b) { b = { id: q.id, n: 0, name: q.name }; p.bonds.push(b); if (p.bonds.length > 6) { p.bonds.sort((a, c) => c.n - a.n); p.bonds.length = 6; } } b.n += n; return b.n; }
 function social(p, q, n) {
-  if ((has(p, 'drift') || has(p, 'wreed')) && chance(0.07) || (has(q, 'drift') && has(p, 'drift') && chance(0.1))) { p.mood = Math.max(5, p.mood - 5); q.mood = Math.max(5, q.mood - 5); const b = p.bonds.find(z => z.id === q.id); if (b) b.n = Math.max(0, b.n - 3); if (!p.rival && chance(0.25)) { p.rival = { id: q.id, name: q.name }; life(p, `kreeg ruzie met ${q.name}`); } return; }
+  if ((has(p, 'drift') || has(p, 'wreed')) && chance(0.07) || (has(q, 'drift') && has(p, 'drift') && chance(0.1))) { p.mood = Math.max(5, p.mood - 5); q.mood = Math.max(5, q.mood - 5); const b = p.bonds.find(z => z.id === q.id); if (b) b.n = Math.max(0, b.n - 3); if (!p.rival && chance(0.25)) { p.rival = { id: q.id, name: q.name }; const o = pick(QUARREL); life(p, `kreeg ruzie met ${q.name} over ${o}`); if (fresh('kibbel', 2)) small('ruzie', `${p.name} en ${q.name} hebben ruzie over ${o}`, p); } return; }
   const k = n * (has(p, 'vriend') ? 1.5 : 1) * (has(q, 'drift') || has(q, 'wreed') ? 0.7 : 1); bond(p, q, k); bond(q, p, k); p.mood = Math.min(100, p.mood + 0.6); q.mood = Math.min(100, q.mood + 0.4);
   if (p.faith && p.faith !== q.faith && chance(0.25)) sway(q, p.faith, 0.05 + p.dev * 0.0012);
 }
@@ -617,6 +625,7 @@ function birth(p, t) {
     c.sk = chance(0.5) || !h ? p.sk % RACES[race].skins.length : h.sk % RACES[race].skins.length; c.ha = chance(0.5) || !h ? p.ha % RACES[race].hairs.length : h.ha % RACES[race].hairs.length; c.faith = p.faith && (!h || !h.faith || p.dev >= h.dev) ? p.faith : h ? h.faith : p.faith; c.dev = c.faith ? 35 : 0;
     if (chance(0.4) && p.tr.length) { const k = pick(p.tr); if (!c.tr.includes(k) && !TCLASH.some(q => (q[0] === k && c.tr.includes(q[1])) || (q[1] === k && c.tr.includes(q[0])))) c.tr.push(k); }
     const w = c.male ? 'zoon' : 'dochter'; life(c, `geboren in ${t.name}`); life(p, `kreeg een ${w}, ${c.name}`); if (h) life(h, `kreeg een ${w}, ${c.name}`); S.born++; t.births++; if (S.rcount) S.rcount[race]++;
+    if (t.people.length < 46 && first('kind' + t.id)) small('hart', `Het eerste kind van ${t.name} is geboren: ${c.name}, ${w} van ${p.name}${h ? ' en ' + h.name : ''}`, p, 1);
     if (p.job === 'vorst' || (h && h.job === 'vorst')) { const r = realmOf(p), v = p.job === 'vorst' ? p : h; if (r && !r.mini) addLog('kroon', `${c.name} is geboren, kind van ${jobName(v)} ${v.name} van ${rN(r)}`, p.x, p.y, 1, c.id); }
   }
   p.sched = null; fx('heart', p.x, p.y); if (chance(t.people.length < 16 ? 0.004 : doneB(t, 'temple') || t.era > 1 ? 0.008 : 0.013)) { p.hp = 0; die(p, 'het kraambed'); }
@@ -641,4 +650,24 @@ function bury(p, t) {
   const i = nearestTile(t.cem % G.W, (t.cem / G.W) | 0, 7, (j, X, Y) => !G.bld[j] && G.feat[j] !== F.GRAVE && !isTree(G.feat[j]) && !G.road[j] && G.cost[j] && ((X + Y * 2) % 2 === 0)); if (i < 0) return;
   setFeat(i, F.GRAVE, 255); S.graves.set(i, { n: fullName(p), a: Math.floor(ageOf(p)), y: yearNow(), c: CAUSE[p.why] || 'stierf', r: p.race, j: jobName(p), town: t.name, day: dayNow() });
   if (S.graves.size > 420) { const k = S.graves.keys().next().value; S.graves.delete(k); if (G.feat[k] === F.GRAVE) setFeat(k, 0, 0); }
+}
+
+/* ------------------------------------------------------------------ small news: what people talk about while the world is still young */
+const first = k => fresh('1e' + k, 1e7);
+/* one of these at a time; sure = tell it anyway */
+function small(k, text, p, sure) { if (!sure && (S.people.length > 70 || S.time < (S.tellT || 0))) return false; S.tellT = S.time + DAY * (0.22 + rnd() * 0.3); addLog(k, text, p.x, p.y, 2, p.id); return true; }
+const QUARREL = ['een geleende bijl', 'wie er mag koken', 'de beste slaapplek', 'een omgevallen pan soep', 'wie het hardst werkt', 'een gebroken belofte', 'de laatste plek bij het vuur', 'een grap die niet leuk was'];
+/* P = the person, Q = a friend, K = a child, T = the village, ZIJN = his or her, HIJ = he or she */
+const TALES = [
+  ['P heeft de soep laten aanbranden. Niemand durft het te zeggen', 'P heeft vannacht een vallende ster gezien en deed een wens', 'P snijdt een houten paardje voor K', 'P en Q zijn onafscheidelijk geworden', 'P valt in het water en lacht er zelf het hardst om', 'K is de hele middag zoek en ligt te slapen onder een struik', 'De kinderen van T bouwen samen een hut', 'P leert Q een liedje van vroeger', 'P kan niet slapen van de uilen', 'P vindt een plek waar altijd de zon schijnt', 'Q wint van P met armworstelen', 'P vertelt bij het vuur een verhaal waar niemand het einde van gelooft'],
+  ['P heeft een lied gemaakt over de eerste avond in T', 'P praat zachtjes met een oude boom', 'P vlecht bloemen in het haar van Q', 'Een hert laat zich aaien door K', 'P heeft de hele nacht naar de sterren gekeken', 'P en Q lopen hand in hand langs het water', 'P vindt een vogeltje met een gebroken vleugel en neemt het mee', 'K heeft een naam bedacht voor elke boom'],
+  ['P vindt een steen die glinstert in het donker en laat hem aan iedereen zien', 'P en Q wedden wie het meeste bier drinkt. Q verliest', 'P is ZIJN hamer kwijt. HIJ zit erop', 'P bromt dat het vroeger beter was. Vroeger was vorige week', 'P kamt ZIJN haar voor het eerst in een maand', 'K vindt een holte in de rots en noemt het een paleis', 'P zingt zo hard dat er stenen naar beneden komen'],
+  ['P en Q houden een wedstrijd boeren laten. P wint', 'P heeft Q een blauw oog geslagen. Ze zijn nu vrienden', 'P slaapt in een modderpoel en noemt het een bad', 'K heeft een zwijn gebeten. Het zwijn is geschrokken', 'P heeft een trommel gemaakt en houdt iedereen wakker', 'P schreeuwt tegen de maan. De maan zegt niets terug', 'Q eet voor de grap een laars op'],
+  ['P is ZIJN muts kwijt. Hij staat op ZIJN hoofd', 'P heeft een taart gebakken van dennenappels. Q neemt beleefd een tweede stuk', 'P en Q hebben een wedstrijd slakken gehouden', 'K heeft een kikker onder de deken van P gelegd', 'P heeft een bel aan elke deur gehangen', 'P telt de sterren en is bij driehonderd in slaap gevallen', 'P nodigt een egel uit voor het eten'],
+];
+/* now and then on an ordinary day in a small world */
+function tale() {
+  if (S.people.length > 60 || S.people.length < 2 || S.time < (S.tellT || 0) || HN < 7 || HN > 21.5 || CN === 3 && chance(0.5)) return; const p = S.people[rint(S.people.length)], t = p.town && S.tById.get(p.town); if (!t || !isAdult(p) || p.army || p.trip || p.sick || p.grief > S.time || t.siege) return;
+  const L = TALES[p.race], n = rint(L.length), key = 'tl' + p.race + '_' + n; let s = L[n]; const q = nearest(p.x, p.y, 30, false, z => z !== p && z.town === t.id && isAdult(z) && !z.army && !z.trip), k = nearest(t.x, t.y, 40, false, z => z.town === t.id && !isAdult(z) && ageOf(z) > RACES[z.race].adult * 0.2); if (/\bQ\b/.test(s) && !q || /\bK\b/.test(s) && !k || !fresh(key, 25)) return;
+  s = s.replace(/\bP\b/g, p.name).replace(/\bQ\b/g, q ? q.name : '').replace(/\bK\b/g, k ? k.name : '').replace(/\bT\b/g, t.name).replace(/ZIJN/g, p.male ? 'zijn' : 'haar').replace(/HIJ/g, p.male ? 'Hij' : 'Zij'); if (small('boekrol', s, p)) { life(p, 'werd besproken bij het vuur: ' + s.charAt(0).toLowerCase() + s.slice(1)); }
 }

@@ -187,6 +187,7 @@ function upgrade(b, tier) { b.tier = tier; b.up = 1; b.prog = 0.3; setCost(b, co
 const BIGWORK = { temple: 1, hall: 1, barracks: 1, school: 1, inn: 1, market: 1, mill: 1, stal: 1, port: 1, smith: 1, mine: 1, statue: 1, tower: 1 };
 function built(b, t, p) {
   b.up = 0; b.done = S.time; t._i = null; if (b.type === 'house') assignHomes(t); if (b.type === 'field') b.st = 0; if (b.type === 'port') t.portAt = findDock(b);
+  if (b.type === 'house' && !b.re && p && t.people.length < 40 && first('dak' + t.id)) small('huis', `Het eerste dak van ${t.name} staat. ${fullName(p)} sloeg de laatste spijker`, p, 1);
   if (BIGWORK[b.type]) { if (!b.re) addLog('huis', `${t.name} heeft nu een ${bName(b)}`, b.x, b.y, b.tier ? BIG(3.2) : 1); life(p, `bouwde mee aan ${deB(b)} van ${t.name}`); fx('done', b.x + b.w / 2, b.y); if (b.type === 'temple') t.feast = dayNow(); } b.re = 0;
 }
 function findDock(b) { return nearestTile(b.x + 0.5, b.y + 0.5, 5, i => G.region[i] < 0 && G.waterSize[-G.region[i]] > 260); }

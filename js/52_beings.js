@@ -152,6 +152,7 @@ const ART_THINGS = {
   t_staff: [['..GGg..', '.G...g.', '.G.Y.f.', '.g...f.', '..gff..', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...q...'], 3, 14],
   t_lute: [['..QQ...', '..oq...', '..oq...', '..oq...', '..oq...', '..oq...', '.OOop..', 'OOoopq.', 'Oo##opq', 'Oo##opq', 'OooopqQ', '.oopqQ.', '..pqQ..'], 3, 6],
   t_book: [['TrrrrrTT', 'rwwwwrtW', 'rrGrrrtW', 'rGgGrrtW', 'rrGrrrtW', 'rrrrrrtW', 'rwwwwrtW', 'TTTTTTTT', '.WWWWWWv'], 3, 5],
+  t_staf: [['..OOOo...', '.Oq..qo..', '.o....qo.', '.o.....o.', '.q....oq.', '.....oq..', '....oq...', '....o....', '....p....', '....o....', '....o....', '....o....', '....o....', '....o....', '....p....', '....o....', '....o....', '....o....', '....o....', '....o....', '....p....', '....o....', '....q....'], 4, 14],
   t_cane: [['.ooo..', 'oq.oq.', 'o..oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...pQ.'], 3, 2],
   /* the flame comes from the game: it starts at 0.72 of the height above the hand, just inside the charred rag */
   t_torch: [['.xQ..', 'xtcQ.', 'xrtQ#', 'jhrt#', '.uUy.', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..p..', '..q..'], 2, 10],
@@ -214,8 +215,6 @@ function artThings(add) {
    letters a..f = coat from dark to light; the rest has fixed colours */
 const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };
 const ART_BEAST = {
-  schaap: { ramp: '#6d6070 #a3958f #cfc1ad #e9dfca #f8f3e4 #ffffff', bx: -11, by: -16, body: ['....deefeedd......', '..deefeefeeeddc...', '.deeefeeefeeeedc..', 'deefeeefeeefeeddc.', 'deeeefeeedeeeeedc.', 'ceedeeeeeeeedeedcb', 'cdeeeedeeeeeeeddcb', 'cddeeeeeedeeeddcb.', '.cdddeedddeeddccb.', '..ccdddccdddcccb..', '...bccccccccccb...'],
-    head: ['..eef...', '.eeeeHH.', 'HHeHHHHH', '.HHHH#HH', '..HHHHHh', '..hHHHh.', '...hhh..'], hx: 4, hy: -16, graze: [1, 7], sleep: [1, 4], legs: [-7, -4, 2, 5], top: -6, lw: 2, leg: ['H', 'h'], hoof: 'n' },
   hinde: { ramp: '#4a2c2e #754636 #a2683f #c48a52 #dfb074 #f2d6a4', bx: -13, by: -18, body: ['.cddeeedddddccb......', 'cddeefeefeedddccb....', 'wdeeeedeeeeeddddcc...', 'wcddefdeefdedddddcc..', 'wcdddddddddddddddcc..', '.bccdddddddddddccc...', '..bbccddddddddccb....', '...aabccccccccba.....', '.....abfffffba.......'],
     head: ['.e..e.....', 'ddd.dd....', '.bcddddd..', '..cdd#dddk', '..cddddffk', '..cddff...', '.bcdf.....', '.bcdf.....', 'bccdf.....', 'bccdd.....', 'bccdd.....'], hx: 3, hy: -26, headG: ['bccd......', 'bccdd.....', '.bccdd....', '..bccde...', '...bcddee.', '..edccdddd', '.dd.cdd#dd', '....ccdddk', '.....cdffk', '......cff.'], gx: 5, gy: -16, sleep: [0, 5], legs: [-10, -7, 2, 5], top: -11, lw: 2, leg: ['c', 'b'], hoof: 'n' },
   hert: { ramp: '#43262b #6b3f33 #95593a #b87845 #d59d62 #ecc890', bx: -14, by: -20, body: ['.cddeeeeddddddcb......', 'cddeeeedeeeeddddcb....', 'wdeeeeeeeeeedddddcc...', 'wcddeeeeeeeddddddccb..', 'wcddddddddddddddddcb..', '.bccdddddddddddddccb..', '.abbcccddddddddccbb...', '..aabbccccccccccb.....', '....aabfffffbba.......'],
@@ -250,7 +249,7 @@ ART_BEAST.tamhert = { ...ART_BEAST.hert, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 
 ART_BEAST.tamhinde = { ...ART_BEAST.hinde, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff' };
 ART_BEAST.tamwolf = { ...ART_BEAST.wolf, ramp: '#1e1c26 #34323e #4e4e5a #6c6e7a #8e929a #b4b8ba', pal: { r: '#c43a30', R: '#7d2030', v: '#7a5a3a', V: '#523a2c', i: '#f3ead0' }, gear: [['..i....i..', '.VvvvvvvV.', 'RrVvvvvVrR', '.rR....Rr.', '..r....r..'], -7, -18] };
 const ART_BPOSE = ['w0', 'w1', 'w2', 'w3', 'g0', 'z0'];
-function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 'koe', 'wolf', 'tamhert', 'tamhinde', 'tamwolf']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
+function artBeasts(add) { for (const k of ['konijn', 'hert', 'hinde', 'koe', 'wolf', 'tamhert', 'tamhinde', 'tamwolf']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
 /* ------------------------------------------------------------------ more animals
    A four-legged animal is built from soft ovals (the coat), a drawn head on a neck, a tail and four legs that step.
    Everything is given from the point on the ground under the middle of the body; the animal looks to the right. */
@@ -324,7 +323,16 @@ const ART_ZOO = {
     neck: [5, -11, 4.6, 3.8], na: [1, 4], head: ['.cc.....', 'cdddc...', 'ccd#dww.', '.ccdwwwn', '..wwwww.', '...ww...'], hx: 5, hy: -18, hg: [3, 9], hz: [2, 7], tail: [[[-7, -11], [-10, -14], [-9, -17]], 2.2, 1.5, 'c', 'd'], tuft: 'w' },
   kaalschaap: { rest: [1, 2], cw: 48, ch: 40, ramp: '#8a7a78 #b5a59c #d6c8ba #eadfd0 #f6efe4 #fffaf2', B: [[0, -10.6, 7.4, 4], [-5, -10.8, 4, 4.4], [5, -10.8, 3.8, 4.6]], shear: 1, leg: [6, 2.2, 1.6, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
     neck: [5, -12, 5, 4], na: [1, 2], head: ['.HH.....', 'HHHHHH..', '.HHH#HH.', '..HHHHHh', '..hHHHh.', '...hh...'], hx: 6, hy: -17, hg: [2, 9], hz: [1, 7], tail: [[[-7, -12], [-9, -10]], 2, 1.6, 'd', 'c'] },
-  lam: { rest: [0, 2], cw: 40, ch: 32, ramp: '#8a7e86 #b3a9a6 #d6cec4 #ece6da #f8f5ec #ffffff', B: [[0, -8.4, 4.8, 3.3], [-3, -8.6, 3, 3.4], [3, -8.8, 3, 3.6]], fur: [2, 2, 1.2], rag: 0.5, leg: [5, 1.6, 1.3, 1.6, 2], lx: [-4, -2, 2, 4], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
+  schaap: { like: 'kaalschaap', ramp: '#7a6c78 #a99a96 #d2c6b4 #ece3cf #faf6e9 #ffffff', shear: 0, wool: 1, B: [[0, -12.2, 8.6, 5.9], [-4.6, -12, 5.4, 5.6], [4.6, -12.2, 5.2, 5.7]], fur: [2.3, 2.1, 2.1], rag: 0.55, hi: 4.5, lo: 1.5,
+    neck: [6, -13, 7, 5.6], head: ['.fee....', 'feefHH..', 'HHfeHHH.', '.HHH#HHH', '..HHHHHh', '..hHHHh.', '...hhh..'], hx: 6, hy: -19, hg: [2, 10], tail: [[[-9, -13], [-11, -11]], 2.8, 2.4, 'e', 'd'] },
+  geitje: { like: 'lam', wool: 0, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', fur: 0, rag: 0, lc: 'edck', lf: 'dcbk', head: ['d..d..', 'cdddd.', 'cd#dde', '.cdden', '..cd..'], neck: [3, -10, 3.4, 2.6], tail: [[[-5, -10], [-7, -12]], 1.4, 1.2, 'd', 'e'] },
+  hertkalf: { cw: 48, ch: 44, ramp: '#4a2c2e #754636 #a2683f #c48a52 #dfb074 #f2d6a4', B: [[0, -13, 5.6, 3.1], [-4, -13.2, 3, 3.4], [4, -13, 2.8, 3.6]], fawn: 1, belly: [-11.4, 0, 'W'], leg: [10, 1.8, 1.3, 2, 3], lx: [-5, -3, 3, 5], lc: 'dcbn', lf: 'cban', bend: [-0.8, 0.3], rest: [0, 2],
+    neck: [4, -15, 3.8, 2.8], na: [1, 3], head: ['e..e..', 'dd.dd.', '.cddd.', '.cd#de', '..cddn'], hx: 6, hy: -23, hg: [3, 16], hz: [2, 9], tail: [[[-7, -14], [-8, -12]], 1.8, 1.4, 'W', 'w'] },
+  witkalf: { like: 'hertkalf', ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff' },
+  big: { cw: 40, ch: 28, ramp: '#8a4a52 #b8707a #dc9a9e #f4bcb8 #ffd8d0 #ffeee8', B: [[0, -6.4, 4.6, 2.9], [-3, -6.4, 2.6, 3], [3, -6.4, 2.6, 3.2]], leg: [3, 1.5, 1.3, 1.2, 1], lx: [-4, -2, 2, 4], lc: 'dcbK', lf: 'cbaK', bend: [-0.2, 0.1], side: 0.4,
+    neck: [3, -7, 4, 3.8], na: [1, 2], head: ['.bc...', 'cdddd.', 'cd#ddc', '.cdddc', '..cd..'], hx: 3, hy: -10, hg: [1, 4], hz: [1, 3], tail: [[[-5, -8], [-6, -9]], 1, 1, 'c', 'b'] },
+  frisling: { like: 'big', ramp: '#33262e #4e3a3b #6d5147 #8a6a55 #a98769 #c9a985', stripeL: 1, lc: 'cbbn', lf: 'baan', head: ['.bb...', 'bcccc.', 'bc#ccd', '.bccdp', '..bb..'], tail: [[[-5, -7], [-6, -5]], 1, 1, 'b', 'a'] },
+  lam: { wool: 1, rest: [0, 2], cw: 40, ch: 32, ramp: '#8a7e86 #b3a9a6 #d6cec4 #ece6da #f8f5ec #ffffff', B: [[0, -8.4, 4.8, 3.3], [-3, -8.6, 3, 3.4], [3, -8.8, 3, 3.6]], fur: [2, 2, 1.2], rag: 0.5, leg: [5, 1.6, 1.3, 1.6, 2], lx: [-4, -2, 2, 4], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
     neck: [3, -10, 4, 3.4], na: [1, 2], head: ['e..e..', 'HHHH..', 'HH#HH.', '.HHHHh', '..hh..'], hx: 3, hy: -15, hg: [2, 8], hz: [1, 6], tail: [[[-5, -9], [-6, -7]], 1.8, 1.4, 'e', 'd'] },
   kalf: { rest: [1, 2], cw: 56, ch: 44, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -11.4, 7.6, 4.4], [-5.4, -11.6, 3.9, 4.8], [5.4, -11.4, 3.7, 5]], leg: [8, 2.4, 1.9, 2.2, 2], lx: [-6, -4, 4, 6], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, side: 0.4, lo: 2.4, curv: 0.4,
     neck: [6, -13, 5.6, 4.6], na: [1, 3], head: ['.c.....', 'cXXdd..', 'XX#ddd.', 'cXdddpp', '.cddpP.', '..cdp..'], hx: 7, hy: -19, hg: [2, 11], hz: [1, 8], tail: [[[-8, -15], [-10, -11], [-10, -7]], 1.4, 1.2, 'd', 'c'], tuft: 'X' },
@@ -346,13 +354,15 @@ function artAnimal(k, pose) {
   if (A.stripes) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, s = u + v * 0.25 + Math.sin(v * 0.55 + (u >> 2)) * 0.7; return v > -10.4 ? (T > 1 ? P.w : P.W) : ((s % 4) + 4) % 4 < 1.05 && v < -11.2 ? D : 0; }; }
   if (A.belly) { const C = A.belly[2] ? P[A.belly[2]] : 0, D = A.belly[1] ? P[A.belly[1]] : 0, v0 = A.belly[0]; pat = (x, y, T) => { const v = y - by; return v > v0 + 1 ? (C ? (T > 1 ? C : pxMix(C, PX_INK, 0.2)) : (T > 1 ? P.w : P.W)) : D && v > v0 - 0.2 ? D : 0; }; }
   if (A.zeb) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, hq = u < -4, s = hq ? u * 0.55 + v * 0.95 + 40 : u + v * 0.22 + Math.sin(v * 0.6) * 0.5 + 40; return (s % 3.3) < 1.25 ? D : 0; }; }
+  if (A.fawn) pat = (x, y, T) => { const u = x - X + 40, v = y - by + 40; return v < 27.6 && T > 1 && (u + (v >> 1)) % 3 === 0 && v % 2 === 0 && u > 34 && u < 45 ? R[5] : v > 28.6 ? (T > 1 ? P.w : P.W) : 0; };      // white spots of a fawn
+  if (A.stripeL) pat = (x, y, T) => { const v = y - by; return v === -8 || v === -6 ? (T > 1 ? P.O : P.o) : 0; };                          // the pale stripes of a young boar
   if (A.shear) pat = (x, y, T, part, RS) => ((x - X + 99) % 3 === 0 && T > 1 && T < 5 ? RS[0][T - 1] : 0);
   if (A.patch) { const F = artField(7, 6, 0.42, 97), D = [P.x, P.X]; pat = (x, y, T) => { const q = (((y - by + 96) % 96 + 96) % 96) * 96 + ((x - X + 96) % 96 + 96) % 96; return hash2(F.id[q], 7) < 0.46 ? D[T > 3 ? 1 : 0] : 0; }; }
   artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, ragV: A.ragV, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv, key: k, ox: X, oy: by });
   /* hoofed animals lie with folded legs and the head up: a thigh, a shank with its hoof, a knee */
   if (z && A.rest) {
     const w = Math.max(2, Math.round(A.leg[2] + 0.2)), n = Math.round(LH * 0.5) + 2, K = A.sock ? [...A.sock[1]].map(c => P[c]) : C1, xh = X + A.lx[0] + 1, xf = X + A.lx[2] + 1, th = Math.round(A.B[1][3] * 1.5);
-    for (let i = 0; i <= 14; i++) { const t = i / 14, x = Math.round(xh + 2 + Math.sin(t * 1.5) * n * 0.75), y = Math.round(G - w - 1 - th * (1 - t)), c = cv.get(x, y); if (c) cv.set(x, y, pxMix(c, PX_INK, 0.3)); }
+    if (!A.wool) for (let i = 0; i <= 14; i++) { const t = i / 14, x = Math.round(xh + 2 + Math.sin(t * 1.5) * n * 0.75), y = Math.round(G - w - 1 - th * (1 - t)), c = cv.get(x, y); if (c) cv.set(x, y, pxMix(c, PX_INK, 0.3)); }
     for (let q = 0; q < n + 1; q++) for (let j = 0; j < w; j++) cv.set(xh + q, G - w + j, q >= n - 1 ? C1[3] : (q < 2 ? C1 : K)[j === 0 ? 0 : 1]);
     for (let q = -1; q < n; q++) for (let j = 0; j < w; j++) if (q < n - 1 || j) cv.set(xf + q, G - w + j, (q > n - 4 ? C1 : K)[j === 0 ? 0 : 1]); cv.set(xf + n - 2, G - w - 1, C1[0]); cv.set(xf + n - 3, G - w - 1, C1[0]);
   }
@@ -374,7 +384,7 @@ function artAnimal(k, pose) {
   if (A.hornT) for (let n = A.hornT.length - 1; n >= 0; n--) { const T = A.hornT[n], c = n ? P.m : P.M; for (let i = 0; i < T.length - 1; i++) cv.line(hx - A.hx + T[i][0], hy - A.hy + T[i][1], hx - A.hx + T[i + 1][0], hy - A.hy + T[i + 1][1], c); }
   return [cv, X, G];
 }
-const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam', 'beer', 'zwijn', 'tamzwijn'];
+const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam', 'schaap', 'geitje', 'hertkalf', 'witkalf', 'big', 'frisling', 'beer', 'zwijn', 'tamzwijn'];
 
 /* ---- the giants: mammoth and elephant. Trunk, tusks and ears are drawn on a body of the same kind */
 const ART_JUMBO = {

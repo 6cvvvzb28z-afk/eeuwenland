@@ -178,9 +178,11 @@ const FS_SPRITE = `#version 300 es
 precision highp float; precision mediump sampler2D;
 uniform sampler2D uT,uL; uniform vec2 uRes; uniform vec3 uAmb; uniform vec4 uShadow; uniform float uRain;
 in vec2 vUV; flat in vec4 vF; flat in vec4 v0,v1,v2,v3,vX; in float vH; out vec4 o;
+/* one spot of a person: the picture holds codes for skin, hair and clothes */
+vec4 man(vec2 uv){ vec4 c=textureLod(uT,uv,0.); if(c.a<.5) return vec4(0.); float sh=c.r*2.; int m=int(c.g*255./16.+.5); vec3 k=m==1?v0.rgb:m==2?v1.rgb:m==3?v2.rgb:m==4?v3.rgb:m==5?vec3(.46,.33,.23):m==6?vec3(.78,.82,.86):m==7?vec3(.96,.93,.88):m==8?vec3(.55,.38,.23):vec3(.17,.125,.13); return vec4(clamp(k*sh,0.,1.),1.); }
 void main(){
   vec4 c; float al=vF.w/255.;
-  if(vF.x>.5&&vF.x<1.5){ c=textureLod(uT,vUV,0.); if(c.a<.5) discard; float sh=c.r*2.; int m=int(c.g*255./16.+.5); vec3 k=m==1?v0.rgb:m==2?v1.rgb:m==3?v2.rgb:m==4?v3.rgb:m==5?vec3(.46,.33,.23):m==6?vec3(.78,.82,.86):m==7?vec3(.96,.93,.88):m==8?vec3(.55,.38,.23):vec3(.17,.125,.13); c=vec4(clamp(k*sh,0.,1.),1.); }
+  if(vF.x>.5&&vF.x<1.5){ vec2 a=dFdx(vUV)*.25, b=dFdy(vUV)*.25, ts=vec2(textureSize(uT,0))*4.; if(max(length(a*ts),length(b*ts))>1.06){ c=(man(vUV+a+b)+man(vUV+a-b)+man(vUV-a+b)+man(vUV-a-b))*.25; if(c.a<.3) discard; } /* seen small: the average colour of four spots, so nothing flickers */ else { c=man(vUV); if(c.a<.5) discard; } }
   else if(vF.x>2.5){ c=vec4(v0.rgb,1.); }
   else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb;
     if(vX.z>0.&&c.a>.985&&c.a<.9985){ float r=(1.-c.a)*255., k=clamp(vX.z*3.4-r+.4,0.,1.)*min(r,1.)*.94, l=dot(c.rgb,vec3(.30,.55,.15)); c.rgb=mix(c.rgb,mix(vec3(.60,.70,.88),vec3(.96,.98,1.),smoothstep(.10,.50,l)),k); } } /* snow on roofs: the depth of a roof pixel is in its alpha, 254 near the top, 252 at the eaves */
