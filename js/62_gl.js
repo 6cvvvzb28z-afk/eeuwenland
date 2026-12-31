@@ -67,7 +67,7 @@ void main(){
   vec2 uv=p/uWorld; float e=texture(uE,uv).r*255.;
   // rivers come from their own fine mask
   float rm=texture(uRv,uv).r + (n3-.5)*.10 + (n1-.5)*.07; bool river=!water&&rm>.5-uThin&&dot(rv,vec4(1.))>.5;
-  vec3 col; float glow=0.; bool wet=water||river; float shade=1.;
+  vec3 col; float glow=0., snw=0.; bool wet=water||river; float shade=1.;
   if(wet){
     float deep; vec3 sh=vec3(.33,.68,.78), md=vec3(.175,.45,.68), dp=vec3(.115,.31,.555);
     if(river){ deep=clamp((rm-.5)*1.3,0.,1.)*.55; sh=vec3(.36,.66,.80); md=vec3(.24,.54,.76); }
@@ -83,6 +83,7 @@ void main(){
   } else {
     col=det(p,bt); if(bt>17.5&&bt<18.5){ float q=vn(p*2.6+vec2(uTime*.12,uTime*.2))*.6+vn(p*6.-uTime*.25)*.4; col=mix(col,mix(vec3(1.,.36,.08),vec3(1.,.80,.30),smoothstep(.55,.8,q)),smoothstep(.36,.62,q)); glow=.85; }
     float tone=(vn(p*.21+3.)-.5)*.16+(vn(p*.67)-.5)*.10; col*=1.+tone;
+    if(bt>7.5&&bt<9.5) col=mix(col,mix(vec3(.235,.365,.145),vec3(.165,.335,.150),bt-8.)*(.93+.14*n1),smoothstep(7.,3.,uS)*.82);      /* from far away the floor of a forest is one dark green mass, not a pattern of dots */
     if(bt>5.5&&bt<9.5) col*=mix(vec3(1.),uGrass,.85); else if(bt>9.5&&bt<10.5) col*=mix(vec3(1.),uGrass,.4);
     col*=mix(vec3(1.05,1.02,.92),vec3(.96,1.,.98),clamp(moist,0.,1.));
     // light on slopes
@@ -127,10 +128,10 @@ void main(){
     }
     float sc=dot(w,vec4(b0.a,b1.a,b2.a,b3.a))/255.; if(sc>.04) col=mix(col,vec3(.17,.15,.15)+gr*.06,clamp(sc*1.25-gr*.45,0.,.88));
     // snow creeps south in winter
-    float cold=uWinter*.60+max(0.,uWinter-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); }
+    float cold=uWinter*.60+max(0.,uWinter-1.)*1.7+uSnowing*.05-temp+(e-150.)*.0011+(vn(p*.45)-.5)*.13; if(bt==14.) cold=1.; if(rg>.01) cold+=max(0.,hh0-uRel.x-48.)*.0125*rg-smoothstep(.55,1.15,steep)*.30*rg; /* high summits keep their snow, steep faces shake it off */ if(cold>0.){ float sn=smoothstep(0.,.13,cold); vec3 sc2=det(p,14.); float cover=step(gr*.55+n3*.45,sn*1.15); if(inr>.5) cover*=.30; col=mix(col,sc2,cover*.95); snw=cover*sn; }
     // grass seen from high up: calmer, less bright green
     if(bt>5.5&&bt<10.5){ float lu=dot(col,vec3(.30,.59,.11)), fa=smoothstep(16.,5.,uS); shade=mix(shade,min(shade,1.1),fa*.8); col=mix(vec3(lu)*vec3(1.05,1.,.86),col,mix(.94,.85,fa)); }
-    if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*rg); col*=shade;
+    if(shade<1.) col*=mix(vec3(1.),vec3(.88,.95,1.16),clamp(1.-shade,0.,.5)*1.5*max(rg,snw)); col*=shade;
   }
   // bridges: planks across the walking direction, rails on both sides, a shadow on the water (kind 3 = west to east, 6 = north to south)
   { ivec2 tc=ivec2(floor(p)); float bw2=.27+uThin*.55, bd=9., al=0., kd=0.;
@@ -148,7 +149,7 @@ void main(){
     if(g>.5){ vec3 pc=texelFetch(uPal,ivec2(int(g+.5),uMode==2?1:uMode==3?2:0),0).rgb; float ed=1.-m; float th=clamp(2.2/uS,.07,.34); if(uMode>0){ float hatch=.44; col=mix(col,pc,hatch); if(ed>.5-th*1.4) col=mix(col,pc*.55,.85); } else if(ed>.5-th&&!wet) col=mix(col,pc,uLines); }
   }
   // clouds drift over, rain darkens
-  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=1.-cs; col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
+  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=mix(vec3(1.-cs),vec3(1.-cs*.92,1.-cs*.55,1.-cs*.12),snw); /* a shadow on snow is blue, not grey */ col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
   vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
   
   // the Long Night: northern lights move over the snow
@@ -177,11 +178,14 @@ const FS_SPRITE = `#version 300 es
 precision highp float; precision mediump sampler2D;
 uniform sampler2D uT,uL; uniform vec2 uRes; uniform vec3 uAmb; uniform vec4 uShadow; uniform float uRain;
 in vec2 vUV; flat in vec4 vF; flat in vec4 v0,v1,v2,v3,vX; in float vH; out vec4 o;
+/* one spot of a person: the picture holds codes for skin, hair and clothes */
+vec4 man(vec2 uv){ vec4 c=textureLod(uT,uv,0.); if(c.a<.5) return vec4(0.); float sh=c.r*2.; int m=int(c.g*255./16.+.5); vec3 k=m==1?v0.rgb:m==2?v1.rgb:m==3?v2.rgb:m==4?v3.rgb:m==5?vec3(.46,.33,.23):m==6?vec3(.78,.82,.86):m==7?vec3(.96,.93,.88):m==8?vec3(.55,.38,.23):vec3(.17,.125,.13); return vec4(clamp(k*sh,0.,1.),1.); }
 void main(){
   vec4 c; float al=vF.w/255.;
-  if(vF.x>.5&&vF.x<1.5){ c=textureLod(uT,vUV,0.); if(c.a<.5) discard; float sh=c.r*2.; int m=int(c.g*255./16.+.5); vec3 k=m==1?v0.rgb:m==2?v1.rgb:m==3?v2.rgb:m==4?v3.rgb:m==5?vec3(.46,.33,.23):m==6?vec3(.78,.82,.86):m==7?vec3(.96,.93,.88):m==8?vec3(.55,.38,.23):vec3(.17,.125,.13); c=vec4(clamp(k*sh,0.,1.),1.); }
+  if(vF.x>.5&&vF.x<1.5){ vec2 a=dFdx(vUV)*.25, b=dFdy(vUV)*.25, ts=vec2(textureSize(uT,0))*4.; if(max(length(a*ts),length(b*ts))>1.06){ c=(man(vUV+a+b)+man(vUV+a-b)+man(vUV-a+b)+man(vUV-a-b))*.25; if(c.a<.3) discard; } /* seen small: the average colour of four spots, so nothing flickers */ else { c=man(vUV); if(c.a<.5) discard; } }
   else if(vF.x>2.5){ c=vec4(v0.rgb,1.); }
-  else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb; }
+  else { c=texture(uT,vUV); if(c.a<.04) discard; c.rgb*=v0.rgb;
+    if(vX.z>0.&&c.a>.985&&c.a<.9985){ float r=(1.-c.a)*255., k=clamp(vX.z*3.4-r+.4,0.,1.)*min(r,1.)*.94, l=dot(c.rgb,vec3(.30,.55,.15)); c.rgb=mix(c.rgb,mix(vec3(.60,.70,.88),vec3(.96,.98,1.),smoothstep(.10,.50,l)),k); } } /* snow on roofs: the depth of a roof pixel is in its alpha, 254 near the top, 252 at the eaves */
   if(vX.x>0.&&vH>vX.x) discard;
   if(uShadow.z>0.){ if(c.a<.4) discard; o=vec4(0.,0.,0.,1.-uShadow.w*al); return; }
   if(vF.x<1.5||vF.x>2.5){ vec3 li=texture(uL,gl_FragCoord.xy/uRes).rgb*2.; li=mix(li,uAmb,.25); { float mx=max(li.r,max(li.g,li.b)); if(mx>1.15) li*=mix(1.,1.15/mx,.88); } c.rgb*=max(li,vec3(.06))*mix(vec3(1.),vec3(.84,.88,.94),uRain*.7); }
@@ -207,7 +211,7 @@ class Batch {
     f[o] = x; f[o + 1] = y; f[o + 2] = z; f[o + 3] = sc; f[o + 4] = rot; u[o + 5] = s[0] | s[1] << 16; u[o + 6] = s[2] | s[3] << 16; u[o + 7] = (s[4] & 0xffff) | s[5] << 16; u[o + 8] = mode | (flip ? 256 : 0) | sway << 16 | alpha << 24; u[o + 9] = c0; u[o + 10] = c1; u[o + 11] = c2; u[o + 12] = c3; u[o + 13] = clip | bias << 8;
   }
 }
-const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer
+const WHITE = 0xffffffff, BIAS0 = 128;   // bias: 128 = none, each step is 1/32 tile nearer; add roofSnow(tile) << 8 for a building with snow on its roof
 function spriteAttribs(gl) {
   const st = SW * 4, a = (l, n, t, nm, o) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, st, o); gl.vertexAttribDivisor(l, 1); };
   a(1, 4, gl.FLOAT, false, 0); a(2, 1, gl.FLOAT, false, 16); a(3, 4, gl.UNSIGNED_SHORT, false, 20); a(4, 2, gl.SHORT, false, 28); a(5, 4, gl.UNSIGNED_BYTE, false, 32); a(6, 4, gl.UNSIGNED_BYTE, true, 36); a(7, 4, gl.UNSIGNED_BYTE, true, 40); a(8, 4, gl.UNSIGNED_BYTE, true, 44); a(9, 4, gl.UNSIGNED_BYTE, true, 48); a(10, 4, gl.UNSIGNED_BYTE, true, 52);

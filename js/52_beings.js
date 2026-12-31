@@ -80,7 +80,7 @@ const ART_KID = {
   0: { sh: 7, hip: 3, sx: [-3, 2], hw: [-1, 1], arm: 2, leg: 2, reach: 4.6, sleeve: 'Mn', leg3: 'Lk', hand: ['Ss'], boot: ['KKK'], hy: -16, hx: -4, hc: 4, bx: -3, head: ['..hHHhh..', '.hHHhhhh.', 'hHHhhhhhj', 'hHhjsSShj', 'hhjsSSSSj', 'jd#SSS#Ss', '.d#SSS#s.', '.rsSSSsr.', '..dssd...'], body: ['..sdd..', '.MMmmn.', 'MMmmmnn', 'MMmmmnn', 'CCcccbb', 'MMmmmnn'] },
   1: { sh: 8, hip: 4, sx: [-3, 2], hw: [-1, 1], arm: 2, leg: 2, reach: 5, sleeve: 'Mn', leg3: 'cb', hand: ['Ss'], boot: ['KKK'], hy: -17, hx: -5, hc: 5, bx: -3, head: ['...hHHhh..', '..hHHhhhh.', '.hHHhhhhhj', 'S.HhjsSShj', 'sSsjsSSSs.', '.sd#SSS#s.', '.hd#SSS#s.', '.hhrSSSr..', '.hj.dsd...', '..j.......'], body: ['..sdd..', '.MMmmn.', 'MMmmmnn', 'MMcccnn', 'MMmmmnn', 'cCcCcbb'] },
   2: { sh: 6, hip: 2, sx: [-3, 3], hw: [-2, 1], arm: 2, leg: 3, reach: 3.8, sleeve: 'Mn', leg3: 'Llk', hand: ['Ss'], boot: ['KKKK'], hy: -14, hx: -5, hc: 5, bx: -4, head: ['..h.hHhh..', '.hHHHhhhh.', 'hHHhhhhhhj', 'hHhsSSSShj', 'hjs#SSS#Ss', '.ds#SSS#SS', '.drsSSSsrs', '..ddsssd..'], body: ['..ssdd...', '.MMmmmnn.', 'MMMmmmnnn', 'LLlIIllkk', 'MMmmmmnnn'] },
-  3: { sh: 7, hip: 3, sx: [-4, 3], hw: [-2, 1], arm: 2, leg: 2, reach: 4.8, sleeve: 'Sd', leg3: 'Sd', hand: ['Ss'], boot: ['KKK'], hy: -16, hx: -4, hc: 4, bx: -4, bare: 1, head: ['....hj...', '...hhj...', '.sSSSSss.', 'sSSSSSSSs', 'SsddsSdds', 'sSw#SSw#s', 'ssssSSsss', '.dwsSSwd.', '..ddrdd..'], body: ['..ssdd..', '.kSSsdd.', 'SSkSsdkd', '.SSkkdd.', '.LLIlkk.', '.CCccbb.', '.C.Cb.b.'] },
+  3: { sh: 7, hip: 3, sx: [-4, 3], hw: [-2, 1], arm: 2, leg: 2, reach: 4.8, sleeve: 'Sd', leg3: 'Sd', hand: ['Ss'], boot: ['KKK'], hy: -16, hx: -4, hc: 4, bx: -4, bare: 1, head: ['....hj...', '...hhj...', '.sSSSSss.', 'sSSSSSSSs', 'SsddsSdds', 'sSw#SSw#s', 'ssssSSsss', '.dwsSSwd.', '..ddrdd..'], body: ['..ssdd..', '.MMmmnn.', 'SMMmmnnd', '.MMmmnn.', '.LLIlkk.', '.CCccbb.', '.C.Cb.b.'] },
   4: { brim: 3, sh: 5, hip: 2, sx: [-3, 2], hw: [-1, 1], arm: 2, leg: 2, reach: 3.4, sleeve: 'Mn', leg3: 'Lk', hand: ['S'], boot: ['KKK'], hy: -14, hx: -4, hc: 3, bx: -3, head: ['..c......', '..Cb.....', '.CCcb....', '.CCccb...', 'CCccccb..', 'BbbbbbbB.', 'hs#SS#Ss.', 'hd#SS#SSs', '.rsSSSrs.', '..dssd...'], body: ['..sdd..', 'MMmmmnn', 'MMmmmnn', 'LLIllkk', 'MMmmnnn'] },
 };
 /* poses: near arm [elbow, hand], far arm, near leg [knee, foot], far leg (from the ground centre), body shift */
@@ -152,7 +152,10 @@ const ART_THINGS = {
   t_staff: [['..GGg..', '.G...g.', '.G.Y.f.', '.g...f.', '..gff..', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...o...', '...p...', '...o...', '...o...', '...o...', '...q...'], 3, 14],
   t_lute: [['..QQ...', '..oq...', '..oq...', '..oq...', '..oq...', '..oq...', '.OOop..', 'OOoopq.', 'Oo##opq', 'Oo##opq', 'OooopqQ', '.oopqQ.', '..pqQ..'], 3, 6],
   t_book: [['TrrrrrTT', 'rwwwwrtW', 'rrGrrrtW', 'rGgGrrtW', 'rrGrrrtW', 'rrrrrrtW', 'rwwwwrtW', 'TTTTTTTT', '.WWWWWWv'], 3, 5],
+  t_staf: [['..OOOo...', '.Oq..qo..', '.o....qo.', '.o.....o.', '.q....oq.', '.....oq..', '....oq...', '....o....', '....p....', '....o....', '....o....', '....o....', '....o....', '....o....', '....p....', '....o....', '....o....', '....o....', '....o....', '....o....', '....p....', '....o....', '....q....'], 4, 14],
   t_cane: [['.ooo..', 'oq.oq.', 'o..oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...oq.', '...pQ.'], 3, 2],
+  /* the flame comes from the game: it starts at 0.72 of the height above the hand, just inside the charred rag */
+  t_torch: [['.xQ..', 'xtcQ.', 'xrtQ#', 'jhrt#', '.uUy.', '..o..', '..o..', '..p..', '..o..', '..o..', '..o..', '..p..', '..q..'], 2, 10],
   t_mug: [['.wwww..', 'wWwwWW.', 'opopqII', 'opopq.I', 'uuuuU.I', 'opopqII', 'opopqU.', '.qqqQ..'], 2, 4],
   i_wood: [['....OoppQ...', '...OGoqppQ..', '...oogpqpQ..', '....qqppQQ..', '.OoppQOoppQ.', 'OGoqpOGoqppQ', 'oogpqoogpqpQ', '.qqpp.qqppQ.'], 6, 7],
   i_stone: [['...MMm....', '..MMmmz...', '.MMmmmzZ..', '.mmmmzzZMm', 'MMmzzzZMmz', 'MmmzZZMmzZ', 'zzzZZZzzZZ'], 5, 6],
@@ -212,10 +215,6 @@ function artThings(add) {
    letters a..f = coat from dark to light; the rest has fixed colours */
 const ART_FUR = { '#': pxHex('#241824'), w: pxHex('#fbf5e6'), W: pxHex('#d9cdbb'), p: pxHex('#e89a94'), P: pxHex('#b9686a'), k: pxHex('#4a3a42'), K: pxHex('#33262f'), o: pxHex('#cdb48a'), O: pxHex('#f0dcb0'), q: pxHex('#8f7452'), h: pxHex('#3a2a30'), H: pxHex('#5d4a4a'), y: pxHex('#f2d27a'), n: pxHex('#241824') };
 const ART_BEAST = {
-  schaap: { ramp: '#6d6070 #a3958f #cfc1ad #e9dfca #f8f3e4 #ffffff', bx: -11, by: -16, body: ['....deefeedd......', '..deefeefeeeddc...', '.deeefeeefeeeedc..', 'deefeeefeeefeeddc.', 'deeeefeeedeeeeedc.', 'ceedeeeeeeeedeedcb', 'cdeeeedeeeeeeeddcb', 'cddeeeeeedeeeddcb.', '.cdddeedddeeddccb.', '..ccdddccdddcccb..', '...bccccccccccb...'],
-    head: ['..eef...', '.eeeeHH.', 'HHeHHHHH', '.HHHH#HH', '..HHHHHh', '..hHHHh.', '...hhh..'], hx: 4, hy: -16, graze: [1, 7], sleep: [1, 4], legs: [-7, -4, 2, 5], top: -6, lw: 2, leg: ['H', 'h'], hoof: 'n' },
-  zwijn: { ramp: '#33262e #4e3a3b #6d5147 #8a6a55 #a98769 #c9a985', bx: -13, by: -17, body: ['.......cdeedcb..........', '.....bcdddeeedcb........', '...abcddddddeeddc.......', '..abcccddddddddddcb.....', '.abcccccddddddddccccb...', 'a.bccccccdddddccccccb...', 'a.bccccccccccccccccc....', 'a.abcccccccccccccccc....', '..abbcccccccccccbcb.....', '...abbbccccccccbbb......', '....abbbbbbbbbbb........'],
-    head: ['.b.cb.....', 'bccdcb....', 'bcdddcc...', 'bcdd#dccb.', 'bccdddddcp', 'abcccddccP', '.abcwcccb.', '..abwbb...'], hx: 4, hy: -14, graze: [1, 5], sleep: [1, 4], legs: [-8, -5, 2, 5], top: -7, lw: 3, leg: ['b', 'a'], hoof: 'n' },
   hinde: { ramp: '#4a2c2e #754636 #a2683f #c48a52 #dfb074 #f2d6a4', bx: -13, by: -18, body: ['.cddeeedddddccb......', 'cddeefeefeedddccb....', 'wdeeeedeeeeeddddcc...', 'wcddefdeefdedddddcc..', 'wcdddddddddddddddcc..', '.bccdddddddddddccc...', '..bbccddddddddccb....', '...aabccccccccba.....', '.....abfffffba.......'],
     head: ['.e..e.....', 'ddd.dd....', '.bcddddd..', '..cdd#dddk', '..cddddffk', '..cddff...', '.bcdf.....', '.bcdf.....', 'bccdf.....', 'bccdd.....', 'bccdd.....'], hx: 3, hy: -26, headG: ['bccd......', 'bccdd.....', '.bccdd....', '..bccde...', '...bcddee.', '..edccdddd', '.dd.cdd#dd', '....ccdddk', '.....cdffk', '......cff.'], gx: 5, gy: -16, sleep: [0, 5], legs: [-10, -7, 2, 5], top: -11, lw: 2, leg: ['c', 'b'], hoof: 'n' },
   hert: { ramp: '#43262b #6b3f33 #95593a #b87845 #d59d62 #ecc890', bx: -14, by: -20, body: ['.cddeeeeddddddcb......', 'cddeeeedeeeeddddcb....', 'wdeeeeeeeeeedddddcc...', 'wcddeeeeeeeddddddccb..', 'wcddddddddddddddddcb..', '.bccdddddddddddddccb..', '.abbcccddddddddccbb...', '..aabbccccccccccb.....', '....aabfffffbba.......'],
@@ -224,8 +223,6 @@ const ART_BEAST = {
     head: ['O............O', 'oO..........Oo', '.oOo..cd..oOo.', '..ooqdeeedqo..', '...cdeeeeed...', '.bbdeeeeedecb.', '..cddededede..', '..bcdd.dd.dc..', '..bcd#dd#ddd..', '..bcdcddcddd..', '...bcfffffc...', '...bffnffnf...', '....bfffff....'], hx: 4, hy: -24, graze: [2, 8], sleep: [0, 7], legs: [-14, -10, 1, 5], top: -9, lw: 4, leg: ['b', 'a'], hoof: 'n' },
   wolf: { ramp: '#33323f #50505f #737683 #979ba4 #bcc0c4 #dfe0dd', bx: -11, by: -16, body: ['..bccdddddccb.....', '.bcccdddddddccc...', 'bccccddddddddcccd.', 'bbccccdddddddddddd', '.bbcccccddddddddde', '..bbccccccccceeee.', '...abbccccceeee...', '.....abbbb........'],
     head: ['...b..b....', '..bcb.cb...', '..bccccc...', '.bccddcddc.', 'bccdd#ddddc', 'bccdddeeeen', 'bcddeeeeee.', '.cdeeee....', '..eeee.....'], hx: 4, hy: -20, graze: [1, 8], sleep: [0, 6], tail: ['bb......', 'bccb....', '.bccccb.', '..bcdddc', '...bcdde', '....bccd'], tx: -17, ty: -15, legs: [-8, -5, 3, 6], top: -9, lw: 2, leg: ['c', 'b'], hoof: 'b' },
-  beer: { ramp: '#2f1e26 #4c3030 #6b4538 #8a5e45 #a97b57 #cda37a', bx: -18, by: -23, body: ['......bccddddccb..........', '....bccdddeeddddcb........', '..bccdddeeeeedddddcb......', '.bccddddeeeeeeddddddcb....', 'bbccdddddeeeeddddddddcc...', 'bbcccdddddddddddddddddcc..', 'bbccccdddddddddddddddccc..', 'abbccccdddddddddddddcccc..', 'abbcccccddddddddddcccccb..', 'aabbccccccddddddccccccbb..', '.aabbcccccccccccccccbbb...', '..aabbbcccccccccccbbbb....', '...aabbbbbbbbbbbbbbbb.....', '....aaabbbbbbbbbaaa.......'],
-    head: ['.bb....bb....', 'bcdb..bcdb...', 'bcddccddcb...', '.cddddddddc..', 'bcddd#dddddc.', 'bcdddddeeeenn', 'bccddddeefeen', '.bccddeeefee.', '..bccdddeee..', '...bbcccc....'], hx: 5, hy: -22, graze: [2, 8], sleep: [1, 7], legs: [-13, -8, 3, 8], top: -9, lw: 5, leg: ['b', 'a'], hoof: 'a' },
 };
 const ART_RABBIT = {
   g0: ['......b.b...', '......dbdb..', '......rbrd..', '......dbdd..', '..bccccddd..', '.bcccccdddd.', 'bccccccd#dd.', 'wdccccccdddp', 'wbccccccddd.', '.bbccccbbd..', '..dddd..dd..'],
@@ -247,13 +244,12 @@ function artBeast(k, pose) {
   const h = new PxCanvas(24, 24); h.map(H, p, 1, 1); const o = []; for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (!h.get(x, y)) { const c = cv.get(X + hx + x - 1, G + hy + y - 1); if (c && (h.get(x + 1, y) || h.get(x, y - 1))) o.push(X + hx + x - 1, G + hy + y - 1, pxMix(c, PX_INK, 0.42)); } for (let i = 0; i < o.length; i += 3) cv.set(o[i], o[i + 1], o[i + 2]); cv.blit(h, X + hx - 1, G + hy - 1);
   cv.outline(0.72, 0.58); return [cv, X, G];
 }
-/* tame kinds: the white deer of the elves, the war wolf and the boar of the orcs */
+/* tame kinds: the white deer of the elves, the war wolf of the orcs */
 ART_BEAST.tamhert = { ...ART_BEAST.hert, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff', pal: { O: '#fff3b0', o: '#f2c94c', q: '#b98a2a' } };
 ART_BEAST.tamhinde = { ...ART_BEAST.hinde, ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff' };
 ART_BEAST.tamwolf = { ...ART_BEAST.wolf, ramp: '#1e1c26 #34323e #4e4e5a #6c6e7a #8e929a #b4b8ba', pal: { r: '#c43a30', R: '#7d2030', v: '#7a5a3a', V: '#523a2c', i: '#f3ead0' }, gear: [['..i....i..', '.VvvvvvvV.', 'RrVvvvvVrR', '.rR....Rr.', '..r....r..'], -7, -18] };
-ART_BEAST.tamzwijn = { ...ART_BEAST.zwijn, pal: { r: '#c43a30', R: '#7d2030', i: '#f3ead0' }, gear: [['r', 'R', 'r', 'R', 'r', 'R'], 2, -15] };
 const ART_BPOSE = ['w0', 'w1', 'w2', 'w3', 'g0', 'z0'];
-function artBeasts(add) { for (const k of ['schaap', 'konijn', 'hert', 'hinde', 'zwijn', 'koe', 'wolf', 'beer', 'tamhert', 'tamhinde', 'tamwolf', 'tamzwijn']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
+function artBeasts(add) { for (const k of ['konijn', 'hert', 'hinde', 'koe', 'wolf', 'tamhert', 'tamhinde', 'tamwolf']) for (const p of ART_BPOSE) add(`a_${k}_${p}`, ...artBeast(k, p)); }
 /* ------------------------------------------------------------------ more animals
    A four-legged animal is built from soft ovals (the coat), a drawn head on a neck, a tail and four legs that step.
    Everything is given from the point on the ground under the middle of the body; the animal looks to the right. */
@@ -287,53 +283,67 @@ function artLegQ(cv, x, yt, yg, w0, w1, C, o = {}) {
 function artStamp(cv, rows, pal, x, y, flip) { const hh = rows.length, ww = Math.max(...rows.map(r => r.length)), at = (i, j) => { const r = rows[j]; if (!r) return 0; const c = r[flip ? ww - 1 - i : i]; return c && c !== '.' && c !== ' ' ? pal[c] : 0; }, o = []; for (let j = -1; j <= hh; j++) for (let i = -1; i <= ww; i++) if (!at(i, j) && (at(i + 1, j) || at(i, j - 1) || at(i - 1, j) || at(i, j + 1))) { const c = cv.get(x + i, y + j); if (c >>> 24 === 255) o.push(x + i, y + j, pxMix(c, PX_INK, 0.4)); } for (let k = 0; k < o.length; k += 3) cv.set(o[k], o[k + 1], o[k + 2]); for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const c = at(i, j); if (c) cv.set(x + i, y + j, c); } }
 
 const ART_ZOO = {
-  paard: { ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -17, 11, 5.5], [-8, -17.6, 5.6, 6.3], [8, -17.2, 5, 6.4]], leg: [12, 3.4, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'cbax', lf: 'baax', sock: [0.45, 'mMMx'], bend: [-0.9, 0.3],
+  paard: { rest: [1, 2], ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -17, 11, 5.5], [-8, -17.6, 5.6, 6.3], [8, -17.2, 5, 6.4]], leg: [12, 3.4, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'cbax', lf: 'baax', sock: [0.45, 'mMMx'], bend: [-0.9, 0.3],
     neck: [9, -19, 7, 4.4], na: [2, 4], mane: 'Mm', head: ['.dc......', 'cddd.....', 'cdd#dd...', '.cdddddd.', '..ccdddee', '....ccdek', '......ckk'], hx: 13, hy: -32, hg: [5, 21], hz: [3, 12], tail: [[[-12, -21], [-16, -18], [-16, -8]], 3, 2.2, 'M', 'm'] },
   tampaard: { like: 'paard', ramp: '#2f1a22 #55302a #7e4a30 #a56a3c #c68d52 #e3b67c', sock: [0.55, 'wWSx'], head: ['.dc......', 'cddd.....', 'cdw#dd...', '.cdwwddd.', '..ccwwdee', '....ccwwk', '......ckk'], collar: 1 },
   vos: { cw: 56, ch: 40, ramp: '#4a2420 #7e3c22 #b05a26 #d87e30 #f0a54c #fbd08a', B: [[0, -8.4, 7, 3.3], [-5, -8.6, 3.6, 3.7], [5, -8.8, 3.6, 3.8], [-10, -8, 4.6, 2.7, -0.3, 0, 1], [-14.4, -6.6, 2.7, 2.2, 0, 1, 1]], R2: '#8a8f9c #b9bfc8 #dfe3e6 #ffffff #ffffff #ffffff', leg: [5, 2, 1.4, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'XXxx', lf: 'xxxx', bend: [-0.5, 0.2],
     neck: [5, -10, 4, 3.4], na: [1, 4], head: ['c...c...', 'Xc.cX...', 'ceeedc..', 'cee#eee.', '.ceeeewn', '..wwwww.', '...ww...'], hx: 5, hy: -17, hg: [3, 9], hz: [2, 7] },
   poolvos: { like: 'vos', ramp: '#7a7f92 #a7adbb #cdd3da #e6eaee #f6f8fa #ffffff', lc: 'edcc', lf: 'dccb', head: ['c...c...', 'dc.cd...', 'ceeedc..', 'cee#eee.', '.ceeeefn', '..fffff.', '...ff...'] },
-  geit: { cw: 56, ch: 48, ramp: '#3a2e30 #5e4c44 #84705c #a69476 #c5b796 #e2d8ba', B: [[0, -11, 7.4, 4], [-5, -11.3, 4, 4.3], [4.6, -11.6, 4, 4.6]], leg: [7, 2.4, 1.6, 2, 2], lx: [-6, -4, 4, 6], lc: 'cbak', lf: 'baak', bend: [-0.6, 0.2], fur: [2, 3.4, 0.9],
+  geit: { rest: [1, 2], cw: 56, ch: 48, ramp: '#3a2e30 #5e4c44 #84705c #a69476 #c5b796 #e2d8ba', B: [[0, -11, 7.4, 4], [-5, -11.3, 4, 4.3], [4.6, -11.6, 4, 4.6]], leg: [7, 2.4, 1.6, 2, 2], lx: [-6, -4, 4, 6], lc: 'cbak', lf: 'baak', bend: [-0.6, 0.2], fur: [2, 3.4, 0.9],
     neck: [6, -13, 5, 3.6], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#ddd.', '.cdddee', '..ccden', '...ee..', '...e...'], hx: 8, hy: -21, hg: [3, 13], hz: [1, 8], horn: [[[10, -20], [8, -25], [3, -27], [-1, -24]], 2.4, 1, 'oOq'], tail: [[[-9, -14], [-11, -16]], 2, 1.4, 'c', 'b'] },
   tamgeit: { like: 'geit', ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', lc: 'edck', lf: 'dcbk', horn: [[[10, -20], [9, -23], [7, -24]], 1.6, 1, 'oOq'], udder: [-6, -7], bell: 1 },
   leeuwin: { cw: 72, ch: 48, ramp: '#4a2e26 #7a5232 #a67a40 #c99e54 #e2c078 #f4dea6', B: [[0, -14, 10.5, 4.9], [-8, -13.4, 5.2, 5.4], [7, -13.6, 5.6, 5.8]], leg: [8, 3, 2.4, 2.6, 2], lx: [-9, -6, 6, 9], lc: 'dcbb', lf: 'cbaa', bend: [-0.7, 0.3], paw: 1,
     neck: [8, -15, 7, 6], na: [1, 4], head: ['.cc......', 'cddcc....', 'cddddddd.', 'cdd#ddeee', 'cdddddeen', '.cddddee.', '..cddee..'], hx: 10, hy: -22, hg: [3, 10], hz: [2, 8], tail: [[[-12, -15], [-17, -11], [-20, -15], [-19, -20]], 1.7, 1.4, 'c', 'b'], tuft: 'M' },
   leeuw: { like: 'leeuwin', maneB: [[8.5, -16.5, 7, 8.2], [11, -21, 6, 6]], maneR: '#2e1a1e #4d2a22 #71402a #965a30 #b87a3e #d49c58', hy: -23, hx: 11 },
   tijger: { like: 'leeuwin', ramp: '#4a2418 #8a4420 #c26a24 #e8912e #f8b64e #fdd98a', B: [[0, -13.6, 12, 4.8], [-9, -13.2, 5.2, 5.2], [8, -13.4, 5.4, 5.6]], lx: [-10, -7, 7, 10], stripes: 1, head: ['.xc......', 'cddcx....', 'cdxddddd.', 'cdd#dxwww', 'cxddddwwn', '.cdxdwww.', '..cwwww..'], hx: 11, tail: [[[-13, -15], [-18, -11], [-22, -14], [-22, -19]], 1.8, 1.6, 'd', 'x'], tuft: 'x' },
-  kameel: { cw: 72, ch: 68, ramp: '#5a3a2c #8a6040 #b58a58 #d4ae76 #e9cf9c #f8ebc8', B: [[0, -21, 10.5, 5.6], [-8, -20.5, 5.4, 6.2], [8, -20.6, 4.8, 6.6], [-1, -27, 6.4, 5.2, 0.2]], leg: [15, 3, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'dcbv', lf: 'cbav', bend: [-0.5, 0.3], fh: 2, knee: 1,
+  kameel: { rest: [0, 2], cw: 72, ch: 68, ramp: '#5a3a2c #8a6040 #b58a58 #d4ae76 #e9cf9c #f8ebc8', B: [[0, -21, 10.5, 5.6], [-8, -20.5, 5.4, 6.2], [8, -20.6, 4.8, 6.6], [-1, -27, 6.4, 5.2, 0.2]], leg: [15, 3, 2, 2.6, 3], lx: [-9, -6, 7, 10], lc: 'dcbv', lf: 'cbav', bend: [-0.5, 0.3], fh: 2, knee: 1,
     neck: [[[10, -21], [15, -21], [17, -28], [17, -35]], 5, 3.2], na: [1, 4], head: ['.dd.....', 'cddddd..', 'cd#dddde', '.cdddddn', '..ccdde.'], hx: 15, hy: -40, hg: [6, 30], hz: [4, 18], tail: [[[-12, -23], [-14, -18], [-13, -13]], 1.6, 1.4, 'c', 'b'] },
   zebra: { like: 'paard', ramp: '#6a6672 #9a96a0 #c8c5c8 #e6e4e2 #f7f6f2 #ffffff', zeb: 1, mane: 'xX', sock: null, lc: 'edcx', lf: 'dcbx', bands: 'x', head: ['.dx......', 'xddx.....', 'cxd#xd...', '.cdxdxdd.', '..xcdxdee', '....xcdXX', '......XXX'], tail: [[[-12, -21], [-15, -18], [-15, -10]], 2, 1.6, 'd', 'e'], tuft: 'x' },
-  veulen: { cw: 56, ch: 48, ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -14, 7, 3.6], [-5, -14.4, 3.8, 4.2], [5, -14.2, 3.4, 4.3]], leg: [10, 2.2, 1.5, 2.2, 3], lx: [-6, -4, 4, 6], lc: 'cbax', lf: 'baax', bend: [-0.8, 0.3],
+  veulen: { rest: [0, 2], cw: 56, ch: 48, ramp: '#3d2a2c #6b4a36 #987043 #bf9657 #dcbc7c #f2dca8', B: [[0, -14, 7, 3.6], [-5, -14.4, 3.8, 4.2], [5, -14.2, 3.4, 4.3]], leg: [10, 2.2, 1.5, 2.2, 3], lx: [-6, -4, 4, 6], lc: 'cbax', lf: 'baax', bend: [-0.8, 0.3],
     neck: [5, -16, 4.6, 3.2], na: [1, 3], mane: 'Mm', head: ['.dc....', 'cddd...', 'cd#ddd.', '.ccddde', '...ccek'], hx: 8, hy: -25, hg: [3, 17], hz: [2, 10], tail: [[[-8, -16], [-10, -14], [-10, -10]], 2.4, 1.8, 'M', 'm'] },
-  rendier: { cw: 64, ch: 64, ramp: '#3a3034 #5c4c48 #80705e #a49478 #c6b898 #e4dcc0', R2: '#8a8f9c #b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff', B: [[0, -15, 9.5, 5], [-7, -15.4, 5, 5.6], [7, -15, 5, 6.4], [8.4, -13.4, 3.4, 4.6, 0, 1]], leg: [10, 2.6, 1.8, 2.2, 2], lx: [-8, -5, 6, 9], lc: 'cbak', lf: 'baak', sock: [0.6, 'edck'], bend: [-0.7, 0.3],
+  rendier: { rest: [1, 2], cw: 64, ch: 64, ramp: '#3a3034 #5c4c48 #80705e #a49478 #c6b898 #e4dcc0', R2: '#8a8f9c #b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff', B: [[0, -15, 9.5, 5], [-7, -15.4, 5, 5.6], [7, -15, 5, 6.4], [8.4, -13.4, 3.4, 4.6, 0, 1]], leg: [10, 2.6, 1.8, 2.2, 2], lx: [-8, -5, 6, 9], lc: 'cbak', lf: 'baak', sock: [0.6, 'edck'], bend: [-0.7, 0.3],
     neck: [8, -18, 6.4, 4.6], na: [1, 3], head: ['.dc.....', 'cddd....', 'cd#ddd..', '.cdddde.', '..ccdenn', '....ee..'], hx: 11, hy: -28, hg: [4, 19], hz: [2, 11], tail: [[[-10, -18], [-12, -17]], 2.4, 2, 'f', 'e'],
     antler: [[[13, -27], [10, -33], [12, -38], [17, -40]], [[11, -32], [7, -36]], [[11.6, -36], [10, -41]], [[14, -27], [18, -30], [20, -29]], [[15, -39], [16, -43]]] },
   ijsbeer: { cw: 72, ch: 48, ramp: '#8a8478 #b5b0a2 #d8d4c6 #eeebe0 #faf8f0 #ffffff', B: [[0, -14, 12, 6.4], [-9, -14.4, 6.6, 7.4], [8, -14, 6, 7]], leg: [8, 4.6, 4, 2.4, 2], lx: [-10, -6, 6, 10], lc: 'edcc', lf: 'dcbb', bend: [-0.5, 0.2], paw: 1,
     neck: [11, -15, 8, 6], na: [1, 3], head: ['.dd......', 'cdddd....', 'cdd#dddd.', 'cddddddfn', '.cddddff.', '..ccdd...'], hx: 14, hy: -20, hg: [2, 11], hz: [2, 9], tail: [[[-15, -15], [-17, -13]], 2.6, 2, 'd', 'c'] },
-  antilope: { cw: 56, ch: 56, ramp: '#4a2e22 #7a4e2e #a8743c #cf9a52 #e8c07c #f8e2b0', B: [[0, -14.6, 8, 3.8], [-6, -14.8, 4, 4.4], [6, -14.6, 3.8, 4.6]], belly: [-13.4, 'V'], leg: [11, 2, 1.3, 2.4, 3], lx: [-7, -5, 5, 7], lc: 'dcbx', lf: 'cbax', bend: [-0.8, 0.3],
+  antilope: { rest: [1, 2], cw: 56, ch: 56, ramp: '#4a2e22 #7a4e2e #a8743c #cf9a52 #e8c07c #f8e2b0', B: [[0, -14.6, 8, 3.8], [-6, -14.8, 4, 4.4], [6, -14.6, 3.8, 4.6]], belly: [-13.4, 'V'], leg: [11, 2, 1.3, 2.4, 3], lx: [-7, -5, 5, 7], lc: 'dcbx', lf: 'cbax', bend: [-0.8, 0.3],
     neck: [6, -17, 4.4, 3], na: [1, 3], head: ['.dc....', 'cddd...', 'cd#dde.', '.ccdden', '...ee..'], hx: 8, hy: -26, hg: [4, 19], hz: [2, 11], hornT: [[[10, -27], [10, -29], [9, -31], [9, -33], [10, -35], [11, -36]], [[8, -27], [7, -29], [7, -32], [8, -34], [8, -35]]], tail: [[[-9, -17], [-10, -13]], 1.4, 1.2, 'x', 'X'] },
   aap: { cw: 48, ch: 40, ramp: '#33241e #574030 #7c5e42 #a07e58 #c2a074 #dec196', B: [[0, -9, 6, 3.4], [-4.5, -9, 3.4, 3.8], [4, -9.6, 3.4, 4]], leg: [6, 2.2, 1.6, 2, 2], lx: [-5, -3, 3, 5], lc: 'cbab', lf: 'baaa', bend: [-0.6, 0.3], paw: 1,
     neck: [4, -11, 4, 3.6], na: [1, 3], head: ['.cdd..', 'cdddd.', 'cdooo.', 'cdo#oo', '.cooo.', '..oo..'], hx: 4, hy: -17, hg: [2, 7], hz: [1, 6], tail: [[[-7, -10], [-11, -12], [-13, -17], [-10, -20], [-8, -18]], 1.5, 1.3, 'c', 'b'] },
   krokodil: { cw: 80, ch: 28, ax: 38, ramp: '#1e2a22 #33442c #4e6236 #6c8242 #8ea256 #b4c276', B: [[-24, -4, 7, 1.7, 0, 0, 1], [-16, -4.8, 7, 2.7, 0, 0, 1], [-5, -5.6, 9, 3.6], [6, -5.6, 6, 3.4]], belly: [-3.6, 0, 'O'], ridge: [-28, 10], leg: [3, 2.6, 2.2, 1.6, 1], lx: [-9, -6, 5, 8], lc: 'cbab', lf: 'baaa', paw: 3, lie: 0, hi: 4.3, lo: 1.6,
     head: ['..cc........', '.cdddcc.....', 'cd#ddddddddc', '.wcwcwcwcwc.', '..bcccccccc.'], hx: 9, hy: -9, hg: [0, 1], hz: [0, 3] },
+  beer: { cw: 72, ch: 48, ramp: '#2f1e26 #4c3030 #6b4538 #8a5e45 #a97b57 #cda37a', B: [[0, -14.4, 12, 6.6], [-9, -14.4, 6.6, 7.4], [6.5, -16, 7, 7.6], [2, -19, 5, 3.4]], leg: [8, 4.8, 4, 2.4, 2], lx: [-10, -6, 6, 10], lc: 'cbba', lf: 'baaa', bend: [-0.5, 0.2], paw: 1, fur: [2.6, 3, 1], rag: 0.4, ragV: 1,
+    neck: [10, -16, 9, 7.4], na: [1, 4], head: ['.cb..cb...', 'cdcccdcb..', 'cdddddddc.', 'cddd#ddde..', 'cdddddeffnn', 'bcddddeeffn', '.bccddeee..', '...bccc....'], hx: 12, hy: -23, hg: [3, 13], hz: [2, 11], tail: [[[-15, -16], [-16, -14]], 2.8, 2.2, 'c', 'b'] },
+  zwijn: { cw: 56, ch: 44, ramp: '#33262e #4e3a3b #6d5147 #8a6a55 #a98769 #c9a985', B: [[0, -11, 9.4, 5.2], [-6, -10.4, 4.8, 4.9], [5, -12, 6, 6.4]], leg: [6, 2.4, 1.8, 1.8, 2], lx: [-8, -6, 4, 6], lc: 'cbbn', lf: 'baan', bend: [-0.4, 0.2], fur: [2.2, 3, 1.2], rag: 0.5, ragV: 1, ridge: [-7, 8], ridgeT: 24,
+    neck: [7, -13, 8, 6.6], na: [1, 4], head: ['.bb........', '.bccb......', 'bccccc.....', 'bcc#cccd...', 'bccccccdddp', 'abcccwcdddP', '.abbbwwbb..', '...bb......'], hx: 7, hy: -18, hg: [2, 8], hz: [1, 7], tail: [[[-10, -14], [-12, -11], [-12, -8]], 1.2, 1.2, 'b', 'a'], tuft: 'a' },
+  tamzwijn: { like: 'zwijn', ramp: '#2a2430 #443a48 #5e5260 #7a6c78 #988a92 #bcb0b2', gear: [['..i.....i.', '.VvvvvvvvV', 'RrrrrrrrrR', 'RriririrrR', '.rR....Rr.', '..r....r..'], -6, -18], head: ['.bb........', '.bccb......', 'bccccc.....', 'bcc#cccd...', 'bccccccdddp', 'abycciwdddP', '.abbbiiwb..', '...bb.i....'] },
   varken: { cw: 56, ch: 40, ramp: '#7a4048 #a8606a #d08a8e #eeb0ac #fbd0c8 #ffe9e2', B: [[0, -10, 9, 5], [-6, -10, 5, 5.4], [6, -10, 5, 5.6]], leg: [5, 2.6, 2, 1.8, 2], lx: [-7, -5, 4, 6], lc: 'dcbK', lf: 'cbaK', bend: [-0.3, 0.1], side: 0.4,
     neck: [7, -11, 7, 6.4], na: [1, 3], head: ['..bc....', '.cdddd..', 'cddddddd', 'cdd#dddc', '.cddddcc', '..cddd..'], hx: 8, hy: -15, hg: [2, 7], hz: [1, 6], tail: [[[-9, -12], [-11, -14], [-12, -12], [-10.6, -11]], 1.2, 1.2, 'c', 'b'] },
   hond: { cw: 48, ch: 40, ramp: '#16121a #2a2430 #403a48 #5a5462 #7a7482 #a09aa6', R2: '#8a8f9c #b9bfc8 #dfe3e6 #f4f6f6 #ffffff #ffffff', B: [[0, -9.4, 6.4, 3.4], [-4.6, -9.6, 3.6, 3.8], [4.6, -9.8, 3.6, 4.2], [5.6, -8.4, 2.4, 3, 0, 1]], leg: [6, 2.2, 1.6, 2, 2], lx: [-5, -3, 4, 6], lc: 'dcbb', lf: 'cbaa', sock: [0.55, 'wWSW'], bend: [-0.5, 0.2], paw: 1,
     neck: [5, -11, 4.6, 3.8], na: [1, 4], head: ['.cc.....', 'cdddc...', 'ccd#dww.', '.ccdwwwn', '..wwwww.', '...ww...'], hx: 5, hy: -18, hg: [3, 9], hz: [2, 7], tail: [[[-7, -11], [-10, -14], [-9, -17]], 2.2, 1.5, 'c', 'd'], tuft: 'w' },
-  kaalschaap: { cw: 48, ch: 40, ramp: '#8a7a78 #b5a59c #d6c8ba #eadfd0 #f6efe4 #fffaf2', B: [[0, -10.6, 7.4, 4], [-5, -10.8, 4, 4.4], [5, -10.8, 3.8, 4.6]], shear: 1, leg: [6, 2.2, 1.6, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
+  kaalschaap: { rest: [1, 2], cw: 48, ch: 40, ramp: '#8a7a78 #b5a59c #d6c8ba #eadfd0 #f6efe4 #fffaf2', B: [[0, -10.6, 7.4, 4], [-5, -10.8, 4, 4.4], [5, -10.8, 3.8, 4.6]], shear: 1, leg: [6, 2.2, 1.6, 1.8, 2], lx: [-6, -4, 4, 6], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
     neck: [5, -12, 5, 4], na: [1, 2], head: ['.HH.....', 'HHHHHH..', '.HHH#HH.', '..HHHHHh', '..hHHHh.', '...hh...'], hx: 6, hy: -17, hg: [2, 9], hz: [1, 7], tail: [[[-7, -12], [-9, -10]], 2, 1.6, 'd', 'c'] },
-  lam: { cw: 40, ch: 32, ramp: '#8a7e86 #b3a9a6 #d6cec4 #ece6da #f8f5ec #ffffff', B: [[0, -8.4, 4.8, 3.3], [-3, -8.6, 3, 3.4], [3, -8.8, 3, 3.6]], fur: [2, 2, 1.2], rag: 0.5, leg: [5, 1.6, 1.3, 1.6, 2], lx: [-4, -2, 2, 4], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
+  schaap: { like: 'kaalschaap', ramp: '#7a6c78 #a99a96 #d2c6b4 #ece3cf #faf6e9 #ffffff', shear: 0, wool: 1, B: [[0, -12.2, 8.6, 5.9], [-4.6, -12, 5.4, 5.6], [4.6, -12.2, 5.2, 5.7]], fur: [2.3, 2.1, 2.1], rag: 0.55, hi: 4.5, lo: 1.5,
+    neck: [6, -13, 7, 5.6], head: ['.fee....', 'feefHH..', 'HHfeHHH.', '.HHH#HHH', '..HHHHHh', '..hHHHh.', '...hhh..'], hx: 6, hy: -19, hg: [2, 10], tail: [[[-9, -13], [-11, -11]], 2.8, 2.4, 'e', 'd'] },
+  geitje: { like: 'lam', wool: 0, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', fur: 0, rag: 0, lc: 'edck', lf: 'dcbk', head: ['d..d..', 'cdddd.', 'cd#dde', '.cdden', '..cd..'], neck: [3, -10, 3.4, 2.6], tail: [[[-5, -10], [-7, -12]], 1.4, 1.2, 'd', 'e'] },
+  hertkalf: { cw: 48, ch: 44, ramp: '#4a2c2e #754636 #a2683f #c48a52 #dfb074 #f2d6a4', B: [[0, -13, 5.6, 3.1], [-4, -13.2, 3, 3.4], [4, -13, 2.8, 3.6]], fawn: 1, belly: [-11.4, 0, 'W'], leg: [10, 1.8, 1.3, 2, 3], lx: [-5, -3, 3, 5], lc: 'dcbn', lf: 'cban', bend: [-0.8, 0.3], rest: [0, 2],
+    neck: [4, -15, 3.8, 2.8], na: [1, 3], head: ['e..e..', 'dd.dd.', '.cddd.', '.cd#de', '..cddn'], hx: 6, hy: -23, hg: [3, 16], hz: [2, 9], tail: [[[-7, -14], [-8, -12]], 1.8, 1.4, 'W', 'w'] },
+  witkalf: { like: 'hertkalf', ramp: '#7f8498 #aab0c0 #d0d5de #e9edf1 #f8fafb #ffffff' },
+  big: { cw: 40, ch: 28, ramp: '#8a4a52 #b8707a #dc9a9e #f4bcb8 #ffd8d0 #ffeee8', B: [[0, -6.4, 4.6, 2.9], [-3, -6.4, 2.6, 3], [3, -6.4, 2.6, 3.2]], leg: [3, 1.5, 1.3, 1.2, 1], lx: [-4, -2, 2, 4], lc: 'dcbK', lf: 'cbaK', bend: [-0.2, 0.1], side: 0.4,
+    neck: [3, -7, 4, 3.8], na: [1, 2], head: ['.bc...', 'cdddd.', 'cd#ddc', '.cdddc', '..cd..'], hx: 3, hy: -10, hg: [1, 4], hz: [1, 3], tail: [[[-5, -8], [-6, -9]], 1, 1, 'c', 'b'] },
+  frisling: { like: 'big', ramp: '#33262e #4e3a3b #6d5147 #8a6a55 #a98769 #c9a985', stripeL: 1, lc: 'cbbn', lf: 'baan', head: ['.bb...', 'bcccc.', 'bc#ccd', '.bccdp', '..bb..'], tail: [[[-5, -7], [-6, -5]], 1, 1, 'b', 'a'] },
+  lam: { wool: 1, rest: [0, 2], cw: 40, ch: 32, ramp: '#8a7e86 #b3a9a6 #d6cec4 #ece6da #f8f5ec #ffffff', B: [[0, -8.4, 4.8, 3.3], [-3, -8.6, 3, 3.4], [3, -8.8, 3, 3.6]], fur: [2, 2, 1.2], rag: 0.5, leg: [5, 1.6, 1.3, 1.6, 2], lx: [-4, -2, 2, 4], lc: 'HHhn', lf: 'hhhn', bend: [-0.4, 0.2],
     neck: [3, -10, 4, 3.4], na: [1, 2], head: ['e..e..', 'HHHH..', 'HH#HH.', '.HHHHh', '..hh..'], hx: 3, hy: -15, hg: [2, 8], hz: [1, 6], tail: [[[-5, -9], [-6, -7]], 1.8, 1.4, 'e', 'd'] },
-  kalf: { cw: 56, ch: 44, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -11.4, 7.6, 4.4], [-5.4, -11.6, 3.9, 4.8], [5.4, -11.4, 3.7, 5]], leg: [8, 2.4, 1.9, 2.2, 2], lx: [-6, -4, 4, 6], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, side: 0.4, lo: 2.4, curv: 0.4,
+  kalf: { rest: [1, 2], cw: 56, ch: 44, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -11.4, 7.6, 4.4], [-5.4, -11.6, 3.9, 4.8], [5.4, -11.4, 3.7, 5]], leg: [8, 2.4, 1.9, 2.2, 2], lx: [-6, -4, 4, 6], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, side: 0.4, lo: 2.4, curv: 0.4,
     neck: [6, -13, 5.6, 4.6], na: [1, 3], head: ['.c.....', 'cXXdd..', 'XX#ddd.', 'cXdddpp', '.cddpP.', '..cdp..'], hx: 7, hy: -19, hg: [2, 11], hz: [1, 8], tail: [[[-8, -15], [-10, -11], [-10, -7]], 1.4, 1.2, 'd', 'c'], tuft: 'X' },
-  tamkoe: { cw: 72, ch: 52, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -15, 12.5, 6.6], [-9, -15.4, 5.8, 7], [9, -15.2, 5.4, 7.4]], leg: [9, 3.2, 2.6, 2.4, 2], lx: [-10, -7, 7, 10], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, udder: [-8, -9], side: 0.4, lo: 2.4, curv: 0.4,
+  tamkoe: { rest: [1, 3], cw: 72, ch: 52, ramp: '#6f6672 #a59c9a #cfc7ba #e8e2d4 #f7f3e8 #ffffff', B: [[0, -15, 12.5, 6.6], [-9, -15.4, 5.8, 7], [9, -15.2, 5.4, 7.4]], leg: [9, 3.2, 2.6, 2.4, 2], lx: [-10, -7, 7, 10], lc: 'edcx', lf: 'dcbx', bend: [-0.5, 0.2], patch: 1, udder: [-8, -9], side: 0.4, lo: 2.4, curv: 0.4,
     neck: [10, -17, 8, 6.5], na: [1, 4], head: ['.o.......', '..ddXX...', '.cXXXddd.', 'cdXX#dddd', 'cdXXdddpp', '.cddddpPp', '..cdddpp.'], hx: 12, hy: -23, hg: [3, 14], hz: [2, 10], tail: [[[-14, -20], [-16, -15], [-16, -8]], 1.6, 1.4, 'd', 'c'], tuft: 'X' },
 };
 const artZooGet = k => { const A = ART_ZOO[k]; return A.like ? { ...artZooGet(A.like), ...A, like: null } : A; };
 function artAnimal(k, pose) {
   const A = artZooGet(k), cw = A.cw || 72, ch = A.ch || 60, cv = new PxCanvas(cw, ch), X = A.ax || (cw >> 1) - 2, G = ch - 7, R = artRamp(A.ramp), P = { ...ART_ZP }; 'abcdef'.split('').forEach((c, i) => { P[c] = R[i]; });
   const f = pose[0] === 'w' ? +pose[1] : -1, z = pose === 'z0', g = pose === 'g0', LH = A.leg[0], low = z ? LH - (A.lie === undefined ? 1 : A.lie) : 0, bob = f === 1 || f === 3 ? -1 : 0, by = G + low + bob, C1 = [...A.lc].map(c => P[c]), C2 = [...A.lf].map(c => P[c]), bn = A.bend || [0, 0];
-  const leg = (i, far) => { const x = X + A.lx[i], hind = i < 2, ph = f < 0 ? -1 : (f + (hind === !!far ? 0 : 2)) & 3; if (z) { const y = G - 1, w = Math.max(2, Math.round(A.leg[2] + 0.4)), n = hind ? 3 : 5, C = far ? C2 : C1; if (far) return; for (let q = 0; q < n; q++) for (let j = 0; j < w; j++) cv.set(x + (hind ? 2 : 0) + q, y - w + 1 + j, q === n - 1 ? C[3] : j === 0 ? C[0] : C[1]); return; }
+  const leg = (i, far) => { const x = X + A.lx[i], hind = i < 2, ph = f < 0 ? -1 : (f + (hind === !!far ? 0 : 2)) & 3; if (z && A.rest) return; if (z) { const y = G - 1, w = Math.max(2, Math.round(A.leg[2] + 0.4)), n = hind ? 3 : 5, C = far ? C2 : C1; if (far) return; for (let q = 0; q < n; q++) for (let j = 0; j < w; j++) cv.set(x + (hind ? 2 : 0) + q, y - w + 1 + j, q === n - 1 ? C[3] : j === 0 ? C[0] : C[1]); return; }
     artLegQ(cv, x, G - LH - 1 + bob, G, A.leg[1], A.leg[2], far ? C2 : C1, { ph, stride: A.leg[3], lift: A.leg[4], bend: bn[hind ? 0 : 1], fh: A.fh, paw: A.paw, bands: A.bands ? P[A.bands] : 0, sock: A.sock ? [A.sock[0], [...A.sock[1]].map((c, q) => far && q < 3 ? pxMix(P[c], PX_INK, 0.25) : P[c])] : null }); if (A.knee) { const yk = G - (LH >> 1) + bob; cv.set(x + (ph === 0 ? 1 : ph === 2 ? -1 : 0), yk, (far ? C2 : C1)[0]); } };
   leg(1, 1); leg(3, 1);
   const lim = (T, dy) => { if (!T) return; const pts = T[0].map(p => [X + p[0], dy + p[1]]), c = [P[T[4]] || P[T[3]], P[T[3]], P[T[3]], P[T[3]]]; artLimb(cv, pts, T[1], T[2], [c[0], c[1], c[1], c[1]], { hi: 3, lo: 0, thin: 1 }); return pts[pts.length - 1]; };
@@ -344,18 +354,28 @@ function artAnimal(k, pose) {
   if (A.stripes) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, s = u + v * 0.25 + Math.sin(v * 0.55 + (u >> 2)) * 0.7; return v > -10.4 ? (T > 1 ? P.w : P.W) : ((s % 4) + 4) % 4 < 1.05 && v < -11.2 ? D : 0; }; }
   if (A.belly) { const C = A.belly[2] ? P[A.belly[2]] : 0, D = A.belly[1] ? P[A.belly[1]] : 0, v0 = A.belly[0]; pat = (x, y, T) => { const v = y - by; return v > v0 + 1 ? (C ? (T > 1 ? C : pxMix(C, PX_INK, 0.2)) : (T > 1 ? P.w : P.W)) : D && v > v0 - 0.2 ? D : 0; }; }
   if (A.zeb) { const D = P.x; pat = (x, y, T) => { const u = x - X, v = y - by, hq = u < -4, s = hq ? u * 0.55 + v * 0.95 + 40 : u + v * 0.22 + Math.sin(v * 0.6) * 0.5 + 40; return (s % 3.3) < 1.25 ? D : 0; }; }
+  if (A.fawn) pat = (x, y, T) => { const u = x - X + 40, v = y - by + 40; return v < 27.6 && T > 1 && (u + (v >> 1)) % 3 === 0 && v % 2 === 0 && u > 34 && u < 45 ? R[5] : v > 28.6 ? (T > 1 ? P.w : P.W) : 0; };      // white spots of a fawn
+  if (A.stripeL) pat = (x, y, T) => { const v = y - by; return v === -8 || v === -6 ? (T > 1 ? P.O : P.o) : 0; };                          // the pale stripes of a young boar
   if (A.shear) pat = (x, y, T, part, RS) => ((x - X + 99) % 3 === 0 && T > 1 && T < 5 ? RS[0][T - 1] : 0);
   if (A.patch) { const F = artField(7, 6, 0.42, 97), D = [P.x, P.X]; pat = (x, y, T) => { const q = (((y - by + 96) % 96 + 96) % 96) * 96 + ((x - X + 96) % 96 + 96) % 96; return hash2(F.id[q], 7) < 0.46 ? D[T > 3 ? 1 : 0] : 0; }; }
-  artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv, key: k, ox: X, oy: by });
+  artCoat(cv, parts, RS, { fur: A.fur, rag: A.rag, ragV: A.ragV, pat, hi: A.hi, lo: A.lo, side: A.side, curv: A.curv, key: k, ox: X, oy: by });
+  /* hoofed animals lie with folded legs and the head up: a thigh, a shank with its hoof, a knee */
+  if (z && A.rest) {
+    const w = Math.max(2, Math.round(A.leg[2] + 0.2)), n = Math.round(LH * 0.5) + 2, K = A.sock ? [...A.sock[1]].map(c => P[c]) : C1, xh = X + A.lx[0] + 1, xf = X + A.lx[2] + 1, th = Math.round(A.B[1][3] * 1.5);
+    if (!A.wool) for (let i = 0; i <= 14; i++) { const t = i / 14, x = Math.round(xh + 2 + Math.sin(t * 1.5) * n * 0.75), y = Math.round(G - w - 1 - th * (1 - t)), c = cv.get(x, y); if (c) cv.set(x, y, pxMix(c, PX_INK, 0.3)); }
+    for (let q = 0; q < n + 1; q++) for (let j = 0; j < w; j++) cv.set(xh + q, G - w + j, q >= n - 1 ? C1[3] : (q < 2 ? C1 : K)[j === 0 ? 0 : 1]);
+    for (let q = -1; q < n; q++) for (let j = 0; j < w; j++) if (q < n - 1 || j) cv.set(xf + q, G - w + j, (q > n - 4 ? C1 : K)[j === 0 ? 0 : 1]); cv.set(xf + n - 2, G - w - 1, C1[0]); cv.set(xf + n - 3, G - w - 1, C1[0]);
+  }
+  if (A.gear) cv.map(A.gear[0], P, X + A.gear[1], by + A.gear[2]);
   if (A.udder && !z) artStamp(cv, ['pp.', 'ppP', '.p.'], P, X + A.udder[0], by + A.udder[1]);
   /* neck, mane and head */
-  const hx = X + A.hx + (g ? A.hg[0] : z ? A.hz[0] : 0), hy = by - low + (z ? low : 0) + A.hy + (g ? A.hg[1] : z ? A.hz[1] : f === 2 ? 1 : 0);
+  const hx = X + A.hx + (g ? A.hg[0] : z ? (A.rest || A.hz)[0] : 0), hy = by - low + (z ? low : 0) + A.hy + (g ? A.hg[1] : z ? (A.rest || A.hz)[1] : f === 2 ? 1 : 0);
   if (A.maneB) { const mx = X + Math.round(g ? A.hg[0] * 0.6 : z ? A.hz[0] * 0.6 : 0), my = by + Math.round(g ? A.hg[1] * 0.6 : z ? A.hz[1] * 0.5 : 0); artCoat(cv, A.maneB.map(p => [mx + p[0], my + p[1], p[2], p[3]]), artRamp(A.maneR), { fur: [2.2, 3, 1.5], rag: 0.9, hi: 4, lo: 0.8, key: k + ':m', ox: mx, oy: my }); }
-  if (A.neck) { const N = A.neck, e = [hx + A.na[0], hy + A.na[1]], pts = Array.isArray(N[0]) ? (g || z ? [[X + N[0][0][0], by + N[0][0][1]], [(X + N[0][0][0] + e[0]) / 2 + 2, (by + N[0][0][1] + e[1]) / 2 + (g ? 3 : 1)], e] : [...N[0].slice(0, -1).map(p => [X + p[0], by + p[1]]), e]) : [[X + N[0], by + N[1]], e], W = Array.isArray(N[0]) ? [N[1], N[2]] : [N[2], N[3]];
+  if (A.neck) { const N = A.neck, e = [hx + A.na[0], hy + A.na[1]], pts = Array.isArray(N[0]) ? (g || (z && !A.rest) ? [[X + N[0][0][0], by + N[0][0][1]], [(X + N[0][0][0] + e[0]) / 2 + 2, (by + N[0][0][1] + e[1]) / 2 + (g ? 3 : 1)], e] : [...N[0].slice(0, -1).map(p => [X + p[0], by + p[1]]), e]) : [[X + N[0], by + N[1]], e], W = Array.isArray(N[0]) ? [N[1], N[2]] : [N[2], N[3]];
     const S = artLimb(cv, pts, W[0], W[1], R, { hi: 4, lo: 2, ret: 1 }); if (A.mane) for (let i = 1; i < S.length - 1; i++) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length, nx = dy / l, ny = -dx / l, s = ny > 0 ? -1 : 1, x = Math.round(S[i][0] + nx * s * w * 0.5 - 0.5), y = Math.round(S[i][1] + ny * s * w * 0.5 - 0.5); cv.set(x, y, P[A.mane[0]]); cv.set(x, y + 1, P[A.mane[1]]); }
     if (A.zeb) for (let i = 2; i < S.length - 1; i += 4) { const dx = S[i + 1][0] - S[i - 1][0], dy = S[i + 1][1] - S[i - 1][1], l = Math.hypot(dx, dy) || 1, w = W[0] + (W[1] - W[0]) * i / S.length; for (let q = -w / 2; q <= w / 2; q += 0.5) { const x = Math.round(S[i][0] - dy / l * q - 0.5), y = Math.round(S[i][1] + dx / l * q - 0.5); if (cv.get(x, y)) cv.set(x, y, P.x); } }
     if (A.collar && !z) { const q = S[2] || S[0]; for (let j = -4; j <= 4; j++) { cv.set(Math.round(q[0] + j * 0.35), Math.round(q[1] + j), j === -4 ? P.y : P.V); cv.set(Math.round(q[0] + j * 0.35) + 1, Math.round(q[1] + j), P.v); } } }
-  if (A.ridge) for (let x = A.ridge[0]; x < A.ridge[1]; x += 2) { for (let y = by - 14; y < by; y++) if (cv.get(X + x, y)) { cv.set(X + x, y - 1, R[3]); cv.set(X + x, y, R[1]); break; } }
+  if (A.ridge) for (let x = A.ridge[0]; x < A.ridge[1]; x += 2) { for (let y = by - (A.ridgeT || 14); y < by; y++) if (cv.get(X + x, y)) { cv.set(X + x, y - 1, R[A.ridgeT ? 1 : 3]); cv.set(X + x, y, R[1]); break; } }
   if (A.antler) { const O = [P.q, P.o, P.O, P.O], Q = [P.q, P.q, P.o, P.o]; for (const d of [[-3, 1, Q], [0, 0, O]]) for (const T of A.antler) artLimb(cv, T.map(p => [hx - A.hx + p[0] + d[0], hy - A.hy + p[1] + d[1]]), 1.7, 1, d[2], { hi: 3, lo: 1, thin: 2 }); }
   if (A.horn) for (const d of [A.hornD ? [...A.hornD, 1] : [-2, 1, 1], [0, 0, 0]]) { const T = A.horn, c = [...T[3]].map(q => P[q]); artLimb(cv, T[0].map(p => [hx - X - A.hx + X + p[0] + d[0], hy - by - A.hy + by + p[1] + d[1]]), T[1], T[2], [c[2], c[d[2] ? 2 : 0], c[d[2] ? 2 : 1], c[1]], { hi: 3, lo: 1, thin: 1 }); }
   artStamp(cv, z ? A.head.map(r => r.replace(/#/g, 'b')) : A.head, P, hx, hy); if (A.bell && !z) { cv.set(hx + 1, hy + 7, P.y); cv.set(hx + 1, hy + 8, P.Y); }
@@ -364,7 +384,7 @@ function artAnimal(k, pose) {
   if (A.hornT) for (let n = A.hornT.length - 1; n >= 0; n--) { const T = A.hornT[n], c = n ? P.m : P.M; for (let i = 0; i < T.length - 1; i++) cv.line(hx - A.hx + T[i][0], hy - A.hy + T[i][1], hx - A.hx + T[i + 1][0], hy - A.hy + T[i + 1][1], c); }
   return [cv, X, G];
 }
-const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam'];
+const ART_ZOOK = ['vos', 'poolvos', 'paard', 'tampaard', 'zebra', 'veulen', 'geit', 'tamgeit', 'rendier', 'ijsbeer', 'antilope', 'aap', 'krokodil', 'leeuw', 'leeuwin', 'tijger', 'kameel', 'tamkoe', 'kalf', 'varken', 'hond', 'kaalschaap', 'lam', 'schaap', 'geitje', 'hertkalf', 'witkalf', 'big', 'frisling', 'beer', 'zwijn', 'tamzwijn'];
 
 /* ---- the giants: mammoth and elephant. Trunk, tusks and ears are drawn on a body of the same kind */
 const ART_JUMBO = {
@@ -514,6 +534,72 @@ function artBirds(add) {
     if (A.step) { add(`a_${k}_w1`, ...artBirdSit(k, 3)); add.alias(`a_${k}_w0`, `a_${k}_sit`); add.alias(`a_${k}_w2`, `a_${k}_sit`); add.alias(`a_${k}_w3`, `a_${k}_w1`); } else for (let f = 0; f < 4; f++) add.alias(`a_${k}_w${f}`, `a_${k}_sit`);
     if (A.peck) add(`a_${k}_g0`, ...artBirdSit(k, 2)); else add.alias(`a_${k}_g0`, `a_${k}_sit`); add.alias(`a_${k}_z0`, `a_${k}_sit`); }
 }
+/* ------------------------------------------------------------------ the frost spirit of the Long Night
+   Our own invention: a crooked branch from the far north on which the wind has threaded three upright ice floes, like a
+   chime. In the top floe two holes have melted, never at the same height, and a cold light shines through them. The floes
+   sway each at their own pace; under the lowest one snow whirls, it has no feet, and snow blows off it all the time. */
+const ART_FROST = {
+  /* s snow crust, w lit edge, f..b flat ice, b the thickness of the plate, K k the branch seen through the ice, H h the holes */
+  head: ['..ss.....', '.swds....', '.wddsss..', 'swddbbbs.', 'wddebHHdb', 'fbbdbHHcb', 'bHHdbbhcb', 'bHHbddccb', 'bHHbdkcb.', 'fhHbdcKb.', '.ffddKb..', '...fKb...'],
+  headG: ['..ss.....', '.swds....', '.wddbbbs.', 'swdbHHHbs', 'wddbHHHbb', 'bbbbHHHcb', 'bHHHbbhcb', 'bHHHbdccb', 'bHHHbdkcb', 'bHHHbcKb.', '.bbbddKb.', '...fKb...'],
+  chest: ['.....sss..', '...sswdds.', '.ssswdKddb', 'swddddkKdb', 'wdeddddkKb', 'wddeddckKb', 'fdddeddkKb', '.fddddckcb', '..ffddeKcb', '....ffdkcb', '......ffb.'],
+  low: ['s.........', 'wss.......', '.wddss....', '.fdddwss..', '.fddedkdb.', '..fdddkcb.', '..fddkKb..', '...fdkcb..', '...fdKb...', '....dkb...', '....fcb...', '.....cb...', '.....b....'],
+};
+const ART_FROSTPAL = { s: pxHex('#ffffff'), w: pxHex('#dff5fd'), f: pxHex('#a9d8ef'), e: pxHex('#86c0e2'), d: pxHex('#5c9bc9'), c: pxHex('#3d70a4'), b: pxHex('#204474'), K: pxHex('#1b2340'), k: pxHex('#33496f'), H: pxHex('#e9ffff'), h: pxHex('#7fe6f8') };
+const ART_TWIG = [pxHex('#1f1728'), pxHex('#372a3e'), pxHex('#625b70'), pxHex('#dcecf6')];
+/* a bare branch, pts from root to tip; the first `fat` pieces are two pixels thick; snow lies on it here and there */
+function artTwig(cv, pts, o = {}) {
+  const T = ART_TWIG, C = T[o.far ? 0 : 1]; for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; if ((o.fat || 0) > i) cv.line(x0, y0 + 1, x1, y1 + 1, T[0]); cv.line(x0, y0, x1, y1, C); if (!o.far) cv.set(Math.round(x0 + (x1 - x0) * 0.4), Math.round(y0 + (y1 - y0) * 0.4), T[2]); }
+  if (o.snow) for (const i of o.snow) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], x = Math.round((x0 + x1) / 2), y = Math.round((y0 + y1) / 2) - 1; if (!cv.get(x, y)) cv.set(x, y, T[3]); if (!cv.get(x - 1, y)) cv.set(x - 1, y, T[3]); }
+}
+/* loose snow: ribbons of specks that blow backwards from (x, y); f moves them on, four steps make a round */
+function artDust(cv, x, y, L, f, o = {}) {
+  const W = [pxHex('#ffffff'), pxHex('#cfe4f4'), pxHex('#93b9dc')], rows = o.rows || 3; for (let r = 0; r < rows; r++) for (let i = o.i0 || 0; i < L; i++) { const q = ((i - f * 3 - r * 5) % 12 + 12) % 12, t = i / L; if (q > 7 - r - t * 3) continue; const X = Math.round(x - i), Y = Math.round(y - r * (o.up || 2.2) - Math.sin(i * 0.3 + r * 1.7 - f * Math.PI / 2) * (o.amp || 1.2) - t * (o.lift || 2)); if (cv.get(X, Y) >>> 24 > 150) continue; cv.set(X, Y, pxAlpha(W[(q + r) % 3], Math.round((o.a || 190) * Math.pow(1 - t, 0.7)))); }
+}
+/* pose w0..w3, g0, z0 -> [canvas, foot x, ground y, null, canvas with only the light] */
+function artFrostGhost(pose) {
+  const N = () => new PxCanvas(100, 66), cv = N(), body = N(), back = N(), P = ART_FROSTPAL, X = 50, G = 58, f = pose[0] === 'w' ? +pose[1] : 0, S = v => [v, 0, -v, 0][f], C = v => [0, v, 0, -v][f], g = pose === 'g0', HM = g ? ART_FROST.headG : ART_FROST.head;
+  const hx = X - 3 + (g ? 10 : 0) + C(1), hy = G - 39 + (g ? 6 : 0) + S(1), bx = X - 5 + (g ? 3 : 0), by = G - 26 + (g ? 1 : 0), lx = X - 5 - (g ? 1 : 0) - C(1), ly = G - 16 - (S(1) > 0 ? 1 : 0);
+  const hand = (c, p, F, far) => { for (const [a, b, d, e] of F) artTwig(c, [p, [p[0] + a, p[1] + b], [p[0] + d, p[1] + e]], { far }); };
+  // what is behind the ice: the far arm and the branch itself
+  const far = g ? [[bx + 8, by + 2], [bx + 14, by - 4], [bx + 23, by - 7]] : [[bx + 2, by + 4], [bx - 2, by + 6], [bx - 5, by + 10], [bx - 6 + C(1), by + 15]]; artTwig(back, far, { far: 1, fat: 2 }); hand(back, far[far.length - 1], g ? [[4, -3, 8, -3], [5, 1, 10, 1], [3, 3, 7, 5]] : [[-3, 2, -4, 6], [-1, 4, 0, 7], [2, 2, 3, 5]], 1);
+  artTwig(back, [[lx + 6, ly + 6], [bx + 7, by + 6], [bx + 6, by], [hx + 5, hy + 10], [hx + 3, hy + 2]], { fat: 4 });
+  // the crown of twigs, blown backwards
+  const s1 = S(1), c1 = C(1); artTwig(back, [[hx + 4, hy + 3], [hx + 2, hy - 2], [hx - 3, hy - 4], [hx - 9, hy - 4 + s1]], { fat: 1, snow: [2] }); artTwig(back, [[hx + 2, hy - 2], [hx + 4, hy - 4], [hx + 4, hy - 6 + c1]]); artTwig(back, [[hx - 3, hy - 4], [hx - 5, hy - 7 + s1]]); artTwig(back, [[hx - 6, hy - 4], [hx - 9, hy - 1 + s1]]);
+  artTwig(back, [[bx + 5, by + 3], [bx, by - 2], [bx - 6, by - 5], [bx - 13, by - 5 - c1]], { fat: 1, snow: [1, 2] }); artTwig(back, [[bx - 3, by - 4], [bx - 5, by - 9], [bx - 8, by - 11 - c1]]); artTwig(back, [[bx - 8, by - 5], [bx - 12, by - 9 - c1]]); artTwig(back, [[bx - 7, by - 5], [bx - 11, by - 2 - c1]]);
+  body.map(ART_FROST.low, P, lx, ly); body.map(ART_FROST.chest, P, bx, by); body.map(HM, P, hx, hy); body.outline(0.72, 0.5, pxHex('#1a3a74'));
+  // the near arm lies over the ice
+  const near = g ? [[bx + 6, by + 4], [bx + 13, by + 7], [bx + 21, by + 3]] : [[bx + 7, by + 3], [bx + 11, by + 4], [bx + 14, by + 9], [bx + 14 + C(1), by + 14]]; artTwig(body, near, { fat: 2, snow: [1] }); hand(body, near[near.length - 1], g ? [[5, -3, 10, -4], [6, 1, 12, 1], [4, 4, 9, 7]] : [[3, 2, 4, 6], [0, 4, 1, 8], [-3, 2, -3, 6]]);
+  if (!g) for (const [a, b, n] of [[10, 5, 3], [13, 9, 2]]) for (let k = 0; k < n; k++) body.set(bx + a, by + b + k, k ? P.f : P.w);
+  const ice = new Set([P.e, P.d, P.c, P.b, P.K, P.k]), edge = new Set([P.w, P.f]);
+  artDust(cv, X + 6, G - 1, 44, f, { a: 230, rows: 4 }); cv.blit(back, 0, 0); for (let i = 0; i < body.d.length; i++) { const c = body.d[i]; if (!c) continue; const a = ice.has(c) ? 0.8 : edge.has(c) ? 0.92 : 1, o = cv.d[i]; cv.d[i] = a === 1 ? c : o >>> 24 > 200 ? pxMix(o, c, a) : pxAlpha(c, Math.round(a * 255)); }
+  // snow blows off the crowns of the floes and whirls under the lowest one
+  artDust(cv, hx + 3, hy + 6, 15, f + 1, { a: 170, rows: 1, i0: 3, lift: 3 }); artDust(cv, bx + 1, by + 4, 18, f + 2, { a: 180, rows: 2, i0: 2, lift: 3 });
+  for (let i = 0; i < 26; i++) { const t = (i / 26 + f / 4) % 1, a = t * Math.PI * 2, y = i % 3, r = 4.5 + y * 1.8, x = Math.round(lx + 6 + Math.cos(a) * r), Y = Math.round(G - 1 - y * 2 + Math.sin(a) * 1.3); if (Math.sin(a) < 0 && cv.get(x, Y) >>> 24 > 200) continue; cv.set(x, Y, pxAlpha(i % 3 ? P.s : pxHex('#93b9dc'), 225 - y * 40)); }
+  // the light
+  const li = N(), L1 = pxHex('#7fe9ff'), eyes = []; for (let y = 0; y < HM.length; y++) for (let x = 0; x < HM[y].length; x++) { const c = HM[y][x]; if (c === 'H' || c === 'h') eyes.push([hx + x, hy + y, c]); }
+  for (let y = hy - 6; y < hy + 20; y++) for (let x = hx - 6; x < hx + 17; x++) { let d = 99; for (const e of eyes) d = Math.min(d, Math.hypot(e[0] - x, (e[1] - y) * 1.1)); if (d < 4.6) li.set(x, y, pxAlpha(L1, d < 1.5 ? 118 : d < 2.6 ? 74 : d < 3.6 ? 40 : 20)); }
+  for (const [x, y, c] of eyes) li.set(x, y, c === 'H' ? pxHex('#f1ffff') : pxHex('#93f1ff'));
+  const gl = N(); artDust(gl, X + 5, G - 1, 40, f, { a: 130, rows: 4 }); for (let i = 0; i < gl.d.length; i++) { const c = gl.d[i]; if (c && !li.d[i] && !(body.d[i])) li.d[i] = pxAlpha(pxHex('#a8ecff'), (c >>> 24) * 0.8 | 0); } gl.free();
+  back.free(); body.free(); return [cv, X, G, null, li];
+}
+/* the end: a puddle, the top floe going down in it with its lights nearly out, one hand of twigs still reaching up, a wisp of mist */
+function artFrostMelt() {
+  const cv = new PxCanvas(72, 64), ob = new PxCanvas(72, 64), li = new PxCanvas(72, 64), P = ART_FROSTPAL, X = 36, G = 54, W = artRamp('#1d3b66 #2c5486 #477fb0 #7fb8dc #c9ecf8'), N = pxHex('#1a3a74'), cy = G - 5;
+  const pud = (x, y) => { const u = (x + 0.5 - X) / (18.5 + Math.sin(y * 1.9) * 1.6), v = (y + 0.5 - cy) / 5.4; return u * u + v * v; };
+  for (let y = cy - 7; y < cy + 8; y++) for (let x = 8; x < 64; x++) { const q = pud(x, y); if (q > 1) continue; const e = pud(x, y - 1) > 1 || pud(x - 1, y) > 1, k = pud(x, y + 1) > 1; cv.set(x, y, pxAlpha(k ? W[4] : e ? W[0] : W[(y * 3 + x) % 17 < 5 && y % 2 ? 3 : q < 0.34 ? 1 : 2], 226)); }
+  const m = ART_FROST.head.slice(2, 11).map((r, i) => i === 8 ? r.replace(/[^.]/g, 'f') : r.replace(/h/g, 'b').replace(/HH/g, 'hc')); ob.map(m, P, X - 5, cy - 9); ob.map(['..sss.', '.wddsb', 'wdedcb', 'ffffff'], P, X + 5, cy - 1); ob.map(['.ss..', 'wddb.', 'ffff.'], P, X - 15, cy + 1); ob.outline(0.72, 0.5, N);
+  for (let i = 0; i < ob.d.length; i++) { const c = ob.d[i]; if (c) cv.d[i] = c; }
+  // the branch lies in the water, a hand of twigs still sticks out
+  artTwig(cv, [[X - 16, cy + 1], [X - 8, cy], [X - 2, cy + 2], [X + 8, cy + 1], [X + 14, cy - 3], [X + 16, cy - 9]], { fat: 4 }); for (const [a, b, c, d] of [[-3, -3, -4, -7], [1, -4, 0, -9], [3, -2, 6, -6]]) artTwig(cv, [[X + 16, cy - 9], [X + 16 + a, cy - 9 + b], [X + 16 + c, cy - 9 + d]]);
+  artTwig(cv, [[X - 16, cy + 1], [X - 20, cy - 2], [X - 21, cy - 6]]); artTwig(cv, [[X - 9, cy], [X - 13, cy - 4], [X - 12, cy - 8]]);
+  // the wisp of mist
+  for (let i = 0; i < 26; i++) { const t = i / 26, x = X - 1 + Math.sin(i * 0.36) * (1.5 + t * 4) - t * 3, y = cy - 10 - i, r = 1.2 + Math.sin(t * Math.PI) * 1.9; for (let k = Math.round(x - r); k <= x + r; k++) if (!(cv.get(k, y) >>> 24)) cv.set(k, y, pxAlpha(k < x ? P.s : P.f, Math.round((k < x - r * 0.4 ? 92 : 64) * (1 - t * 0.75)))); }
+  const L1 = pxHex('#7fe9ff'); for (let y = 0; y < cy - 9; y++) for (let x = 0; x < cv.w; x++) { const c = cv.get(x, y), a = c >>> 24; if (a && a < 100) li.set(x, y, pxAlpha(pxHex('#a8ecff'), a * 0.7 | 0)); }
+  for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'h') { const a = X - 5 + x, b = cy - 9 + y; li.set(a, b, pxAlpha(pxHex('#d5fbff'), 200)); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!li.get(a + u, b + v)) li.set(a + u, b + v, pxAlpha(L1, 60)); }
+  for (const [x, y] of [[-6, 2], [-5, 2], [-3, 3], [2, 2], [3, 2]]) li.set(X + x, cy + y, pxAlpha(L1, 90)); ob.free(); return [cv, X, G, null, li];
+}
+function artFrost(add) { for (const p of ['w0', 'w1', 'w2', 'w3', 'g0']) add('a_vorstgeest_' + p, ...artFrostGhost(p)); add('a_vorstgeest_z0', ...artFrostMelt()); }
 /* ------------------------------------------------------------------ pack donkey, boats */
 ART_BEAST.ezel = { ramp: '#473a42 #6e5f60 #93857e #b5a899 #d2c7b6 #ebe2d2', bx: -13, by: -20, body: ['.bccddddddddccb......', 'bccdddddddddddccb....', 'bccddddddddddddccb...', 'bcccdddddddddddccb...', 'bbccddddddddddcccb...', '.bbccccddddddcccb....', '..bbccccffffccbb.....', '...abbbfffffbba......'],
   head: ['...b..b....', '..bcb.cb...', '..bcb.cb...', '..bpc.pc...', '...bc.cb...', '..bcccdc...', '.abcdddddb.', 'abccdd#ddfe', 'abccdddfffe', 'abcc.ddfffn', 'abccc..eee.', 'abcccc.....', '.bcccc.....'], hx: 2, hy: -27, graze: [2, 6], sleep: [0, 5], tail: ['.c..', 'bc..', 'b...', 'b...', 'bb..', 'aa..', 'a...'], tx: -16, ty: -18, legs: [-10, -7, 2, 5], top: -13, lw: 2, leg: ['d', 'c'], hoof: 'n' };
@@ -575,16 +661,21 @@ function artFloe(v) {
 function artCrack(v) { const cv = new PxCanvas(40, 24), r = artRng(v * 17 + 9), D = pxAlpha(pxHex('#3f6f9a'), 215), Lt = pxAlpha(pxHex('#f7fcff'), 170), walk = (x, y, a, n, br) => { for (let i = 0; i < n; i++) { const X = Math.round(x), Y = Math.round(y); cv.set(X, Y, D); if (!cv.get(X, Y + 1)) cv.set(X, Y + 1, Lt); a += (r() - 0.5) * 1.1; x += Math.cos(a) * 1.1; y += Math.sin(a) * 0.6; if (br && i > 4 && r() < 0.16) walk(x, y, a + (r() < 0.5 ? 1 : -1) * (0.7 + r() * 0.5), 4 + r() * 6 | 0, 0); } }; walk(4, 10 + v * 3, v ? -0.2 : 0.25, 30, 1); return [cv, 20, 12]; }
 /* a hole cut for fishing: dark water, the thickness of the ice, chips around it */
 function artIceHole() { const cv = new PxCanvas(28, 20), cx = 14, cy = 10; cv.ell(cx, cy, 9.4, 5.2, (x, y, u, v) => ART_ICE[hash2(x, y) < 0.3 ? 5 : 4]); cv.ell(cx, cy, 7, 3.6, (x, y, u, v) => v < -0.35 ? ART_ICE[u < 0 ? 1 : 0] : pxHex(u * u + v * v > 0.6 ? '#1d4268' : '#122c48')); cv.set(cx - 2, cy + 1, pxAlpha(pxHex('#8fc0e0'), 200)); cv.set(cx + 1, cy, pxAlpha(pxHex('#8fc0e0'), 160)); for (const [a, b] of [[-11, 2], [10, -1], [8, 4], [-9, -3], [3, 6]]) { cv.set(cx + a, cy + b, ART_ICE[5]); cv.set(cx + a + 1, cy + b, ART_ICE[2]); } return [cv, cx, cy + 5]; }
-/* northern lights: a curtain of rays that fades upwards and at both ends, to draw as light in the sky */
-function artAurora(f) {
-  const W = 104, H = 56, cv = new PxCanvas(W, H), G1 = [0x7d, 0xff, 0xb0], G2 = [0x4a, 0xd8, 0xc8], V = [0xc8, 0x8a, 0xf0];
-  for (let x = 0; x < W; x++) { const u = x / (W - 1), end = Math.min(1, u * 5, (1 - u) * 5), base = 40 + Math.sin(u * 7 + f * 2.1) * 6 + Math.sin(u * 17 + f * 1.3) * 2.4, ray = 0.55 + 0.45 * Math.sin(x * 0.9 + Math.sin(x * 0.23 + f) * 3) * Math.sin(x * 0.31 + f * 2), len = 26 + Math.sin(u * 5 + f) * 8 + ray * 8;
-    for (let y = 0; y < H; y++) { const t = (base - y) / len; if (t < -0.08 || t > 1) continue; const k = t < 0 ? 0.5 : Math.pow(1 - t, 1.5), a = Math.round(clamp(k * (0.45 + ray * 0.55) * end * 150 + (t < 0.1 && t >= 0 ? 40 * end : 0), 0, 190)); if (a < 8) continue; const C = t > 0.62 ? V : t > 0.3 ? G2 : G1, q = (a >> 4) << 4; cv.set(x, y, pxRGB(C[0], C[1], C[2], Math.max(16, q))); } }
-  return [cv, W >> 1, 44];
+/* a three-legged stool to sit on at the hole; the seat is 5 px above the ice */
+function artIceStool(cv, x, y) { const o = ARB.oak; cv.map(['.POOOoooq.', 'POOOOooooQ', '.QqqqqqQQ.', '.pq....qQ.', '.p......Q.', 'pq......qQ'], { P: o[5], O: o[5], o: o[4], p: o[3], q: o[2], Q: o[1] }, x, y); return cv; }
+/* somebody fishes here: his stool, his rod in a forked stick with the line in the water, and what he caught */
+function artIceCamp() {
+  const cv = new PxCanvas(56, 40), q = new PxCanvas(56, 40), o = ARB.oak, W = pxHex('#f2f8fc'), h = artIceHole(), hx = 36, hy = 27; cv.blit(h[0], hx - h[1], hy - h[2]); h[0].free();
+  artIceStool(q, 5, 20); q.line(18, 28, 18, 21, o[3]); q.set(17, 20, o[4]); q.set(19, 20, o[3]);                          // the forked stick
+  q.line(11, 26, 18, 20, o[3]); q.line(18, 20, 33, 7, o[5]); q.line(11, 27, 14, 25, o[2]);
+  q.map(['..BBBb...n', '.BWWBBb.nn', 'B#WWBBbbn.', '.BWWBBb.nn', '..bbbb...n'], { B: pxHex('#a9cfe4'), b: pxHex('#6d9cc0'), n: pxHex('#3f6c94'), W: pxHex('#eef6fb'), '#': PX_INK }, 19, 32);
+  q.outline(0.66, 0.5); cv.blit(q, 0, 0); q.free(); for (let y = 8; y < 21; y++) cv.set(34, y, pxAlpha(W, y % 5 === 4 ? 150 : 225)); cv.set(34, 20, ARB.red[3]); cv.set(34, 21, pxHex('#ffffff'));
+  for (const [x, y] of [[4, 29], [12, 31], [31, 35], [23, 28]]) { cv.set(x, y, ART_ICE[5]); cv.set(x + 1, y, ART_ICE[1]); }
+  return [cv, hx, hy];
 }
 /* thick white smoke that climbs from a chimney in the cold */
 function artPlume(v) { const cv = new PxCanvas(28, 36), R = artRamp('#b9c2d0 #d6dde6 #ebf0f4 #f9fbfc #ffffff'); for (const [x, y, r] of [[[11, 29, 4], [13, 22, 5], [16, 14, 6], [19, 7, 4.6]], [[12, 29, 4.4], [12, 21, 5.4], [15, 13, 6.4], [17, 6, 4]], [[11, 30, 3.6], [14, 23, 5], [15, 15, 6], [18, 8, 5.4]]][v]) artPuff(cv, x, y, r, R, 215); return [cv, 11, 33]; }
-function artWinter(add) { for (let v = 0; v < 3; v++) { add('ice_floe_' + v, ...artFloe(v)); add('fx_aurora_' + v, ...artAurora(v)); add('fx_plume_' + v, ...artPlume(v)); } for (let v = 0; v < 2; v++) add('ice_crack_' + v, ...artCrack(v)); add('ice_hole_0', ...artIceHole()); }
+function artWinter(add) { for (let v = 0; v < 3; v++) { add('ice_floe_' + v, ...artFloe(v)); add('fx_plume_' + v, ...artPlume(v)); } for (let v = 0; v < 2; v++) add('ice_crack_' + v, ...artCrack(v)); add('ice_hole_0', ...artIceHole()); add('ice_hole_1', ...artIceCamp()); { const cv = new PxCanvas(14, 10); artIceStool(cv, 2, 2).outline(0.6, 0.5); add('ice_stool_0', cv, 7, 7); } }
 /* ------------------------------------------------------------------ effects. These may be see-through */
 const ART_FIRE = artRamp('#8a1f2a #cf3a26 #f2702a #ffae3b #ffe27a #fffbe0');
 function artFlame(f) {
@@ -628,4 +719,4 @@ function artEffects(add) {
   for (let i = 0; i < 2; i++) { c = new PxCanvas(20, 20); artStone(c, 10, 14, 5.4, 5.6, artRamp('#5a1c22 #a53224 #e8602a #ffa23c #ffdf74 #fffbd8'), 91 + i * 3, { sides: 6, tops: 3 }); c.outline(0.35, 0.2, pxHex('#7a1f22')); const r = artRng(i + 3); for (let k = 0; k < 5; k++) c.set(5 + r() * 11 | 0, 3 + r() * 5 | 0, ART_FIRE[3]); add('fx_lavaball_' + i, c, 10, 10); }
   for (const k in ART_FX) { const m = ART_FX[k], w = Math.max(...m.map(r => r.length)), solid = /spark|star|flake|halo/.test(k), a = artThing(m, w >> 1, m.length >> 1, { pal: ART_FXPAL, k: solid ? 0.35 : 0.72, lit: solid ? 0.2 : 0.6, rim: /bfly|flake/.test(k) ? 0 : 1 }); add(k, a[0], a[1], a[2]); }
 }
-function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => artBirds(add), () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }
+function artBeings(add) { return [() => artPeople(add), () => artLooks(add), () => { artThings(add); artBeasts(add); }, () => artFauna(add), () => { artBirds(add); artFrost(add); }, () => artTravel(add), () => { artEffects(add); artWinter(add); }]; }

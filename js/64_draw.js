@@ -3,11 +3,11 @@
 
 /* ------------------------------------------------------------------ camera */
 const View = {
-  x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cy: 0,       // s = css px per tile, cy = shift for covered screen parts
+  x: 112, y: 160, s: 3, w: 390, h: 800, dpr: 2, min: 1.2, max: 96, vx: 0, vy: 0, f: null, cx: 0, cy: 0,       // s = css px per tile, cx and cy = shift for covered screen parts
   fly(x, y, s) { this.f = { x0: this.x, y0: this.y, s0: this.s, x1: x + 0.5, y1: y + 0.5 - liftAt(x + 0.5, y + 0.5), s1: clamp(s || Math.max(this.s, 16), this.min, this.max), t: 0, d: clamp(0.35 + dist(this.x, this.y, x, y) * 0.004, 0.4, 0.9) }; this.vx = this.vy = 0; },
   fit() { this.min = Math.min(this.w / G.W, this.h / G.H) * 0.96; this.s = Math.max(this.w / G.W, Math.min(this.h / G.H, this.w / G.W * 1.35)); this.x = G.W / 2; this.y = G.H / 2; },
-  sx(x) { return (x - this.x) * this.s + this.w / 2; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
-  wx(px) { return (px - this.w / 2) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },       // flat map position
+  sx(x) { return (x - this.x) * this.s + this.w / 2 + this.cx; }, sy(y) { return (y - this.y) * this.s + this.h / 2 + this.cy; },
+  wx(px) { return (px - this.w / 2 - this.cx) / this.s + this.x; }, wy(py) { return (py - this.h / 2 - this.cy) / this.s + this.y; },       // flat map position
   gy(px, py) { return groundY(this.wx(px), this.wy(py)); }, ly(x, y) { return this.sy(y - liftAt(x, y)); },                        // gy: the land really seen at a point of the screen; ly: where on the screen a spot on the land is drawn
   clampPos() { const mx = this.w / 2 / this.s, my = this.h / 2 / this.s, px = Math.max(0, G.W / 2 - mx), py = Math.max(0, G.H / 2 - my), ex = Math.min(mx * 0.7, 14), ey = Math.min(my * 0.7, 20); this.x = clamp(this.x, G.W / 2 - px - ex, G.W / 2 + px + ex); this.y = clamp(this.y, G.H / 2 - py - ey, G.H / 2 + py + ey); },
 };
@@ -36,7 +36,7 @@ function bridgeWay(i) { const g = G, run = d => { let a = i, b = i, c = 1; while
 /* roads for the shader: green = surface (1 mud, 2 stone, 3 bridge west to east, 4 gravel, 5 footpath, 6 bridge north to south), blue = 1 when a road is near, plus twice the width class */
 function roadWide(i) { const k = G.str ? G.str[i] : 2; return G.road[i] === 5 || k === 1 ? 0 : k === 4 ? 3 : k === 3 ? 2 : 1; }
 function upB(part) {
-  const g = G, W = g.W, H = g.H, N = g.N, gl = GL.gl; if (!Tex.b || Tex.b.length !== N * 4) { Tex.b = new Uint8Array(N * 4); part = false; } let x0 = 0, y0 = 0, x1 = W, y1 = H; if (part) { const v = View, hw = v.w / 2 / v.s + 3, hh = v.h / v.s * 0.75 + 3; x0 = clamp(Math.floor(v.x - hw), 0, W - 1); x1 = clamp(Math.ceil(v.x + hw), x0 + 1, W); y0 = clamp(Math.floor(v.y - hh), 0, H - 1); y1 = clamp(Math.ceil(v.y + hh), y0 + 1, H); }
+  const g = G, W = g.W, H = g.H, N = g.N, gl = GL.gl; if (!Tex.b || Tex.b.length !== N * 4) { Tex.b = new Uint8Array(N * 4); part = false; } let x0 = 0, y0 = 0, x1 = W, y1 = H; if (part) { const v = View, hw = (v.w / 2 + Math.abs(v.cx)) / v.s + 3, hh = v.h / v.s * 0.75 + 3; x0 = clamp(Math.floor(v.x - hw), 0, W - 1); x1 = clamp(Math.ceil(v.x + hw), x0 + 1, W); y0 = clamp(Math.floor(v.y - hh), 0, H - 1); y1 = clamp(Math.ceil(v.y + hh), y0 + 1, H); }
   const a = Tex.b, road = g.road; for (let y = y0; y < y1; y++) for (let i = y * W + x0, o = i * 4, e = y * W + x1; i < e; i++, o += 4) { const r = road[i]; a[o] = g.terr[i] === T.RIVER ? 0 : g.wear[i]; if (r) { a[o + 1] = r === 3 ? bridgeWay(i) : r; a[o + 2] = 1 | roadWide(i) << 1; } else { a[o + 1] = 0; a[o + 2] = 0; } a[o + 3] = g.scorch[i]; }
   for (let y = Math.max(1, y0 - 1), y2 = Math.min(H - 1, y1 + 1); y < y2; y++) for (let i = y * W + Math.max(1, x0 - 1), e = y * W + Math.min(W - 1, x1 + 1); i < e; i++) if (road[i]) { let o = (i - W - 1) * 4 + 2; a[o] |= 1; a[o + 4] |= 1; a[o + 8] |= 1; o += W * 4; a[o] |= 1; a[o + 8] |= 1; o += W * 4; a[o] |= 1; a[o + 4] |= 1; a[o + 8] |= 1; }
   if (!part) { texUp(GL.tB, W, H, a); g.dirtyB = false; return; } gl.activeTexture(gl.TEXTURE0 + 7); gl.bindTexture(gl.TEXTURE_2D, GL.tB); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, a, (y0 * W + x0) * 4); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
@@ -81,6 +81,8 @@ const _miss = new Set();
 function spr(n) { const s = Spr[n]; if (!s && !_miss.has(n)) { _miss.add(n); console.warn('sprite ontbreekt: ' + n); } return s; }
 /* how wintry it is right now: 0 .. 1 */
 function winterNow() { return S.frost === undefined ? yearFrost() : S.frost; }       // ordinary winters and the long ones: see 31_ages.js
+/* how thick the snow lies on a roof, 0 .. 255: a little in an ordinary winter, thick in the Long Winter, everything white in the Long Night */
+function roofSnow(i) { const c = coldAt(i, winterNow()); return c <= -0.04 ? 0 : (clamp((c + 0.04) * 2.7, 0, 0.5) + clamp((c - 0.15) * 0.9, 0, 0.5)) * 255 | 0; }
 function coldAt(i, w) { return w * 0.60 + Math.max(0, w - 1) * 1.7 - G.temp[i] / 255 + (G.elev[i] - 150) * 0.0011; }
 const RELIEF = true;      // mountains are real land with a height, drawn by the ground itself; the old loose mountain pictures are no longer placed
 function buildChunk(ci, B) {
@@ -130,7 +132,7 @@ function chunksUpdate(max) {
   if (View.s > DECO_S) for (const i of vis) { if (k >= max + 4) break; if (GL.deco[i].key !== key) { buildDeco(i, _cb.B); glUploadBatch(GL.deco[i], _cb.B, gl.STATIC_DRAW); GL.deco[i].key = key; k++; } }
 }
 const DECO_S = 11;
-function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5 + Rel.max) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
+function visChunks() { const v = View, hw = v.w / 2 / v.s, hh = v.h / 2 / v.s, ox = v.cx / v.s, oy = v.cy / v.s, a = Math.max(0, Math.floor((v.x - ox - hw - 3) / CH)), b = Math.min(G.cw - 1, Math.floor((v.x - ox + hw + 3) / CH)), c = Math.max(0, Math.floor((v.y - oy - hh - 1) / CH)), d = Math.min(G.ch - 1, Math.floor((v.y - oy + hh + 5 + Rel.max) / CH)), o = []; for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) o.push(y * G.cw + x); return o; }
 
 /* ------------------------------------------------------------------ light of the hour */
 const DAYL = [[0, .30, .36, .64], [4.6, .32, .38, .66], [6, .74, .60, .64], [7.4, 1.0, .90, .80], [9.5, 1.03, 1.0, .96], [16, 1.03, 1.0, .95], [18.2, 1.04, .84, .64], [19.6, .80, .58, .62], [21, .44, .46, .70], [22.5, .32, .38, .66], [24, .30, .36, .64]];
@@ -153,9 +155,14 @@ const Fx = []; let shake = 0, flash = 0;
 function part(o) { if (Fx.length > 900) Fx.shift(); Fx.push(Object.assign({ n: 'fx_dot', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, d: 1, s: 1, s1: null, r: 0, vr: 0, c: WHITE, m: 3, a: 1, fade: 1 }, o)); }
 const rr = (a, b) => a + Math.random() * (b - a);
 function fxTake() {
-  const v = View, near1 = v.s > 6, hw = v.w / 2 / v.s + 3, hh = v.h / 2 / v.s + 3;
+  const v = View, near1 = v.s > 6, hw = (v.w / 2 + Math.abs(v.cx)) / v.s + 3, hh = (v.h / 2 + Math.abs(v.cy)) / v.s + 3;
   for (const [k, x, y, a, b] of FXQ) {
     if (typeof blastFx === 'function' && blastFx(k, x, y, a, b)) continue;          // the great powers (68_blasts.js)
+    if (k === 'age') { // a long time begins: something drifts over the whole view, wherever the player is looking
+      const n = AGE_KEYS[a], Z = Math.max(0.35, 13 / v.s), P = { dageraad: ['fx_leaf', 0, 0xffc8a8ff, 1], dag: ['fx_spark', 2, 0xff8fe4ff, 1.2], schemer: ['fx_leaf', 0, 0xff2f7be8, 1.2], winter: ['fx_flake', 0, WHITE, 1.5], nacht: ['fx_star', 2, 0xffffd9b0, 0.8], gewoon: ['fx_spark', 2, WHITE, 0.8] }[n]; if (!P) continue;
+      if (window.Sound && Sound.fx) Sound.fx({ dageraad: 'bless', dag: 'bless', schemer: 'gold', winter: 'freeze', nacht: 'eclipse', gewoon: 'bless' }[n], 0, 1); if (n === 'nacht') flash = -0.4;
+      const m = 110 * P[3]; for (let i = 0; i < m; i++) part({ n: Spr[P[0]] ? P[0] : 'fx_spark', m: P[1], c: P[2], x: v.x + rr(-hw, hw), y: v.y + rr(-hh, hh) + hh * 0.3, z: rr(0.2, 0.9) * hh, vx: rr(20, 90) / v.s, vz: -rr(8, 46) / v.s, g: 0, d: rr(2.4, 5), s: Z * rr(0.7, 1.5), px: v.s, vr: rr(-2, 2), t: -rr(0, 2.2), a: 0.95 }); continue;
+    }
     const seen = Math.abs(x - v.x) < hw && Math.abs(y - v.y) < hh; if (window.Sound && seen && Sound.fx) sndFx(k, x, y);
     if (k === 'quake') { shake = 1; continue; } if (k === 'bolt') { flash = seen ? 0.5 : 0.15; part({ n: 'fx_bolt_' + ((Math.random() * 3) | 0), x, y, m: 2, d: 0.28, fade: 1, s: 0.9, light: [1.6, 9] }); for (let i = 0; i < 10; i++) part({ x, y, vx: rr(-3, 3), vy: rr(-1.5, 1.5), vz: rr(2, 5), g: 9, d: rr(0.3, 0.8), s: rr(0.5, 1), c: 0xff9ee8ff }); continue; }
     if (k === 'meteor') { part({ n: 'fx_meteor', x, y, vx: -7, vz: -11, x0: 1, m: 2, d: 1.3 / Math.max(1, App.speed), s: 1.1, z: 14, fade: 0, fall: 1, light: [1.4, 7] }); continue; }
@@ -194,6 +201,6 @@ function sndFx(k, x, y) { const d = clamp(dist(x, y, View.x, View.y) / (View.h /
 function fxDraw(B, L, dt) {
   for (let i = Fx.length - 1; i >= 0; i--) {
     const p = Fx[i]; p.t += dt; if (p.t < 0) continue; if (p.t >= p.d) { Fx[i] = Fx[Fx.length - 1]; Fx.pop(); continue; } const k = p.t / p.d; let x, y, z; if (p.fall) { z = 13 * (1 - k); x = p.x + 8 * (1 - k); y = p.y; } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } p.r += p.vr * dt; x = p.x; y = p.y; z = p.z; }
-    const s = Spr[p.n]; if (!s) continue; let a = p.a * (p.fade ? Math.min(1, (1 - k) * 2.2) : 1); if (p.glow) { a *= Math.min(1, k * 5) * (0.55 + 0.45 * Math.sin(p.t * 5)); if (L.length < 1200) L.push(x, y - z, 1.1, 0, 0.75, 1, 0.4, 0.16 * a); } B.add(s, x, y, z, p.s1 === null ? p.s : lerp(p.s, p.s1, k), p.r, p.m, 0, 0, (a * 255) | 0, p.c, 0, 0, 0, 0, BIAS0); if (p.light) L.push(x, y - z * 0.5, p.light[1], 0, 1, 0.86, 0.66, p.light[0] * (1 - k * 0.6));
+    const s = Spr[p.n]; if (!s) continue; let a = p.a * (p.fade ? Math.min(1, (1 - k) * 2.2) : 1); if (p.glow) { a *= Math.min(1, k * 5) * (0.55 + 0.45 * Math.sin(p.t * 5)); if (L.length < 1200) L.push(x, y - z, 1.1, 0, 0.75, 1, 0.4, 0.16 * a); } B.add(s, x, y, z, (p.s1 === null ? p.s : lerp(p.s, p.s1, k)) * (p.px ? Math.min(1, p.px / View.s) : 1), p.r, p.m, 0, 0, (a * 255) | 0, p.c, 0, 0, 0, 0, BIAS0); if (p.light) L.push(x, y - z * 0.5, p.light[1], 0, 1, 0.86, 0.66, p.light[0] * (1 - k * 0.6));
   }
 }

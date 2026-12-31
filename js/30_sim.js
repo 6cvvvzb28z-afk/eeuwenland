@@ -18,6 +18,7 @@ const BT = {
   barracks: { n: 'kazerne', w: 3, h: 2, cost: { wood: 26, stone: 12 }, work: 44, solid: 1 },
   inn:      { n: 'herberg', w: 2, h: 2, cost: { wood: 18, stone: 6 }, work: 30, solid: 1 },
   school:   { n: 'school', w: 2, h: 2, cost: { wood: 18, stone: 12 }, work: 36, solid: 1 },
+  stal:     { n: 'stal', w: 2, h: 2, cost: { wood: 18 }, work: 24, solid: 1 },
   mill:     { n: 'molen', w: 2, h: 2, cost: { wood: 24, stone: 14 }, work: 44, solid: 1 },
   tower:    { n: 'wachttoren', w: 1, h: 1, cost: { wood: 8, stone: 16 }, work: 28, solid: 1 },
   well:     { n: 'waterput', w: 1, h: 1, cost: { stone: 5 }, work: 10, solid: 1 },
@@ -36,8 +37,9 @@ const HOUSE = [
 ];
 const RES = { food: 'voedsel', wood: 'hout', stone: 'steen', iron: 'erts', gold: 'goud', tools: 'gereedschap', arms: 'wapens' };
 const ERAS = [{ n: 'Steentijd', k: 0 }, { n: 'Bronstijd', k: 60 }, { n: 'IJzertijd', k: 400 }, { n: 'Middeleeuwen', k: 2000 }, { n: 'Gouden Eeuw', k: 7500 }];
-const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'];
-const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? HALLNAME[b.race] : b.type === 'temple' && b.tier ? 'kathedraal' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
+/* a hall and a temple can grow twice: hall, castle, seat of a great capital; temple, great temple, cathedral */
+const HALLNAME = ['kasteel', 'paleis', 'bergvesting', 'fort', 'grote stronk'], HALLNAME2 = ['burcht', 'kroonpaleis', 'troonvesting', 'krijgsburcht', 'reuzenstronk'];
+const bName = b => b.type === 'house' ? HOUSE[b.tier].n[b.race] : b.type === 'hall' && b.tier ? (b.tier > 1 ? HALLNAME2 : HALLNAME)[b.race] : b.type === 'temple' && b.tier ? b.tier > 1 ? 'kathedraal' : 'grote tempel' : b.kind ? CROP[b.kind].n : b.type === 'fire' && isSmall(S.tById.get(b.town)) ? 'kampvuur' : BT[b.type].n;
 const HET = /^(.*huis|.*huisje|kasteel|fort|paleis|standbeeld|heiligdom|dorpsplein|kampvuur|paddenstoeltje|steenhol|zwammenterras|zwijnenhok)$/;
 const deB = b => (HET.test(bName(b)) ? 'het ' : 'de ') + bName(b);
 /* what a building costs differs a little per people: dwarves build in stone, elves in wood, kabouters small */
@@ -49,13 +51,13 @@ function costOf(type, tier, race) {
 }
 
 /* ---- every people lives in its own way ---- */
-/* what they grow. n = name, w = size in tiles, y = food per harvest, days = time to ripen at speed 1, gr = speed per season, hardy = how little weather matters, sow = must be sown again, stay = growth left after picking */
+/* what they grow. n = name, w = size in tiles, y = food per harvest, days = time to ripen at speed 1, gr = speed per season, win = speed in a Long Winter, py = harvests from one field in a year of the long times, hardy = how little weather matters, sow = must be sown again, stay = growth left after picking */
 const CROP = {
-  graan:     { n: 'akker',         many: 'akkers',           w: 2, y: 10,  days: 1.45, gr: [0.8, 1.1, 0.9, 0.02], hardy: 0,   sow: 1, stay: 0,    oogst: 'het graan' },
-  boomgaard: { n: 'boomgaard',     many: 'boomgaarden',      w: 2, y: 9,   days: 2.2,  gr: [0.8, 0.9, 1.25, 0],   hardy: 0.4, sow: 0, stay: 0.1,  oogst: 'het fruit' },
-  zwammen:   { n: 'zwammenterras', many: 'zwammenterrassen', w: 2, y: 5.5, days: 2.0,  gr: [1, 1, 1, 1],          hardy: 0.9, sow: 0, stay: 0.05, oogst: 'de zwammen' },
-  zwijnen:   { n: 'zwijnenhok',    many: 'zwijnenhokken',    w: 2, y: 6,   days: 2.1,  gr: [1.1, 1.1, 1, 0.75],   hardy: 0.6, sow: 0, stay: 0.1,  oogst: 'de zwijnen' },
-  moestuin:  { n: 'moestuin',      many: 'moestuinen',       w: 1, y: 2.5, days: 1.4,  gr: [1, 1, 1, 0.15],       hardy: 0.7, sow: 1, stay: 0,    oogst: 'de groente' },
+  graan:     { n: 'akker',         many: 'akkers',           w: 2, y: 10,  days: 1.45, gr: [0.8, 1.1, 0.9, 0.02], win: 0, py: 2.2, hardy: 0,   sow: 1, stay: 0,    oogst: 'het graan' },
+  boomgaard: { n: 'boomgaard',     many: 'boomgaarden',      w: 2, y: 9,   days: 2.2,  gr: [0.8, 0.9, 1.25, 0], win: 0.02, py: 2.6,   hardy: 0.4, sow: 0, stay: 0.1,  oogst: 'het fruit' },
+  zwammen:   { n: 'zwammenterras', many: 'zwammenterrassen', w: 2, y: 5.5, days: 2.0,  gr: [1, 1, 1, 1], win: 0.5, py: 2.2,          hardy: 0.9, sow: 0, stay: 0.05, oogst: 'de zwammen' },
+  zwijnen:   { n: 'zwijnenhok',    many: 'zwijnenhokken',    w: 2, y: 6,   days: 2.1,  gr: [1.1, 1.1, 1, 0.75], win: 0.3, py: 2.6,   hardy: 0.6, sow: 0, stay: 0.1,  oogst: 'de zwijnen' },
+  moestuin:  { n: 'moestuin',      many: 'moestuinen',       w: 1, y: 2.5, days: 1.4,  gr: [1, 1, 1, 0.15], win: 0.06, py: 1.4,       hardy: 0.7, sow: 1, stay: 0,    oogst: 'de groente' },
 };
 /* share = part of the food that comes from the own crop; gather/hunt/fish = taste for it; need = from how many inhabitants a building is wanted (999 = never)
    style of the village; gap = open tiles between buildings; pave = era in which streets are cobbled; fell = may cut living trees
@@ -73,7 +75,7 @@ const CULT = [
     need: { store: 3, fish: 40, mine: 7, well: 22, shrine: 18, hall: 18, temple: 34, smith: 12, inn: 24, market: 46, barracks: 40, school: 50, mill: 999, tower: 36, port: 60, statue: 44 },
     sold: 1.1, start: 0.35, raid: 0, grudge: 3, def: 1.35, ally: 0.9, tr: 1, deal: 'ding',
     doe: { sow: ['loopt naar de zwammenterrassen', 'zet jonge zwammen uit'], tend: ['loopt naar de zwammenterrassen', 'verzorgt de zwammen'], reap: ['loopt naar de zwammenterrassen', 'snijdt zwammen'], gather: ['zoekt paddenstoelen', 'plukt paddenstoelen'], music: ['loopt naar het plein', 'zingt een oud mijnlied'], inn: ['loopt naar de herberg', 'heft een pul donker bier'] } },
-  { crop: 'zwijnen', share: 0.4, gather: 0.6, hunt: 2.6, fish: 0.6, mine: 0.8, herd: [], fell: 1, style: 'ruig', gap: 1, pave: 2,
+  { crop: 'zwijnen', share: 0.5, gather: 0.6, hunt: 2.6, fish: 0.6, mine: 0.8, herd: [], fell: 1, style: 'ruig', gap: 1, pave: 2,
     need: { store: 4, fish: 18, mine: 24, well: 26, shrine: 16, hall: 20, temple: 40, smith: 18, inn: 34, market: 70, barracks: 22, school: 90, mill: 999, tower: 13, port: 60, statue: 48 },
     sold: 1.8, start: 1.1, raid: 1, grudge: 0.8, def: 1, ally: 0.7, tr: 0.7, deal: 'ruil',
     doe: { sow: ['loopt naar het zwijnenhok', 'drijft biggen het hok in'], tend: ['loopt naar het zwijnenhok', 'voert de zwijnen'], reap: ['loopt naar het zwijnenhok', 'slacht een zwijn'], gather: ['zoekt iets eetbaars', 'graaft wortels op'], hunt: ['gaat op jacht met de bende', 'gooit een speer naar het wild'], plaza: ['loopt naar het grote vuur', 'pocht bij het grote vuur'], music: ['loopt naar het grote vuur', 'slaat op de trommels'], dance: ['stampt naar het feest', 'danst wild rond het vuur'], story: ['gaat luisteren naar een sterk verhaal', 'luistert naar de sterke verhalen van {o}'] } },
@@ -101,6 +103,11 @@ const CRAFT = [
   [['leerlooier', 'leerlooister', 'looit een huid', 'FARM'], ['bottensnijder', 'bottensnijdster', 'snijdt een amulet uit bot', 'SIT'], ['trommelmaker', 'trommelmaakster', 'spant een trommel', 'BUILD'], ['speermaker', 'speermaakster', 'slijpt speerpunten', 'SMITH'], ['worstmaker', 'worstmaakster', 'draait worst', 'LOAD'], ['tentmaker', 'tentmaakster', 'naait huiden aan elkaar', 'SIT']],
   [['kaasmaker', 'kaasmaakster', 'keert de kazen', 'LOAD'], ['klompenmaker', 'klompenmaakster', 'holt een klompje uit', 'BUILD'], ['jamkoker', 'jamkookster', 'roert in de jampan', 'FARM'], ['mutsenmaker', 'mutsenmaakster', 'naait een puntmuts', 'SIT'], ['speelgoedmaker', 'speelgoedmaakster', 'snijdt een houten eendje', 'SIT'], ['bellenmaker', 'bellenmaakster', 'stemt een belletje', 'SMITH']],
 ];
+/* what a village around a city is good at. what = what is on its carts */
+const SPECS = { graan: { n: 'boerendorp', what: 'graan' }, vee: { n: 'veedorp', what: 'vlees en kaas' }, hout: { n: 'houthakkersdorp', what: 'hout' }, vis: { n: 'vissersdorp', what: 'verse vis' }, mijn: { n: 'mijnwerkersdorp', what: 'steen en erts' }, kruid: { n: 'kruidendorp', what: 'noten en kruiden' } };
+/* the work of a herder, by the kind of animal: [text, pose] */
+const HERDJOB = { koe: [['melkt een koe', 'GATHER'], ['brengt hooi naar de koeien', 'LOAD']], schaap: [['scheert een schaap', 'BUILD'], ['zoekt een verdwaald lammetje', 'GUARD']], geit: [['melkt een geit', 'GATHER'], ['maakt geitenkaas', 'FARM']], varken: [['voert de varkens', 'FARM']], zwijn: [['voert de zwijnen', 'FARM'], ['schrobt een zwijn', 'GATHER']], kip: [['raapt eieren', 'GATHER']], paard: [['borstelt een paard', 'GATHER']], hert: [['lokt een wit hert met een appel', 'GATHER']], konijn: [['geeft de konijnen wortels', 'FARM']], zwaan: [['voert de zwanen', 'FARM']] };
+function herdJobOf(p) { const t = S.tById.get(p.town), st = t && t.stock; if (!st) return ['verzorgt de dieren', 'GATHER']; const a = []; for (const k in st) if (st[k] > 0 && HERDJOB[k]) for (const q of HERDJOB[k]) a.push(q); return a.length ? a[(hash2(p.id, DN * 5 + (HN / 3 | 0)) * a.length) | 0] : ['timmert aan een voerbak', 'BUILD']; }
 /* small jobs around the house: [what it says in the card, pose, what it yields] */
 const CHORE = [
   [['hakt brandhout voor thuis', 'CHOP', 'wood'], ['repareert het dak', 'BUILD', ''], ['veegt de stoep', 'FARM', ''], ['voert de kippen', 'GATHER', 'food'], ['zet een hek recht', 'BUILD', ''], ['hangt de was op', 'LOAD', '']],
@@ -144,7 +151,7 @@ const DOING = {
   trek: ['trekt naar nieuw land', 'slaat het kamp op'], march: ['marcheert ten strijde', 'wacht op het bevel'], muster: ['verzamelt zich bij het leger', 'staat in het gelid'], heal: ['loopt naar een zieke', 'verzorgt {o}'], music: ['loopt naar het plein', 'speelt muziek'], mourn: ['loopt naar een graf', 'rouwt bij een graf'],
   serve: ['loopt naar de herberg', 'tapt bier in de herberg'], forage: ['zoekt iets te eten', 'eet wat bessen'], douse: ['rent naar de brand', 'blust de brand'], sail: ['loopt naar de haven', 'vaart op zee'], date: ['heeft een afspraakje met {o}', 'is verliefd op {o}'],
   mission: ['trekt als zendeling naar {o}', 'verkondigt het geloof in {o}'], court: ['reist naar {o} voor de liefde', 'zoekt een geliefde in {o}'], visit: ['gaat op bezoek in {o}', 'is op bezoek in {o}'], pilgrim: ['is op bedevaart naar {o}', 'bidt op de heilige grond van {o}'], move: ['verhuist naar {o}', 'komt aan in {o}'],
-  explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
+  explore: ['verkent het onbekende', 'tekent een kaart van het land'], seaside: ['is op weg naar de zee', 'staart over de zee'], help: ['helpt een handje mee', 'helpt mee met het werk'], herd: ['loopt naar de kudde', 'hoedt de dieren'], tend2: ['loopt naar de stal', 'verzorgt de dieren'], tame: ['lokt een wild dier mee', 'temt een wild dier'], story: ['gaat luisteren naar een verhaal', 'luistert naar de verhalen van {o}'],
   supply: ['rijdt een kar vol {c} naar {o}', 'laadt de kar uit in {o}'], aid: ['brengt een kar vol {c} naar {o}, waar het nodig is', 'deelt {c} uit in {o}'], craft: ['loopt naar de werkplaats', 'werkt aan een bestelling'], chores: ['gaat thuis een klusje doen', 'doet een klusje bij huis'],
   besiege: ['omsingelt het dorp', 'belegert het dorp'], plunder: ['gaat op plundertocht', 'plundert de voorraden'], camp: ['loopt naar het kamp', 'rust uit bij het kampvuur'], swim: ['loopt naar het water', 'spettert in het water'], envoy: ['brengt een boodschap naar {o}', 'spreekt met de leiders van {o}'], homeward: ['keert terug van de strijd', 'komt thuis van de strijd'],
 };
@@ -163,6 +170,23 @@ const isOld = p => S.time - p.born > RACES[p.race].life * 0.82 * YEAR;
 const has = (p, k) => p.tr.includes(k);
 /* a ruler's policy: r.policy[key] is the time until which it lasts */
 const pol = (r, k) => !!(r && r.policy && r.policy[k] > S.time);
+/* ---- the long times (js/31_ages.js) as people live through them ---- */
+const longNow = () => ageNow() !== 'gewoon';
+/* a winter that lasts for years, not the ordinary midwinter */
+const hardNow = () => CN === 3 && longNow();
+/* how warm a village is at this moment, on the scale of G.temp; from 185 on winter hardly matters */
+const warmth = t => t.temp - (S.frost > 1 ? 40 + (S.frost - 1) * 110 : 0);
+/* the old ones say that a Long Winter takes three years: how many days that leaves */
+const winterLeft = () => Math.max(3, 12 - (S.time - (S.win ? S.win.t : S.age.t0)) / DAY);
+/* how many days of food and firewood a village wants to have: in ordinary times a year and a half; in the Long Day more every year, because everybody knows what will come. Dwarves are careful, orks fetch it elsewhere */
+const WARY = [1, 0.95, 1.25, 0.8, 1.2];
+function storeDays(t) { const k = ageNow(), y = (S.time - S.age.t0) / YEAR, w = t.wary || WARY[t.race]; return k === 'gewoon' ? 5.4 + w * 0.6 : k === 'dageraad' ? 5 : k === 'dag' ? 3.5 + (1.5 + Math.min(9, 1.8 * y)) * w : k === 'schemer' ? 4 + 11 * w : 20; }
+/* how careful a village is with its stock depends on who leads it, and on the ruler */
+function prudence(t) {
+  const R = S.rById.get(t.realm); let v = WARY[t.race]; for (const id of [t.leader, R ? R.ruler : 0]) { const q = id && S.pById.get(id); if (q) v *= (has(q, 'zuinig') ? 1.2 : 1) * (has(q, 'wijs') ? 1.14 : 1) * (has(q, 'ijver') ? 1.07 : 1) * (has(q, 'gulzig') ? 0.8 : 1) * (has(q, 'lui') ? 0.82 : 1) * (has(q, 'dromer') ? 0.88 : 1); }
+  return clamp(v * (pol(R, 'graan') ? 1.25 : pol(R, 'feest') ? 0.85 : 1), 0.45, 1.8);
+}
+function woodDays() { const k = ageNow(), y = (S.time - S.age.t0) / YEAR; return k === 'gewoon' ? (SN === 2 ? 3 : 1.4) : k === 'dageraad' ? 1 : k === 'dag' ? 1.5 + Math.min(6, 1.2 * y) : k === 'schemer' ? 10 : winterLeft() * 0.85; }
 /* what the form of government does to a realm (js/39_gov.js); 1 = nothing special */
 const gov = (r, k) => typeof govMul === 'function' && r ? govMul(r, k) : 1;
 
@@ -235,6 +259,7 @@ function stepAside(b) { const dx = b.x + (b.w >> 1) + 0.5, dy = b.y + b.h + 0.5,
 const blankB = () => ({ id: 0, type: '', tier: 0, x: 0, y: 0, w: 1, h: 1, town: 0, race: 0, prog: 0, need: null, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: null, v: 0, built: 0, st: 0, gr: 0, busy: 0, up: 0, faith: 0, crew: 0, crewN: 0, done: 0, re: 0, way: null, kind: '', fert: 0, vis: 0, tended: -1, ripe: 0 });
 function addBuilding(type, x, y, town, o = {}) {
   const d = BT[type], race = town ? town.race : o.race || 0, kind = type === 'field' ? o.kind || CULT[race].crop : '', sz = kind ? CROP[kind].w : 0;
+  for (let yy = 0; yy < (sz || d.h); yy++) for (let xx = 0; xx < (sz || d.w); xx++) { const z = G.bld[(y + yy) * G.W + x + xx], B = z && S.bById.get(z); if (B && B.type === 'field') removeBuilding(B, false, true); }      // a field makes way
   const b = Object.assign(blankB(), { id: S.nid++, type, tier: o.tier || 0, x, y, w: sz || d.w, h: sz || d.h, town: town ? town.id : 0, race, prog: o.done ? 1 : 0, need: {}, tot: 0, got: 0, work: 0, hp: 100, fire: 0, res: [], v: rint(1000), built: S.time, st: 0, gr: 0, busy: 0, up: 0, faith: o.faith || 0, crew: 0 });
   if (kind) b.kind = kind; setCost(b, costOf(type, b.tier, race)); if (o.done) { b.need = {}; b.got = b.tot; }
   S.buildings.push(b); S.bById.set(b.id, b); if (town) { town.blds.push(b); town._i = null; } if (d.solid) stepAside(b);

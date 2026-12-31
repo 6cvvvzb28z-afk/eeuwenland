@@ -2,7 +2,7 @@
 /* App: the bridge between simulation, drawing, touch and interface. The interface talks to the game only through this object. */
 
 const App = {
-  version: '0.4.0',
+  version: '0.5.0',
   SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }],
   SPEEDS: [0.5, 1, 3, 10, 30, 60, 100], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null,                                                                 // tool: {cat,k,n,...} or null = look around
@@ -33,6 +33,11 @@ App.AGES = AGE_KEYS.map(k => ({ k, n: AGES[k].n, uitleg: AGES[k].uitleg }));
 Object.defineProperty(App, 'agesLive', { get: () => AGES_LIVE });
 App.age = () => { const a = S && S.age; if (!a) return { k: 'gewoon', n: AGES.gewoon.n, kort: AGES.gewoon.kort, year: 1, god: 0, left: null }; return { k: a.k, n: AGES[a.k].n, kort: AGES[a.k].kort, year: ageYear(), god: a.god, left: a.god && a.until < 1e11 ? Math.max(0, Math.ceil((a.until - S.time) / YEAR)) : null, forever: a.until > 1e11 }; };
 App.setAge = (k, years) => { const ok = ageSet(k, years, true); if (ok) { S.gods++; G.dirtyA = true; if (window.UI) UI.refresh(true); } return ok; };
+/* prayers (49_pleas.js) */
+App.pleas = () => (S && S.pleas) || [];
+App.answer = (id, a) => { const r = pleaAnswer(id, a); if (window.UI) UI.refresh(true); return r; };
+App.godName = () => godTitle();
+App.onPlea = q => { if (App.started && !App.demo && !App.busy && window.UI && UI.pleaNew) UI.pleaNew(q); };
 /* favourites (49_favs.js) */
 App.fav = id => { const on = favToggle(id); if (window.UI) UI.refresh(true); return on; };
 App.isFav = id => !!favOf(id);
