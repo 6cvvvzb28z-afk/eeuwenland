@@ -442,7 +442,7 @@ const Sound = (() => {
       const v = /([LK])(\d)/.exec(f); if (v) voice(v[1] === 'L' ? L : K, MO[v[2]], ch, beat, 0.8 * (0.8 + 0.2 * soft), lastOne);
       beat += B * 4;
     });
-    ev.sort((a, b) => a.t - b.t); return { name, mode, root, sc, spb, B, ev, len: T(beat), rest: mix(Y.gap[0], Y.gap[1], R()) };
+    ev.sort((a, b) => a.t - b.t); return { name, mode, root, sc, spb, B, ev, len: T(beat), rest: mix(Y.gap[0], Y.gap[1], R()) * 0.5 };
   }
 
   /* a dance for a feast, with a flavour for each people: 0 humans 1 elves 2 dwarves 3 orcs 4 gnomes. Two halves, each played twice */
@@ -944,18 +944,25 @@ const Sound = (() => {
   /* sound may never break the game: whatever goes wrong in here stays in here */
   const safe = f => function (...a) { try { return dead ? undefined : f.apply(null, a); } catch (e) { fail(e); return undefined; } };
 
+  /* only newer iPhones: 'ambient' plays along with your own music and is silent when the phone is on silent; with App.set.loud the game is heard then too, but other music stops */
+  function session() { try { if (navigator.audioSession) { const t = typeof App !== 'undefined' && App && App.set && App.set.loud ? 'playback' : 'ambient'; if (navigator.audioSession.type !== t) navigator.audioSession.type = t; } } catch (e) { /* older phone */ } }
+  /* After a phone call, another app with sound, the lock screen or other headphones an iPhone may leave a sound engine that never plays again, whatever it says about itself.
+     So after such a moment the next touch simply builds a new one. The sounds that were already made are kept, so nobody notices. */
+  let fresh = false, hidAt = 0, tryAt = 0;
+  function renew() { const old = ctx; if (E) E.stop(); E = null; ctx = null; fresh = false; tryAt = 0; stuck = nudged = 0; try { quietly(old.close()); } catch (e) { /* it was broken anyway */ } }
   function start() {   // only from a touch, iOS insists
     if (ctx || dead || !AC || !(sOn || mOn)) return;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* only newer iPhones: plays along with your own music and listens to the silent switch */ }
+    session();
     try { ctx = new AC({ latencyHint: 'balanced' }); } catch (e) { ctx = new AC(); }
     E = engine(ctx, { lazy: 1 }); E.set(sOn, mOn, 0.3); born = movedAt = clock(); clockWas = -1; stuck = 0; const sr = baseRate(ctx); for (const [n, v] of FIRST) { const key = sr + '/' + n + '/' + v; if (!store.made.has(key)) store.want.push([key, sr, n, v]); }
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 32, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
   }
-  function wake() {
-    if (!asked || dead || !(sOn || mOn) || (page && page.hidden)) return; if (stuck > 1 && ctx) { const old = ctx; E.stop(); E = null; ctx = null; try { quietly(old.close()); } catch (e) { /* it was broken anyway */ } }
-    if (!ctx) start(); if (!ctx) return; if (ctx.state !== 'running') quietly(ctx.resume()); if (!timer) timer = setInterval(beat, 250);
+  function wake(hand) {
+    if (!asked || dead || !(sOn || mOn) || (page && page.hidden)) return; const now = clock();
+    if (ctx && hand === true) { if (ctx.state === 'running') tryAt = 0; else if (!tryAt) tryAt = now; if (fresh || stuck > 1 || (tryAt && now - tryAt > 450) || ctx.state === 'closed') renew(); }
+    if (!ctx) { start(); if (ctx) ctx.onstatechange = safe(() => { if (ctx && ctx.state === 'interrupted') fresh = true; }); } if (!ctx) return; if (ctx.state !== 'running') quietly(ctx.resume()); if (!timer) timer = setInterval(beat, 250);
   }
-  function sleep() { if (timer) { clearInterval(timer); timer = 0; } if (ctx && ctx.state === 'running') quietly(ctx.suspend()); }
+  function sleep() { hidAt = clock(); if (timer) { clearInterval(timer); timer = 0; } if (ctx && ctx.state === 'running') quietly(ctx.suspend()); }
   /* after a phone call or the lock screen an iPhone sometimes says "running" while its clock stands still. First a nudge, then on the next touch a new context */
   function watch(now) {
     if (ctx.state !== 'running') { movedAt = now; if (now - tried > 2000 && !(page && page.hidden) && (sOn || mOn)) { tried = now; quietly(ctx.resume()); } return; } if (ctx.currentTime !== clockWas) { clockWas = ctx.currentTime; movedAt = now; stuck = 0; nudged = 0; return; }
@@ -970,7 +977,9 @@ const Sound = (() => {
 
   const api = {
     /* call on the first touch; harmless to call on every touch */
-    unlock: safe(() => { asked = true; prefs(); wake(); pump(); }),
+    unlock: safe(() => { asked = true; prefs(); wake(true); pump(); }),
+    /* after the choice 'also when the phone is on silent' changed */
+    loud: safe(() => { session(); fresh = true; wake(true); }),
     /* call about five times a second with what is in view */
     update: safe(i => { info = i || info; const now = clock(); lastUpdate = now; prefs(); if (!E || ctx.state !== 'running' || now - lastTick < 90) return; lastTick = now; E.tick(info); }),
     /* a single event. distance 0..1, strength around 1, pan -1..1 (optional). Unknown kinds are ignored */
@@ -983,8 +992,8 @@ const Sound = (() => {
     _: { synth, rng, hz, BANK, calmPiece, dancePiece, warPiece, SCALE, engine, store, work, FIRST, live: () => ({ ctx, E }) },
   };
   if (page && page.addEventListener) {
-    const touch = safe(() => { if (asked) wake(); }); for (const k of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(k, touch, { capture: true, passive: true });
-    page.addEventListener('visibilitychange', safe(() => { if (page.hidden) sleep(); else wake(); })); window.addEventListener('pagehide', safe(sleep)); window.addEventListener('pageshow', safe(wake)); window.addEventListener('focus', safe(wake));
+    const touch = safe(() => { if (asked) wake(true); }); for (const k of ['touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(k, touch, { capture: true, passive: true });
+    page.addEventListener('visibilitychange', safe(() => { if (page.hidden) sleep(); else { if (hidAt && clock() - hidAt > 4000) fresh = true; wake(); } })); if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', safe(() => { fresh = true; })); window.addEventListener('pagehide', safe(sleep)); window.addEventListener('pageshow', safe(wake)); window.addEventListener('focus', safe(wake));
   }
   return api;
 })();

@@ -194,19 +194,31 @@ function drawFrame(now, dt) {
 }
 
 /* ------------------------------------------------------------------ names on the map */
-const Lab = { pool: new Map(), root: null, t: 0 };
+/* Which names are shown is decided a few times a second (labelsPick); where they stand is set in every picture (labelsUpdate), from the same camera as the map, so that they sit
+   fixed on the land. A name hangs on a thing of the world: put(key, thing with x and y, ox tiles to the right, oy = px below that spot (a number, or a function of the zoom), text, class, colour) */
+const Lab = { pool: new Map(), root: null, t: -9 };
 function labelsUpdate(now) {
-  if (!Lab.root) Lab.root = document.getElementById('labels'); const v = View, s = v.s, keep = new Set(), used = []; const put = (key, x, y, txt, cls, color, pr) => {
-    const w = txt.length * (cls === 'pn' ? 6.4 : 8) + 26, h = 20; if (x < -60 || y < 20 || x > v.w + 60 || y > v.h + 10) return; for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return; used.push([x, y, w]); keep.add(key); let e = Lab.pool.get(key); if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; };
-  if (S.favs) for (const f of S.favs) { const p = !f.died && S.pById.get(f.id); if (p) put('f' + p.id, v.sx(p.x), v.ly(p.x, p.y) + 20, p.name, 'pn fav', '#f2b01e', 1); }
+  if (!Lab.root) Lab.root = document.getElementById('labels'); if (now - Lab.t > 0.14 || now < Lab.t) { Lab.t = now; labelsPick(); }
+  const v = View, s = v.s, q = Math.max(1, Math.min(3, window.devicePixelRatio || 1)); for (const e of Lab.pool.values()) { const o = e._o, X = o.x + e._x, y = v.ly(X, o.y) + (typeof e._y === 'function' ? e._y(s) : e._y), tx = Math.round(v.sx(X) * q) / q, ty = Math.round(y * q) / q; if (e._tx === tx && e._ty === ty) continue; e._tx = tx; e._ty = ty; e.style.transform = `translate3d(${tx}px,${ty}px,0) translate(-50%,-100%)`; }
+}
+function labelsPick() {
+  const v = View, s = v.s, keep = new Set(), used = []; const put = (key, o, ox, oy, txt, cls, color, crown = false) => {
+    let e = Lab.pool.get(key); const X = o.x + ox, x = v.sx(X), y = v.ly(X, o.y) + (typeof oy === 'function' ? oy(s) : oy), w = txt.length * (cls.startsWith('pn') ? 6.4 : 8) + (e ? 14 : 26), h = e ? 16 : 20; if (x < -90 || y < -12 || x > v.w + 90 || y > v.h + 30) return; for (const q of used) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h) return; used.push([x, y, w]); keep.add(key); const width = w;
+    if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b>'; Lab.root.appendChild(e); Lab.pool.set(key, e); } e._o = o; e._x = ox; e._y = oy; e._w = width; if (e._cr !== crown) { e._cr = crown; e.firstChild.style.clipPath = crown ? 'polygon(0 22%,26% 52%,50% 0,74% 52%,100% 22%,92% 100%,8% 100%)' : ''; } if (e._c !== cls) e.className = e._c = cls; if (e._t !== txt) { e._t = txt; e.lastChild.textContent = txt; } if (e._k !== color) { e._k = color; e.firstChild.style.background = color; } };
+  if (S.favs) for (const f of S.favs) { const p = !f.died && S.pById.get(f.id); if (p) put('f' + p.id, p, 0, 20, p.name, 'pn fav', '#f2b01e'); }
+  /* every ruler carries his title, also while he is indoors, so you can always find and touch him */
+  if (s >= 6.5) for (const r of S.realms) { const p = r.alive && !r.mini && S.pById.get(r.ruler); if (!p) continue; const b = p.inside && S.bById.get(p.inside); if (b) put('k' + p.id, b, b.w / 2, z => (b.h + 0.3) * z + 8, `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); else put('k' + p.id, p, 0, z => Math.min(24, 14 + z * 0.4), `${cap1(jobName(p))} ${p.name}`, 'tn', realmHex(r), true); }
   if (App.set.names) {
-    const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 15) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, v.sx(t.x + 0.5), v.ly(t.x + 0.5, t.y) - (s < 8 ? 9 : s * 2.1), t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r), 1); }
+    const ts = S.towns.slice().sort((a, b) => (b.people.length + (capOf(b) ? 60 : 0)) - (a.people.length + (capOf(a) ? 60 : 0))), n = s < 2.6 ? 9 : s < 5 ? 16 : 40; let k = 0; if (s < 15) for (const t of ts) { if (k++ >= n) break; const r = S.rById.get(t.realm); put('t' + t.id, t, 0.5, townUp, t.name, 'tn' + (capOf(t) ? ' cap' : ''), realmHex(r)); }
     if (typeof warLabels === 'function') warLabels(put, v, s);
-    if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, v.sx(b.x + 3), v.ly(b.x + 3, b.y + 4) + 21, WONDER[b.race].n, 'tn', '#f2b01e', 1); }
-    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav) put('p' + p.id, v.sx(p.x), v.ly(p.x, p.y) + 20, p.name, 'pn', lookOf(p).hex[2], 0); }
+    if (S.wonders && s > 2.2 && s < 34) for (const k in S.wonders) { const q = S.wonders[k], b = !q.lost && S.bById.get(q.b); if (b) put('w' + b.id, b, 3, z => 4 * z + 21, WONDER[b.race].n, 'tn', '#f2b01e'); }
+    if (s >= 36) { const a = []; for (const p of S.people) if (!p.inside) { const d = dist2(p.x, p.y, v.x, v.y); if (d < 160) a.push([d, p]); } a.sort((p, q) => p[0] - q[0]); for (const [, p] of a.slice(0, 14)) if (!p.fav) put('p' + p.id, p, 0, 20, p.name, 'pn', lookOf(p).hex[2]); }
   }
   for (const [k, e] of Lab.pool) if (!keep.has(k)) { e.remove(); Lab.pool.delete(k); }
 }
+/* a tap on a name is a tap on what it belongs to */
+function labelAt(px, py) { let b = null, bd = 1e9; for (const [k, e] of Lab.pool) { if (e._tx === undefined) continue; const dx = Math.abs(px - e._tx), up = e._ty - py; if (dx > (e._w || 60) / 2 + 9 || up < -7 || up > 27) continue; const d = dx + Math.abs(up - 10) * 2; if (d < bd) { bd = d; b = k; } } if (!b) return null; const id = +b.slice(1), c = b[0]; if (c === 't' || c === 's') return S.tById.has(id) ? { k: 'town', id } : null; if (c === 'w') return S.bById.has(id) ? { k: 'building', id } : null; if (c === 'a') { const a = S.aById.get(id); return a && a.ppl.length ? { k: 'person', id: a.ppl[0] } : null; } return S.pById.has(id) ? { k: 'person', id } : null; }
+const townUp = z => { const k = smooth(5, 10, z); return -9 * (1 - k) - z * 2.1 * k; };      /* above the roofs from close by, just above the dot from far away */
 const capOf = t => { const r = S.rById.get(t.realm); return r && r.cap === t.id; };
 
 /* ------------------------------------------------------------------ small pictures for the interface */
