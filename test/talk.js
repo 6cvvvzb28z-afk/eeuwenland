@@ -15,7 +15,7 @@ const warn = console.warn, errs = console.error; console.warn = (...a) => { if (
 
 /* ---- worlds ---- */
 if (file || fs.existsSync('/tmp/stock21.json')) { global.__w = fs.readFileSync(file || '/tmp/stock21.json', 'utf8'); E('loadString(globalThis.__w)'); }
-else E(`newGame({W:224,H:320,seed:5}); seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4])seedP(r,20); for(let k=0;k<14000;k++)simStep(0.25)`);
+else E(`newGame({W:224,H:320,seed:5}); globalThis.seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4])seedP(r,20); for(let k=0;k<14000;k++)simStep(0.25)`);
 global.__w = E('saveString()'); const RN = ['mens', 'elf', 'dwerg', 'ork', 'kabouter'], stat = { n: 0, slagen: 0, max: 0, uit: 0, zinnen: new Set(), knoppen: new Set(), len: [], tel: {}, onderwerp: {} };
 E(`globalThis.__rijken=()=>S.realms.filter(r=>!r.mini&&S.pById.get(r.ruler)).map(r=>r.id)`);
 /* what may be going on: every situation is set up in the world itself */

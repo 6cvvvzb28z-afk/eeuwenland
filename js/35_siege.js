@@ -19,7 +19,7 @@ function siegeStart(a, t, R) {
 }
 /* a good place for the tents: open ground on the side they came from. What still stands there is cut down for the fires and the engines; it grows back later */
 function pitchCamp(a, t) {
-  const W = G.W, rg = campRing(t), reg = G.region[t.y * W + t.x], g0 = Math.atan2(a.y - t.y, a.x - t.x); yd = yards(); let bi = -1, bs = -1e9; for (let k = -9; k <= 9; k++) for (const d of [rg, rg + 2.5, rg + 5, rg + 8]) {
+  const W = G.W, rg = campRing(t), reg = G.region[t.y * W + t.x], g0 = Math.atan2(a.y - t.y, a.x - t.x), yd = yards(); let bi = -1, bs = -1e9; for (let k = -9; k <= 9; k++) for (const d of [rg, rg + 2.5, rg + 5, rg + 8]) {
     const x = Math.round(t.x + Math.cos(g0 + k * 0.12) * d), y = Math.round(t.y + Math.sin(g0 + k * 0.12) * d); if (x < 6 || y < 6 || x > W - 7 || y > G.H - 7 || G.region[y * W + x] !== reg) continue; let v = -Math.abs(k) * 1.1 - (d - rg) * 0.8; for (let q = -3; q <= 3; q++) for (let p = -4; p <= 4; p++) { const i = (y + q) * W + x + p; v += !G.cost[i] || G.bld[i] || G.terr[i] === T.RIVER || yd.has(i) || G.feat[i] === F.GRAVE ? -1.4 : G.str[i] || G.road[i] > 1 ? -0.3 : isTree(G.feat[i]) ? -0.25 : G.cost[i] > 9 || penAt(i) ? -0.4 : 0.6; } if (v > bs) { bs = v; bi = y * W + x; }
   }
   if (bi < 0) return; _camp.delete(a.id); a.cx = bi % W; a.cy = (bi / W) | 0; for (let q = -3; q <= 4; q++) for (let p = -5; p <= 5; p++) { const i = (a.cy + q) * W + a.cx + p; if (isTree(G.feat[i]) && q * q * 1.7 + p * p < 27) { setFeat(i, F.STUMP, 0); calcCost(i); } }

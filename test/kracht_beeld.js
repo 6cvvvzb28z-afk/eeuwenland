@@ -2,7 +2,7 @@
 //   env: W=874 H=402 SEED=5 JAREN=25 UUR=11 NAAM=proef
 const run = require('./shot'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), E = process.env, SHOTS = [], SEED = +(E.SEED || 5), YRS = +(E.JAREN || 25), HOUR0 = +(E.UUR || 11), world = `/tmp/kr/wereld_${SEED}_${YRS}.json`;
 run(async (p, shot) => {
-  if (!fs.existsSync(world)) { fs.mkdirSync('/tmp/kr', { recursive: true }); const load = require('./load'), S0 = load('49'); S0(`newGame({W:320,H:448,seed:${SEED}}); S.title='Proefland'; seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4,0,1,2])seedP(r,24); for(let k=0;k<${YRS}*YEAR/0.25;k++) simStep(0.25)`); fs.writeFileSync(world, S0('saveString()')); }
+  if (!fs.existsSync(world)) { fs.mkdirSync('/tmp/kr', { recursive: true }); const load = require('./load'), S0 = load('49'); S0(`newGame({W:320,H:448,seed:${SEED}}); S.title='Proefland'; globalThis.seedP=(r,n)=>{let b=-1,bs=-1e9;for(let k=0;k<900;k++){const i=rint(G.N),x=i%G.W,y=(i/G.W)|0;if(G.regionSize[Math.max(0,G.region[i])]<3000)continue;if(S.people.some(p=>dist2(p.x,p.y,x,y)<1600))continue;const s=siteScore(r,x,y);if(s>bs){bs=s;b=i}}godPeople(r,b%G.W,(b/G.W)|0,n)}; for(const r of [0,1,2,3,4,0,1,2])seedP(r,24); for(let k=0;k<${YRS}*YEAR/0.25;k++) simStep(0.25)`); fs.writeFileSync(world, S0('saveString()')); }
   const str = fs.readFileSync(world, 'utf8');
   for (const arg of process.argv.slice(2)) {
     const [k, R = '7', z = '9', ts = '0.6,1.5,3,6,10'] = arg.split(':');

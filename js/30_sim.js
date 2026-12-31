@@ -238,7 +238,7 @@ function buildGrid() {
   GR.head.fill(-1); GR.ah.fill(-1);
   for (let i = 0; i < P.length; i++) { const p = P[i], k = ((p.y / c) | 0) * w + ((p.x / c) | 0); GR.next[i] = GR.head[k]; GR.head[k] = i; }
   for (let i = 0; i < N.length; i++) { const p = N[i], k = clamp((p.y / c) | 0, 0, h - 1) * w + clamp((p.x / c) | 0, 0, w - 1); GR.an[i] = GR.ah[k]; GR.ah[k] = i; }
-  GR.t = S.time; GR.pn = P.length; GR.nn = N.length;
+  GR.t = GR.hiT = S.time; GR.pn = P.length; GR.nn = GR.hi = N.length;      // hi: up to here every number is in a list (gridAdd, 40_animals.js); an old hi after a second build in the same moment put an animal in twice, and then the search never ended
 }
 function gridFresh() { if (GR.t < 0 || S.time - GR.t > 0.5 || S.time < GR.t || GR.pn !== S.people.length || GR.nn !== S.animals.length) buildGrid(); }
 function near(x, y, r, animals, fn) {

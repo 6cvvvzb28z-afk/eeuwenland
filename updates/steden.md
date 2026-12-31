@@ -1,5 +1,13 @@
 # Dorpen en steden
 
+**31 dec, 22:20.** Een stad zet nu zelf poorten waar ze nodig zijn. Loopt er een hoofdstraat of een weg naar een ander dorp tegen de muur, dan komt daar een poort met een brug over de gracht, ook in een schuin stuk muur. En lopen veel mensen elke dag een heel eind om, dan stemmen ze als het ware voor een poort bij hun straat.
+Huizen die tegen de gracht aan stonden verhuizen: eerst staat er een nieuw huis klaar, dan gaat het gezin over, en pas dan verdwijnt het oude. In een proefstad stonden er 7 te dicht op het water, na twaalf jaar geen een meer.
+Wegen over open vlak land zijn niet meer kaarsrecht maar buigen een beetje mee.
+Je oude werelden doen gewoon mee.
+Ook gevonden en gemaakt: het spel kon in een grote wereld voorgoed blijven hangen door een fout in het zoeken naar dieren in de buurt. Dat is nu weg.
+Hierna: burchten bij bruggen, in bergpassen en aan de grens.
+Plaatje: shots/voor_florim/Poorten waar de straten erom vragen.jpg
+
 **31 dec, 21:00.** Wegen tussen steden groeien nu naar hoe druk ze zijn. Het spel telt hoeveel mensen er over elk stuk gaan, van dorp naar hoofdstad, markt en handelspartner. De drukste wegen van een rijk worden brede hoofdwegen, eerst van grind en later van steen, met bomen erlangs. Gewone wegen zijn half zo breed en naar het kleinste gehucht loopt een smal karrenspoor.
 Een nieuwe weg sluit aan op een weg die er al ligt in plaats van er een eigen lijn naast te trekken, en oude wegen die vlak naast elkaar lopen worden samengevoegd. Door een bos wordt een strook vrijgekapt, zodat je de weg ook echt ziet.
 Raakt een weg in onbruik, dan wordt hij langzaam smaller.
