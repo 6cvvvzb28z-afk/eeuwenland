@@ -18,7 +18,8 @@ const WAAR = [
   [['bundel', 'bundels', 'bont'], ['kist', 'kisten', 'trommels'], ['ton', 'tonnen', 'rookvlees'], ['bundel', 'bundels', 'laarzen']],
   [['kist', 'kisten', 'speelgoed'], ['pot', 'potten', 'jam'], ['doos', 'dozen', 'hoeden'], ['kist', 'kisten', 'zwammenthee']],
 ];
-const waarOf = t => t.race * 4 + (hash2(t.id, 77) * 4 | 0), waarT = c => WAAR[(c / 4) | 0][c % 4];
+if (typeof EXO !== 'undefined') for (let k = 0; k < EXO.length; k += 4) WAAR.push(EXO.slice(k, k + 4));      /* ware 20 and up: what grows in colonies over the sea (38_ontdek.js); town.wx = the ware of a colony */
+const waarOf = t => t.wx >= 20 ? t.wx : t.race * 4 + (hash2(t.id, 77) * 4 | 0), waarT = c => WAAR[(c / 4) | 0][c % 4];
 /* what lies in the hold of ship b (for holdOf in 37_sea.js): b.lc = the kind, when it is not the ware of her own town */
 function waarIn(b) { if (b.load !== 'wares') return null; const t = S.tById.get(b.home); return waarT(b.lc >= 0 ? b.lc : t ? waarOf(t) : b.r * 4); }
 const luxHas = (t, c) => t.lux && t.lux[c] || 0, luxWant = t => 5 + t.people.length * 0.16;

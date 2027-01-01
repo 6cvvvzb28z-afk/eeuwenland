@@ -20,3 +20,9 @@ Ziet een stad de zeilen van de vijand, dan rennen de strijders naar hun eigen sc
 
 **1 jan. Blokkade.** In een oorlog kan een vloot voor de haven van de vijand gaan liggen. Dan vaart er niemand meer uit. Schepen van de vijand die thuiskomen worden genomen, andere schepen moeten omkeren.
 Wordt een havenstad belegerd? Dan brengen eigen schepen en bondgenoten brood over zee. Ligt er een vijandelijke vloot voor de haven, dan komt dat brood niet meer. Soms breekt een stad uit, met een zeeslag.
+
+**1 jan. Nieuwe landen.** Een rijk kent alleen zijn eigen land. Soms wil een nieuwsgierige kapitein weten wat er achter de horizon ligt. Hij vaart uit, vindt een onbekend eiland of een heel werelddeel, loopt er rond en geeft het een naam. Wonen daar al anderen, dan zien twee volken elkaar voor het eerst. Dat kan een feest worden, of een gevecht op het strand.
+Thuis ruikt iedereen aan de vreemde plant die hij meebrengt: cacao, ananas, kaneel of ijsbessen. En soms komt een schip nooit meer terug.
+
+**1 jan. Koloniën.** Is het thuis vol of hebben mensen het zwaar? Dan stappen gezinnen op een schip naar zo'n nieuw land. Ze kiezen een goede baai, springen aan land en bouwen een dorp in hun eigen stijl. Het heet dan bijvoorbeeld Nieuw-Hazelhout of Groot-Slachtrots.
+De moederstad stuurt in de eerste jaren schepen met eten, gereedschap en nieuwe mensen. Terug gaan dingen die thuis niet groeien.
