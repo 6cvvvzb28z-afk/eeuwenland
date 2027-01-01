@@ -315,7 +315,7 @@ html[data-thema=donker] .tk-dag { background: #8a6a1e; } html[data-thema=donker]
 /* the war card lying down: everything in sight without scrolling, also with five rows of numbers */
 .laag .wtab { gap: 0 12px; margin-top: 3px; font-size: 13.5px; line-height: 1.1; } .laag .wtab b { font-size: 14px; line-height: 1.1; } .laag .sheet.side.oorlogk .hd { padding-top: 5px; padding-bottom: 8px; } .laag .sheet.side.oorlogk .sluit::after { inset: -5px -14px 0 0; } .laag .oorlogk .godr { margin-top: 9px; } .laag .kansw { margin-top: 3px; } .laag .frontr { margin-top: 6px; min-height: 45px; padding-top: 3px; padding-bottom: 3px; } .laag .tweek { margin-bottom: 4px; } .laag.breed .oorlogk .in { padding-bottom: 2px; }
 /* a battle on the card of an army */
-.slagr:not(:empty) { padding-bottom: 9px; } .slagr .frontr { margin-top: 0; } .slagt { margin: 0 0 8px; } .slagk { padding: 2px 16px 0; } .slagk .noot { margin: 0 0 8px; }
+.slagr:not(:empty) { padding-bottom: 9px; } .slagr .frontr { margin-top: 0; } .slagt { margin: 0 0 8px; } .slagk { padding: 2px 16px 0; } .slagk .noot { margin: 0 0 8px; } .slagk .kansw { margin: 0 0 6px; } .zeeuit:empty { display: none; } .pad > .frontr { width: 100%; margin: 4px 0 6px; } .zeekop { margin: 12px 0 2px; font: 700 16px/1.2 var(--pix); }
 /* the choice between light and dark, first thing in the menu */
 .themar { padding: 2px 0 9px; } .themar .th1 { display: flex; align-items: center; gap: 12px; min-height: 40px; font: 700 16px/1.2 var(--pix); } .themar .seg button { flex: 1 1 auto; width: auto; height: 46px; padding: 0 6px; font-size: 14px; letter-spacing: -.2px; }
 

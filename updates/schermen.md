@@ -29,3 +29,7 @@ Nieuw om aan te tikken: het vaandel van een leger, het bord van een veldslag (me
 Op de kaart van een stad staat nu een blokje "Muren en waterwerken", en bij een beleg zie je hoe lang het eten nog meegaat.
 Getest met tikken in een testbrowser, liggend en rechtop, nog niet op een echte iPhone.
 Plaatje: shots/ui_nieuwe_kaarten.png
+
+**1 jan, 01:12** – Klaar: een kaart voor zeeslagen. Tik tijdens het gevecht op een schip, een vloot of het bord met de naam, en je ziet wie er wint: hoeveel schepen er nog varen, zonken of veroverd zijn, hoeveel strijders er vielen, en hoe heel de schepen nog zijn. Met één knop ga je naar het schip zelf. In de lijst van oorlogen staat de zeeslag ertussen, en daarna de uitslag.
+Ook nieuw: tik op een wrak in ondiep water en je leest welk schip het was, van wie, en in welke slag het zonk. Wrakken van voor deze versie hebben geen naam.
+Plaatje: shots/voor_florim/Kaart van een zeeslag.png
