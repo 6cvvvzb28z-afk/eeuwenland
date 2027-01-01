@@ -33,3 +33,9 @@ Plaatje: shots/ui_nieuwe_kaarten.png
 **1 jan, 01:12** – Klaar: een kaart voor zeeslagen. Tik tijdens het gevecht op een schip, een vloot of het bord met de naam, en je ziet wie er wint: hoeveel schepen er nog varen, zonken of veroverd zijn, hoeveel strijders er vielen, en hoe heel de schepen nog zijn. Met één knop ga je naar het schip zelf. In de lijst van oorlogen staat de zeeslag ertussen, en daarna de uitslag.
 Ook nieuw: tik op een wrak in ondiep water en je leest welk schip het was, van wie, en in welke slag het zonk. Wrakken van voor deze versie hebben geen naam.
 Plaatje: shots/voor_florim/Kaart van een zeeslag.png
+
+**1 jan, 02:29** – Klaar: koningshuizen op het scherm. Elk vorstenhuis heeft een eigen kaart met zijn wapen: wie er nu heerst, wie de troon erft, alle vorsten op een rij met hun jaren, en de familie. Je opent hem vanaf het rijk, vanaf de vorst en vanaf iedereen die erbij hoort.
+Met de knop "Stamboom" zie je de hele familie over het volle scherm. Je schuift met een vinger en maakt hem groter of kleiner met twee. Wie regeerde draagt een kroon, wie dood is heeft zijn kleur verloren. Tik op iemand en je leest zijn leven, ook als hij al honderd jaar dood is.
+In het overzicht staat bij Rijken nu het wapen van het huis, en onderaan de huizen zonder troon en de huizen die zijn uitgestorven.
+Getest met tikken in een testbrowser, liggend en rechtop, licht en donker, nog niet op een echte iPhone.
+Plaatje: shots/voor_florim/Koningshuis en stamboom.png
