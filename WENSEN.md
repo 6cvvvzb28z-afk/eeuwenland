@@ -137,25 +137,25 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 
 | Nr | Wat | Versie | Wie | Stand |
 |---|---|---|---|---|
-| 1 | In huizen kijken: het dak eraf, je ziet wie er slaapt, kookt of ruzie maakt; per volk een eigen interieur | 0.13 | Saskia, ik | Gepland |
+| 1 | In huizen kijken: het dak eraf, je ziet wie er slaapt, kookt of ruzie maakt; per volk een eigen interieur | 0.13 | Saskia, ik | Klaar (0.13.0) |
 | 2 | Stoomtijdperk: treinen, fabrieken met rook, luchtballonnen, kanonnen, per volk anders | 1.0 | iedereen | Gepland |
-| 3 | Koloniën: schepen ontdekken onbekende kusten, stichten dorpen die later zelfstandig willen worden | 0.15 | Sietske | Gepland |
-| 4 | Koningshuizen: stambomen, huwelijken tussen rijken, strijd om de troon, vetes over generaties | 0.14 | Olaf, Femke | Gepland |
-| 5 | Terugspoelen: terug naar tien of vijftig jaar geleden en anders kiezen | 0.12 | ik | Klaar, komt in 0.12 |
-| 6 | Timelapse: je stad in twintig seconden honderd jaar zien groeien, als filmpje om te delen | 0.14 | ik | Gepland |
-| 7 | Monsters en geheimen: zeemonsters, reuzen, spookruïnes, schatten waar helden naar zoeken | 0.15 | Jelle, Saskia | Gepland |
-| 8 | Uitdagingen: kant-en-klare werelden met een doel | 0.14 | Loes, Femke | Gepland |
-| 9 | De wind draaien met een veeg: schepen, vuur en rook gaan mee | 0.12 | Sjaak | Klaar, in 0.12 |
-| 10 | Nieuws in de app: na elke update lezen wat er nieuw is | 0.12 | ik | Klaar, komt in 0.12 |
+| 3 | Koloniën: schepen ontdekken onbekende kusten, stichten dorpen die later zelfstandig willen worden | 0.13 en 0.14 | Sietske | Ontdekken, stichten en helpen: klaar (0.13.0). Zelfstandig worden: bezig |
+| 4 | Koningshuizen: stambomen, huwelijken tussen rijken, strijd om de troon, vetes over generaties | 0.13 en 0.14 | Olaf, Femke | Stambomen, wapens en huwelijken: klaar (0.13.0). Strijd om de troon en vetes: bezig |
+| 5 | Terugspoelen: terug naar tien of vijftig jaar geleden en anders kiezen | 0.12 | ik | Klaar (0.12.0) |
+| 6 | Timelapse: je stad in twintig seconden honderd jaar zien groeien, als filmpje om te delen | 0.13 | ik | Klaar (0.13.0) |
+| 7 | Monsters en geheimen: zeemonsters, reuzen, spookruïnes, schatten waar helden naar zoeken | 0.15 | Jelle, Saskia | Bezig |
+| 8 | Uitdagingen: kant-en-klare werelden met een doel | 0.14 | Loes, Femke | Bezig |
+| 9 | De wind draaien met een veeg: schepen, vuur en rook gaan mee | 0.12 | Sjaak | Klaar (0.12.0) |
+| 10 | Nieuws in de app: na elke update lezen wat er nieuw is | 0.12 | ik | Klaar (0.12.0) |
 
 ## Nieuw op 1 januari, na middernacht
 
 | Wat | Versie | Wie | Stand |
 |---|---|---|---|
-| Terra: een nog grotere wereld met twee reuzencontinenten, een oceaan en eilanden ertussen | 0.12 | ik | Klaar |
-| Voorplaatjes van de heel grote werelden | 0.12 | ik | Klaar |
+| Terra: een nog grotere wereld met twee reuzencontinenten, een oceaan en eilanden ertussen | 0.12 | ik | Klaar (0.12.0) |
+| Voorplaatjes van de heel grote werelden | 0.12 | ik | Klaar (0.12.0) |
 | Scheepshandel en koloniën tussen de continenten | 0.13 | Sietske | Bezig |
-| Verschillende volken in hetzelfde land: samen leven als de mening over elkaar goed genoeg is, anders een aparte wijk of onderdrukking, met grappige wetten per volk | 0.13 | Wobbe, Loes, Femke | Bezig |
+| Verschillende volken in hetzelfde land: samen leven als de mening over elkaar goed genoeg is, anders een aparte wijk of onderdrukking, met grappige wetten per volk | 0.13 en 0.14 | Wobbe, Loes, Femke | Eigen wijken in een vreemde stad: klaar (0.13.0). Aparte regels, onderdrukking en opstand: bezig |
 
 ## Als echte app
 

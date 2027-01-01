@@ -2,9 +2,18 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
-## Straks: 0.13.0
+## Straks: 0.14.0
 
-- **In huizen kijken.** Tik op een huis en kies Kijk binnen, of zet bij de kaartlagen alle daken open. De voorgevel gaat omhoog als bij een poppenhuis en je ziet de kamers, bij elk volk anders, met de mensen die er echt zijn. Ze slapen, koken, vertellen een verhaal aan de kinderen of hebben ruzie. Tik op iemand en je leest wie het is
+- **Strijd om de troon.** Elk volk kiest zijn vorst op zijn eigen manier: bij de mensen het oudste kind, bij de elfen de wijste, bij de dwergen wie het mooiste meesterstuk maakt, bij de orks wie overblijft in de kring en bij de kabouters een naam uit een muts. Is het kind nog klein, dan regeert een regent, en die geeft de kroon later terug, of niet. Wil een ander de troon, dan kiezen de steden partij, met een banier boven elk dorp. Het loopt af met een akkoord, een duel, gif, ballingschap of een troonoorlog. Met licht of bliksem help je een van de twee
+- **Nieuwe schilden.** Koningshuizen hebben nu een sleutel, een roos, een harp, een vuist, een slak of een taart op hun schild, vijfentwintig nieuwe tekens in totaal
+- Een weg gaat recht over een verlegde rivier, op een brug
+- Niemand probeert meer in een dichte binnentuin te komen
+
+## 0.13.0 (1 januari 2027)
+
+Kijk binnen in elk huis, zie je stad groeien als film, en volg de eerste schepen naar onbekend land.
+
+- **In huizen kijken.** Tik op een huis en kies Kijk binnen, of zet bij de kaartlagen alle daken open. De voorgevel gaat omhoog als bij een poppenhuis en je ziet de kamers, bij elk volk anders, met de mensen die er echt zijn. Ze slapen, koken, vertellen een verhaal aan de kinderen of hebben ruzie. Ook kastelen, tempels, herbergen, scholen en smederijen gaan open, met de zakken graan in de schuur en het vee in de stal. Tik op iemand en je leest wie het is
 - **Film van een groeiende stad.** Op de kaart van een dorp of stad: Zie hem groeien. Je ziet de plek vanaf het lege land, met elk huis, elke straat en elke muur op zijn eigen moment, in twintig seconden. Aan het eind kun je de film bewaren en delen
 - **Ontdekkingsreizen en koloniën.** Nieuwsgierige kapiteins zoeken onbekend land en geven het een naam. Soms komt een schip nooit terug. Daarna varen hele gezinnen uit en stichten een kolonie, in hun eigen bouwstijl, met schepen uit het moederland die komen helpen. Elk nieuw land heeft een vreemde plant die mee naar huis gaat
 - **Volken wonen samen.** Elk rijk heeft nu een mening over elk ander volk. Die verandert door handel, oorlog, hulp en huwelijken. Is iemand welkom, dan trekt hij naar een grote stad van een ander volk, en daar ontstaat een eigen wijk in hun eigen bouwstijl. Zo zie je een kabouterbuurt midden in een dwergenstad
