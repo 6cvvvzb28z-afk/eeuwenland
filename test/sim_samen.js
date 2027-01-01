@@ -1,0 +1,23 @@
+// peoples that live together: opinions, who moves where, quarters. node test/sim_samen.js seeds marks [WxH] [dt] [file to keep the worlds in, %s = seed, %y = year]   or   node test/sim_samen.js world.json years
+if (process.argv[2] === 'kort') { require('./samen'); return; }
+const fs = require('fs'), E = require('./load')('49'), [, , seeds = '1', marks = '50,100', size = '224x320', dt = 0.5, keep] = process.argv, file = /\.json$/.test(seeds), N = ['mens', 'elf', 'dwerg', 'ork', 'kabouter'];
+E(`globalThis.LGS=[];if(${process.env.STAP || 2}<2)SAMEN_STAP=1;{const f=addLog;addLog=function(k,m,x,y,i,w){if(globalThis.IN||/Voor de poort van|wijst naar de|trouwen een|de wet op de|van tafel/.test(m))LGS.push((S.time/YEAR+1).toFixed(0)+' '+m);return f.apply(this,arguments)}}; globalThis.TIJD=0; if(typeof samenDay==='function'){const f=samenDay;samenDay=function(...a){globalThis.IN=1;const r=f(...a);globalThis.IN=0;return r}}`);
+const show = (naam, ms) => {
+  const o = JSON.parse(E(`JSON.stringify((()=>{
+    const T=S.towns.slice().sort((a,b)=>b.people.length-a.people.length), rc=[0,0,0,0,0]; for(const p of S.people)rc[p.race]++;
+    const rows=[]; for(const t of T){ const n=[0,0,0,0,0]; let k=0; for(const p of t.people){n[p.race]++; const h=p.home&&S.bById.get(p.home); if(p.race!==t.race&&h&&h.type==='kantoor')k++;} const R=realmOf2(t); rows.push({n:t.name,p:t.people.length,r:t.race,R:R?R.race:-1,mix:n,k,st:t.hstad?1:0,cap:R&&R.cap===t.id?1:0,past:t.past?t.past.k+(t.past.end?'/klaar':''):'',
+      w:typeof samenInfo==='function'?samenInfo(t):null,
+      wk:typeof quarterTest==='function'?quarterTest(t):null}); }
+    return {pop:S.people.length,rc,towns:T.length,rows,mix:S.people.filter(p=>{const s=p.spouse&&S.pById.get(p.spouse);return s&&s.race!==p.race}).length/2,duld:S.realms.filter(r=>!r.mini&&r.alive).map(r=>[r.name,r.race,r.pop,r.duld||null]),why:S.why};
+  })())`));
+  console.log(`\n== ${naam}: ${o.pop} mensen [${o.rc.join(', ')}], ${o.towns} dorpen, ${o.mix} gemengde paren, ${ms.toFixed(1)} ms/s${E('TIJD') ? ', samen wonen kost ' + E('TIJD').toFixed(0) + ' ms in totaal' : ''}`);
+  const big = o.rows.filter(t => t.p >= 70), vr = t => 1 - t.mix[t.r] / t.p, tw = t => Math.max(...t.mix.filter((_, r) => r !== t.r)) / t.p, rijk = t => t.cap || t.st, n = L => `${L.filter(t => tw(t) >= 0.08 && tw(t) <= 0.35).length} van ${L.length}`; globalThis.SOM = globalThis.SOM || {}; console.log(`grote steden (70+) met een tweede volk van 8 tot 35%: ${n(big)}; hoofd- en handelssteden ${n(big.filter(rijk))}, gewone ${n(big.filter(t => !rijk(t)))}, meer dan 35%: ${big.filter(t => tw(t) > 0.35).length}; dorpen: ${o.rows.length - big.length}, gemengd boven 8%: ${o.rows.filter(t => t.p < 70 && vr(t) >= 0.08).length}`);
+  for (const t of o.rows) if (t.p >= 70 || vr(t) >= 0.04) console.log(`   ${t.n.padEnd(16)} ${String(t.p).padStart(4)} ${N[t.r]}${t.R >= 0 && t.R !== t.r ? ' onder ' + N[t.R] : ''}${t.cap ? ', hoofdstad' : ''}${t.st ? ', handelsstad' : ''}${t.past ? ', veroverd ' + t.past : ''} | ${t.mix.map((n, r) => r !== t.r && n ? `${n} ${N[r]} (${Math.round(n / t.p * 100)}%)` : '').filter(Boolean).join(', ') || '-'}${t.k ? ` | ${t.k} in handelshuizen` : ''}${t.wk ? ' | ' + t.wk : ''}`);
+  if (o.duld.some(d => d[3])) for (const d of o.duld) console.log(`   mening ${d[0]} (${N[d[1]]}, ${d[2]}): ${d[3] ? d[3].map((v, i) => i === d[1] ? '' : N[i] + ' ' + Math.round(v)).filter(Boolean).join(', ') : '-'}`);
+};
+if (file) { globalThis.__w = fs.readFileSync(seeds, 'utf8'); E('loadString(globalThis.__w)'); show('begin ' + seeds, 0); const c = process.cpuUsage().user, y = +marks; E(`for(let k=0;k<${y}*YEAR/${dt};k++)simStep(${dt})`); show('na ' + y + ' jaar', (process.cpuUsage().user - c) / 1000 / (y * 288)); console.log(E(`LGS.slice(-60).join('\\n')`)); if (keep) fs.writeFileSync(keep, E('saveString()')); }
+else for (const s of seeds.split(',').map(Number)) {
+  const [W, H] = size.split('x').map(Number); E(`LGS.length=0;TIJD=0;newGame({W:${W},H:${H},seed:${s}});for(const r of [0,1,2,3,4]){let b=-1,bs=-1e9;const mx=Math.max(...G.regionSize);for(let k=0;k<240;k++){const i=rint(G.N);if(!G.cost[i]||G.region[i]<1||G.regionSize[G.region[i]]<mx*0.4||S.people.some(p=>dist2(p.x,p.y,i%G.W,(i/G.W)|0)<1600))continue;const q=siteScore(r,i%G.W,(i/G.W)|0);if(q>bs){bs=q;b=i}} godPeople(r,b%G.W,(b/G.W)|0,5)}`);
+  let y0 = 0; for (const y of marks.split(',').map(Number)) { const c = process.cpuUsage().user; E(`for(let k=0;k<${y - y0}*YEAR/${dt};k++)simStep(${dt})`); show(`zaad ${s} jaar ${y}`, (process.cpuUsage().user - c) / 1000 / ((y - y0) * 288)); y0 = y; if (keep) fs.writeFileSync(keep.replace('%s', s).replace('%y', y), E('saveString()')); }
+  console.log(E(`LGS.slice(-60).join('\\n')`));
+}

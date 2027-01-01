@@ -106,7 +106,7 @@ LATER.herbouw = q => {
 
 /* ------------------------------------------------------------------ once a day: life goes on under the new lord */
 /* a building in the style of another people. One in four is never touched: the old town stays visible */
-const NEVERNEW = { fire: 1, field: 1, well: 1, statue: 1, shrine: 1, wonder: 1, port: 1, pakhuis: 1, vismarkt: 1, helling: 1 }, alien = (t, b, race) => b.race !== race && !NEVERNEW[b.type], keepsake = b => b.type !== 'hall' && hash2(b.id, 71) < 0.26;
+const NEVERNEW = { fire: 1, field: 1, well: 1, statue: 1, shrine: 1, wonder: 1, port: 1, pakhuis: 1, vismarkt: 1, helling: 1 }, alien = (t, b, race) => b.race !== race && !NEVERNEW[b.type], keepsake = b => b.type !== 'hall' && (hash2(b.id, 71) < 0.26 || typeof inWijk === 'function' && inWijk(b));
 const newShare = (t, race) => { let n = 0; for (const p of t.people) if (p.race === race) n++; return n / Math.max(1, t.people.length); };
 DAILY.push(() => { for (const t of S.towns.slice()) if (t.past && !t.brand && t.people.length) townShift(t, t.past); });
 function townShift(t, P) {

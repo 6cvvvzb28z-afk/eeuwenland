@@ -377,7 +377,7 @@ function thinkNomad(p) {
   // the most charming adult within sight leads the way
   let lead = p, n = 0; near(p.x, p.y, 20, false, q => { if (!q.town && !q.army && !q.trek && q.race === p.race && isAdult(q)) { n++; if (q.cha > lead.cha || (q.cha === lead.cha && q.id < lead.id)) lead = q; } });
   const reg = G.region[(p.y | 0) * G.W + (p.x | 0)]; let best = null, bd = 1e9;
-  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : isHeart(t) ? 400 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || affinity(p.race, t.race) < -8) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
+  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : isHeart(t) ? 400 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || (typeof welkom === 'function' ? !welkom(t, p.race, 1) : affinity(p.race, t.race) < -8)) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
   if (best && go(p, best.x, best.y, 'join', best.id, 2, 6000)) return;
   if (lead !== p) {
     if (lead.g === 'found') { if (dist2(p.x, p.y, lead.tx, lead.ty) > 14 && go(p, clampX(lead.tx + rint(5) - 2), clampY(lead.ty + rint(5) - 2), 'follow', 0, 1, 3000)) { p.oth = lead.id; return; } }
@@ -399,7 +399,7 @@ function storeOf(p, t) { let b = null, bd = 1e9; for (const q of doneAll(t, 'sto
 function haul(p, t) { const b = storeOf(p, t); if (b && (goB(p, b, 'haul') || goB2(p, b, 'haul'))) return true; give(t, p.ck, p.cn); p.cn = 0; p.ck = ''; return false; }
 const maxOf = (t, k) => k === 'food' ? Math.min(t.cap * 1.4, Math.max(45, t.eat * storeDays(t) * 1.1)) : t.cap * (k === 'gold' || k === 'arms' ? 0.5 : 1);
 function give(t, k, n) { if (!k || !(n > 0)) return; const c = maxOf(t, k); t[k] = Math.min(Math.max(c, t[k]), t[k] + n); t.made[k] = (t.made[k] || 0) + n; }
-const bonus = (p, t) => (1 + 0.1 * t.era + (t.tools > t.people.length * 0.3 ? 0.18 : 0) + p.skill * 0.15) * (has(p, 'ijver') ? 1.2 : has(p, 'lui') ? 0.8 : 1) * (has(p, 'handig') ? 1.1 : 1);
+const bonus = (p, t) => (t.sam && typeof samenKracht === 'function' ? samenKracht(p) : 1) * (1 + 0.1 * t.era + (t.tools > t.people.length * 0.3 ? 0.18 : 0) + p.skill * 0.15) * (has(p, 'ijver') ? 1.2 : has(p, 'lui') ? 0.8 : 1) * (has(p, 'handig') ? 1.1 : 1);
 function learnBy(p, n) { if (p.skill < 1) { p.skill = Math.min(1, p.skill + n); if (p.skill > 0.75 && p.wish === 'vak' && !p.wishT) granted(p, 'vak', `werd meester in het vak van ${jobName(p)}`); } }
 const DUMMY = { era: 0, tools: 0, people: [] };
 const townB = p => S.tById.get(p.town) || DUMMY;

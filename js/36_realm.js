@@ -22,7 +22,7 @@ function crown(r, p) { r.ruler = p.id; r.rulers++; r.since = S.time; p.job = 'vo
 function succession(r, old) {
   if (r.mini) { const t = S.tById.get(r.cap), k = t && t.people.filter(p => isAdult(p) && p !== old).sort((a, b) => a.born - b.born)[0]; r.ruler = k ? k.id : 0; if (k) { t.leader = k.id; k.job = 'leider'; k.sched = null; } return; }
   if (typeof govSuccession === 'function' && r.alive && govSuccession(r, old)) return;
-  if (!r.alive) return; const inR = p => { const t = p && p !== old && p.town && S.tById.get(p.town); return t && t.realm === r.id && !p.prophet; }; let c = null, how = '';
+  if (!r.alive) return; const inR = p => { const t = p && p !== old && p.town && S.tById.get(p.town); return t && t.realm === r.id && !p.prophet && (p.race === r.race || typeof hoeP !== 'function' || hoeP(p) > 2 && t.id === r.cap); }; let c = null, how = '';
   if (old) { const ks = old.kids.map(k => S.pById.get(k.id)).filter(q => q && inR(q) && isAdult(q)).sort((a, b) => a.born - b.born); if (ks.length) { c = ks[0]; how = c.male ? 'zoon' : 'dochter'; } else { const s = S.people.find(q => q.fam === old.fam && inR(q) && isAdult(q) && !isOld(q)); if (s) { c = s; how = 'verwant'; } } }
   if (!c) { let bv = -9; for (const t of townsOf(r)) for (const p of t.people) if (isAdult(p) && inR(p) && !p.trip && !p.army) { const v = p.cha + (t.id === r.cap ? 0.3 : 0) + (has(p, 'ambitie') ? 0.3 : 0) - (isOld(p) ? 0.5 : 0); if (v > bv) { bv = v; c = p; } } how = 'gekozen'; }
   if (!c) return; if (how === 'gekozen') r.dyn = c.fam; const cap = S.tById.get(r.cap); if (cap && c.town !== cap.id) joinTown(c, cap, true);

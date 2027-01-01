@@ -26,6 +26,7 @@ const T = [
   ['bruiloften', 'sim_bruiloft.js', []],
   ['polders', 'polder.js', ['5']],
   ['handelssteden', 'hanze.js', []],
+  ['samen wonen', 'sim_samen.js', ['kort']],
   ['vloten en landingen', 'vloot.js', []],
   ['zeeslagen', 'zeeslag.js', []],
   ['koloniën', 'kolonie.js', []],
