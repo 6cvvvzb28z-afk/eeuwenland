@@ -37,6 +37,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `36_realm.js` | rijken: relaties, handel, oorlog, opvolging |
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
 | `37_sea.js`, `69_ships.js` | schepen: `S.boats`, `boatCard(b)`, routes per haven (`seaFlood`, `SEAV`); tekenen met `shipsDraw` |
+| `37_vloot.js`, `37_zeeslag.js`, `69_vloot.js`, `69_zeeslag.js` | legers over zee, landingen en zeeslagen (`S.seabat`, `seaBattleInfo`), wrakken |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
@@ -62,9 +63,11 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `45_brand.js`, `69_brand.js` | brand in een stad: `b.fire`, `woodK(b)`, `S.brand` (per dorp: brandende huizen en emmerrijen), `t.steen`, `b.sn` (huis van steen), nachtwacht, `CANDLE` = kans op een omgevallen kaars |
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
 | `46_step.js` | één stap van de simulatie (`simStep(dt)`) |
+| `46_toen.js`, `99_toen.js` | terug in de tijd: kopieën van de wereld inpakken, opruimen (`toenThin`) en terughalen (`Toen`) |
 | `47_audience.js` | wat een vorst kan en wil, beleid |
 | `47_talk.js`, `47_talk_doe.js`, `47_talk_zin1` t/m `5.js`, `85_talk.js` | gesprekken: de motor (`Praat`), de gevolgen, het boek met zinnen per volk en karakter, en de zaal op het scherm |
 | `47_threat.js` | een vorst bedreigen: `Audience.demands/puns/threaten/threat`, `S.threats`, `S.strikes` (klappen van de god), `r.fear`, `r.hollow` |
+| `47_thuis.js`, `68_binnen.js` | binnen in huizen: wie doet wat (`houseLife`), en het huis open op de kaart (`binnenDraw`, `App.binnen`, `App.daken`) |
 | `48_story.js` | teller en het geschreven verhaal |
 | `49_favs.js` | lievelingen |
 | `49_pleas.js` | gebeden: bewoners vragen de god om hulp, en de naam die de volken hem geven |
@@ -120,6 +123,18 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 ## Opslaan
 
 De wereld gaat in delen in IndexedDB (`eeuwenland` / `worlds`, de namen los in `names`). In Claude komt er een gecomprimeerde kopie in de database van de pagina. Een wereld kan ook als bestand (`App.exportWorld`, `App.importWorld`).
+
+### Terug in de tijd
+
+Elke tien jaar maakt `Toen` (js/99_toen.js) een kopie van de hele wereld, en ook vlak voor een grote ramp van de speler. Ze staan in een eigen database (`eeuwenland-toen`): `lijst` heeft per wereld een kleine regel per moment, `data` de ingepakte kopie. Een wereld van 1500 mensen is ongeveer 1 MB per moment. `toenThin` (js/46_toen.js) ruimt op: de laatste zestig jaar blijft elk tiental, daarna een op de vijftig jaar, na drie eeuwen een op de honderd. Teruggaan (`Toen.back`) gooit niets weg: het heden wordt eerst een eigen wereld, en die deelt de oude momenten met de andere. Proef: `node test/ui_terug.js`.
+
+### Nieuws na een update
+
+`pwa/nieuws.js` leest de bovenste versies uit `LOGBOEK.md`, `pwa/build.js` zet ze als `window.NIEUWS` in de pagina. Het scherm staat in js/86_start.js (`nieuwsView`). Wat vetgedrukt is in het logboek wordt de kop van een punt, dus schrijf daar gewone zinnen voor spelers.
+
+## In huizen kijken
+
+`houseLife(b)` (js/47_thuis.js) zegt wat iedereen in een gebouw doet: koken, voorlezen, ruzie maken. Het is een pure functie van het uur, het huis en de mensen, zonder dobbelsteen, dus het kaartje en het open huis zeggen altijd hetzelfde en de wereld verandert er niet door. js/68_binnen.js tekent het open huis: het plaatje `<naam van het gebouw>_in` over de gevel heen en de mensen op de punten die daarbij horen.
 
 ## Uitbrengen
 

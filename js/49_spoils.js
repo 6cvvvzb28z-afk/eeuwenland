@@ -22,7 +22,7 @@ const pastOf = (t, old, R, k) => ({ was: t.race, r: old ? old.id : 0, n: old ? r
 /* called by capture (36_realm.js) when the town has just changed hands */
 function aftermath(t, old, R, a, w, how) {
   const P = t.past, home = t.orig === R.id || !!P && P.r === R.id && P.k !== 'thuis' && !P.end; if (home) return comeHome(t, R);
-  const h = hateOf(t, old, R, w, how) + (rnd() + rnd() - 1) * 0.28, big = isTown(t); if (h > 0.78 && !big && a) return burnTown(t, old, R);
+  const h = hateOf(t, old, R, w, how) + (rnd() + rnd() - 1) * 0.28, big = isTown(t); if (h > 0.88 && !big && a) return burnTown(t, old, R);
   const hard = h > 0.5, L = old && old.alive ? relIf(old.id, R.id) : null; t.past = pastOf(t, old, R, hard ? 'hard' : 'mild');
   // a new lord in the hall
   let lord = null; for (const p of t.people) if (p.race === R.race && p.job === 'soldaat' && isAdult(p) && !p.army && (!lord || p.cha > lord.cha)) lord = p; if (lord && t.id !== R.cap) { t.leader = lord.id; lord.job = 'leider'; lord.sched = null; life(lord, `werd heer van ${t.name}`); }
