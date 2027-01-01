@@ -5,6 +5,11 @@ Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 ## Straks: 0.14.0
 
 - **Strijd om de troon.** Elk volk kiest zijn vorst op zijn eigen manier: bij de mensen het oudste kind, bij de elfen de wijste, bij de dwergen wie het mooiste meesterstuk maakt, bij de orks wie overblijft in de kring en bij de kabouters een naam uit een muts. Is het kind nog klein, dan regeert een regent, en die geeft de kroon later terug, of niet. Wil een ander de troon, dan kiezen de steden partij, met een banier boven elk dorp. Het loopt af met een akkoord, een duel, gif, ballingschap of een troonoorlog. Met licht of bliksem help je een van de twee
+- **Vetes tussen koningshuizen.** Een moord, een gebroken belofte of een afgepakte troon wordt niet vergeten. De kinderen erven de vete, zweren wraak bij een graf en pesten elkaar op hun eigen manier. Soms schrijven twee jonge mensen elkaar in het geheim brieven, en soms eindigt alles met een bruiloft. Een familie kan ook in tweeën breken
+- **Vaste lijnen over de oceaan.** Havens die ver uit elkaar liggen spreken een lijn af met een eigen naam, zoals de Zeven Golven. De schepen wachten op elkaar en in een oorlog vaart een oorlogsschip mee. Van ver zie je de lijn als een stippellijn op zee
+- **Koloniën willen vrij zijn.** Na een paar generaties mopperen ze, betalen ze geen belasting meer en hijsen ze een eigen vlag. De vorst laat ze gaan met een feest, of stuurt schepen. En waar al mensen woonden, komen de buren kijken: helpen, ruilen of wegjagen
+- **Uitdagingen.** Kant-en-klare werelden met een doel en drie sterren: red de laatste vijf van een volk, kom door de Lange Nacht, of bouw na een atoombom iets nieuws op. Je krijgt een tip als je even niet weet wat je moet doen
+- **Oude werelden.** Bij Nieuwe wereld kun je ook midden in de geschiedenis beginnen, in een wereld die al honderden jaren oud is, met grote steden, havens en oude ruzies
 - **Nieuwe schilden.** Koningshuizen hebben nu een sleutel, een roos, een harp, een vuist, een slak of een taart op hun schild, vijfentwintig nieuwe tekens in totaal
 - Een weg gaat recht over een verlegde rivier, op een brug
 - Niemand probeert meer in een dichte binnentuin te komen

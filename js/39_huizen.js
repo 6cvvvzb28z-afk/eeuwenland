@@ -1,6 +1,7 @@
 'use strict';
 /* Royal houses. Where power goes from parent to child (a tribe, a kingdom, a warlord) the family of the ruler has a name and a coat of arms. It lives on as long as there are relatives, also when somebody else sits on the throne.
    S.houses = [{ id, k: people, n: 'van de Zwarte Zwaan', a: [colour of the field, colour of the sign, sign], by: who it began with, t: when, end: when it died out or 0,
+       of: the house it broke away from, cl: the realm where it still thinks it belongs on the throne (both only for a branch),
        thr: [{ r: realm id, n: its name, p: person id, m: his name, j: title, k: form of government, f: from, t: until (0 = now), e: 'dood' | 'af' (alive, but no longer on the throne) | 'rijk' (the realm is gone) }] }]
    p.hu = the house somebody was born in. Only by blood: who marries in keeps his own.
    S.tree = { id: [...] } = the dead of these families, written short (TREEROW). At most TREEMAX: what matters least is forgotten first.
@@ -27,7 +28,7 @@ const SIGNLOOK = [
 ];
 /* how every people calls such a family */
 const HOUSEWORD = [['het', 'Huis'], ['de', 'Lijn'], ['het', 'Huis'], ['het', 'Bloed'], ['de', 'Familie']];
-const houseTitle = h => `${HOUSEWORD[h.k][1]} ${h.n}`, hN = h => `${HOUSEWORD[h.k][0]} ${houseTitle(h)}`, HN_ = h => cap1(hN(h));       // 'Huis van de Zwarte Zwaan', 'het Huis van de Zwarte Zwaan', and at the start of a sentence
+const armsOf = h => ({ field: h.a[0], ink: h.a[1], sign: h.a[2], icon: (SIGNS[h.a[2]] || [])[2] || 'kroon', word: SIGNS[h.a[2]] ? SIGNS[h.a[2]][1] : '' }), houseTitle = h => `${HOUSEWORD[h.k][1]} ${h.n}`, hN = h => `${HOUSEWORD[h.k][0]} ${houseTitle(h)}`, HN_ = h => cap1(hN(h));       // 'Huis van de Zwarte Zwaan', 'het Huis van de Zwarte Zwaan', and at the start of a sentence
 
 const houseBy = id => (id && S.houses && S.houses.find(h => h.id === id)) || null;
 /* the house of somebody, alive or dead (also by number) */
@@ -67,12 +68,18 @@ function houseName(race) {
   const L = Object.keys(SIGNS).filter(k => SIGNS[k][2] && SIGNS[k][3].includes(race)); let sign = '', look = null, n = '';
   for (let g = 0; g < 40; g++) { sign = pick(L); look = pick(SIGNLOOK[race]); n = `van ${SIGNS[sign][0]} ${look[0]} ${SIGNS[sign][1]}`; if (!S.houses.some(h => h.n === n || g < 20 && !h.end && h.a[2] === sign)) break; } return [n, sign, look[1]];
 }
-function newHouse(p, r) {
-  if (!S.houses) S.houses = []; const [n, sign, c] = houseName(p.race), base = r ? REALM_COLORS[r.color] : pick(REALM_COLORS), ink = c || (hexLight(base) > 150 ? '#23262e' : sign === 'zon' || sign === 'ster' || hash2(p.id, 6) < 0.3 ? '#f3b72f' : '#f6f3ea');
+function newHouse(p, r, name) {
+  if (!S.houses) S.houses = []; const [n, sign, c] = name || houseName(p.race), base = r ? REALM_COLORS[r.color] : pick(REALM_COLORS), ink = c || (hexLight(base) > 150 ? '#23262e' : sign === 'zon' || sign === 'ster' || hash2(p.id, 6) < 0.3 ? '#f3b72f' : '#f6f3ea');
   const h = { id: S.nid++, k: p.race, n, a: [fieldFor(base, ink), ink, sign], by: p.id, t: S.time, end: 0, thr: [] }; S.houses.push(h);
   // his children belong to it, his brothers and sisters, and the next generation as long as the family is not too large
   const kids = q => q.kids.map(c => S.pById.get(c.id)).filter(Boolean), A1 = kids(p), B1 = S.people.filter(q => q !== p && (p.ma && q.ma === p.ma || p.pa && q.pa === p.pa)); let n1 = 0; for (const [L, max] of [[[p, ...A1], 99], [B1, 99], [A1.flatMap(kids), HOUSESIZE], [B1.flatMap(kids), HOUSESIZE]]) for (const q of L) if (!q.hu && n1 < max) { q.hu = h.id; n1++; }
   life(p, `werd het hoofd van ${hN(h)}`); return h;
+}
+/* a branch of the family goes its own way: p with children and grandchildren, under the same sign in another colour. r = the realm where they live now. null when it makes no sense */
+function houseSplit(p, r, claim) {
+  const h = houseBy(p.hu); if (!h || h.end || S.houses.filter(z => !z.end).length > 24) return null; const L = [p]; for (let i = 0; i < L.length; i++) for (const c of L[i].kids) { const q = S.pById.get(c.id); if (q && q.hu === h.id && !L.includes(q)) L.push(q); }
+  const on = thronesOf(h).filter(z => z.p !== p.id); if (L.some(q => on.some(z => z.p === q.id)) || houseFolk(h).length <= L.length) return null; const S1 = SIGNS[h.a[2]], C = S1 ? SIGNLOOK[h.k].filter(([w, c]) => c && c !== h.a[1] && !S.houses.some(z => z.n === `van ${S1[0]} ${w} ${S1[1]}`)) : [], k = C.length ? pick(C) : null;
+  for (const q of L) q.hu = 0; const n = newHouse(p, r, k && [`van ${S1[0]} ${k[0]} ${S1[1]}`, h.a[2], k[1]]); n.of = h.id; if (claim) n.cl = claim; for (const z of h.thr.filter(z => z.p === p.id && !z.t)) { h.thr.splice(h.thr.indexOf(z), 1); n.thr.push(z); } return n;
 }
 /* so many living relatives are enough: a grandchild of a ruler who is born after that belongs to the common people */
 const HOUSESIZE = 14;
@@ -155,7 +162,7 @@ function houseInfo(id) {
   const END = { dood: 'tot de dood', af: 'moest van de troon', rijk: 'tot het rijk ophield' }, N = new Set(rl.map(z => z.p));
   const line = h.end ? `stierf uit in jaar ${yearOf(h.end)}` : R ? `zit sinds jaar ${yearOf(seatSince(h, R.id))} op de troon van ${rN(R)}` : off ? `levert nu de ${off.j} van ${inZin(off.n)}` : last && last.t ? `verloor in jaar ${yearOf(last.t)} de troon van ${inZin(last.n)}` : 'zat nog nooit op een troon';
   return {
-    id, name: houseTitle(h), the: hN(h), race: h.k, arms: { field: h.a[0], ink: h.a[1], sign: h.a[2], icon: (SIGNS[h.a[2]] || [])[2] || 'kroon', word: SIGNS[h.a[2]] ? SIGNS[h.a[2]][1] : '' }, state: h.end ? 'uitgestorven' : on.length ? 'troon' : 'zonder troon', line, since: yearOf(h.t), founder: personShort(h.by, h) || { id: h.by, name: rl[0] ? rl[0].m : '', dead: true }, head: head ? personShort(head, h) : null,
+    id, name: houseTitle(h), the: hN(h), race: h.k, arms: armsOf(h), from: houseBy(h.of) ? { id: h.of, name: houseTitle(houseBy(h.of)) } : null, branches: S.houses.filter(z => z.of === id).map(z => ({ id: z.id, name: houseTitle(z) })), feuds: typeof houseFeudInfo === 'function' ? houseFeudInfo(id) : [], state: h.end ? 'uitgestorven' : on.length ? 'troon' : 'zonder troon', line, since: yearOf(h.t), founder: personShort(h.by, h) || { id: h.by, name: rl[0] ? rl[0].m : '', dead: true }, head: head ? personShort(head, h) : null,
     heir: e ? Object.assign(personShort(e.id, h), { how: e.how }) : null, realms: on.concat(officesOf(h)).map(z => ({ id: z.r, name: z.n, since: yearOf(seatSince(h, z.r)), throne: !!INHERITS[z.k] })), rulers: rl.map(z => ({ id: z.p, name: z.m, title: z.j, realmId: z.r, realm: z.n, from: yearOf(z.f), to: z.t ? yearOf(z.t) : 0, end: z.t ? END[z.e] || '' : '' })), count: N.size, living: M.length, members: M.map(p => personShort(p.id, h)),
   };
 }
@@ -168,7 +175,7 @@ function houseList() { const v = { troon: 0, 'zonder troon': 1, uitgestorven: 2 
      node = personShort + { key (a husband or wife can be a member as well, then the same id is there twice), x, y, mate: key of the one he stands beside, or '', heir }
      line = { x, y, to: [[x, y], ...] } from the middle between two parents to the middle of every child. Draw it in three parts: down to y + 0.5, sideways, down to the child */
 function familyTree(id, o = {}) {
-  const h = houseBy(id); if (!h) return null; const M = new Map(), K = new Map(); for (const p of S.people) if (p.hu === id) M.set(p.id, p); for (const k in S.tree || {}) if (S.tree[k][8] === id) M.set(+k, treeRead(k));
+  const h = houseBy(id); if (!h) return null; const M = new Map(), K = new Map(); for (const p of S.people) if (p.hu === id) M.set(p.id, p); for (const k in S.tree || {}) if (S.tree[k][8] === id) M.set(+k, treeRead(k)); for (const z of S.houses) if (z.of === id) { const p = kinOf(z.by); if (p) M.set(p.id, p); }       /* who began a branch of his own is still shown, without his children */
   /* the parent through whom somebody belongs to the house */
   const up = p => M.has(p.pa) && M.has(p.ma) ? reignedIn(h, p.ma) && !reignedIn(h, p.pa) ? p.ma : p.pa : M.has(p.pa) ? p.pa : M.has(p.ma) ? p.ma : 0; for (const p of M.values()) { const u = up(p); if (u) { if (!K.has(u)) K.set(u, []); K.get(u).push(p); } }
   let roots = [...M.values()].filter(p => !up(p)), deep = 99; const keep = new Map(), R = thronesOf(h)[0], realm = R && S.rById.get(R.r), heir = (realm && heirOf(realm) || {}).id || 0;

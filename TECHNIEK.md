@@ -38,14 +38,21 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `37_sea.js`, `69_ships.js` | de zee: boten, handel, ontdekken, kolonies (in aanbouw) |
 | `37_sea.js`, `69_ships.js` | schepen: `S.boats`, `boatCard(b)`, routes per haven (`seaFlood`, `SEAV`); tekenen met `shipsDraw` |
 | `37_vloot.js`, `37_zeeslag.js`, `69_vloot.js`, `69_zeeslag.js` | legers over zee, landingen en zeeslagen (`S.seabat`, `seaBattleInfo`), wrakken |
+| `37_verzee.js` | varen over een oceaan: zoeken in vakken van 8 bij 8 tegels (`ozOpen`), alleen het laatste stuk tegel voor tegel |
+| `38_ontdek.js`, `88_land.js` | ontdekkingsreizen: `seaLands()` (land met naam, vinder en vreemde plant), wat een volk kent; namen en kaart op het scherm |
+| `38_kolonie.js`, `38_vrij.js` | koloniën: stichten, schepen uit het moederland, de buren die er al wonen, en later vrij willen zijn; `colonyInfo(t)` |
+| `38_blokkade.js` | een vloot voor een haven: leger met `k: 'blok'`, `t.block` |
+| `45_oceaan.js`, `69_oceaan.js` | vaste lijnen over de oceaan (`S.lijn`), konvooien, `lineInfo(t)`; de stippellijn met naam van ver |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
+| `39_samen.js` | volken in één land: wat ze van elkaar vinden (`r.duld`, `duldOf`), wie welkom is, wijken (`t.sam`) en hoe ze samen leven; `samenInfo(t of r)` |
 | `39_huizen.js` | koningshuizen: naam, wapen en leden (`S.houses`, `p.hu`), het boek van de doden (`S.tree`), en voor de schermen `houseInfo(id)`, `familyTree(id, opties)`, `personOf(id)`, `houseOf(p)`, `houseList()`, `kinWord(p, q)` |
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
 | `41_land.js` | land met hoogte: graven, ophogen, scheuren, kuilen die vollopen |
 | `42_nature.js` | seizoenen, weer, brand, bosgroei |
 | `42_regrow.js` | verbrand land wordt weer groen: bloemen, struiken, jonge bomen (`S.regrow`, `S.burnAt`) |
 | `43_plan.js`, `67_village.js` | plattegrond van dorpen en steden, straten, muren, erven |
+| `43_paden.js` | paden in het gras ruimen zichzelf op: geen rare rondjes of dubbele lijnen |
 | `43_works.js` | grondwerk: `S.works` (graven, dragen, storten, boekhouding), `G.kad` (grond door mensen gemaakt: kade, dam, dijk, bouwput), `workStart(t, soort, graven, storten)`, `boatsOff(i)` haalt schepen weg waar water land wordt |
 | `43_haven.js`, `67_haven.js` | havens in drie stappen: `t.hv`, plek zoeken (`basinSite`), gebouwen en sjouwers op de kade, `quayLoose` ruimt een oude houten kade op; tekenen met `havenDraw` |
 | `43_vest.js`, `67_vest.js` | de ronde ring: `vestLine` (lijn om de huizen), `t.vs` (wal, gracht, bruggen), muren met `w.v = 2`, ringen `t.wall` tot `t.wall4` via `wallsOf(t)`; tekenen met `drawVest`. Poorten erbij: `vestGate(t, w, x, y, far)` (ook in schuine stukken), `vestRoads` en `vestNeed` beslissen waar; `vestMoves` laat huizen bij de gracht verhuizen; `ringTiles()` = alle tegels waar geen weg door mag |
@@ -64,6 +71,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `45_awe.js` | wat mensen doen als er iets vreselijks uit de hemel komt: `aweBefore` (kijken, wijzen, rennen), `aweHit` (omver), `naklap`, `uittocht`, `dread` |
 | `45_wrath2.js`, `69_scars.js` | tsarbomba (tweede tik: `ASKS`), zwarte wolken `S.drift`, vreemde planten `S.mad`, littekens `S.scars` (naam, herstel van rand naar midden, stille dag, nieuw dorp), kleurdieren `a.mut` |
 | `45_traces.js` | wat blijft na vloed, beving en vulkaan: `S.marks` (schip op het droge, paal, kloof met naam, warm bad), `t.brace` |
+| `45_vuurwerk.js`, `69_vuurwerk.js` | vuurwerk als geschenk (`S.vuurw`) |
 | `45_wind.js`, `69_wind.js` | één wind voor alles: `S.windA` (richting, `windAt()`), `S.weather.wind` (kracht, `windNow()`), eigen gang per seizoen in `S.wind`; veeg van de god: `sweepWind`, kracht `waai`. Luisteren: `windMove` (wat zweeft), `windSail` (schepen), `WIND8` (vuur van tegel naar tegel), `millWind`; beeld via `WindG`. Proef: `test/wind.js` |
 | `45_brand.js`, `69_brand.js` | brand in een stad: `b.fire`, `woodK(b)`, `S.brand` (per dorp: brandende huizen en emmerrijen), `t.steen`, `b.sn` (huis van steen), nachtwacht, `CANDLE` = kans op een omgevallen kaars |
 | `45_heat.js`, `45_joy.js` | warme en koude plekken in de lange tijden; blije mensen die dansen en knielen |
@@ -79,15 +87,21 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `49_spoils.js` | veroverde steden: sparen, plunderen of branden naar de haat (`hateOf`, `aftermath`), vluchtelingen, gezinnen van de nieuwe heer, langzaam verbouwen (`townShift`), herbouw op de resten (`S.burnt`), `townPast(stad)`, de eisen 'terug' en 'spaar', het gebed om vrijheid |
 | `49_bruiloft.js` | huwelijken tussen rijken (`S.wed`): vraag, stoet, kring, feest; `wedInfo(id)`, `askWedding(r, o)`, de liefdespijl tussen hoven. Getekend in `69_stoet.js` |
 | `49_troon.js` | wie volgt op, per volk (`S.keus`), een kind op de troon met een regent (`r.reg`), kinderen buiten het huwelijk (`p.bas`) en de strijd om de troon (`S.strijd`): steden kiezen partij, dan een akkoord, een duel, gif of een troonoorlog; `throneInfo(rijk)`. Getekend in `69_troon.js` |
+| `49_doel.js`, `47_talk_doel.js` | uitdagingen: `DOELEN`, `doelOpties(k)`, `S.doel`, `doelInfo()`, `doelNee(groep, kracht)`, `App.onDoel` |
+| `49_vetes.js` | vetes tussen families (`S.vetes`): waardoor ze beginnen, hoe ze geërfd worden, wat ze elkaar aandoen en hoe het eindigt; `houseFeudInfo(huis)`, `houseFeud(huis, huis)`. Een familie die breekt: `houseSplit` in `39_huizen.js` |
 | `50_art.js` t/m `55_blasts.js` | alle tekeningen, door code gemaakt: gebouwen, wezens, havens (53), stadsstukken (54), grote krachten (55). `pwa/art.js` tekent ze bij het uitbrengen en levert ze kant-en-klaar mee (`window.ART_FILE`) |
+| `56_binnen.js`, `56_vloot.js`, `56_flora.js` | tekeningen: kamers van binnen (`<gebouw>_in`, plekken in `M`), oorlogsschepen in lagen, struiken en planten per streek |
 | `60_app.js` | snelheid, gereedschap, selectie, volgen |
 | `61_film.js` | Meekijken: de camera zoekt zelf wat er te zien is |
+| `61_groei.js` | een stad die groeit als film: kopieën uit `99_toen.js` plus een eigen moment voor alles ertussen (`App.groei(id)`) |
 | `62_gl.js`, `64_draw.js`, `65_scene.js` | tekenen met WebGL2: grond, licht, figuren |
 | `66_input.js` | vingers en muis op de kaart. Werkt met de lijst die elke aanraking meestuurt (`targetTouches`), dus geen vinger blijft hangen; `labelAt` maakt naamkaartjes aantikbaar |
 | `79_tap.js` | de tikmotor voor alle knoppen: raak bij loslaten, vergeeft schuiven tot 16 punten en 12 punten ernaast, werkt met een tweede vinger op het glas. `Tap.test()` is de aanraaktest |
 | `70_sound.js` | geluid en muziek, volledig berekend |
 | `80_icons.js`, `82_ui.js`, `84_cards.js`, `86_start.js` | knoppen, kaarten, overzichten, startscherm |
 | `81_wapen.js` | wapens van de koningshuizen: `houseShield(huis, grootte)` als plaatje, `shieldArt(arms, volk)` als canvas |
+| `87_huis.js`, `89_troonkaart.js` | schermen van de koningshuizen: kaart en stamboom (`UI.house`, `UI.tree`), de strijd om de troon (`UI.throne`) |
+| `88_oud.js`, `87_oudlijst.js` | oude werelden om midden in te beginnen: bestanden in `oud/`, gemaakt met `pwa/oud.js` (laten groeien, foto, lijst) |
 | `90_cloud.js` | opslaan op de telefoon en, in Claude, ook in de cloud |
 | `99_main.js` | starten, de lus, opslaan, bijwerken na afwezigheid |
 
