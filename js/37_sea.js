@@ -144,14 +144,17 @@ function wayTo(h, id) {
   const w = h.ways.get(id); if (!w) return null; if (w.v === SEAV) return w; if (wayOk(w.p)) { w.v = SEAV; return w; }
   h.ways.delete(id); const o = HB.get(id); if (o) o.ways.delete(h.id); h.fl = 0; askFlood(h); return null;
 }
+/* somebody in this realm is waiting for a ship: to look for new land, or to sail to a colony (38_ontdek.js, 38_kolonie.js) */
+function wantsShip(t) { const R = S.rById.get(t.realm); return !!R && R.wantS === t.id; }
 /* one harbour looks over the water: the ways to all others within reach (which learn the way back from it) and the places where it is good to fish */
 function harbourFlood(h) {
-  seaFlood(h.i); h.fl = 1; h.sv = SEAV; const W = G.W, X = h.i % W, Y = (h.i / W) | 0;
-  for (const o of HB.values()) { if (o === h) continue; if (!S.tById.has(o.id)) { HB.delete(o.id); h.ways.delete(o.id); continue; } if (!o.ok) continue; const T1 = seaTrace(o.i); if (!T1) { h.ways.delete(o.id); o.ways.delete(h.id); continue; } const p = seaPull(T1), l = Math.round(wayLen(p)); h.ways.set(o.id, { p, l, v: SEAV }); o.ways.set(h.id, { p: wayBack(p), l, v: SEAV }); }
+  const big = bigWorld(); seaFlood(h.i, big ? GATE : SEAFAR); h.fl = 1; h.sv = SEAV; const W = G.W, X = h.i % W, Y = (h.i / W) | 0;
+  for (const o of HB.values()) { if (o === h) continue; if (!S.tById.has(o.id)) { HB.delete(o.id); h.ways.delete(o.id); continue; } if (!o.ok) continue; const T1 = seaTrace(o.i); o.seen = T1 ? h.id : 0; if (!T1) { const w = h.ways.get(o.id); if (w && (w.far || big && wayOk(w.p))) continue; h.ways.delete(o.id); o.ways.delete(h.id); continue; } const p = seaPull(T1), l = Math.round(wayLen(p)); h.ways.set(o.id, { p, l, v: SEAV }); o.ways.set(h.id, { p: wayBack(p), l, v: SEAV }); }
   h.spots = []; for (let k = 0; k < 70 && h.spots.length < 9; k++) {
     const a = k * 2.4, r = 8 + k * 0.55, x = Math.round(X + Math.cos(a) * r), y = Math.round(Y + Math.sin(a) * r); if (x < 5 || y < 5 || x > W - 6 || y > G.H - 6) continue; const j = y * W + x; if (SF.d[j] > r * 9 + 40 || !seaClear(x - 1.5, y + 0.5, x + 2.5, y + 0.5, 1.4) || h.spots.some(s => dist2(s.x, s.y, x, y) < 40)) continue;
     const T1 = seaTrace(j); if (!T1) continue; const p = seaPull(T1); h.spots.push({ x: x + 0.5, y: y + 0.5, p, l: wayLen(p) });
   }
+  if (big) { ozLook(); seaDoors(h); _ozq.push(h.id); }      /* the rest over the open sea (37_verzee.js) */
 }
 
 /* ------------------------------------------------------------------ ships and the people on board
@@ -191,12 +194,13 @@ function seaman(p, dt) {
 { const f = stepPerson; stepPerson = function (p, dt) { if (p.trip && p.trip.boat) seaman(p, dt); else if (p.trip && p.trip.k === 'zwem') swimStep(p, dt); else f(p, dt); }; }
 /* what the people on board say they are doing */
 Object.assign(DOING, { sail: ['loopt naar de haven', 'gaat aan boord'], zeeop: ['gaat aan boord', 'gaat aan boord'], zeeaf: ['gaat van boord', 'gaat van boord'], zeeuit: ['loopt over de steiger', 'vaart uit om te vissen'], zeevis: ['loopt over de steiger', 'vist op open zee'], zeereis: ['loopt over de steiger', 'vaart naar {o}'], zeehuis: ['loopt over de steiger', 'vaart terug naar huis'], zeelaad: ['loopt over de steiger', 'maakt het schip klaar'], zeelos: ['loopt over de steiger', 'laadt het schip uit'], zeestrijd: ['klimt aan boord', 'vaart ten strijde'] });
-const seaDoing = b => b.vl ? 'zeestrijd' : b.st === 'vist' ? 'zeevis' : b.st === 'lost' ? 'zeelos' : b.st === 'laadt' ? 'zeelaad' : b.back ? 'zeehuis' : b.k === 'visser' ? 'zeeuit' : 'zeereis';
+const seaDoing = b => b.vl ? 'zeestrijd' : b.st === 'land' ? 'zeeland' : b.st === 'vist' ? 'zeevis' : b.st === 'lost' ? 'zeelos' : b.st === 'laadt' ? 'zeelaad' : b.back ? 'zeehuis' : b.k === 'visser' ? 'zeeuit' : b.k === 'verkenner' || b.k === 'kolonist' && !b.back ? b.k === 'verkenner' ? 'zeezoek' : 'zeekol' : 'zeereis';
 /* now and then the ship looks after its people: food, illness, a new day; and puts right whatever others changed */
 function crewCare(b) {
+  for (const id of b.pier.slice()) { const p = S.pById.get(id); if (!p || !p.trip || p.trip.boat !== b.id) b.pier.splice(b.pier.indexOf(id), 1); }
   const g = seaDoing(b); for (const id of b.crew.slice()) {
     const p = S.pById.get(id), out = () => { const i = b.crew.indexOf(id); if (i >= 0) b.crew.splice(i, 1); }; if (!p || p.dead) { out(); continue; } if (p.held) { liftedOff(p, b); continue; } if (!p.trip || p.trip.boat !== b.id) voyage(p, b, 1); p.trip.on = 1; p.trip.to = b.to || b.home; p.trip.until = S.time + DAY * 60;
-    if (p.sat < 45 && b.k === 'visser' && b.amt >= 1) { b.amt -= 0.34; p.sat = Math.min(100, p.sat + 40); } if (p.army || b.vl) p.sat = Math.max(p.sat, 40); if (!needs(p)) { out(); continue; } if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) { out(); continue; } } p.inside = b.id; p.path = null; p.nap = null; p.g = g; p.act = b.st === 'vist' ? A.FISH : A.SAIL; p.t = 9;
+    if (p.sat < 45 && b.k === 'visser' && b.amt >= 1) { b.amt -= 0.34; p.sat = Math.min(100, p.sat + 40); } if (p.army || b.vl || b.k === 'rover') p.sat = Math.max(p.sat, 40); if (!needs(p)) { out(); continue; } if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) { out(); continue; } } p.inside = b.id; p.path = null; p.nap = null; p.g = g; p.act = b.st === 'vist' ? A.FISH : A.SAIL; p.t = 9;
   }
 }
 /* bread for the journey, out of the stock of the village */
@@ -221,7 +225,7 @@ function sailHome(b) { b.back = 1; const h = homePort(b); if (h && b.way) { cons
 /* the known way is blocked or her harbour is gone: look over the water from here. First where she was going, then home, then any harbour that lets her in, and else the nearest beach */
 function lookAround(b) {
   if (S.time - SF.t < 0.9 && S.time >= SF.t) return; const W = G.W, i = (b.y | 0) * W + (b.x | 0); if (!shipWater(i)) return aground(b); seaFlood(i, SEAFAR * 1.5);
-  const go1 = (h, back) => { const T1 = h && h.ok && seaTrace(h.i); if (!T1) return false; b.way = null; b.back = back; course(b, seaPull(T1), berthFor(h, b)); return true; }, to = !b.back && b.k !== 'visser' && S.tById.get(b.to), h0 = homePort(b);
+  const go1 = (h, back) => { let T1 = h && h.ok && seaTrace(h.i); if (h && h.ok && !T1) { const w = farWay(i, h.i); if (!w) { seaFlood(i, SEAFAR * 1.5); return false; } b.way = null; b.back = back; course(b, w.p, berthFor(h, b)); return true; } if (!T1) return false; b.way = null; b.back = back; course(b, seaPull(T1), berthFor(h, b)); return true; }, to = !b.back && b.k !== 'visser' && S.tById.get(b.to), h0 = homePort(b);
   if (to && go1(harbour(to), 0)) return; if (h0 && go1(h0, 1)) return; let m = null, md = SF.lim + 1; for (const t of S.towns) { if (t.siege || t.realm !== b.realm && atWar(t.realm, b.realm)) continue; const h = harbour(t); if (h && SF.d[h.i] < md) { md = SF.d[h.i]; m = t; } } if (m && go1(HB.get(m.id), 1)) { if (!homeTown(b)) { b.home = m.id; _bm = null; } b.to = m.id; b.alt = m.id; return; }
   let j = -1, jd = 65534; for (let q = Math.max(W, SF.y0 * W), q1 = Math.min(G.N - W, (SF.y1 + 1) * W); q < q1; q++) if (SF.d[q] < jd && (G.cost[q + 1] || G.cost[q - 1] || G.cost[q + W] || G.cost[q - W])) { jd = SF.d[q]; j = q; } if (j < 0) return aground(b); const T1 = seaTrace(j); if (!T1) return aground(b); b.back = 1; b.way = null; b.alt = -1; course(b, seaPull(T1), null);
 }
@@ -249,7 +253,7 @@ function boatStep(b, dt) {
 }
 /* the people on board move along with the ship, and she looks after them */
 function crewAlong(b) {
-  if (b.gone) return; for (const id of b.crew) { const p = S.pById.get(id); if (p && !p.held) { p.x = b.x; p.y = b.y; p.inside = b.id; } } if (S.time >= b.care) { b.care = S.time + 2.4; crewCare(b); if (!b.crew.length && !b.pier.length && (b.st === 'vaart' || b.st === 'vist' || b.st === 'zoekt')) ghost(b); }
+  if (b.gone) return; for (const id of b.crew) { const p = S.pById.get(id); if (p && !p.held) { if (!p.trip || p.trip.boat !== b.id) voyage(p, b, 1);      /* married, crowned or sent to another village while at sea: he sails on all the same */ p.x = b.x; p.y = b.y; p.inside = b.id; } } if (S.time >= b.care) { b.care = S.time + 2.4; crewCare(b); if (!b.crew.length && !b.pier.length && (b.st === 'vaart' || b.st === 'vist' || b.st === 'zoekt')) ghost(b); }
 }
 /* everybody on board has died: the ship is found empty */
 function ghost(b) { const t = homeTown(b); addLog('schip', `${opZin(b.n)}${t ? ' uit ' + t.name : ''} drijft leeg op zee. Van de bemanning is geen spoor`, b.x, b.y, 2); seaBook().gone++; dropBoat(b); }
@@ -275,24 +279,24 @@ function moored(b) {
 function boarding(b) {
   const n = b.crew.length, w = b.pier.length, h = homePort(b), t = homeTown(b); if (!h || !t) return dropBoat(b); const late = S.time > b.t, off = !seaSafe() || t.siege || S.time < t.alarm;
   if (!off && !late && (w || n < b.want || b.k === 'visser' && n < 2 && S.time < b.t0 + HOUR * 1.6)) return; if (w) { for (const id of b.pier.slice()) { const p = S.pById.get(id); if (p && p.trip && p.trip.on === 0) { const wet = p.trip.w && p.trip.w.length <= 2; p.trip.on = 2; const e = shipSide(h, b).map(v => v + 0.5); p.trip.w = wet ? plank(h, b.x, b.y).concat(e) : e; p.g = 'zeeaf'; } } }
-  if (!off && n && setSail(b, t, h)) return; for (const id of b.crew.slice()) { const p = S.pById.get(id); if (p) goAshore(p, b, h); } b.crew.length = 0; b.st = 'ligt'; b.want = 0; b.load = ''; b.amt = 0; b.to = 0; b.rest = S.time + HOUR * 3; b.t = S.time + 1;
+  if (!off && n && setSail(b, t, h)) return; for (const id of b.crew.slice()) { const p = S.pById.get(id); if (p) goAshore(p, b, h); } b.crew.length = 0; b.st = 'ligt'; b.want = 0; b.load = ''; b.amt = 0; b.to = 0; b.rest = S.time + HOUR * 3; b.t = S.time + 1; asMerchant(b);
 }
 function setSail(b, t, h) {
-  if (!b.via && !seaClear(b.x, b.y, h.i % G.W + 0.5, ((h.i / G.W) | 0) + 0.5, 0.2)) { b.bx = b.by = 0; return false; } /* the coast changed while she was loading: first another berth */ if (!S.pById.has(b.cap) || !b.crew.includes(b.cap)) b.cap = b.crew[0]; b.back = 0; b.alt = 0; let ok = false; if (b.k === 'visser') ok = toGrounds(b, t, h); else if (b.k === 'koopman') ok = toMarket(b, t, h); if (!ok) return false; b.trips++; b.want = 0; b.bx = b.by = 0; seaBook().trips++; crewCare(b); return true;
+  if (!b.via && !seaClear(b.x, b.y, h.i % G.W + 0.5, ((h.i / G.W) | 0) + 0.5, 0.2)) { b.bx = b.by = 0; return false; } /* the coast changed while she was loading: first another berth */ if (!S.pById.has(b.cap) || !b.crew.includes(b.cap)) b.cap = b.crew[0]; b.back = 0; b.alt = 0; let ok = false; if (b.k === 'visser') ok = toGrounds(b, t, h); else if (b.k === 'koopman') ok = toMarket(b, t, h); else if (b.k === 'verkenner') ok = toUnknown(b, t, h); else if (b.k === 'kolonist') ok = toColony(b, t, h); if (!ok) return false; b.trips++; b.want = 0; b.bx = b.by = 0; seaBook().trips++; crewCare(b); return true;
 }
 function arrived(b) {
-  b.go = 0; b.path = null; if (b.alt === -1) return aground(b); if (b.k === 'visser' && !b.back) { b.st = 'vist'; return; } b.st = 'lost'; b.t = S.time + (b.k === 'visser' ? 1.2 : 6 + rnd() * 3); if (!b.back && b.k === 'koopman') { const o = S.tById.get(b.to), t = homeTown(b); if (o && t) tradeAtQuay(b, t, o); }
+  b.go = 0; b.path = null; if (b.alt === -1) return aground(b); if (b.k === 'visser' && !b.back) { b.st = 'vist'; return; } if (b.k === 'verkenner' && !b.back) return landfall(b); if (b.k === 'kolonist' && !b.back) return comeAshore(b); b.st = 'lost'; b.t = S.time + (b.k === 'visser' ? 1.2 : 6 + rnd() * 3); if (!b.back && b.k === 'koopman') { const o = S.tById.get(b.to), t = homeTown(b); if (o && t) tradeAtQuay(b, t, o); }
 }
 /* the hold is empty: ashore at home, or back again from a strange harbour */
 function unloaded(b) {
   if (!b.back) return sailHome(b); const t = S.tById.get(b.alt) || homeTown(b), h = t && harbour(t); if (!t || !h) return aground(b);
-  let n = b.amt; const carry = b.crew.slice(); for (const id of carry) { const p = S.pById.get(id); if (!p) continue; if (n >= 1 && b.load) { const c = Math.min(9, Math.ceil(n / Math.max(1, carry.length))); p.ck = b.load; p.cn = Math.min(c, n); n -= p.cn; } learnBy(p, 0.006); p.mood = Math.min(100, p.mood + (has(p, 'zwerf') || has(p, 'dromer') ? 3 : 1)); goAshore(p, b, h); } if (n > 0 && b.load) give(t, b.load, n);
+  if (b.k === 'verkenner') homeAgain(b, homeTown(b) || t); else if (b.k === 'kolonist') asMerchant(b); let n = b.amt; const carry = b.crew.slice(); for (const id of carry) { const p = S.pById.get(id); if (!p) continue; if (n >= 1 && b.load) { const c = Math.min(9, Math.ceil(n / Math.max(1, carry.length))); p.ck = b.load; p.cn = Math.min(c, n); n -= p.cn; } learnBy(p, 0.006); p.mood = Math.min(100, p.mood + (has(p, 'zwerf') || has(p, 'dromer') ? 3 : 1)); goAshore(p, b, h); } if (n > 0 && b.load) give(t, b.load, n);
   if (b.k === 'visser') { b.got += Math.round(b.amt); seaBook().fish += b.amt; } b.crew.length = 0; b.load = ''; b.amt = 0; b.to = 0; b.back = 0; b.way = null; b.alt = 0; b.st = 'ligt'; b.t = S.time + 2; b.rest = S.time + HOUR * (b.k === 'visser' ? 6 : 6 + rnd() * 11); if (b.home !== t.id && !homeTown(b)) { b.home = t.id; _bm = null; }
 }
 
 /* ------------------------------------------------------------------ fishing: out in the morning, home before supper */
 function toBoat(p, t) {
-  if (HN < 4 || HN > 10.6 || !seaSafe() || p.preg || p.sick || t.siege || S.time < t.alarm) return false; const h = harbour(t); if (!h || !h.spots.length) return false;
+  if (HN < 4 || HN > 10.6 || !seaSafe() || p.preg || p.sick || t.siege || seaShut(t) || S.time < t.alarm) return false; const h = harbour(t); if (!h || !h.spots.length) return false;
   let b = null; for (const q of fleet(t.id)) if (q.k === 'visser' && !q.dry && (q.st === 'ligt' && S.time > q.rest || q.st === 'laadt') && (q.st === 'ligt' ? 0 : q.want) < 2 && (!b || q.want > b.want)) b = q; if (!b || !go(p, ...shipSide(h, b), 'sail', b.id, 0, 3000)) return false;
   if (b.st === 'ligt') { b.st = 'laadt'; b.t0 = S.time; b.t = S.time + HOUR * 3.2; b.want = 0; } b.want++; return true;
 }
@@ -308,22 +312,25 @@ function fishing(b, dt) {
 }
 
 /* ------------------------------------------------------------------ trade between harbours: what one has too much of and the other lacks */
-const HOLDS = [44, 32, 48, 36, 24], holdMax = b => Math.round(HOLDS[b.r] * (1 + 0.2 * (b.era || 0)));
-/* may ships of village t call at village o? */
-function seaOpen(t, o) { if (o.siege || o.people.length < 4) return false; if (o.realm === t.realm) return true; const A1 = realmOf2(t), B1 = realmOf2(o), L = A1 && B1 && relIf(t.realm, o.realm); return !!L && !!L.known && !L.war && !(L.raid > S.time) && !pol(A1, 'dicht') && !pol(B1, 'dicht') && L.v >= -36; }
+const HOLDS = [44, 32, 48, 36, 24], holdMax = b => Math.round(HOLDS[b.r] * (1 + 0.2 * (b.era || 0)) * (b.lijn ? 1.6 : 1));
+/* a fleet of the enemy lies before the harbour (38_blokkade.js), or did so until a moment ago: nobody goes out */
+const seaShut = t => S.time - (t.block || -1e9) < DAY;
+/* may ships of village t call at village o? When it is besieged, only its own realm and its allies come, with bread */
+function seaOpen(t, o) { if (seaShut(o) || o.people.length < 4) return false; if (o.realm === t.realm) return true; const A1 = realmOf2(t), B1 = realmOf2(o), L = A1 && B1 && relIf(t.realm, o.realm); if (o.siege && !(L && L.ally)) return false; return !!L && !!L.known && !L.war && !(L.raid > S.time) && !pol(A1, 'dicht') && !pol(B1, 'dicht') && L.v >= -36; }
 /* what the village can miss of a good */
 const spare = (t, k) => k === 'food' ? t.food - t.eat * (hardNow() ? winterLeft() : 2.6) : t[k] - (k === 'wood' ? (t.wantW || 30) * 0.8 : 7);
 function cargoFor(t, o) {
+  if (t.siege) return null; if (o.siege) return spare(t, 'food') < 9 ? null : ['food', 1.3];
   const ding = CULT[t.race].deal === 'ding', od = o.food / Math.max(1, o.eat); let k0 = '', bv = 0.06;
   for (const k in PRICE) { if (k === 'gold' || spare(t, k) < 9) continue; const v = (t[k] / t.cap - o[k] / o.cap) * (ding && (k === 'tools' || k === 'iron' || k === 'stone') ? 1.6 : 1) + (k === 'food' && od < 1.4 ? 0.5 : 0); if (v > bv) { bv = v; k0 = k; } } return k0 ? [k0, bv] : null;
 }
 /* the best market for the ship of village t today: {o, k} or null */
 function bestMarket(t, h, b) {
-  let r = null, bs = 0.05; const far = seaRange(t); for (const [id, w] of h.ways) { if (w.l > far) continue; const o = S.tById.get(id); if (!o || o === t || !seaOpen(t, o)) continue; const c = cargoFor(t, o); if (!c) continue; const land = t.partners.find(q => q.id === id && !q.sea), L = o.realm !== t.realm && relIf(t.realm, o.realm), s = c[1] - w.l * 0.0008 - (land && land.d < 45 ? 0.2 : 0) + (L && !L.trades ? 0.15 : 0) + rnd() * 0.12; if (s > bs) { bs = s; r = { o, k: c[0] }; } } return r;
+  let r = null, bs = 0.05; const far = seaRange(t); for (const [id, w] of h.ways) { const o = S.tById.get(id); if (!o || o === t || w.l > far && !w.far && !(t.kol && t.kol.m === id || o.kol && o.kol.m === t.id) || !seaOpen(t, o)) continue; const c = cargoFor(t, o); if (!c) continue; const land = t.partners.find(q => q.id === id && !q.sea), L = o.realm !== t.realm && relIf(t.realm, o.realm), s = c[1] - w.l * 0.0008 - (land && land.d < 45 ? 0.2 : 0) + (L && !L.trades ? 0.15 : 0) + rnd() * 0.12; if (s > bs) { bs = s; r = { o, k: c[0] }; } } return r;
 }
 /* a trader who finds the ship ready takes command, and calls two others on board */
 function seaTrade(p, t) {
-  if (HN < 4.4 || HN > 13 || !seaSafe() || p.preg || p.sick || t.siege || S.time < t.alarm) return false; const b = fleet(t.id).find(q => q.k === 'koopman' && q.st === 'ligt' && !q.dry && S.time > q.rest); if (!b) return false; const h = harbour(t); if (!h || !h.fl) return false;
+  if (HN < 4.4 || HN > 13 || !seaSafe() || p.preg || p.sick || t.siege || seaShut(t) || S.time < t.alarm) return false; const b = fleet(t.id).find(q => q.k === 'koopman' && q.st === 'ligt' && !q.dry && S.time > q.rest); if (!b) return false; const h = harbour(t); if (!h || !h.fl) return false;
   const m = bestMarket(t, h, b); if (!m) { b.rest = S.time + HOUR * 8; return false; } if (!go(p, ...shipSide(h, b), 'sail', b.id, 0, 4000)) return false; b.st = 'laadt'; b.t0 = S.time; b.t = S.time + HOUR * 5; b.cap = p.id; b.to = m.o.id; b.load = m.k; b.amt = 0; b.want = 1 + callCrew(b, t, h, p, 2); return true;
 }
 /* sailors: rather fishers and traders, and whoever longs for the sea; never both parents of a family */
@@ -342,6 +349,7 @@ function toMarket(b, t, h) {
 /* the captain does business on the quay, by the same rules as over land (tradeArrive); between villages of one realm it is only a matter of dividing */
 function tradeAtQuay(b, t, o) {
   const c = S.pById.get(b.cap) || S.pById.get(b.crew[0]); if (!c) return; seaBook().deals++; b.got++; if (!seaOpen(t, o)) return;
+  if (o.siege && b.load === 'food') { const a = S.aById.get(o.siege); if (a && a.sg) a.sg.mood = Math.min(100, a.sg.mood + 7); if (fresh('broodzee' + o.id, 2)) addLog('schip', `${opZin(b.n)} uit ${t.name} brengt brood naar het belegerde ${o.name}. Op de kade wordt gejuicht`, o.x, o.y, 2, c.id); give(o, 'food', b.amt); b.load = ''; b.amt = 0; if (t.realm !== o.realm) addMod(t.realm, o.realm, 'brood in de nood', 10, 0.985); return; }
   if (t.realm === o.realm) { give(o, b.load, b.amt); t.trades++; o.trades++; carryFever(t, o); const m = cargoFor(o, t); b.load = ''; b.amt = 0; if (m) { const n = Math.floor(Math.min(holdMax(b), spare(o, m[0]) * 0.4)); if (n > 3) { o[m[0]] -= n; b.load = m[0]; b.amt = n; } } fx('coin', b.x, b.y); }
   else { const keep = c.trip, k = { k: 'trade', from: t.id, to: o.id, good: b.load, amt: b.amt, n: 1, back: 0 }; c.trip = k; tradeArrive(c); if (c.trip === k) c.trip = keep; b.load = k.good2 || ''; b.amt = k.n2 || 0; }
   granted(c, 'reis', `zag eindelijk een ander dorp: ${o.name}`); if (chance(0.15)) life(c, `voer met ${inZin(b.n)} naar ${o.name}`);
@@ -364,7 +372,7 @@ function seaTown(t) {
   const h = harbour(t); if (h && h.port) t.dry0 = 0; else { const d = doneB(t, 'port'); if (d && !quayWater(t, d) && !(nearestTile(d.x + 0.5, d.y + 0.5, 5, bigSea) >= 0)) { t.dry0 = (t.dry0 || 0) + 1; if (t.dry0 > 5) { t.dry0 = 0; removeBuilding(d, false, true); } } }       /* the water has gone: a new harbour can come elsewhere */
   let nf = 0, nt = 0, busy = 0; for (const b of fleet(t.id)) { b.realm = t.realm; b.era = t.era; if (b.k === 'visser') nf++; else if (b.k === 'koopman') nt++; if (b.st === 'bouw') busy = 1; } if (!h) return; askFlood(h); if (busy || t.siege || !h.fl || hardNow() || iceAt(h.i)) return;
   let fishers = 0; for (const p of t.people) if (p.job === 'vis') fishers++; const like = CULT[t.race].fish, wf = h.spots.length ? Math.min(Math.ceil(fishers / 2), (pop >= 9 ? 1 : 0) + (pop >= 40 / like ? 1 : 0) + (pop >= 90 / like ? 1 : 0) + (t.spec === 'vis' ? 1 : 0)) : 0, wt = h.port && pop >= 16 && [...h.ways].some(([id, w]) => { const o = S.tById.get(id); return o && w.l < seaRange(t) && seaOpen(t, o); }) ? 1 + (pop >= 80 ? 1 : 0) + (pop >= 200 ? 1 : 0) + (pol(realmOf2(t), 'handel') ? 1 : 0) + (typeof moreShips === 'function' ? moreShips(t) : 0) : 0;
-  const k = nf < wf ? 'visser' : nt < wt ? 'koopman' : '', c = k && FLEET[k]; if (!c || t.wood < c.wood + (t.wantW || 30) * 0.45 || !chance(0.4)) return; t.wood -= c.wood; const b = newBoat(t, k, h); b.t = S.time + DAY * c.days;
+  const k = nf < wf && !(wantsShip(t) && !nt) ? 'visser' : nt < wt || wantsShip(t) && nt < 1 ? 'koopman' : '', c = k && FLEET[k]; if (!c || t.wood < c.wood + (t.wantW || 30) * 0.45 || !chance(0.4)) return; t.wood -= c.wood; const b = newBoat(t, k, h); b.t = S.time + DAY * c.days;
 }
 { const f = townDay; townDay = function (t) { f(t); if (S.tById.has(t.id)) seaTown(t); }; }
 /* how many fishers it takes to man the boats; the village council counts on it (planJobs in 34_town.js) */

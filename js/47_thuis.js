@@ -14,9 +14,10 @@ const THUISZ = {
   tel: ['telt munten', 'telt de parels van een ketting', 'telt goud, voor de derde keer vandaag', 'telt tot vijf en begint opnieuw', 'telt knopen in een potje'],
 };
 const thuisZin = (k, r) => THUISZ[k][r] || THUISZ[k][0], zijn = p => p.male ? 'zijn' : 'haar';
-function houseLife(b) {
+function houseLife(b, who) {
   const L = [], out = [], put = (p, k, zin, q = null) => out.push({ p, k, q, zin }); if (!b) return out;
-  if (b.res && b.res.length) for (const id of b.res) { const p = S.pById.get(id); if (p && p.inside === b.id) L.push(p); } if (b.type !== 'house' || !L.length) { L.length = 0; for (const p of S.people) if (p.inside === b.id) L.push(p); } if (!L.length) return out; L.sort((x, y) => x.id - y.id);
+  /* who = everybody inside, when that is known already (68_binnen.js sorts all people by house once for a whole street) */
+  if (who) L.push(...who); else { if (b.res && b.res.length) for (const id of b.res) { const p = S.pById.get(id); if (p && p.inside === b.id) L.push(p); } if (b.type !== 'house' || !L.length) { L.length = 0; for (const p of S.people) if (p.inside === b.id) L.push(p); } } if (!L.length) return out; L.sort((x, y) => x.id - y.id);
   const h = hourNow(), u = Math.floor(S.time / (HOUR * 2)), home = b.type === 'house' || b.type === 'kantoor' || b.type === 'pakhuis', R = b.race, done = new Set(), say = (p, k) => { let z = thuisZin(k, R); if (!p.male) z = z.replace('zijn ', 'haar '); return z; };
   const baby = p => p.job === 'kind' && ageOf(p) < RACES[p.race].adult * 0.1, up = p => p.act !== A.SLEEP && !baby(p), big = L.filter(p => up(p) && isAdult(p)), kids = L.filter(p => up(p) && !isAdult(p)), free = p => !done.has(p.id) && p.act !== A.EAT && p.act !== A.HEAL, take = (p, k, z, q) => { done.add(p.id); put(p, k, z, q); };
   for (const p of L) if (baby(p)) take(p, 'wieg', p.act === A.SLEEP ? 'slaapt in de wieg' : 'ligt in de wieg en lacht'); else if (p.act === A.SLEEP) take(p, 'slaap', p.sick ? 'is ziek en slaapt' : 'slaapt'); else if (p.sick && home) take(p, 'ziek', 'ligt ziek in bed');
@@ -24,7 +25,7 @@ function houseLife(b) {
     for (const p of L) { if (done.has(p.id)) continue; const a = p.act;
       if (b.type === 'inn') { if (p.g === 'serve') take(p, 'tap', 'schenkt in'); else if (a === A.MUSIC) take(p, 'muziek', 'speelt voor de gasten'); else { const q = L.find(z => z.id > p.id && !done.has(z.id) && up(z) && z.g !== 'serve' && z.act !== A.MUSIC), r = hash2(p.id, u); if (q && r < 0.6) { take(p, 'praat', `proost met ${q.name}`, q); take(q, 'praat', `proost met ${p.name}`, p); } else take(p, 'drink', 'drinkt iets'); } }
       else if (b.type === 'school') take(p, p.g === 'teach' ? 'juf' : 'leer', p.g === 'teach' ? 'geeft les' : hash2(p.id, u) < 0.12 ? 'kijkt naar buiten' : 'zit in de klas'); else if (b.type === 'hall' || b.type === 'castle') take(p, p.job === 'vorst' ? 'troon' : 'raad', p.job === 'vorst' ? 'bestuurt het rijk' : 'zit in de raad');
-      else if (a === A.EAT) take(p, 'eet', 'eet'); else if (b.type === 'smith') take(p, 'smeed', 'smeedt'); else if (p.army || p.job === 'soldaat') take(p, 'wacht', hash2(p.id, u) < 0.5 ? 'poetst de wapens' : 'dobbelt om een klusje'); else take(p, 'sta', ''); } return out;
+      else if (b.type === 'temple') take(p, a === A.PREACH ? 'preek' : 'bid', a === A.PREACH ? 'houdt een dienst' : 'bidt'); else if (a === A.EAT) take(p, 'eet', 'eet'); else if (b.type === 'smith') take(p, 'smeed', 'smeedt'); else if (p.army || p.job === 'soldaat') take(p, 'wacht', hash2(p.id, u) < 0.5 ? 'poetst de wapens' : 'dobbelt om een klusje'); else take(p, 'sta', ''); } return out;
   }
   for (const p of L) if (!done.has(p.id) && p.act === A.EAT) take(p, 'eet', h < 10 ? 'ontbijt' : h < 15 ? 'eet tussen de middag' : 'eet'); for (const p of L) if (!done.has(p.id) && p.act === A.HEAL) { const q = p.oth && S.pById.get(p.oth); take(p, 'sta', q ? `zorgt voor ${q.name}` : 'zorgt voor een zieke', q || null); }
   for (const p of L) if (!done.has(p.id) && p.g === 'hide') take(p, 'schuil', isAdult(p) ? 'houdt de deur dicht' : 'zit onder de tafel');

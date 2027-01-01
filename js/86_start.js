@@ -92,6 +92,16 @@
     if (oud === null) { UI.refresh(true); UI.toast('Dat moment ging niet open. Je wereld is nog zoals hij was.', 4000); return; } play(); App.setSpeed(1); UI.toast(`Het is weer jaar ${fmt(r.y)}. Kies deze keer anders.` + (oud ? ` Bij Werelden vind je ${oud}.` : ''), 6500, 'zandloper');
   }
 
+  /* ================================================================ the film of a growing town (js/61_groei.js): the whole screen, the year large, and at the end the film to keep */
+  function groeiFilm(id) {
+    const t = S.tById.get(id); if (!t || Groei.on || App.busy) return; const ui = document.getElementById('ui'), jr = el('b', 'jr', fmt(yearOf(t.founded))), nm = el('b', '', t.name), zin = el('small'), bar = el('i'), weg = lab(btn('tile sq gfx', () => { App.groeiStop(); }, icon('sluit', 20)), 'Stop de film'), onder = el('div', 'gfo', jr, el('span', 'gft', nm, zin)), box = el('div', 'groeif', weg, onder, el('span', 'gfb', bar)); let was = '';
+    Sheet.close(); App.select(null); UI.refresh(true); ui.append(box); ui.classList.add('groeit'); document.body.classList.add('groeit'); const dicht = () => { box.remove(); ui.classList.remove('groeit'); document.body.classList.remove('groeit'); UI.refresh(true); };
+    zin.textContent = 'De eerste kaart wordt opgezocht…'; raf2().then(() => App.groei(id, {
+      tell(j, n, r, q) { jr.textContent = fmt(j); if (r !== was) { was = r; zin.textContent = r; } bar.style.width = q * 100 + '%'; },
+      klaar(f, ok) { if (!ok) { dicht(); return; } weg.hidden = true; bar.parentNode.hidden = true; const k = el('div', 'gfk', f ? btn('knop eerst', async () => { const r = await App.shareFile(f); if (r === 'bewaard') zin.textContent = 'De film staat bij je downloads.'; else if (r === 'gedeeld') zin.textContent = 'Bewaard.'; }, icon('bestand', 20, 'op'), el('span', '', 'Bewaar de film')) : null, btn('knop', () => { dicht(); groeiFilm(id); }, icon('terug', 20), el('span', '', 'Nog een keer')), btn('knop', dicht, 'Klaar')); box.classList.add('af'); box.append(k); if (!f) zin.textContent = 'Zo groeide ' + t.name + '.'; },
+    }));
+  }
+
   const DRAW = {
     /* ------------------------------------------------ the history of the world as a small book */
     verhaal(V) {
@@ -107,10 +117,12 @@
     /* ------------------------------------------------ who is the largest */
     rijken(V) {
       const box = el('div', 'pad'); V.bd.append(box); const trend = r => { const h = S.hist, a = h.length > 21 ? h[h.length - 21] : h[0]; return a && a.rl && a.rl[r.id] ? realmPop(r) - a.rl[r.id] : null; };
-      V.live.list(box, () => S.realms.map(r => [r.id, realmPop(r), r.era, r.name, r.war, r.gov && r.gov.k].join(':')).join(), () => {
+      const huis = r => { const k = typeof houseInfo === 'function' && S.pById.get(r.ruler), h = k && houseOf(k); return h && thronesOf(h).some(z => z.r === r.id) ? h : null; };
+      V.live.list(box, () => S.realms.map(r => [r.id, realmPop(r), r.era, r.name, r.war, r.gov && r.gov.k, (huis(r) || 0).id].join(':')).join(), () => {
         const a = S.realms.slice().sort((x, y) => realmPop(y) - realmPop(x)); if (!a.length) return leeg('Er zijn nog geen rijken. Zet onder Leven een volk op de kaart, dan komen ze vanzelf.'); const top = max(1, realmPop(a[0]));
-        return a.map((r, i) => { const n = realmPop(r), t = trend(r), w = el('i'); w.style.width = n / top * 100 + '%'; w.style.background = Thema.leesbaar(REALM_COLORS[r.color]); return btn('rij rijk', () => jump({ k: 'realm', id: r.id }), el('b', 'nr', '' + (i + 1)), realmShield(r, 32), el('span', 'rt', el('b', '', r.name), el('small', '', icon(govIcon(r), 20), `${govName(r) ? govName(r) + ', ' : ''}${ERAS[r.era].n.toLowerCase()}, ${plaatsen(townsOf(r))}${r.war ? ', in oorlog' : ''}`), el('span', 'mbar dun', w)), el('span', 'rv', el('b', '', fmt(n)), t ? el('small', t > 0 ? 'op' : 'neer', sign(t)) : null)); });
+        return a.map((r, i) => { const n = realmPop(r), t = trend(r), w = el('i'); w.style.width = n / top * 100 + '%'; w.style.background = Thema.leesbaar(REALM_COLORS[r.color]); return btn('rij rijk', () => jump({ k: 'realm', id: r.id }), el('b', 'nr', '' + (i + 1)), realmShield(r, 32), el('span', 'rt', el('b', huis(r) ? 'metw' : '', r.name, huis(r) ? houseShield(huis(r).id, 30) : null), el('small', '', icon(govIcon(r), 20), `${govName(r) ? govName(r) + ', ' : ''}${ERAS[r.era].n.toLowerCase()}, ${plaatsen(townsOf(r))}${r.war ? ', in oorlog' : ''}`), el('span', 'mbar dun', w)), el('span', 'rv', el('b', '', fmt(n)), t ? el('small', t > 0 ? 'op' : 'neer', sign(t)) : null)); });
       }); V.bd.append(note(el('span', 'pad', 'Het kleine getal is de groei in vijf jaar.'))); const wb = el('div'); V.bd.append(wb); V.live.list(wb, () => Object.values(S.wonders || {}).map(q => { const b = S.bById.get(q.b); return [q.race, q.done, q.lost, b ? round(b.prog * 20) : ''].join(':'); }).join(), () => { const L = wonderRows(); return L.length ? sec('Wereldwonderen', L) : ''; });
+      if (typeof houseList === 'function') { const hb = el('div'), L = () => houseList().filter(q => q.state !== 'troon'); V.bd.append(hb); V.live.list(hb, () => L().map(q => q.id + q.state).join(), () => { const a = L(), rij = q => Cards.row({ pic: houseShield(q.id, 34), t: q.name, s: cap1(q.line), c: q.state === 'uitgestorven' ? 'uitg' : '' }, () => UI.house(q.id)), z = a.filter(q => q.state !== 'uitgestorven'), u = a.filter(q => q.state === 'uitgestorven'); return [z.length ? sec('Huizen zonder troon', z.map(rij)) : null, u.length ? sec('Uitgestorven huizen', u.map(rij)) : null]; }); }
     },
 
     /* ------------------------------------------------ who likes, trades with, fights whom */
@@ -360,6 +372,8 @@
     plea(id) { const v = pleaView(id); if (!v) return; UI.hush(); if (App.tool) UI.category('kijken'); Sheet.open(v, { root: !Sheet.view || Sheet.view.key !== 'gebeden' }); UI.refresh(true); }, pleas() { const a = App.pleas(); if (a.length === 1) { heen(a[0]); UI.plea(a[0].id); return; } Sheet.open(pleasView()); UI.refresh(true); },
     favs() { Sheet.open(favsView()); UI.refresh(true); }, times(k) { Sheet.open(timesView(k), { replace: !!(Sheet.view && Sheet.view.key.startsWith('tijden')) }); UI.refresh(true); }, postcard: ansicht,
     census() { Sheet.open(censusView(), { root: true }); }, overview(t) { if (t) tab = t; const o = Sheet.view && Sheet.view.key === 'overzicht'; if (o) { if (Sheet.V.show) Sheet.V.show(tab); } else Sheet.open(overview(), { root: true, size: 'full' }); UI.refresh(true); },
+    /* the town with this id grows again, from its first hut */
+    groei: groeiFilm,
     /* going back in time; with id: that one moment is chosen */
     terug(id) { Sheet.open(terugView(0, id || ''), { size: 'full' }); UI.refresh(true); },
     menu() { if (Sheet.view && Sheet.view.key === 'menu') Sheet.dismiss(); else Sheet.open(menuView(), { root: true }); }, newWorld() { Sheet.open(newView(), { root: true }); }, help() { Sheet.open(helpView()); }, startScreen, yearMark,

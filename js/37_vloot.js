@@ -4,6 +4,7 @@
    A realm with a harbour keeps a few warships (ship.k = 'oorlog') in its largest harbour, its war port. An army that cannot walk to the enemy goes there and boards them, and merchant ships come along when there
    is not enough room. Then the army has:
      army.sea = {st: kade = gathers on the quay | boord = goes on board | vaart = under way | aanloop = runs onto the beach and jumps ashore | land = ashore with the enemy | huis = on the way home,
+       blok = lies before a harbour (38_blokkade.js),
        sh: [ids of the ships, the first one leads], ht: village of the harbour, w: [x, y, x, y, ...] the way over the water, len: how long it is, s: how far the leader has come, v: speed,
        lx, ly: the beach, path: from there over land to the village, op: {person id: ship id}, t: since when it is doing this}
      ship.vl = the army she sails for, ship.vs = how far she is along the way (-1 = still leaving her berth), ship.vy = how far beside it, ship.lx, ly = the piece of beach in front of her
@@ -87,6 +88,11 @@ const fleetOf = a => a.sea.sh.map(boatOf).filter(Boolean);
 function jumpOff(p, b) { const i = b.crew.indexOf(p.id); if (i >= 0) b.crew.splice(i, 1); voyage(p, b, 2); p.inside = 0; p.x = b.x + rrange(-0.8, 0.8); p.y = b.y; const x = b.lx + 0.5 + rrange(-0.35, 0.35), y = b.ly + 0.5 + rrange(-0.3, 0.3), w = p.trip.w = [x, y]; for (let z = 0; z < 8; z++) { const X = x + rrange(-3.4, 3.4), Y = y + rrange(-2.6, 2.6); if (dist2(X, Y, x, y) > 1.5 && walkable(X, Y) && wayFree(x, y, X, Y)) { w.push(X, Y); break; } } p.g = 'zeespring'; b.pier.push(p.id); }
 /* one man leaves the army and stays where he is */
 function leaveArmy(a, p) { a.ppl = a.ppl.filter(id => id !== p.id); p.army = 0; p.armed = 0; p.sched = null; p.foe = p.foeA = 0; }
+/* these ships sail with army a from the harbour of village t, along this way */
+function manFleet(a, sh, t, w, o) {
+  a.sea = Object.assign({ st: 'kade', sh: sh.map(b => b.id), ht: t.id, w: w.map(v => Math.round(v * 100) / 100), len: wayLen(w), s: 0, v: Math.min(...sh.map(b => SHIPV[b.r])) * 0.92, lx: 0, ly: 0, path: [], op: {}, t: S.time }, o);
+  for (const b of sh) { b.vl = a.id; b.st = 'vloot'; b.load = ''; b.amt = 0; b.want = 0; b.to = a.tgt; b.back = 0; b.vs = -1; b.vy = 0; b.cap = 0; } for (const z of S.animals) if (z.mee === a.id) z.mee = 0;
+}
 /* a ship that no longer sails with an army goes home by herself */
 function shipFree(b, way) { b.vl = 0; b.vs = 0; b.vy = 0; if (b.st === 'vloot' && !(way && way.length > 2)) { const h = homePort(b); if (h && b.bx) { b.path = null; b.go = 0; b.back = 1; b.st = 'lost'; b.t = S.time + 1; return; } } b.go = 0; b.path = null; b.way = way || null; sailHome(b); }
 
@@ -98,11 +104,11 @@ function fleetTick(a, dt) {
     let x = 0, y = 0, close = 0; for (const p of P) { x += p.x; y += p.y; if (dist2(p.x, p.y, a.mx, a.my) < 64) close++; } a.x = x / P.length; a.y = y / P.length; if (!h || iceAt(h.i)) return armyTurn(a); const T0 = S.time - q.t;
     if (q.st === 'kade') { if (q.haast ? !(close >= P.length * 0.6 && T0 > 2) && T0 < 8 : !(close >= P.length * 0.8 && T0 > 3) && T0 < DAY * 1.1 || HN < 5 || HN > 20) return; const S1 = sailors(S.tById.get(q.ht), h, null); for (const b of F1) { const c = S1.shift(), p = c && c[1]; if (!p) break; b.cap = p.id; dropGoal(p); go(p, ...shipSide(h, b), 'inschip', b.id, 0, 4000); } const N = F1.map(() => 0), full = P.length / F1.reduce((s, b) => s + roomOf(b), 0); let k = 0; for (const p of P) { while (k < F1.length - 1 && N[k] >= Math.max(1, Math.ceil(roomOf(F1[k]) * full))) k++; { q.op[p.id] = F1[k].id; N[k]++; } if (!p.foe) { p.path = null; p.nap = null; p.g = ''; p.t = rnd() * 0.9; } } q.st = 'boord'; q.t = S.time; return; }
     const on = P.filter(p => p.trip && p.trip.boat && p.trip.on === 1).length; if (on < P.length && T0 < (q.haast ? on > P.length * 0.7 ? 3 : 11 : DAY * 0.5)) return; if (on < (q.haast ? 4 : 6)) return armyTurn(a); if (!seaSafe() && T0 < DAY * 1.5) return; for (const p of P) if (!(p.trip && p.trip.boat)) { leaveArmy(a, p); p.path = null; p.g = ''; }
-    if (q.haast && !huntWay(a)) return armyTurn(a); a.n0 = a.ppl.length; q.st = 'vaart'; q.t = S.time; q.s = 0; q.v1 = SEAV; for (const b of F1) { b.go = 1; b.bx = b.by = 0; b.trips++; b.vs = -1; for (const id of b.crew) { const p = S.pById.get(id); if (p) p.pack = Math.max(p.pack || 0, p.army ? 3 : 26); } } seaBook().trips += F1.length; const R = S.rById.get(a.realm), s = S.tById.get(q.ht), one = F1.length === 1;
+    if (q.haast && !q.rover && !huntWay(a)) return armyTurn(a); a.n0 = a.ppl.length; q.st = 'vaart'; q.t = S.time; q.s = 0; q.v1 = SEAV; for (const b of F1) { b.go = 1; b.bx = b.by = 0; b.trips++; b.vs = -1; b.uit = b.via ? wayBack(b.via) : null; b.via = null; for (const id of b.crew) { const p = S.pById.get(id); if (p) p.pack = Math.max(p.pack || 0, p.army ? 3 : 26); } } seaBook().trips += F1.length; const R = S.rById.get(a.realm), s = S.tById.get(q.ht), one = F1.length === 1;
     if (!q.haast) addLog('schip', `${one ? 'Een schip' : `Een vloot van ${TELW[F1.length] || F1.length} schepen`} uit ${s ? s.name : R.name} vaart uit naar ${t.name}, met ${a.ppl.length} strijders aan boord`, F1[0].x, F1[0].y, 2, a.led); return;
   }
   if (!F1.length) return disband(a); a.x = F1[0].x; a.y = F1[0].y;
-  if (q.st === 'vaart') { if (q.v1 !== SEAV) { q.v1 = SEAV; if (!wayOk(q.w)) return armyTurn(a); } if (q.s >= q.len && !q.haast) beachRun(a, F1); return; }
+  if (q.st === 'vaart') { if (q.v1 !== SEAV) { q.v1 = SEAV; if (!wayOk(q.w)) return armyTurn(a); } if (q.s >= q.len && !q.haast) (a.k === 'blok' ? lieUp : beachRun)(a, F1); return; }
   // on the beach: one after the other they jump off
   let busy = 0; for (const b of F1) { if (b.st !== 'strand') { busy++; continue; } if (b.pier.length) busy++; const id = b.crew.find(id => { const p = S.pById.get(id); return p && p.army === a.id; }); if (!id) continue; busy++; if (S.time < (b.jt || 0)) continue; b.jt = S.time + 0.28 + rnd() * 0.2; jumpOff(S.pById.get(id), b); if (chance(0.5)) fx('splash', b.x, b.y); }
   if (busy && S.time - q.t < DAY * 0.7) return; const R = S.rById.get(a.realm); q.st = 'land'; a.state = 'muster'; a.ask = 1; a.t0 = S.time; a.mx = q.lx; a.my = q.ly; a.path = q.path.slice(); a.x = q.lx; a.y = q.ly;
@@ -112,18 +118,26 @@ function fleetTick(a, dt) {
 function beachRun(a, F1) {
   const q = a.sea, W = G.W, n = q.w.length, X = q.w[n - 2], Y = q.w[n - 1], reg = G.region[q.ly * W + q.lx], O = []; q.st = 'aanloop'; q.t = S.time;
   for (let k = 0; k < RING.upto(20) && O.length < F1.length; k++) { const x = (X | 0) + RING.dx[k], y = (Y | 0) + RING.dy[k]; if (x < 3 || y < 3 || x > W - 4 || y > G.H - 4 || !shipWater(y * W + x) || O.some(o => Math.abs(o[0] - x) < 3.5 && Math.abs(o[1] - y) < 3)) continue; let l = null; for (let d = 0; d < 4; d++) { const u = x + DIR8[d][0], v = y + DIR8[d][1], j = v * W + u; if (G.region[j] === reg && G.cost[j] > 0 && G.cost[j] < 12 && !G.bld[j]) { l = [u, v]; break; } } if (l && seaClear(X, Y, x + 0.5, y + 0.5, 0.1)) O.push([x, y, l[0], l[1]]); }
-  F1.forEach((b, k) => { const o = O[k] || [X | 0, Y | 0, q.lx, q.ly]; b.lx = o[2]; b.ly = o[3]; const e = [o[0] + 0.5 + (o[2] - o[0]) * 0.36, o[1] + 0.5 + (o[3] - o[1]) * 0.3]; if (!course(b, seaClear(b.x, b.y, X, Y, 0.3) ? [X, Y] : q.w, e)) { b.path = [e[0], e[1]]; b.pi = 0; b.go = 1; } b.st = 'vloot'; });
+  F1.forEach((b, k) => { const o = O[k] || [X | 0, Y | 0, q.lx, q.ly]; b.lx = o[2]; b.ly = o[3]; const e = [o[0] + 0.5 + (o[2] - o[0]) * 0.36, o[1] + 0.5 + (o[3] - o[1]) * 0.3]; if (!seaClear(b.x, b.y, X, Y, 0.3) || !course(b, [X, Y], e)) { b.path = null; b.uit = [X, Y, e[0], e[1]]; b.go = 1; } b.st = 'vloot'; });      /* no straight way: she feels her way along the shore */
 }
 /* one ship of a fleet, every step (instead of the rest of boatStep) */
 function fleetShip(b, dt) {
   const a = S.aById.get(b.vl), q = a && a.sea; if (!q || !q.sh.includes(b.id)) return shipFree(b, null); if (b.v !== SEAV) { b.v = SEAV; const i = (b.y | 0) * G.W + (b.x | 0); if (!shipWater(i)) { const j = nearestTile(b.x, b.y, 30, bigSea); if (j < 0) return aground(b); b.x = j % G.W + 0.5; b.y = ((j / G.W) | 0) + 0.5; } }
-  if (q.st === 'vaart' && b.st === 'vloot') { const k = q.sh.indexOf(b.id); if (!k) q.s += q.v * (S.weather.k === 'storm' ? 0.75 : 1) * dt; inLine(b, q, k, dt); } else if (q.st === 'aanloop' && b.path && boatMove(b, dt)) { b.path = null; b.go = 0; b.st = 'strand'; if (b.lx + 0.5 !== b.x) b.dir = b.lx + 0.5 > b.x ? 1 : -1; fx('splash', b.x, b.y); }
+  if (q.st === 'vaart' && b.st === 'vloot') { const k = q.sh.indexOf(b.id); if (!k) q.s += q.v * (S.weather.k === 'storm' ? 0.75 : 1) * dt; inLine(b, q, k, dt); } else if (q.st === 'aanloop' && b.st === 'vloot' && (b.path ? boatMove(b, dt) : !b.uit || !b.uit.length || glide(b, b.uit[0], b.uit[1], SHIPV[b.r] * dt) && b.uit.splice(0, 2) && !b.uit.length)) { b.path = null; b.uit = null; b.go = 0; b.st = 'strand'; if (b.lx + 0.5 !== b.x) b.dir = b.lx + 0.5 > b.x ? 1 : -1; fx('splash', b.x, b.y); }
   crewAlong(b);
 }
 { const f = boatStep; boatStep = function (b, dt) { if (b.vl) fleetShip(b, dt); else f(b, dt); }; }
+/* straight to a point and d further, but never over land; true = she is there. Who is stuck behind a corner is put there after a while */
+function glide(b, X, Y, d) {
+  const dx = X - b.x, dy = Y - b.y, l = Math.sqrt(dx * dx + dy * dy), ok = (x, y) => shipWater((y | 0) * G.W + (x | 0)); if (Math.abs(dx) > 0.2 * l) b.dir = dx > 0 ? 1 : -1; if (l <= d) { b.x = X; b.y = Y; b.vast = 0; return true; } const ux = dx / l * d, uy = dy / l * d;
+  if (ok(b.x + ux, b.y + uy) || !ok(b.x, b.y)) { b.x += ux; b.y += uy; } else if (Math.abs(ux) > d * 0.15 && ok(b.x + ux, b.y)) b.x += ux; else if (Math.abs(uy) > d * 0.15 && ok(b.x, b.y + uy)) b.y += uy; else if ((b.vast = (b.vast || 0) + 1) > 30) { b.x = X; b.y = Y; b.vast = 0; return true; } return false;
+}
 /* a fleet sails like geese: the leader on the way, the others behind and beside, as far as the water is wide enough */
 function inLine(b, q, k, dt) {
-  const P = q.w, v = q.v * dt, want = q.s - k * 2.7; if (b.vs < 0) { const s0 = b.vs === -3 ? Math.max(0, want) : 0, [X, Y] = wayPoint(P, s0), dx = X - b.x, dy = Y - b.y, l = Math.sqrt(dx * dx + dy * dy); if (!s0 && want < -l) return; if (l <= v * 1.3) { b.x = X; b.y = Y; b.vs = s0; } else { b.x += dx / l * v * 1.3; b.y += dy / l * v * 1.3; if (Math.abs(dx) > 0.2 * l) b.dir = dx > 0 ? 1 : -1; } return; }
+  const P = q.w, v = q.v * dt, want = q.s - k * 2.7; if (b.vs < 0) {
+    if (b.uit && b.uit.length) { if (glide(b, b.uit[0], b.uit[1], v * 1.3)) b.uit.splice(0, 2); return; }      /* first around the corner of the quay */
+    const s0 = b.vs === -3 ? Math.max(0, want) : 0, [X, Y] = wayPoint(P, s0); if (!s0 && want < -dist(b.x, b.y, X, Y)) return; if (glide(b, X, Y, v * 1.3)) b.vs = s0; return;
+  }
   b.vs = Math.max(b.vs, Math.min(want, b.vs + v * 1.5)); const [x, y] = wayPoint(P, b.vs), [x1, y1] = wayPoint(P, Math.max(0, b.vs - 1.4)), [x2, y2] = wayPoint(P, Math.min(q.len, b.vs + 1.4)), dx = x2 - x1, dy = y2 - y1, l = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / l, ny = dx / l, side = k ? (k & 1 ? 1 : -1) * (1.15 + 0.6 * k) : 0, clear = z => seaClear(x + nx * z - 1, y + ny * z, x + nx * z + 1, y + ny * z, 0.7);
   const go1 = !side ? 0 : clear(side) ? side : clear(side / 2) ? side / 2 : 0; b.vy += clamp(go1 - b.vy, -1.1 * dt, 1.1 * dt); if (b.vy && !seaClear(x, y, x + nx * b.vy, y + ny * b.vy, 0.2)) b.vy = 0; b.x = x + nx * b.vy; b.y = y + ny * b.vy; if (Math.abs(dx) > 0.25 * l) b.dir = dx > 0 ? 1 : -1;
 }

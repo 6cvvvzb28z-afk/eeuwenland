@@ -47,10 +47,12 @@ function workDig(w, z, n) {
   const i = w.c[z]; if (w.cs[z] || i === undefined) return 0; const sea = isWater(G.terr[i]); if (!sea && !G.kad[i] && !cutBegin(i)) { w.cs[z] = 1; return 0; } const left = G.elev[i] - w.ce[z]; n = Math.max(0, Math.min(n, left)); G.elev[i] -= n; w.uit += n; w.ch = 1;
   if (!sea && w.ck[z] === 0) { G.pit[i] = 2; G.wear[i] = 255; if (w.k !== 'wal') kadSet(i, left - n < 11 ? KD.diep : KD.put); calcCost(i); } if (G.elev[i] <= w.ce[z]) { w.cs[z] = 1; if (sea && (G.terr[i] === T.SHALLOW && G.elev[i] < 76 || G.terr[i] === T.SEA && G.elev[i] < 50)) terrBox(i, G.elev[i] < 50 ? T.DEEP : T.SEA); if (!sea && w.ck[z] > 0) madeGround1(i, w.ck[z]); } return n;
 }
+/* earth was tipped where a boat lay: she is pulled to the nearest water, and nobody moors there any more */
+function boatsOff(i) { const W = G.W, at = q => (q[1] | 0) * W + (q[0] | 0) === i; for (const h of HB.values()) if (h.berths && h.berths.length > 1 && h.berths.some(at)) h.berths = h.berths.filter(q => !at(q)); for (const b of S.boats || []) { if (b.dry || b.hid || (b.y | 0) * W + (b.x | 0) !== i) continue; const j = nearestTile(b.x | 0, b.y | 0, 9, q => q !== i && shipWater(q)); if (j >= 0) { b.x = j % W + 0.5; b.y = ((j / W) | 0) + 0.5; } } }
 /* this tile has got its height: now it is quay, breakwater or dyke */
 function madeGround1(i, k) {
   if (!k) { if (G.feat[i]) setFeat(i, 0, 0); G.wear[i] = Math.max(G.wear[i], 190); calcCost(i); G.dirtyB = true; return; }      // the hill of what was left over: bare earth, soon overgrown
-  if (isWater(G.terr[i])) terrBox(i, T.BEACH); if (G.feat[i]) setFeat(i, 0, 0); G.pit[i] = 0; kadSet(i, k); if (k === KD.dijk) { G.wear[i] = 250; if (G.terr[i] === T.BEACH) terrBox(i, T.GRASS); calcCost(i); }
+  if (isWater(G.terr[i])) { terrBox(i, T.BEACH); boatsOff(i); } if (G.feat[i]) setFeat(i, 0, 0); G.pit[i] = 0; kadSet(i, k); if (k === KD.dijk) { G.wear[i] = 250; if (G.terr[i] === T.BEACH) terrBox(i, T.GRASS); calcCost(i); }
   else { if (G.str[i] < 5) G.str[i] = 4; if (G.road[i] !== 2) setRoad(i, 2); G.wear[i] = 0; } G.dirtyB = true;
 }
 function workTip(w, z, n) {

@@ -41,7 +41,7 @@ function shipOne(b, B, F, L, s, now, dt) {
   const lay = (p, n, m, r) => { if (p) B.add(p, x, y, -deep * 2.1 * sc, sc, r, deep ? m | 16 : m, flip, 0, 255, m ? 0 : WHITE, 0, m ? c[0] : 0, m ? c[1] : 0, deep ? clamp((p[3] - p[5] + deep * 67) / p[3] * 255, 1, 255) | 0 : 0, BIAS0 + n | snow); };
   if (q) { lay(q.a, 0, 0, rot); if (!b.dry) lay(q.z[fz], 1, 1, rot); }
   /* the real people on board, and what lies on deck */
-  if (deep) { /* everybody has jumped */ } else if (s > 6.5 && q && (b.k === 'oorlog' || b.vl) && typeof deckCrew === 'function') deckCrew(b, q, B, F, s, now, sc, x, y, k, c);
+  if (deep) { /* everybody has jumped */ } else if (s > 6.5 && q && (b.k === 'oorlog' || b.vl || b.k === 'kolonist') && typeof deckCrew === 'function') deckCrew(b, q, B, F, s, now, sc, x, y, k, c);
   else if (s > 6.5) {
     const P = q ? q.crew : O.crew, D = q ? q.hold : O.crew, n0 = q ? 2 : -1, it = b.load ? Spr['i_' + b.load] || Spr.crate_0 : null, room = P.length - (it && P.length > 1 ? 1 : 0); let n = 0;
     for (const id of b.crew || []) {

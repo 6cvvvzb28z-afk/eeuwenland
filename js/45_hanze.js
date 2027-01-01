@@ -18,7 +18,8 @@ const WAAR = [
   [['bundel', 'bundels', 'bont'], ['kist', 'kisten', 'trommels'], ['ton', 'tonnen', 'rookvlees'], ['bundel', 'bundels', 'laarzen']],
   [['kist', 'kisten', 'speelgoed'], ['pot', 'potten', 'jam'], ['doos', 'dozen', 'hoeden'], ['kist', 'kisten', 'zwammenthee']],
 ];
-const waarOf = t => t.race * 4 + (hash2(t.id, 77) * 4 | 0), waarT = c => WAAR[(c / 4) | 0][c % 4];
+if (typeof EXO !== 'undefined') for (let k = 0; k < EXO.length; k += 4) WAAR.push(EXO.slice(k, k + 4));      /* ware 20 and up: what grows in colonies over the sea (38_ontdek.js); town.wx = the ware of a colony */
+const waarOf = t => t.wx >= 20 ? t.wx : t.race * 4 + (hash2(t.id, 77) * 4 | 0), waarT = c => WAAR[(c / 4) | 0][c % 4];
 /* what lies in the hold of ship b (for holdOf in 37_sea.js): b.lc = the kind, when it is not the ware of her own town */
 function waarIn(b) { if (b.load !== 'wares') return null; const t = S.tById.get(b.home); return waarT(b.lc >= 0 ? b.lc : t ? waarOf(t) : b.r * 4); }
 const luxHas = (t, c) => t.lux && t.lux[c] || 0, luxWant = t => 5 + t.people.length * 0.16;
@@ -42,10 +43,10 @@ function guests(a, b) { if (a.race === b.race) return; if (b.hstad) (b.gast || (
 
 /* ---- over the sea */
 const plainCargo = cargoFor;
-cargoFor = function (t, o) { if (o.siege) return inBond(t, o) && spare(t, 'food') > 12 ? ['food', 0.9] : null; const r = plainCargo(t, o), v = waarWens(t, o); return v && (!r || v > r[1]) ? ['wares', v] : r; };
+cargoFor = function (t, o) { if (o.siege) return inBond(t, o) && spare(t, 'food') > 12 ? ['food', 0.9] : plainCargo(t, o); const r = plainCargo(t, o), v = waarWens(t, o); return v && (!r || v > r[1]) ? ['wares', v] : r; };
 { const f = tradeAtQuay; tradeAtQuay = function (b, t, o) {
   const c = S.pById.get(b.cap) || S.pById.get(b.crew[0]); if (!c) return; const own = b.load === 'wares' && !(b.lc >= 0);
-  if (o.siege) { if (inBond(t, o) && b.load === 'food') { give(o, 'food', b.amt); b.load = ''; b.amt = 0; b.got++; seaBook().deals++; const B = S.bond; if (!(B.hulp[o.id] > DN - 12)) { B.hulp[o.id] = DN; addLog('schip', `${opZin(b.n)} uit ${t.name} breekt door naar ${o.name} met een ruim vol brood`, b.x, b.y, 2, c.id); life(c, `bracht brood naar het belegerde ${o.name}`); } } return; }
+  if (o.siege) { if (inBond(t, o) && b.load === 'food') { give(o, 'food', b.amt); b.load = ''; b.amt = 0; b.got++; seaBook().deals++; const B = S.bond; if (!(B.hulp[o.id] > DN - 12)) { B.hulp[o.id] = DN; addLog('schip', `${opZin(b.n)} uit ${t.name} breekt door naar ${o.name} met een ruim vol brood`, b.x, b.y, 2, c.id); life(c, `bracht brood naar het belegerde ${o.name}`); } } else f(b, t, o); return; }
   if (!own) { f(b, t, o); if (b.load === 'wares') b.lc = waarOf(o); guests(t, o); }
   else { seaBook().deals++; b.got++; if (!seaOpen(t, o)) return; const r = waarDeal(c, t, o, b.amt, holdMax(b)); b.load = r[0]; b.lc = r[1]; b.amt = r[2]; granted(c, 'reis', `zag eindelijk een ander dorp: ${o.name}`); if (chance(0.12)) life(c, `voer met ${inZin(b.n)} naar ${o.name}`); }
   stayBehind(b, t, o);

@@ -90,7 +90,7 @@ function buildScene(now, dt) {
   // what is left of houses that burnt or fell down, until the village has cleared and rebuilt them
   if (!far) for (const t of S.towns) if (t.rebuild && t.rebuild.length) for (const q of t.rebuild) { if (q.x < X0 - 3 || q.x > X1 + 1 || q.y < Y0 - 3 || q.y > Y1 + 1 || G.bld[q.y * G.W + q.x]) continue; const d = BT[q.type], z = Spr['debris_' + q.x % 3]; if (z && d && d.solid) B.add(z, q.x + d.w / 2, q.y + d.h - 0.12, 0, 0.95, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, 0); }
   if (s >= 4) drawBridges(B, FL, X0, X1, Y0, Y1, now);
-  if (typeof _inShown !== 'undefined') _inShown.length = 0;
+  if (typeof _inShown !== 'undefined') { _inShown.length = 0; Binnen.f++; }
   for (const b of S.buildings) {
     const x = b.x + b.w / 2, y = b.y + b.h + (b.oy || 0); if (x < X0 - 1 || x > X1 + 1 || y < Y0 || y > Y1 + 2) continue; built++;
     if (b.type === 'field' && b.w === 1 && b.prog >= 1 && Spr.garden_0) { const st = b.st === 0 ? 0 : b.st === 2 ? 2 : 1, q = Spr[st ? 'tuin_' + b.id % 3 + '_' + (st - 1) : coldAt(b.y * G.W + b.x, Bf.w) > 0.05 ? 'tuin_sneeuw_0' : 'tuin_leeg_0'] || Spr.field_0; if (q) FL.add(q, x, y - 0.02, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); continue; }
@@ -118,7 +118,7 @@ function buildScene(now, dt) {
   for (const f of S.fires) { const x = f.x + 0.5, y = f.y + 0.9; if (x < X0 || x > X1 || y < Y0 || y > Y1) continue; SHOW.fire = (SHOW.fire || 0) + 1; const k = sp2('fx_flame_', ((now * 10 + f.x * 3 + f.y) | 0) % 4 + ''); if (k) F.add(k, x, y, 0, Math.max(1.15, 9 / s), 0, 2, 0, 0, 250, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1600) L.push(x, y - 0.4, 3.6, 0, 1, 0.5, 0.18, 0.13); if (s > 5 && Math.random() < dt * 0.8) part({ n: 'fx_smoke_' + ((Math.random() * 3) | 0), m: 0, c: 0xff777777, x, y, z: 0.8, vz: 0.9, vx: WindG.sx * 1.5, vy: WindG.sy, d: rr(1.5, 3), s: 0.7, s1: 2, a: 0.5 }); }
   // people
   if (far) { const dot = Spr.fx_dot, z = clamp(1.15 + s * 0.24, 1.4, 2.7) / s * 8; for (const p of S.people) { if (p.inside || p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue; inview++; const L2 = lookOf(p), sp = p.army || p.trek || p.trip || p.job === 'vorst'; B.add(dot, p.x, p.y, p.held === 2 ? floatZ(p) : 0, sp ? z * 1.45 : z, 0, 3, 0, 0, 255, p.trip && p.trip.k === 'trade' ? 0xff59c8f5 : L2.dot, 0, 0, 0, 0, BIAS0 + 6); if (night > 0.42 && p.path && L.length < 900 && s > 2) L.push(p.x, p.y - 0.4, 2.6, 0, 1, 0.64, 0.27, 0.13 * night); if (p.foe) fight++; } }
-  else for (const p of S.people) { if (p.inside || p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue; inview++; acts[p.act] = (acts[p.act] || 0) + 1; if (p.foe) fight++; personSprites(p, B, F, now, s); }
+  else for (const p of S.people) { if (p.inside || p._bin === Binnen.f || p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue; inview++; acts[p.act] = (acts[p.act] || 0) + 1; if (p.foe) fight++; personSprites(p, B, F, now, s); }
   // animals
   const asc = s < 5 ? clamp(5.5 / s, 1, 2) : 1;
   for (const a of S.animals) {

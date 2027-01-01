@@ -22,7 +22,7 @@ function crown(r, p) { r.ruler = p.id; r.rulers++; r.since = S.time; p.job = 'vo
 function succession(r, old) {
   if (r.mini) { const t = S.tById.get(r.cap), k = t && t.people.filter(p => isAdult(p) && p !== old).sort((a, b) => a.born - b.born)[0]; r.ruler = k ? k.id : 0; if (k) { t.leader = k.id; k.job = 'leider'; k.sched = null; } return; }
   if (typeof govSuccession === 'function' && r.alive && govSuccession(r, old)) return;
-  if (!r.alive) return; const inR = p => { const t = p && p !== old && p.town && S.tById.get(p.town); return t && t.realm === r.id && !p.prophet; }; let c = null, how = '';
+  if (!r.alive) return; const inR = p => { const t = p && p !== old && p.town && S.tById.get(p.town); return t && t.realm === r.id && !p.prophet && (p.race === r.race || typeof hoeP !== 'function' || hoeP(p) > 2 && t.id === r.cap); }; let c = null, how = '';
   if (old) { const ks = old.kids.map(k => S.pById.get(k.id)).filter(q => q && inR(q) && isAdult(q)).sort((a, b) => a.born - b.born); if (ks.length) { c = ks[0]; how = c.male ? 'zoon' : 'dochter'; } else { const s = S.people.find(q => q.fam === old.fam && inR(q) && isAdult(q) && !isOld(q)); if (s) { c = s; how = 'verwant'; } } }
   if (!c) { let bv = -9; for (const t of townsOf(r)) for (const p of t.people) if (isAdult(p) && inR(p) && !p.trip && !p.army) { const v = p.cha + (t.id === r.cap ? 0.3 : 0) + (has(p, 'ambitie') ? 0.3 : 0) - (isOld(p) ? 0.5 : 0); if (v > bv) { bv = v; c = p; } } how = 'gekozen'; }
   if (!c) return; if (how === 'gekozen') r.dyn = c.fam; const cap = S.tById.get(r.cap); if (cap && c.town !== cap.id) joinTown(c, cap, true);
@@ -102,7 +102,7 @@ function pairDay(r, o, ts) {
   // small events keep things moving
   if (chance(0.016)) { if (L.v > 0 && chance(0.6)) { addMod(r.id, o.id, 'geschenken', 9); if (fresh('gift' + L.a + '_' + L.b, 14)) addLog('hand', `${RN(r)} stuurt geschenken naar ${rN(o)}`, A1.x, A1.y, 1); } else if (L.v < 5) { const n = pick(['belediging aan het hof', 'grensincident', 'gestolen vee', 'gebroken belofte']); addMod(r.id, o.id, n, -9); if (fresh('ruzie' + L.a + '_' + L.b, 14)) addLog('ruzie', `${cap1(n)}: ruzie tussen ${rN(r)} en ${rN(o)}`, B1.x, B1.y, 1); } }
   for (const [x, y, X1, Y1] of [[r, o, A1, B1], [o, r, B1, A1]]) manners(x, y, X1, Y1, L, md);
-  if (L.v > 34 && R1 && R2 && chance(0.02) && r.race === o.race) { const c1 = R1.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q)), c2 = c1 && R2.kids.map(q => S.pById.get(q.id)).find(q => q && isFree(q) && q.male !== c1.male && !kin(c1, q)); if (c1 && c2) { addMod(r.id, o.id, 'koninklijk huwelijk', 28, 0.99); addLog('hart', `Koninklijk huwelijk: ${fullName(c1)} en ${fullName(c2)} verbinden ${rN(r)} en ${rN(o)}`, c1.x, c1.y, BIG(3)); marry(c1, c2); } }
+  royalWooing(r, o, L);       /* a prince for a princess: 49_bruiloft.js */
   if (!L.ally && L.v > 46 && chance(0.055 * Math.min(CULT[r.race].ally, CULT[o.race].ally))) { L.ally = 1; addLog('hand', `${RN(r)} en ${rN(o)} sluiten een bondgenootschap`, A1.x, A1.y, BIG(2.6)); } if (L.ally && L.v < 10 && chance(0.12)) { L.ally = 0; L.truce = S.time + YEAR * 2; addLog('ruzie', `Het bondgenootschap tussen ${rN(r)} en ${rN(o)} is verbroken`, A1.x, A1.y, 2); }
   // war?
   if (L.v < -30 && !L.ally && !L.trib && S.time > L.truce && L.reach && md < 100 + Math.max(r.era, o.era) * 35 && CN < 3 && S.wars.length < 1 + S.realms.length / 5) for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {

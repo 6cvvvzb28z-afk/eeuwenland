@@ -5,7 +5,7 @@
 const blankPerson = () => ({
   id: 0, race: 0, male: 0, name: '', fam: '', born: 0, life: 0, x: 0, y: 0, ox: 0, oy: 0, dir: 1, ph: 0, town: 0, home: 0, inside: 0, faith: 0, dev: 0, job: '', spouse: 0, ma: 0, pa: 0, maN: '', paN: '', gp: null, kids: null, hp: 1, mhp: 1, sat: 78, satT: 0, mood: 60, luck: 0, cha: 0, brave: 0, skill: 0, tr: null,
   act: 0, t: 0, g: '', gi: 0, path: null, pi: 0, tx: 0, ty: 0, tn: 0, tries: 0, ck: '', cn: 0, bn: 0, rs: -1, army: 0, trek: 0, foe: 0, foeA: 0, cd: 0, oth: 0, sk: 0, ha: 0, hs: 0, sched: null, lei: '', hist: null, day: -1, ate: -1, prayed: -1, preg: 0, sick: 0, imm: 0, grief: 0, bonds: null, land: 0, wait: 0,
-  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, ln: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0, u: '', bt: null, spare: 0, dig: 0, earth: 0, kw: 0, sj: '', post: 0, postT: 0,
+  trip: null, pack: 0, love: 0, dates: 0, loveT: 0, wish: '', wishT: 0, prophet: 0, title: '', bless: 0, know: 0, kills: 0, near: 0, fails: 0, nap: null, blk: -1, wint: 0, ln: 0, hu: 0, held: 0, rival: null, armed: 0, loot: 0, fled: 0, hero: 0, dead: 0, u: '', bt: null, spare: 0, dig: 0, earth: 0, kw: 0, sj: '', post: 0, postT: 0,
 });
 function mkPerson(race, male, x, y, age, o = {}) {
   const R = RACES[race];
@@ -302,7 +302,7 @@ function goDate(p, t) {
 const kin = (p, q) => !!((p.ma && (p.ma === q.ma || p.ma === q.id)) || (p.pa && (p.pa === q.pa || p.pa === q.id)) || q.ma === p.id || q.pa === p.id || (p.gp && ((q.ma && p.gp.includes(q.ma)) || (q.pa && p.gp.includes(q.pa)) || p.gp.includes(q.id))) || (q.gp && ((p.ma && q.gp.includes(p.ma)) || (p.pa && q.gp.includes(p.pa)) || q.gp.includes(p.id))));
 const cousins = (p, q) => !!(p.gp && q.gp && p.gp.some(g => q.gp.includes(g)));
 const fancies = p => hash2(p.id, 404) < 0.05 ? p.male : 1 - p.male;
-const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6 && !(p.ln && typeof lineKeeps === 'function' && lineKeeps(p));
+const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6 && !(p.ln && typeof lineKeeps === 'function' && lineKeeps(p)) && !(p.hu && typeof royalKept === 'function' && royalKept(p));
 /* how well two single people fit; -1 = never */
 function fitScore(p, q) {
   if (p.id === q.id || fancies(p) !== q.male || fancies(q) !== p.male || kin(p, q)) return -1; const gap = Math.abs(p.born - q.born) / YEAR / RACES[p.race].adult; if (gap > 1.1) return -1;
@@ -377,7 +377,7 @@ function thinkNomad(p) {
   // the most charming adult within sight leads the way
   let lead = p, n = 0; near(p.x, p.y, 20, false, q => { if (!q.town && !q.army && !q.trek && q.race === p.race && isAdult(q)) { n++; if (q.cha > lead.cha || (q.cha === lead.cha && q.id < lead.id)) lead = q; } });
   const reg = G.region[(p.y | 0) * G.W + (p.x | 0)]; let best = null, bd = 1e9;
-  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : isHeart(t) ? 400 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || affinity(p.race, t.race) < -8) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
+  for (const t of S.towns) { if (G.region[t.y * G.W + t.x] !== reg || t.siege) continue; const d = dist(p.x, p.y, t.x, t.y), own = t.race === p.race, full = t.people.length > (t.founded > S.time - DAY ? 36 : isHeart(t) ? 400 : 70); if (own ? full || d > (n > 4 ? 16 : 40) + lone / DAY * 6 : lone < DAY * 2.5 || d > 60 || (typeof welkom === 'function' ? !welkom(t, p.race, 1) : affinity(p.race, t.race) < -8)) continue; const s = d + (own ? 0 : 25) + (isSmall(t) ? -8 : 0); if (s < bd) { bd = s; best = t; } }
   if (best && go(p, best.x, best.y, 'join', best.id, 2, 6000)) return;
   if (lead !== p) {
     if (lead.g === 'found') { if (dist2(p.x, p.y, lead.tx, lead.ty) > 14 && go(p, clampX(lead.tx + rint(5) - 2), clampY(lead.ty + rint(5) - 2), 'follow', 0, 1, 3000)) { p.oth = lead.id; return; } }
@@ -399,7 +399,7 @@ function storeOf(p, t) { let b = null, bd = 1e9; for (const q of doneAll(t, 'sto
 function haul(p, t) { const b = storeOf(p, t); if (b && (goB(p, b, 'haul') || goB2(p, b, 'haul'))) return true; give(t, p.ck, p.cn); p.cn = 0; p.ck = ''; return false; }
 const maxOf = (t, k) => k === 'food' ? Math.min(t.cap * 1.4, Math.max(45, t.eat * storeDays(t) * 1.1)) : t.cap * (k === 'gold' || k === 'arms' ? 0.5 : 1);
 function give(t, k, n) { if (!k || !(n > 0)) return; const c = maxOf(t, k); t[k] = Math.min(Math.max(c, t[k]), t[k] + n); t.made[k] = (t.made[k] || 0) + n; }
-const bonus = (p, t) => (1 + 0.1 * t.era + (t.tools > t.people.length * 0.3 ? 0.18 : 0) + p.skill * 0.15) * (has(p, 'ijver') ? 1.2 : has(p, 'lui') ? 0.8 : 1) * (has(p, 'handig') ? 1.1 : 1);
+const bonus = (p, t) => (t.sam && typeof samenKracht === 'function' ? samenKracht(p) : 1) * (1 + 0.1 * t.era + (t.tools > t.people.length * 0.3 ? 0.18 : 0) + p.skill * 0.15) * (has(p, 'ijver') ? 1.2 : has(p, 'lui') ? 0.8 : 1) * (has(p, 'handig') ? 1.1 : 1);
 function learnBy(p, n) { if (p.skill < 1) { p.skill = Math.min(1, p.skill + n); if (p.skill > 0.75 && p.wish === 'vak' && !p.wishT) granted(p, 'vak', `werd meester in het vak van ${jobName(p)}`); } }
 const DUMMY = { era: 0, tools: 0, people: [] };
 const townB = p => S.tById.get(p.town) || DUMMY;
