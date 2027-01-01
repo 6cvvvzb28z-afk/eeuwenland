@@ -218,7 +218,11 @@ function cityNow(t) {
 }
 
 /* ------------------------------------------------------------------ woven into the town plan of 43_plan.js */
-{ const f = calcCost; calcCost = function (i) { f(i); if (G.str && G.str[i] === 8) G.cost[i] = 0; }; }
+/* the gardens inside a block are there to be looked at: G.resv (-8) keeps away whoever picks, fells or plants, and who wants to stand about there stands in the street instead */
+{ const f = calcCost; calcCost = function (i) { f(i); if (!G.str) return; if (G.str[i] === 8) { G.cost[i] = 0; G.resv[i] = -8; } else if (G.resv[i] === -8) G.resv[i] = 0; }; }
+{ const f = go; go = function (p, x, y, g, gi, near, limit) {
+  if (G.str && G.str[y * G.W + x] === 8) { const j = nearestTile(x, y, 9, q => G.road[q] > 0 && G.cost[q] > 0 && !G.bld[q]); if (j < 0) { p.fails++; return false; } x = j % G.W; y = (j / G.W) | 0; } return f(p, x, y, g, gi, near, limit);
+}; }
 /* a harbour may take lots that nobody has built on yet */
 let _lotsFree = 0;
 { const f = havenLand; havenLand = function (t, no) { _lotsFree = 1; try { return f(t, no); } finally { _lotsFree = 0; } }; }

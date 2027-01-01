@@ -1,10 +1,11 @@
 # Dorpen en steden
 
-**1 jan, 01:45.** Volken verleggen nu ook rivieren. Kronkelt een rivier met een wijde bocht langs een dorp, dan graven de bewoners een nieuwe, rechtere bedding. Met de aarde die eruit komt dempen ze de oude bocht, van beide kanten naar het midden. Daar blijft een stille plas over, die in een paar jaar dichtgroeit met riet en wilgen. Wegen krijgen een brug over het nieuwe water.
+**1 jan, 01:45.** Volken verleggen nu ook rivieren. Kronkelt een rivier met een wijde bocht langs een dorp, dan graven de bewoners een nieuwe, rechtere bedding. Met de aarde die eruit komt dempen ze de oude bocht, van beide kanten naar het midden. Daar blijft een stille plas over, die in een paar jaar dichtgroeit met riet en wilgen. Langs de nieuwe bedding ligt een lage, glooiende oever. Een weg buigt naar het nieuwe water toe en steekt recht over, op één brug.
 Een dorp waarvan de akkers ver van water liggen graaft een beek vanaf de rivier. Het land erlangs wordt vochtiger, en daar groeit meer.
 Een bocht afsnijden duurt een half tot anderhalf jaar.
 Je oude werelden doen gewoon mee.
-Plaatje: shots/voor_florim/Rivier verlegd, voor en na.jpg
+Ook bij de havens: legt een dorp een nieuwe haven aan, dan breken de bewoners de oude houten kade af en komt het strand terug.
+Plaatjes: shots/voor_florim/Rivier verlegd, voor en na.jpg, Een beek naar de akkers, voor en na.jpg
 
 **1 jan, 01:10.** Volken graven nu kanalen. Een grote stad die niet aan zee ligt zoekt een lijn naar het water, om huizen, muren en rotsen heen, en begint te graven. Dat duurt drie tot tien jaar en de geul blijft droog tot de laatste schep. Dan stroomt de zee naar binnen, de hele stad kijkt toe, en daarna komt er een haven met eigen schepen, op een plek die al die tijd vrij is gehouden.
 Waar wegen kruisen liggen bruggen, aan beide kanten loopt een dijk, en de rest van de aarde wordt een lange rug langs het kanaal. Na een paar jaar groeit daar gras en staan er bomen. Ook de hopen bij havens en grachten groeien nu dicht.

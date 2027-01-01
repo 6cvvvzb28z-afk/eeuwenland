@@ -525,7 +525,7 @@ function wChop(p, t) {
   if (i < 0) { if (dist2(p.x, p.y, t.x, t.y) > 60) return go(p, clampX(t.x + rint(5) - 2), clampY(t.y + 2), 'walk', 0, 1); return wPlant(p, t); }
   G.resv[i] = p.id; p.rs = i; if (go(p, i % W, (i / W) | 0, 'chop', i, 1)) return true; G.resv[i] = 0; p.rs = -1; return false;
 }
-function wPlant(p, t) { if (CN === 3 || S.frost > 0.4) return false; const elf = t.race === RACE_ELF, i = nearestTile(t.x + rint(17) - 8, t.y + rint(17) - 8, 6, j => !G.feat[j] && !G.bld[j] && !G.road[j] && G.wear[j] < 60 && TERR[G.terr[j]].fert > 0.2 && dist2(j % G.W, (j / G.W) | 0, t.x, t.y) > (elf ? 14 : 60)); if (i < 0) return false; t.cut = Math.max(0, t.cut - 1); return go(p, i % G.W, (i / G.W) | 0, 'plant', i); }
+function wPlant(p, t) { if (CN === 3 || S.frost > 0.4) return false; const elf = t.race === RACE_ELF, i = nearestTile(t.x + rint(17) - 8, t.y + rint(17) - 8, 6, j => !G.feat[j] && !G.bld[j] && !G.road[j] && !G.resv[j] && G.wear[j] < 60 && TERR[G.terr[j]].fert > 0.2 && dist2(j % G.W, (j / G.W) | 0, t.x, t.y) > (elf ? 14 : 60)); if (i < 0) return false; t.cut = Math.max(0, t.cut - 1); return go(p, i % G.W, (i / G.W) | 0, 'plant', i); }
 /* clear away rubble and burnt trees in and around the village */
 function wClear(p, t) {
   const W = G.W, reg = G.region[t.y * W + t.x], R = (t.rad + 3) * (t.rad + 3), i = nearestTile(p.x, p.y, 20, j => { const f = G.feat[j]; if (f !== F.RUIN && f !== F.BURNT && f !== F.STUMP || G.resv[j] || G.region[j] !== reg) return false; const d = dist2(j % W, (j / W) | 0, t.x, t.y); return d < (f === F.STUMP ? 50 : R); });
