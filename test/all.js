@@ -27,7 +27,7 @@ const T = [
   ['polders', 'polder.js', ['5']],
   ['handelssteden', 'hanze.js', []],
   ['samen wonen', 'sim_samen.js', ['kort']],
-  ['vloten en landingen', 'vloot.js', []],
+  ['vloten en landingen', 'vloot.js', ['kort']],
   ['zeeslagen', 'zeeslag.js', []],
   ['koloniën', 'kolonie.js', []],
   ['burchten', 'burcht.js', ['5']],

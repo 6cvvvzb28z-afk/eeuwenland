@@ -2,7 +2,7 @@
 /* Discovery (skipper Sietske). A people knows the land it lives on, and whatever its sailors have seen. Every few years a curious captain (a wanderer, a dreamer, somebody with ambition) takes a ship out to look for
    more. The ship sails from shore to shore, the crew goes on land for a few hours, gives the land a name, meets whoever lives there, and comes home with stories and a strange plant. Sometimes it never comes back.
 
-   S.sea.lands: every land with a name: {id, i: a tile on it, n: name, r: the people that named it, by: realm, who: who found it, t: when, fx, fy, fl: where the flag was planted and whose it is, pl: what grows there (EXO)}
+   S.sea.lands: every land with a name: {id, i: a tile on it, n: name, r: the people that named it, by: realm, who: who found it, wid: that person's id, t: when, fx, fy, fl: where the flag was planted and whose it is, pl: what grows there (EXO)}
    realm.lands: the ids of the lands its people have heard of; realm.expS: when somebody will want to go again; realm.wantS: the village that is building a ship for it
    ship.k = 'verkenner' with ship.goal = {reg, t: village of a people nobody ever met, l: land}, ship.saw: the lands she has seen, ship.doom: when the sea takes her (0 = never); ship.st = 'land' while the crew is ashore.
    How far a people can look is seaReach; farther than FINE tiles it is done in large squares (37_verzee.js). */
@@ -42,7 +42,7 @@ function learnLand(R, l) { const K = landsOf(R); if (!l || K.includes(l.id)) ret
 function plantNear(i) { const X = i % G.W, Y = (i / G.W) | 0, n = {}, used = new Set(seaLands().map(l => l.pl)); for (let k = 0; k < 260; k++) { const x = X + rint(61) - 30, y = Y + rint(61) - 30; if (inb(x, y)) { const t = G.terr[y * G.W + x]; n[t] = (n[t] || 0) + 1; } } let b = 9, bv = -1; EXO.forEach((e, k) => { const v = (n[e[3]] || 0) * (used.has(k) ? 0.3 : 1) * (e[3] === T.GRASS || e[3] === T.MEADOW ? 0.45 : 1) + rnd(); if (v > bv) { bv = v; b = k; } }); return b; }
 /* a new name on the map; i = a tile of it */
 function nameLand(i, r, R, c, t) {
-  const W = G.W, reg = G.region[i], size = G.regionSize[reg], l = { id: S.nid++, i, n: landName(r, size, c, t), r, by: R ? R.id : 0, who: c ? fullName(c) : '', t: S.time, fx: 0, fy: 0, fl: null, pl: plantNear(i) }; let X = 0, Y = 0, n = 0; for (let q = 0; q < G.N; q += size > LANDHUGE ? 41 : size > LANDBIG ? 11 : 3) if (G.region[q] === reg) { X += q % W; Y += (q / W) | 0; n++; }
+  const W = G.W, reg = G.region[i], size = G.regionSize[reg], l = { id: S.nid++, i, n: landName(r, size, c, t), r, by: R ? R.id : 0, who: c ? fullName(c) : '', wid: c ? c.id : 0, t: S.time, fx: 0, fy: 0, fl: null, pl: plantNear(i) }; let X = 0, Y = 0, n = 0; for (let q = 0; q < G.N; q += size > LANDHUGE ? 41 : size > LANDBIG ? 11 : 3) if (G.region[q] === reg) { X += q % W; Y += (q / W) | 0; n++; }
   if (n) { const j = nearestTile((X / n) | 0, (Y / n) | 0, 40, q => G.region[q] === reg); if (j >= 0) l.i = j; } seaLands().push(l); if (S.sea.lands.length > 60) S.sea.lands.shift(); return l;
 }
 
@@ -105,7 +105,7 @@ function landfall(b) {
   if (j < 0) { life(c, 'voer tot waar niets meer was dan water'); return; } const reg = G.region[j], X = j % W, Y = (j / W) | 0, own = livesOn(R, reg); let l = landIs(reg), fresh1 = false;
   /* the people who live here, those closest to the beach first */
   let T1 = null, td = 80 * 80, any = null; for (const q of S.towns) { if (townReg(q) !== reg || q.realm === R.id) continue; const O = realmOf2(q); if (!O) continue; any = any || q; const d = dist2(q.x, q.y, X, Y), L = relIf(R.id, O.id); if (d < td && !O.mini && !(L && L.known)) { td = d; T1 = q; } }
-  if (!l && !own) { const N = any || null, size = G.regionSize[reg]; l = N ? nameLand(N.y * W + N.x, N.race, realmOf2(N), null, N) : nameLand(j, b.r, R, c, t); fresh1 = true; B.found = (B.found || 0) + 1; l.fx = X; l.fy = Y; l.fl = { c: R.color, f: R.flag || 0 }; if (N) l.who = fullName(c);
+  if (!l && !own) { const N = any || null, size = G.regionSize[reg]; l = N ? nameLand(N.y * W + N.x, N.race, realmOf2(N), null, N) : nameLand(j, b.r, R, c, t); fresh1 = true; B.found = (B.found || 0) + 1; l.fx = X; l.fy = Y; l.fl = { c: R.color, f: R.flag || 0 }; if (N) { l.who = fullName(c); l.wid = c.id; }
     const who = `${fullName(c)}${t ? ' uit ' + t.name : ''}`; addLog('schip', N ? `${who} ontdekt een ${landWord(size)} waar al ${folk(N.race)} wonen. Zij noemen het ${l.n}` : `${who} ontdekt een onbekend ${landWord(size)} en noemt het ${l.n}`, X, Y, first('ontdekking') ? BIG(8) : size >= LANDHUGE ? BIG(9) : N ? BIG(5) : size >= LANDBIG ? BIG(4.4) : size > 500 ? 3 : 2, c.id); life(c, N ? `ontdekte ${landZin(l.n)}, het land van de ${folk(N.race)}` : `ontdekte ${landZin(l.n)}`); fx('idea', X + 0.5, Y); }
   else if (l && !own && !landsOf(R).includes(l.id)) { life(c, `bereikte ${landZin(l.n)}`); if (fresh('land' + l.id + '_' + R.id, 1e6)) addLog('schip', `${fullName(c)}${t ? ' uit ' + t.name : ''} bereikt ${landZin(l.n)}`, X, Y, 1, c.id); }
   if (l) { g.l = l.id; if (!b.saw.includes(l.id)) b.saw.push(l.id); if (b.saw.length > 8) b.saw.shift(); } R.know += fresh1 ? 3 : 1; granted(c, 'reis', `zag eindelijk een ander land${l ? ': ' + l.n : ''}`);
