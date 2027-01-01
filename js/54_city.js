@@ -1083,6 +1083,94 @@ const ART_GRAF = {
   graf_4_2: artGraf1((cv, x, g) => { const S = ARB.stone; cv.ell(x, g - 7, 6, 7.4, (X, Y, u, v) => S[clamp(Math.round(4 - u * 1.3 - v * 0.8), 0, 5)]); cv.ell(x, g - 13, 7, 4, (X, Y, u, v) => v > 0.6 ? undefined : S[clamp(Math.round(2.9 - u - v * 0.8 + ((X + Y) & 1 ? 0.6 : 0)), 0, 5)]); cv.rect(x - 1, g - 19, 2, 3, S[3]); cv.map(['r.r', 'rrr', '.r.'], { r: ARB.capred[3] }, x - 1, g - 9); artToadlet(cv, x + 6, g + 1, 'red', 1); artMushTuft(cv, x - 9, g + 1, '#b0ebf0'); }, 1232),
 };
 function artPlein(add) { for (const L of [ART_PLEIN, ART_GRAF]) for (const k in L) { const c = L[k](); add(k, c, c.cx, c.gy, c.meta, artVlamLicht(c)); } add.alias('b_well_2_0', 'hof_2_put'); add.alias('b_well_4_0', 'hof_4_put'); }
+/* ------------------------------------------------------------------ the drawbridge over a canal (43_kanaal.js and 67_kanaal.js place it)
+   klapbrug_<h, v>_<s>   h from west to east, v from north to south, over three tiles of water with a tile of bank on either side; s 0 down, 1 half way, 2 up
+   klapbrug_<h, v>_0_f   what stands in front of or above whoever walks over it: in h the near railing, posts and beams, in v both gates with their balances
+   Anchor: the middle of the lower edge of the middle tile of water, just as the brug_ pieces. In the v pictures of 1 and 2 everything above the row of the
+   anchor less 56 belongs to the northern half (behind a ship), everything below it to the southern half (in front of a ship). */
+const ART_KLAP = [0, 0.66, 1.27], ART_KALK = artRamp('#5d5664 #8d8791 #bdb7b4 #e0dacb #f6f0df #ffffff');
+/* a straight bar with its light side up and to the left */
+function artKlStaaf(cv, x0, y0, x1, y1, w0, w1, R, hi = 4.6) {
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L; let nx = -uy, ny = ux; if (nx * 0.5 + ny * 0.65 > 0) { nx = -nx; ny = -ny; } const m = Math.max(w0, w1) / 2 + 1;
+  for (let y = Math.floor(Math.min(y0, y1) - m); y <= Math.ceil(Math.max(y0, y1) + m); y++) for (let x = Math.floor(Math.min(x0, x1) - m); x <= Math.ceil(Math.max(x0, x1) + m); x++) { const a = x + 0.5 - x0, b = y + 0.5 - y0, t = a * ux + b * uy; if (t < 0 || t > L) continue; const h = (w0 + (w1 - w0) * t / L) / 2, e = (a * nx + b * ny) / h; if (e > 1 || e < -1) continue; cv.set(x, y, R[clamp(Math.round(hi - 1.55 + e * 1.55), 0, 5)]); }
+}
+/* chain: links of three pixels */
+function artKlKetting(cv, x0, y0, x1, y1) { const I = ARB.iron, n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n), k = i % 4; cv.set(x, y, I[k === 0 ? 5 : k === 2 ? 2 : 4]); if (k === 0) cv.set(x + 1, y, I[4]); } }
+/* a slab that is seen from the side and lies D deep: turned a round the hinge (x, y), s the side on which it lies, T thick under the hinge line; kl(u, d) the top, vk(u, n) the near side, ke the colour of the end */
+function artKlBlad(cv, x, y, a, s, L, T, D, kl, vk, ke) {
+  const c = Math.cos(a), q = Math.sin(a); for (let d = D - 1; d >= 0; d--) for (let Y = Math.floor(y - L * q - T - 2); Y <= y + T + 2; Y++) for (let i = -T - 1; i <= L + T; i++) { const X = Math.round(x) + s * i, h = y - (Y + 0.5), p = i + 0.5, u = p * c + h * q, n = h * c - p * q; if (u < 0 || u >= L || n > 0 || n <= -T) continue; cv.set(s > 0 ? X : X - 1, Y - d, d ? (u > L - 1.6 ? ke : kl(u, d)) : vk(u, n)); }
+}
+const artKlPlank = (u, d, D) => { const O = ARB.oak, p = Math.floor(u / 4), e = Math.floor(u) & 3, h = hash2(p, 17); return O[clamp(Math.round(3.7 + (h - 0.5) * 1.3 - (e === 3 ? 1.6 : 0) - (d > D - 4 ? 0.9 : 0) + (hash2(p * 5 + e, d >> 2) < 0.14 ? -0.9 : 0)), 0, 5)]; };
+function artKlapH(s) {
+  const W = 200, cv = new PxCanvas(W, 150), fr = s ? cv : new PxCanvas(W, 150), cx = 100, g = 128, yT = g - 27, yB = g - 7, a = ART_KLAP[s], O = ARB.oak, T = ARB.timber, S = ARB.stone, K = ART_KALK, I = ARB.iron, foam = q => pxAlpha(pxHex('#dff1fa'), q), br = artBrickP(7, 4, { s: 21, v: 0.9 });
+  const HG = 44, PX = 55, C = Math.cos(a), Q = Math.sin(a), Lv = 50, Lr = 27, blad = 45;
+  const kant = z => {        // one side of the water
+    const X = i => z < 0 ? cx - 1 - i : cx + i;       // i from the middle outwards
+    for (let i = 46; i < 67; i++) { const bank = 66 - i; if (bank < 4 && hash2((i >> 1) + z, 3) < 0.45) continue; for (let y = yT; y < yB; y++) cv.set(X(i), y, artKlPlank(i, yB - y, 20)); }
+    for (let i = 42; i < 60; i++) { const nat = i < 50; for (let j = 0; j < (nat ? 13 : 5 - (i > 57 ? 1 : 0)); j++) cv.set(X(i), yB + j, S[clamp(Math.round((z < 0 ? 3.5 : 3) + br(i + 300, j + 300) + (j < 2 ? 1.1 : 0) - (nat && j > 10 ? 1.3 : 0) - (i === 42 ? (z < 0 ? 1.6 : -0.9) : 0)), 0, 5)]); if (i < 46) for (let y = yT - 1; y < yB; y++) cv.set(X(i), y, S[clamp(Math.round(3.9 + br(y + 300, i + 300) * 0.8 - (i === 42 ? 1.4 : 0)), 1, 5)]); }
+    for (let i = 39; i < 50; i++) if (i < 42) cv.set(X(i), yB + 12, foam(150)); else cv.set(X(i), yB + 13, foam(130));
+  };
+  const reling = (c, y, z) => { for (let i = 45; i < 54; i++) { const x = z < 0 ? cx - 1 - i : cx + i; for (const [h, p, q] of [[10, 5, 3], [5, 4, 2]]) { c.set(x, y - h, K[p]); c.set(x, y - h + 1, K[q]); } } };
+  const blads = (c, z, dp) => {       // the railing of a leaf, dp the depth at which it stands
+    const y = yB - dp, hx = cx + z * 46, P = (u, n) => [hx - z * (u * C - n * Q) - (z > 0 ? 0 : 0), y - (u * Q + n * C)]; for (const [n, w, hi] of [[10, 2, 5], [5, 1.6, 4.2]]) { const p = P(1, n), q = P(blad - 1, n); artKlStaaf(c, p[0], p[1], q[0], q[1], w, w, K, hi); } for (let u = 4; u < blad; u += 12) { const p = P(u, 0), q = P(u, 11); artKlStaaf(c, p[0], p[1], q[0], q[1], 2, 2, K, 4.4); }
+  };
+  const poort = (c, z, y) => { const x = cx + z * PX - (z > 0 ? 3 : 2); artKlStaaf(c, x + 2.5 + z * 11, y - 1, x + 2.5 + z * 1, y - 19, 3, 3, T, 4.4); for (let j = 0; j < HG; j++) for (let k = 0; k < 5; k++) c.set(x + k, y - j, T[clamp([4, 5, 4, 3, 1][k] - (j < 1 ? 1 : 0), 0, 5)]); for (const j of [3, 4, HG - 6, HG - 5]) for (let k = 0; k < 5; k++) c.set(x + k, y - j, I[clamp([3, 5, 4, 2, 1][k] - (j & 1 ? 1 : 0), 0, 5)]); };
+  const arm = (z, d, t) => { const y = yB + 1 - d - HG - 2, px = cx + z * PX, p = a; return [px - z * t * Math.cos(p), y - t * Math.sin(p)]; };
+  const balk = (c, z, d) => { const r = arm(z, d, -Lr), t = arm(z, d, Lv), m = arm(z, d, 0); artKlStaaf(c, r[0], r[1], m[0], m[1], 5, 5, K); artKlStaaf(c, m[0], m[1], t[0], t[1], 4.6, 3, K); c.ell(m[0], m[1], 2, 2, () => I[4]); c.set(Math.round(m[0]) - 1, Math.round(m[1]) - 1, I[5]); };
+  const ketting = (c, z, d) => { const t = arm(z, d, Lv - 1.5), u = blad - 3; artKlKetting(c, Math.round(t[0]) - (z > 0 ? 1 : 0), Math.round(t[1]) + 2, Math.round(cx + z * 46 - z * u * C) - (z > 0 ? 1 : 0), Math.round(yB - d - u * Q) - (s ? 1 : 0)); };
+  const dwars = (c, z, t, w, R) => { const p = arm(z, 0, t); for (let d = 20; d >= 0; d--) for (let k = 0; k < w; k++) { c.set(Math.round(p[0] - w / 2) + k, Math.round(p[1]) - d - 1, R[k === 0 ? 5 : k === w - 1 ? 2 : 4]); if (!d) { c.set(Math.round(p[0] - w / 2) + k, Math.round(p[1]), R[2]); c.set(Math.round(p[0] - w / 2) + k, Math.round(p[1]) + 1, R[1]); } } };
+  const kist = (c, z) => {       // the counterweight, a box of stones with iron bands; turned along with the beams
+    const m = arm(z, 0, -Lr + 1), A = Math.cos(a), B = Math.sin(a) * z; for (let d = 21; d >= -1; d--) for (let Y = -14; Y < 15; Y++) for (let x = -14; x < 15; x++) { const u = (x + 0.5) * A - (Y + 0.5) * B, v = (x + 0.5) * B + (Y + 0.5) * A; if (Math.abs(u) > 6 || v < -3 || v > 8) continue; const ijz = Math.abs(Math.abs(u) - 3.5) < 1, px = Math.round(m[0]) + x, py = Math.round(m[1]) + Y - d; c.set(px, py, d < 0 ? (ijz ? I[v < 0 ? 4 : 2] : T[clamp(Math.round(2.7 - v * 0.16 - u * 0.1), 0, 5)]) : ijz ? I[d % 20 === 0 ? 5 : 4] : T[clamp(Math.round(4.1 - ((d & 3) === 0 ? 1.3 : 0) + (u < -4.5 ? 0.6 : 0)), 0, 5)]); }
+  };
+  for (const z of [-1, 1]) kant(z);
+  /* behind the leaves */
+  for (const z of [-1, 1]) { reling(cv, yT + 1, z); poort(cv, z, yT + 1); balk(cv, z, 20); ketting(cv, z, 20); blads(cv, z, 20); }
+  const ij = u => Math.abs(u - 9) < 1 || Math.abs(u - 36) < 1;
+  for (const z of [-1, 1]) artKlBlad(cv, cx + z * 46, yB, a, -z, blad + (s ? 0 : 1), 4, 20, (u, d) => ij(u) ? I[d % 6 === 3 ? 5 : 3] : u > blad - 2.4 ? O[5] : artKlPlank(u, d, 20), (u, n) => ij(u) ? I[3] : T[clamp(Math.round(4.4 + n * 1.1), 0, 5)], O[5]);
+  if (!s) for (let y = yT; y < yB + 4; y++) cv.set(cx - 1, y, O[0]), cv.set(cx, y, O[y < yB ? 1 : 0]);
+  /* in front */
+  for (const z of [-1, 1]) { const x = cx + z * PX - (z > 0 ? 4 : 3); blads(fr, z, 0); reling(fr, yB + 1, z); poort(fr, z, yB + 2); for (let d = 21; d >= 0; d--) for (let k = 0; k < 7; k++) fr.set(x + k, yB + 2 - HG - d, T[clamp([4, 5, 5, 4, 4, 3, 2][k] - (d % 7 === 0 ? 1 : 0), 0, 5)]); for (let j = 0; j < 4; j++) for (let k = 0; k < 7; k++) fr.set(x + k, yB + 3 - HG + j, T[clamp([3, 3, 3, 2, 2, 1, 1][k] - (j > 2 ? 1 : 0), 0, 5)]); dwars(fr, z, Lv - 1.5, 3, K); kist(fr, z); balk(fr, z, 0); ketting(fr, z, 0); }
+  cv.outline(0.66, 0.5); if (!s) fr.outline(0.66, 0.5);
+  /* shade on the water under it */
+  for (let x = cx - 48; x < cx + 48; x++) for (let y = yB; y < 150; y++) if (!cv.get(x, y)) { const i = Math.abs(x + 0.5 - cx), d = y - yB - 5; if (d < 7 && !s) cv.set(x, y, pxAlpha(PX_SHADE, d < 3 ? 84 : 46)); }
+  if (s) for (let x = cx - 46; x < cx + 46; x++) for (let y = yT + 8; y < yB + 8; y++) if (!cv.get(x, y)) { const i = Math.abs(x + 0.5 - cx), r = 46 - blad * C - 4; if (i > r + Math.max(0, y - yB - 2) * 1.5) cv.set(x, y, pxAlpha(PX_SHADE, i < r + 5 || y < yT + 11 || y > yB + 3 ? 24 : 44)); }
+  return [cv, s ? null : fr, cx, g];
+}
+function artKlapV(s) {
+  const cv = new PxCanvas(72, 250), fr = s ? cv : new PxCanvas(72, 250), cx = 32, g = 172, a = ART_KLAP[s], O = ARB.oak, T = ARB.timber, S = ARB.stone, K = ART_KALK, I = ARB.iron, foam = q => pxAlpha(pxHex('#dff1fa'), q), hw = 12, br = artBrickP(7, 4, { s: 21, v: 0.9 });
+  const C = Math.cos(a), Q = Math.sin(a), HG = 44, Lv = 42, Lr = 27, blad = 45, NH = g - 61, SH = g + 29, NP = g - 68, SP = g + 37, R = Math.round, pl = (x, u) => { const d = cx + hw - x; return artKlPlank(u, x < cx - hw + 4 ? 19 : 8 + (d & 7), 20); };
+  /* the bridgeheads of stone: of the northern one we see the front */
+  for (let x = cx - 17; x < cx + 17; x++) { for (let j = 0; j < 12; j++) cv.set(x, g - 64 + j, S[clamp(R(3.3 + br(x + 300, j + 300) + (j < 2 ? 1.3 : 0) - (j > 9 ? 1.2 : 0) - (Math.abs(x + 0.5 - cx) < 10 && j > 3 ? 1.6 : 0) - (x > cx + 14 ? 1 : 0)), 0, 5)]); for (let y = g + 27; y < g + 34; y++) cv.set(x, y, S[clamp(R(3.9 + br(x + 300, y) * 0.8 - (y < g + 28 ? 1.2 : 0) - (x > cx + 14 ? 0.8 : 0)), 1, 5)]); } for (let x = cx - 19; x < cx + 19; x++) cv.set(x, g - 52, foam(Math.abs(x + 0.5 - cx) > 17 ? 110 : 150));
+  for (const [y0, y1, z] of [[g - 82, g - 61, 1], [g + 29, g + 50, -1]]) for (let y = y0; y < y1; y++) { const bank = z > 0 ? y - y0 : y1 - 1 - y; if (bank < 3 && hash2((y >> 1) + z, 5) < 0.45) continue; for (let x = cx - hw; x < cx + hw; x++) cv.set(x, y, pl(x, y - g + 200)); }
+  /* the railings on the banks */
+  for (const [y0, y1] of [[g - 80, g - 62], [g + 30, g + 48]]) for (const x of [cx - hw - 1, cx + hw - 1]) { for (let y = y0 - 10; y < y1 - 10; y++) for (let i = 0; i < 3; i++) cv.set(x + i, y, K[[5, 4, 2][i]]); for (const y of [y0 < g ? y0 : y1]) for (let j = 0; j < 14; j++) for (let i = -1; i < 3; i++) cv.set(x + i, y - j, j === 13 ? K[5] : T[[4, 4, 2, 1][i + 1]]); }
+  const ij = u => Math.abs(u - 9) < 1 || Math.abs(u - 36) < 1;
+  const poort = (c, y) => { for (const z of [-1, 1]) { const x = z < 0 ? cx - 18 : cx + 13; for (let j = 0; j < HG; j++) for (let k = 0; k < 5; k++) c.set(x + k, y - j, T[clamp([4, 5, 4, 3, 1][k] - (j < 1 ? 1 : 0), 0, 5)]); for (const j of [3, 4]) for (let k = 0; k < 5; k++) c.set(x + k, y - j, I[clamp([3, 5, 4, 2, 1][k] - (j & 1 ? 1 : 0), 0, 5)]); artKlStaaf(c, x + 2.5 - z * 1, y - HG + 11, x + 2.5 - z * 9, y - HG + 2, 3, 3, T, 4.2); } for (let x = cx - 21; x < cx + 21; x++) for (let j = 0; j < 8; j++) c.set(x, y - HG - 3 + j, T[clamp([5, 5, 4, 3, 3, 3, 2, 1][j] - (x > cx + 18 ? 1 : 0) - ((x - cx + 42) % 14 === 0 && j > 2 ? 1 : 0), 0, 5)]); for (const x of [cx - 21, cx + 19]) for (let j = 3; j < 8; j++) for (let k = 0; k < 2; k++) c.set(x + k, y - HG - 3 + j, K[j > 6 ? 2 : 4]); };
+  const arm = (N, t) => { const y = (N ? NP : SP) - HG - 3, h = a; return N ? y + t * (Math.cos(h) - Math.sin(h)) : y - t * (Math.cos(h) + Math.sin(h)); };
+  const armen = (c, N, t0, t1) => { const y0 = arm(N, t0), y1 = arm(N, t1), f = Math.min(y0, y1), b = Math.max(y0, y1); for (const x of [cx - 17, cx + 14]) for (let y = R(f); y <= R(b); y++) for (let i = 0; i < 4; i++) c.set(x + i - (t1 > 30 && Math.abs(y - y1) < 14 && i === 3 ? 0 : 0), y, K[clamp([5, 4, 4, 2][i] - (y === R(b) ? 1 : 0) + (y === R(f) ? 1 : 0), 0, 5)]); };
+  const stok = (c, N, t) => { const y = R(arm(N, t)); for (let x = cx - 17; x < cx + 18; x++) for (let j = 0; j < 4; j++) c.set(x, y - 1 + j, K[[5, 4, 2, 1][j]]); };
+  const kist = (c, N) => { const y = R(arm(N, -Lr + 1)), up = (N ? C - Q : C + Q), top = s === 2 && N ? 5 : Math.max(4, R(11 * (N ? C + Q * 0.2 : C * 0.9 + Q * 0.5))), fr2 = s === 2 && !N ? 11 : 8; for (let x = cx - 20; x < cx + 20; x++) { const b = Math.abs(Math.abs(x + 0.5 - cx) - 11) < 1.2; for (let j = 0; j < top + fr2; j++) { const q = j < top; c.set(x, y - (top >> 1) + j, b ? I[q ? (j === 0 ? 5 : 4) : j < top + 2 ? 4 : 2] : q ? T[clamp(R(4.2 - ((j & 3) === 3 ? 1.2 : 0) + (x < cx - 18 ? 0.6 : 0)), 0, 5)] : T[clamp(R(2.9 - (j - top) * 0.17 - (x > cx + 16 ? 0.8 : 0)), 0, 5)]); } } };
+  const ketting = (c, N) => { const u = blad - 3, y = R(arm(N, Lv - 1)) + 2, e = N ? NH + u * (C - Q) : SH - u * (C + Q); for (const x of [cx - 15, cx + 14]) artKlKetting(c, x, Math.min(y, e), x, R(e)); };
+  /* the northern half: gate behind, then the leaf */
+  const noord = c => { if (s === 2) { kist(c, 1); armen(c, 1, -Lr, 0); poort(c, NP); armen(c, 1, 0, Lv); stok(c, 1, Lv - 1); } else { kist(c, 1); armen(c, 1, -Lr, 2); poort(c, NP); armen(c, 1, 0, Lv); stok(c, 1, Lv - 1); } ketting(c, 1); };
+  const zuid = c => { ketting(c, 0); armen(c, 0, 0, Lv); stok(c, 0, Lv - 1); poort(c, SP); armen(c, 0, -Lr, 1); kist(c, 0); };
+  const f = C - Q, h = C + Q;
+  if (s) noord(cv);
+  /* the northern leaf: lying we see the top, standing the underside with its beams */
+  if (f >= 0) { for (let y = NH; y < NH + blad * f + (s ? 6 : 0); y++) for (let x = cx - hw; x < cx + hw; x++) { const u = (y + 0.5 - NH) / f; cv.set(x, y, u >= blad ? T[clamp(R(4 - (y - NH - blad * f) * 0.5), 1, 5)] : ij(u) ? I[(x - cx + 48) % 6 === 3 ? 5 : 3] : u > blad - 1.5 ? O[5] : pl(x, u)); } }
+  else { const t = R(NH + blad * f); for (const x of [cx - hw - 1, cx + hw - 1]) for (let y = t - 10; y < t + 3; y++) for (let i = 0; i < 3; i++) cv.set(x + i, y, K[[5, 4, 2][i]]); for (let y = t; y < NH; y++) for (let x = cx - hw; x < cx + hw; x++) { const u = (y + 0.5 - NH) / f, p = Math.floor(u / 5), lb = Math.abs(Math.abs(x + 0.5 - cx) - 8) < 1.6, cb = Math.abs(u - 8) < 2.4 || Math.abs(u - 24) < 2.4 || Math.abs(u - 40) < 2.4; cv.set(x, y, cb ? T[x < cx - hw + 1 ? 4 : 3] : lb ? T[x + 0.5 < cx - 8 || x + 0.5 > cx && x + 0.5 < cx + 8 ? 4 : 2] : T[clamp(R(1.7 + (hash2(p, 9) - 0.5) * 1.2), 0, 5)]); } for (let j = 0; j < 5; j++) for (let x = cx - hw; x < cx + hw; x++) cv.set(x, t - 5 + j, O[[5, 4, 4, 3, 2][j]]); }
+  if (s) ketting(cv, 1);
+  /* the southern leaf: lying and standing we see the top */
+  const st = R(SH - blad * h); for (let y = st; y < SH; y++) for (let x = cx - hw; x < cx + hw; x++) { const u = (SH - y - 0.5) / h; cv.set(x, y, ij(u) ? I[(x - cx + 48) % 6 === 3 ? 5 : 3] : u > blad - 1.2 ? O[5] : pl(x, u)); } if (s === 2) for (let j = 0; j < 3; j++) for (let x = cx - hw; x < cx + hw; x++) cv.set(x, st - 3 + j, O[[5, 5, 2][j]]);
+  if (!s) for (let x = cx - hw; x < cx + hw; x++) { cv.set(x, g - 17, O[0]); cv.set(x, g - 16, O[1]); }
+  /* the railings of the leaves */
+  const ro = s === 0 ? -10 : R(10 * (Q - C)); for (const x of [cx - hw - 1, cx + hw - 1]) { if (s < 2) { const y0 = NH - (s ? 12 : 10), y1 = y0 + R(blad * f); for (let y = y0; y < y1 + (s ? 3 : 0); y++) for (let i = 0; i < 3; i++) cv.set(x + i, y, K[[5, 4, 2][i]]); } for (let y = st + ro; y < SH + ro; y++) for (let i = 0; i < 3; i++) cv.set(x + i, y, K[[5, 4, 2][i]]); if (!s) for (let y = NH; y < SH; y += 15) for (let j = 0; j < 10; j++) for (let i = 0; i < 3; i++) cv.set(x + i, y + 4 - j, j === 9 ? K[5] : K[[3, 2, 1][i]]); }
+  if (s) zuid(cv); else { noord(fr); zuid(fr); }
+  cv.outline(0.66, 0.5); if (!s) fr.outline(0.66, 0.5);
+  for (let y = g - 60; y < g + 30; y++) for (let x = cx + hw; x < cx + hw + 9; x++) if (!cv.get(x, y)) { const open = s === 0 || y < NH + blad * C * 0.9 || y > SH - blad * C * 0.9; if (open) cv.set(x, y, pxAlpha(PX_SHADE, x < cx + hw + 6 ? 84 : 46)); }
+  return [cv, s ? null : fr, cx, g];
+}
+function artKlapbruggen(add) { for (const [d, f] of [['h', artKlapH], ['v', artKlapV]]) for (let s = 0; s < 3; s++) { const [c, fr, cx, g] = f(s); add(`klapbrug_${d}_${s}`, c, cx, g); if (fr) add(`klapbrug_${d}_0_f`, fr, cx, g); } }
 /* ------------------------------------------------------------------ into the atlas */
 function artHofjes(add) {
   const p = (n, c, lit) => add(n, c, c.cx, c.gy, c.meta, lit ? artLight(c, false) : undefined);
@@ -1093,5 +1181,5 @@ function artHofjes(add) {
   { const [n, s] = artPoortV(); add('poort_0_v_n', n, n.cx, n.gy - 64, null, artLight(n, false)); add('poort_0_v_s', s, s.cx, s.gy, null, artLight(s, false)); }
 }
 function artHofjes2(add) { const p = (n, c, lit) => add(n, c, c.cx, c.gy, c.meta, lit ? artLight(c, false) : undefined); for (let v = 0; v < 4; v++) { p('rij_2_zo_' + v, artRyZij2(1, v), 1); p('rij_2_zw_' + v, artRyZij2(-1, v), 1); } for (const k in ART_HOF2) p(k, ART_HOF2[k](), 1); for (const k of ['h', 'v', 'c', 'p']) add('muurtje_2_' + k, ...artMuurtje2(k)); p('marktkruis_2', artMarktAambeeld(), 1); }
-function artStad(add) { return [() => artRijen(add), () => artMuren(add), () => artHofjes(add), () => artStadsbruggen(add), () => artRijen(add, 2, ART_RIJ2), () => artHofjes2(add), () => artStadElf(add), () => artStadElf2(add), () => artStadOrk(add), () => artStadOrk2(add), () => artStadKab(add), () => artStadKab2(add), () => artBurchten(add), () => artMachines(add), () => artHandel(add), () => artHandel2(add), () => artPlein(add)]; }
+function artStad(add) { return [() => artRijen(add), () => artMuren(add), () => artHofjes(add), () => artStadsbruggen(add), () => artRijen(add, 2, ART_RIJ2), () => artHofjes2(add), () => artStadElf(add), () => artStadElf2(add), () => artStadOrk(add), () => artStadOrk2(add), () => artStadKab(add), () => artStadKab2(add), () => artBurchten(add), () => artMachines(add), () => artHandel(add), () => artHandel2(add), () => artPlein(add), () => artKlapbruggen(add)]; }
 { const f = artBuildings; artBuildings = add => [...f(add), ...artStad(add)]; }
