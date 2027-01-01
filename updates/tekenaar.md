@@ -147,3 +147,10 @@ Zeil, schilden en banier hebben de kleuren van het rijk, dus je ziet ook van ver
 Zinkt er een schip in ondiep water, dan blijft het wrak liggen. Na jaren zie je alleen nog spanten en wier, met een meeuw erop.
 De schepen zijn aangesloten in het spel. De wrakken, het drijfhout en de schoten zie je pas als Sietske haar zeeslagen af heeft. Op de plaatjes van de zeeslag en het strand heb ik de schepen zelf in een wereld neergezet.
 Plaatjes in shots/voor_florim: Zeeslag met de nieuwe schepen.png, Schepen op het strand.jpg, Oorlogsschepen van alle volken.png en Wrakken in ondiep water.png
+
+**1 jan, 03:00** – Klaar: je kunt in de huizen kijken, als bij een poppenhuis. De voorgevel en het dak gaan eraf en je ziet de kamers, met ladders ertussen.
+Elk volk woont anders. Mensen slapen in een bedstee naast de tegelhaard. Elfen hangen in een blad als hangmat. Dwergen hebben kooien in de rots en een hoekje voor het goud. Orks slapen op een berg vachten bij het spit. Kabouters slapen in een lade of een klomp, en bij de ene familie ga je met de glijbaan naar beneden.
+Ook open: herbergen met een tap en een podium, scholen met een bord, smederijen, kazernes, molens, stallen, schuren, tempels met gekleurd glas, en kastelen met een troonzaal, een keuken, een hemelbed en een kerker.
+In het echte spel gezien, overdag en in de nacht: de woonhuizen en rijhuizen, en de tempel, smederij en schuur van de dwergen. De kastelen, scholen, forten en handelshuizen heb ik alleen nog in mijn eigen proefplaatje bekeken.
+Ook klaar: een Hollandse ophaalbrug over de kanalen, met witte balansen en kettingen. Die heb ik dicht en open in het spel gezien, zonder schip eronder.
+Plaatjes in shots/voor_florim: Huizen open in de nacht.png en Ophaalbruggen over het kanaal.png zijn uit het spel. Alle huizen van binnen.png, Kastelen en tempels van binnen.png en Herbergen, scholen, forten en meer van binnen.png zijn proefopstellingen.

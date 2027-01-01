@@ -56,6 +56,8 @@ canvas { display: block; image-rendering: pixelated; }
 #labels .cap { padding: 3px 7px 3px 5px; box-shadow: 0 0 0 1.5px rgb(var(--inkr)), 0 1px 4px rgba(var(--schr), .4); } #labels .cap b { font-size: 16px; } #labels .cap i { width: 12px; height: 14px; }
 #labels .pn b { text-shadow: 1px 0 var(--halo), -1px 0 var(--halo), 0 1px var(--halo), 0 -1px var(--halo), 1px 1px var(--halo), -1px -1px var(--halo), 1px -1px var(--halo), -1px 1px var(--halo), 0 0 3px var(--halo); }
 #labels .pn i { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--halo); }
+/* the name of a land over the sea: no plate, slanted and spaced like on an old map, the same by day, at night and in both themes */
+#labels .ln i { display: none; } #labels .ln b { padding: 0; font: italic 600 14.5px/1.1 var(--txt); letter-spacing: .9px; color: #fff6dc; text-shadow: 0 0 2px #0c1c48, 0 0 3px #0c1c48, 0 0 5px rgba(12, 28, 72, .85), 1px 1px 1px #0c1c48; }
 
 /* ------------------------------------------------ tiles */
 #ui { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; overflow: hidden; pointer-events: none; --top: calc(var(--st) + 6px); }
@@ -315,7 +317,7 @@ html[data-thema=donker] .tk-dag { background: #8a6a1e; } html[data-thema=donker]
 /* the war card lying down: everything in sight without scrolling, also with five rows of numbers */
 .laag .wtab { gap: 0 12px; margin-top: 3px; font-size: 13.5px; line-height: 1.1; } .laag .wtab b { font-size: 14px; line-height: 1.1; } .laag .sheet.side.oorlogk .hd { padding-top: 5px; padding-bottom: 8px; } .laag .sheet.side.oorlogk .sluit::after { inset: -5px -14px 0 0; } .laag .oorlogk .godr { margin-top: 9px; } .laag .kansw { margin-top: 3px; } .laag .frontr { margin-top: 6px; min-height: 45px; padding-top: 3px; padding-bottom: 3px; } .laag .tweek { margin-bottom: 4px; } .laag.breed .oorlogk .in { padding-bottom: 2px; }
 /* a battle on the card of an army */
-.slagr:not(:empty) { padding-bottom: 9px; } .slagr .frontr { margin-top: 0; } .slagt { margin: 0 0 8px; } .slagk { padding: 2px 16px 0; } .slagk .noot { margin: 0 0 8px; } .slagk .kansw { margin: 0 0 6px; } .zeeuit:empty { display: none; } .pad > .frontr { width: 100%; margin: 4px 0 6px; } .zeekop { margin: 12px 0 2px; font: 700 16px/1.2 var(--pix); }
+.slagr:not(:empty) { padding-bottom: 9px; } .slagr .frontr { margin-top: 0; } .slagt { margin: 0 0 8px; } .slagk { padding: 2px 16px 0; } .slagk .noot { margin: 0 0 8px; } .slagk .kansw { margin: 0 0 6px; } .zeeuit:empty { display: none; } .landz { margin: 0; padding: 2px 16px 8px; } .pad > .frontr { width: 100%; margin: 4px 0 6px; } .zeekop { margin: 12px 0 2px; font: 700 16px/1.2 var(--pix); }
 /* the choice between light and dark, first thing in the menu */
 .themar { padding: 2px 0 9px; } .themar .th1 { display: flex; align-items: center; gap: 12px; min-height: 40px; font: 700 16px/1.2 var(--pix); } .themar .seg button { flex: 1 1 auto; width: auto; height: 46px; padding: 0 6px; font-size: 14px; letter-spacing: -.2px; }
 

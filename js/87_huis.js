@@ -7,6 +7,11 @@
   /* with a person: what he is to the head of the house; without: what the house does now */
   C.houseRow = (h, p) => { const I = houseInfo(h.id), k = p && I.head && !I.head.dead && p.id !== I.head.id ? kinWord(p, I.head.id) : '', wie = I.head ? I.head.title && I.head.rules ? I.head.title : 'het hoofd van de familie' : ''; return row({ pic: houseShield(h.id, 36), t: I.name, s: k ? `${k} van ${I.head.rules ? 'de ' : ''}${wie}` : cap1(I.line) }, () => open(h.id)); };
 
+  /* a royal wedding that is coming (wedInfo, 49_bruiloft.js), or one that is being asked for: who with whom, how far it is, and a tap flies there */
+  const WEDN = { vraag: 'Aanzoek', belofte: 'Beloofd' }, weds = f => typeof wedInfo === 'function' ? wedInfo().filter(f) : [], wedSig = L => L.map(w => w.id + w.state).join();
+  C.wedRows = L => L.map(w => btn('rij frontr', () => { const q = typeof wedInfo === 'function' && wedInfo().find(z => z.id === w.id); if (!q) { UI.toast('Deze bruiloft is al voorbij.'); return; } if (!Sheet.side && Sheet.state === 'full') Sheet.snap('kijk'); App.follow(0); App.flyTo(q.x - 0.5, q.y - 0.5, clamp(View.s, 18, 26)); }, icon('hart', 30), el('span', 'rt', el('b', '', `${WEDN[w.state] || 'Bruiloft'}: ${w.a.name} en ${w.b.name}`), el('small', '', cap1(w.line))), el('span', 'gaheen', 'Ga kijken')));
+  C.wedBox = (V, f) => { const d = el('div', 'slagr'); V.live.list(d, () => wedSig(weds(f)), () => C.wedRows(weds(f).slice(0, 3)), true); return d; };
+
   /* ================================================================ the card of a house */
   /* marriages with other houses (S.unions, 49_bruiloft.js): the other house, and who married whom. The latest first, every house once */
   function married(id) {
@@ -17,7 +22,7 @@
     return { key: 'huis' + id, sel, size: 'half', cls: 'huisk', make(V) {
       const kop = () => I().head, regeert = () => I().state === 'troon'; t0 = -1e9;
       V.head({ pic: el('span', 'pc', houseShield(id, 56)), title: () => I().name, sub: () => `${RACES[I().race].many.toLowerCase()}, ${I().living ? plural(I().living, 'familielid', 'familieleden') : 'niemand leeft meer'}` });
-      const zin = el('p', 'tekst huisz'); V.live.text(zin, () => cap1(I().line) + '.'); V.bd.append(zin);
+      const zin = el('p', 'tekst huisz'); V.live.text(zin, () => cap1(I().line) + '.'); V.bd.append(zin, C.wedBox(V, w => [w.a, w.b].some(p => (kinOf(p.id) || 0).hu === id)));
       const naar = act('kroon', 'Naar de vorst', () => { const k = kop(), p = k && S.pById.get(k.id); if (!p) return; App.select({ k: 'person', id: p.id }); if (!Sheet.side) Sheet.snap('kijk'); App.follow(p.id); App.flyTo(p.x - 0.5, p.y - 0.5, max(View.s, 26)); UI.refresh(true); }); V.live.show(naar, () => regeert() && !!kop(), true);
       const rijk = act('vlag', 'Het rijk', () => { const r = I().realms[0]; if (r && S.rById.has(r.id)) App.select({ k: 'realm', id: r.id }); }); V.live.show(rijk, () => I().realms.length > 0, true); V.bd.append(acts(act('stamboom', 'Stamboom', () => UI.tree(id)), naar, rijk));
       /* who rules and who comes after him */

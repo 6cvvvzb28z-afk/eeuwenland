@@ -39,3 +39,9 @@ Met de knop "Stamboom" zie je de hele familie over het volle scherm. Je schuift 
 In het overzicht staat bij Rijken nu het wapen van het huis, en onderaan de huizen zonder troon en de huizen die zijn uitgestorven.
 Getest met tikken in een testbrowser, liggend en rechtop, licht en donker, nog niet op een echte iPhone.
 Plaatje: shots/voor_florim/Koningshuis en stamboom.png
+
+**1 jan, 02:58** – Klaar: koloniën en verre landen. Op de kaart van een kolonie lees je van welk rijk ze is, uit welke stad de mensen kwamen en welke vreemde plant er groeit. Bij de moederstad staan haar koloniën.
+Van ver staan de namen van ontdekte landen op de kaart, schuin en rustig zoals op een oude zeekaart. Tik erop en je leest wie het land vond, wanneer, wat er groeit en wie er wonen.
+Ook nieuw: komt er een koninklijke bruiloft aan, dan staat dat op de kaart van het rijk en van het huis, met een knop om te gaan kijken. En een stad waarvan de haven is afgesloten, zegt dat nu zelf.
+Getest in een testbrowser, liggend en rechtop, nog niet op een echte iPhone.
+Plaatje: shots/voor_florim/Kolonie en verre landen.png
