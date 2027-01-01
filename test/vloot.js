@@ -48,7 +48,7 @@ proef('de vijand is al verslagen', zee, "{const t=S.tById.get(a.tgt),r=S.rById.g
 proef('de Lange Winter begint', land, "ageSet('winter',1,true)", '', 12);
 proef('iemand wordt van boord getild', zee, '{const p=S.pById.get(S.boats.find(b=>b.id===B0[0]).crew[0]),t=S.tById.get(a.src);p.held=1;simStep(0.5);p.held=0;p.x=t.x+0.5;p.y=t.y+1.5}', '', 14);
 /* a fleet before the harbour of the enemy (js/38_blokkade.js); T0 = the town that is closed in */
-if (E('typeof sendBlock') === 'function' && E(`!!warPort(S.rById.get(${q[1]}))`)) {
+E('(s=>{loadString(s)})')(wereld); if (E('typeof sendBlock') === 'function' && E(`!!warPort(S.rById.get(${q[1]}))`)) {      // the world as it was: after the last story one of the two peoples may be gone
   const blok = "const P=warPort(a),t=warPort(b).t; globalThis.T0=t.id; for(const c of S.boats.slice()) if(c.realm===b.id&&c.k==='oorlog') dropBoat(c); sendBlock(a,b,w,P,t,fleet(P.t.id).filter(c=>c.k==='oorlog'&&warReady(c)));", dicht = "a.k==='blok'&&a.sea.st==='blok'", T1 = 'S.tById.get(T0)';
   proef('blokkade', dicht, "nieuws.length=0; globalThis.UIT=0; { const f=toMarket; toMarket=function(b,t,h){ const r=f(b,t,h); if(r&&t.id===T0&&seaShut(t)) UIT++; return r; }; }", `UIT?'er voer een schip uit de afgesloten haven':nieuws.some(t=>/weer open/.test(t))?'':'de blokkade houdt niet op'`, 12, blok);
   proef('blokkade en dan vrede', dicht, 'endWar(S.wars.find(w=>w.id===W1),0)', `seaShut(${T1})||AO()?'de haven is nog dicht':''`, 6, blok);

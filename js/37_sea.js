@@ -197,6 +197,7 @@ Object.assign(DOING, { sail: ['loopt naar de haven', 'gaat aan boord'], zeeop: [
 const seaDoing = b => b.vl ? 'zeestrijd' : b.st === 'land' ? 'zeeland' : b.st === 'vist' ? 'zeevis' : b.st === 'lost' ? 'zeelos' : b.st === 'laadt' ? 'zeelaad' : b.back ? 'zeehuis' : b.k === 'visser' ? 'zeeuit' : b.k === 'verkenner' || b.k === 'kolonist' && !b.back ? b.k === 'verkenner' ? 'zeezoek' : 'zeekol' : 'zeereis';
 /* now and then the ship looks after its people: food, illness, a new day; and puts right whatever others changed */
 function crewCare(b) {
+  for (const id of b.pier.slice()) { const p = S.pById.get(id); if (!p || !p.trip || p.trip.boat !== b.id) b.pier.splice(b.pier.indexOf(id), 1); }
   const g = seaDoing(b); for (const id of b.crew.slice()) {
     const p = S.pById.get(id), out = () => { const i = b.crew.indexOf(id); if (i >= 0) b.crew.splice(i, 1); }; if (!p || p.dead) { out(); continue; } if (p.held) { liftedOff(p, b); continue; } if (!p.trip || p.trip.boat !== b.id) voyage(p, b, 1); p.trip.on = 1; p.trip.to = b.to || b.home; p.trip.until = S.time + DAY * 60;
     if (p.sat < 45 && b.k === 'visser' && b.amt >= 1) { b.amt -= 0.34; p.sat = Math.min(100, p.sat + 40); } if (p.army || b.vl || b.k === 'rover') p.sat = Math.max(p.sat, 40); if (!needs(p)) { out(); continue; } if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) { out(); continue; } } p.inside = b.id; p.path = null; p.nap = null; p.g = g; p.act = b.st === 'vist' ? A.FISH : A.SAIL; p.t = 9;
@@ -252,7 +253,7 @@ function boatStep(b, dt) {
 }
 /* the people on board move along with the ship, and she looks after them */
 function crewAlong(b) {
-  if (b.gone) return; for (const id of b.crew) { const p = S.pById.get(id); if (p && !p.held) { p.x = b.x; p.y = b.y; p.inside = b.id; } } if (S.time >= b.care) { b.care = S.time + 2.4; crewCare(b); if (!b.crew.length && !b.pier.length && (b.st === 'vaart' || b.st === 'vist' || b.st === 'zoekt')) ghost(b); }
+  if (b.gone) return; for (const id of b.crew) { const p = S.pById.get(id); if (p && !p.held) { if (!p.trip || p.trip.boat !== b.id) voyage(p, b, 1);      /* married, crowned or sent to another village while at sea: he sails on all the same */ p.x = b.x; p.y = b.y; p.inside = b.id; } } if (S.time >= b.care) { b.care = S.time + 2.4; crewCare(b); if (!b.crew.length && !b.pier.length && (b.st === 'vaart' || b.st === 'vist' || b.st === 'zoekt')) ghost(b); }
 }
 /* everybody on board has died: the ship is found empty */
 function ghost(b) { const t = homeTown(b); addLog('schip', `${opZin(b.n)}${t ? ' uit ' + t.name : ''} drijft leeg op zee. Van de bemanning is geen spoor`, b.x, b.y, 2); seaBook().gone++; dropBoat(b); }
@@ -311,7 +312,7 @@ function fishing(b, dt) {
 }
 
 /* ------------------------------------------------------------------ trade between harbours: what one has too much of and the other lacks */
-const HOLDS = [44, 32, 48, 36, 24], holdMax = b => Math.round(HOLDS[b.r] * (1 + 0.2 * (b.era || 0)));
+const HOLDS = [44, 32, 48, 36, 24], holdMax = b => Math.round(HOLDS[b.r] * (1 + 0.2 * (b.era || 0)) * (b.lijn ? 1.6 : 1));
 /* a fleet of the enemy lies before the harbour (38_blokkade.js), or did so until a moment ago: nobody goes out */
 const seaShut = t => S.time - (t.block || -1e9) < DAY;
 /* may ships of village t call at village o? When it is besieged, only its own realm and its allies come, with bread */

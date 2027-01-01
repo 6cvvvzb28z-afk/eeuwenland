@@ -38,10 +38,11 @@ function openWater(x, y) {
     const X = Math.round(clamp(x + i, 14, G.W - 15)), Y = Math.round(clamp(y + j, 10, G.H - 11)); let v = 0, n = 0; for (let q = -6; q <= 6; q += 2) for (let k = -9; k <= 9; k += 2) { n++; const t = (Y + q) * G.W + X + k; if (shipWater(t) && G.road[t] !== 3) v++; } v = v / n - (Math.abs(i) + Math.abs(j)) * 0.012; if (v > bv && seaClear(x, y, X + 0.5, Y + 0.5, 0)) { bv = v; best = { x: X + 0.5, y: Y + 0.5, v }; }
   } return best;
 }
-/* the battle itself: sd = the two sides, lists = their ships, which get their places in two rows */
+/* the battle itself: sd = the two sides, lists = their ships, which get their places in two rows. No row is straight: the two ships of a pair lie right opposite each other, but every next pair lies
+   1 to 1.5 tiles more to one side, and the room between the pairs differs (hash2 on the number of the battle, so that it stays the same after loading) */
 function battleAt(f, name, tn, war, sd, lists) {
   const b = { id: S.nid++, x: f.x, y: f.y, h: 6.4, ph: 0, t: S.time, t0: S.time, war, tn, name, sd, sh: [], sc: 0, lose: -1 }; if (!S.seabat) S.seabat = []; S.seabat.push(b);
-  lists.forEach((L, s) => { L.sort((p, q) => (q.k === 'oorlog') - (p.k === 'oorlog')); const n = L.filter(c => c.k === 'oorlog').length || L.length; let i = 0, m = 0; for (const c of L) { const back = c.k !== 'oorlog' && n !== L.length; c.sb = b.id; c.path = null; c.go = 1; c.hook = 0; c.over = 0; c.foe = 0; c.gt = 1.5 + rnd() * 3; c.cd = rnd(); if (c.hp === undefined) c.hp = hullMax(c); c.sx = -b.sd[s].d * (back ? 4 : 0); c.sy = back ? (m++ - (L.length - n - 1) / 2) * 3.2 : (i++ - (n - 1) / 2) * 3.7; c.st = 'vloot'; } b.sd[s].w0 = sideMight(b.sd[s]); }); return b;
+  lists.forEach((L, s) => { L.sort((p, q) => (q.k === 'oorlog') - (p.k === 'oorlog')); const n = L.filter(c => c.k === 'oorlog').length || L.length, Y = [0]; for (let k = 1; k < n; k++) Y.push(Y[k - 1] + 3.2 + hash2(b.id, 40 + k) * 1.1); let i = 0, m = 0; for (const c of L) { const back = c.k !== 'oorlog' && n !== L.length; c.sb = b.id; c.path = null; c.go = 1; c.hook = 0; c.over = 0; c.foe = 0; c.gt = 1.5 + rnd() * 3; c.cd = rnd(); if (c.hp === undefined) c.hp = hullMax(c); c.sx = back ? -b.sd[s].d * 4 : (i & 1 ? 0.5 : -0.5) * (1 + hash2(b.id, i) * 0.5); c.sy = back ? (m++ - (L.length - n - 1) / 2) * 3.2 : Y[i++] - Y[n - 1] / 2; c.st = 'vloot'; } b.sd[s].w0 = sideMight(b.sd[s]); }); const [P, Q] = lists; P.forEach((c, k) => { const e = Q[k]; if (e) { c.foe = e.id; e.foe = c.id; } }); return b;      /* everybody begins with the ship right in front of her */
 }
 /* a and e = two armies on the water. false = there is no room for it here */
 function seaBattle(a, e) {
@@ -64,7 +65,7 @@ function seaBlow(B, s, p, q, k) { if (p.dead || q.dead) return; q.bt = null; fie
 /* one ship: where she goes, whom she shoots at */
 function shipFight(B, s, b, dt) {
   if (!B.sd[s].sh.includes(b.id)) return;      /* she changed hands a moment ago */
-  const S1 = B.sd[s], W1 = warOfShip(b), foes = sideShips(B.sd[1 - s]); let e = boatOf(b.foe); if (!e || !e.sb || e.sink || chance(0.05 * dt)) { e = null; let bd = 1e9; for (const c of foes) { const d = dist(b.x, b.y, c.x, c.y) + (c.k === 'oorlog' ? 0 : W1.keep ? 5 : 1) + (c.hook && c.hook !== b.id ? 2.5 : 0) + (c.won ? 4 : 0); if (d < bd) { bd = d; e = c; } } b.foe = e ? e.id : 0; } if (!e) return;
+  const S1 = B.sd[s], W1 = warOfShip(b), foes = sideShips(B.sd[1 - s]); let e = boatOf(b.foe); if (!e || !e.sb || e.sink || chance(0.05 * dt)) { e = null; let bd = 1e9; for (const c of foes) { const d = dist(b.x, b.y, c.x, c.y) + Math.abs(b.y - c.y) * 0.5 + (c.k === 'oorlog' ? 0 : W1.keep ? 5 : 1) + (c.hook && c.hook !== b.id ? 2.5 : 0) + (c.won ? 4 : 0); if (d < bd) { bd = d; e = c; } } b.foe = e ? e.id : 0; } if (!e) return;
   const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy); if (!b.hook) b.dir = dx > 0 ? 1 : -1; const men = deckMen(b), far1 = men.filter(p => { const U = unitOf(p); return U && U.rng > 3; });
   if (b.hook) { const h = boatOf(b.hook); if (!h || !h.sb || h.sink) { b.hook = 0; b.over = 0; } else if (b.id < h.id) return melee(B, s, b, h, dt); else return; }
   if (B.ph === 2) {
@@ -130,7 +131,13 @@ function swimStep(p, dt) {
   const X = c ? c.x : k.x, Y = c ? c.y : k.y, dx = X - p.x, dy = Y - p.y, l = Math.sqrt(dx * dx + dy * dy) || 1, v = (has(p, 'sterk') ? 1.35 : 1.1) * dt, i = (p.y | 0) * G.W + (p.x | 0); if (dx > 0.1) p.dir = 1; else if (dx < -0.1) p.dir = -1;
   if (G.region[i] > 0 && G.cost[i] > 0 || !c && l < 0.7 && k.dry) return swamAshore(p, k); p.x += dx / l * Math.min(v, l); p.y += dy / l * Math.min(v, l); p.ph += v; const T0 = S.time - k.t, cold = G.temp[i] < 70 || S.frost > 0.6 ? 0.03 : 0, tired = 0.006 + cold + Math.max(0, T0 - 12) * 0.0016 + (isOld(p) ? 0.01 : 0) + (S.weather.k === 'storm' ? 0.03 : 0); if (!p.hero && chance(tired * dt) || !k.dry && !c && T0 > 30) { const a = p.army && S.aById.get(p.army); if (a) a.ppl = a.ppl.filter(id => id !== p.id); fx('splash', p.x, p.y); die(p, k.why); }
 }
+/* Whoever stands in the water without a ship, because the ground under his feet was dug away or for whatever reason, does not stay there: he swims to the nearest shore and goes on with what he was doing. Looked at
+   only when somebody wants a new task, so it costs next to nothing */
+const inDeep = p => { const i = (p.y | 0) * G.W + (p.x | 0); return G.region[i] < 0 && !p.inside && !p.trip && !p.held && !G.regionDirty && shipWater(i) && G.road[i] !== 3 && !iceAt(i); };
+function swimOut(p) { const j = nearestTile(p.x, p.y, 70, q => G.cost[q] > 0 && G.cost[q] < 25 && G.region[q] > 0 && G.regionSize[G.region[q]] > 40); p.path = null; p.nap = null; p.foe = p.foeA = 0; p.bt = null; p.trip = { k: 'zwem', b: 0, x: j >= 0 ? j % G.W + 0.5 : p.x, y: j >= 0 ? ((j / G.W) | 0) + 0.5 : p.y, n: '', t: S.time, why: 'verdronken', dry: j >= 0 ? 1 : 0 }; p.act = A.SWIM; p.g = 'zwem'; fx('splash', p.x, p.y); }
+{ const f = think; think = function (p) { if (inDeep(p)) swimOut(p); else f(p); }; }
 function swamAshore(p, k) {
+  if (!k.n) { if (shipWater((p.y | 0) * G.W + (p.x | 0))) { p.x = k.x; p.y = k.y; } const a = p.army; setFree(p); p.army = a; if (chance(0.3)) life(p, 'klom nat uit het water'); return; }      /* he only got his feet wet */
   const a = p.army && S.aById.get(p.army), t = p.town && S.tById.get(p.town); if (!shipWater((p.y | 0) * G.W + (p.x | 0))) { /* he stands on dry land already */ } else { p.x = k.x; p.y = k.y; } if (a) leaveArmy(a, p); p.army = 0; setFree(p); p.act = A.SIT; p.t = 3 + rnd() * 3; p.hp = Math.max(p.hp, p.mhp * 0.35); p.spare = S.time + DAY * 0.5; life(p, `spoelde aan na de ondergang van ${inZin(k.n)}`); if (t && landNo(t) !== G.region[(p.y | 0) * G.W + (p.x | 0)] && p.job !== 'vorst') leaveTown(p);
 }
 
