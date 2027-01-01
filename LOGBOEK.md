@@ -2,6 +2,15 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## Straks: 0.13.0
+
+- **In huizen kijken.** Tik op een huis en kies Kijk binnen, of zet bij de kaartlagen alle daken open. De voorgevel gaat omhoog als bij een poppenhuis en je ziet de kamers, bij elk volk anders, met de mensen die er echt zijn. Ze slapen, koken, vertellen een verhaal aan de kinderen of hebben ruzie. Tik op iemand en je leest wie het is
+- **Film van een groeiende stad.** Op de kaart van een dorp of stad: Zie hem groeien. Je ziet de plek vanaf het lege land, met elk huis, elke straat en elke muur op zijn eigen moment, in twintig seconden. Aan het eind kun je de film bewaren en delen
+- **Ontdekkingsreizen en koloniën.** Nieuwsgierige kapiteins zoeken onbekend land en geven het een naam. Soms komt een schip nooit terug. Daarna varen hele gezinnen uit en stichten een kolonie, in hun eigen bouwstijl, met schepen uit het moederland die komen helpen. Elk nieuw land heeft een vreemde plant die mee naar huis gaat
+- **Rivieren verleggen.** Een stad graaft een lastige bocht recht of haalt het water naar zich toe. De oude bocht wordt een plas en later gras
+- **Blokkade.** In een oorlog kan een vloot voor een haven gaan liggen. Dan komt er niets meer in of uit, tot de stad uitbreekt of de vloot verslagen is
+- De zeebodem ziet er rustiger uit, met minder donkere vlekken
+
 ## 0.12.0 (1 januari 2027)
 
 Een wereld met twee continenten, oorlog op zee, en terug in de tijd.
