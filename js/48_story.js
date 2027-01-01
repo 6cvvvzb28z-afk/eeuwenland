@@ -207,6 +207,7 @@ const story = (() => {
     [/^(.+) houdt woord en (bouwt|laat|geeft|deelt|legt) (.+)$/, 'hemel', 3, m => ({ one: [lc(m[1]), 'hield', `woord en ${{ bouwt: 'bouwde', laat: 'liet', geeft: 'gaf', deelt: 'deelde', legt: 'legde' }[m[2]]} ${m[3]}`] })],
     [/^Een stem uit de hemel verklapt het geheim van (.+?): (.+)$/, 'hemel', 5, m => ({ one: ['een stem uit de hemel', 'verklapte', `het geheim van ${m[1]}: ${m[2]}`] })],
     [/^(.+) verlaagt de belasting$/, 'hemel', 2.4, m => ({ one: [lc(m[1]), 'verlaagde', 'de belasting'] })],
+    [{ exec: t => doelZin(t), test: t => !!doelZin(t) }, 'hemel', 8, m => ({ one: m })],          /* challenges tell their own news: js/49_doel.js */
     [/^(.+) knielt, en heel (.+) knielt mee$/, 'hemel', 3.6, m => ({ one: [lc(m[1]), 'knielde', `voor de hemel, en heel ${m[2]} knielde mee`] })],
     [/^De opstand in (.+) is neergeslagen(?:\. (.+) moet vluchten)?$/, 'neer', 4, m => ({ to: m[1], one: [`de opstand in ${m[1]}`, 'werd', `neergeslagen${m[2] ? `. ${m[2]} moest vluchten` : ''}`] })],
     [/^Staatsgreep in (.+)! (.+) omsingelt het raadhuis met soldaten$/, 'opstand', 6, m => ({ one: [m[2], 'omsingelde', `met soldaten het raadhuis van ${m[1]}`] })],

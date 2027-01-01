@@ -78,6 +78,8 @@ function kolDay(t) {
 }
 /* Far from the capital a village is not loyal for long (loyalty in 36_realm.js), but a colony looks at it in another way: how much it wants to be free is town.kol.wil */
 { const f = loyalty; loyalty = function (t, R) { if (t.kol && t.realm === t.kol.r && t.id !== R.cap) t.loyal = clamp(t.loyal + (84 - (t.kol.wil || 0) * 0.5 - t.loyal) * 0.08, 0, 100); else f(t, R); }; }
+/* and the court never moves to a colony, however large it grows */
+{ const f = seatOf; seatOf = function (r, ts) { return f(r, ts.filter(t => !t.kol || t.kol.vrij || t.id === r.cap)); }; }
 let _kolD = -1; { const f = seaTick; seaTick = function (dt) { f(dt); if (DN === _kolD || HN < 5.5 || HN > 9) return; _kolD = DN; for (const t of S.towns.slice()) if (t.kol) kolDay(t); for (const R of S.realms) { if (R.mini || !R.alive) continue; if (R.kolS === undefined) R.kolS = S.time + YEAR * (1 + (R.id * 7 % 10) * 0.3); if (S.time > R.kolS && sendColony(R)) break; } }; }
 { const f = boatStep; boatStep = function (b, dt) { if (b.k === 'kolonist' && b.st === 'land' && !b.sink) { if (b.v !== SEAV) coastCheck(b); if (b.gone) return; ashoreStep(b); if (!b.gone) crewAlong(b); return; } f(b, dt); }; }
 { const f = boatLine; boatLine = function (b) { if (b.k !== 'kolonist') return f(b); const g = b.goal || {}, c = g.t && S.tById.get(g.t); if (b.st === 'laadt') return c ? `Laadt eten en gereedschap voor ${c.name}` : 'De families komen aan boord'; if (b.st === 'land') return c ? `Ligt voor de kust van ${c.name}` : 'De families gaan aan land'; if (b.back) return 'Vaart terug naar huis'; return c ? `Brengt hulp naar ${c.name}` : f(b); }; }

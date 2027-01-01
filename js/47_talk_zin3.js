@@ -232,7 +232,7 @@ o Winter is vijand zonder nek. {v} kan nergens knijpen.
 o Koud. {v} slaapt tussen drie zwijnen. Middelste snurkt.
 k Mijn voordeur is nu een raam en mijn raam is nu de schoorsteen!
 k We hebben alle dekens aan elkaar genaaid. Nu ligt het hele dorp onder één deken.
-> geef: Ik haal de zon terug -> zon !geef:zon +v12 +g9
+> geef[zonmag]: Ik haal de zon terug -> zon !geef:zon +v12 +g9
 > mild: Vertel me over de zomer -> zomer
 > plaag: Koud? Doe een muts op -> ?grap muts_ja muts_nee
 > raadsel: Ook sneeuw is maar water -> water
@@ -256,7 +256,7 @@ e Er was een middag dat niemand iets deed. Niemand. Het was het beste wat wij oo
 d Zomer? Dan is het bier koud en de mijn ook. Buiten was het te licht. Maar ja. Nu zou ik er iets voor geven.
 o Vliegen! Overal vliegen! {v} mist vliegen. Raar.
 k Dan lagen we in het gras en zochten we wolken uit. Ik had altijd de schaapjes!
-> mild: Die middag komt terug -> terug !beloof:zon +v4
+> mild[zonmag]: Die middag komt terug -> terug !beloof:zon +v4
 > raadsel: Bewaar dat goed, het is zaad -> bewaar +g2
 > plaag: Je huilt toch niet? -> huil
 -- terug
@@ -308,7 +308,7 @@ o Nacht heeft ogen. Blauwe ogen. {v} gooide bijl. Bijl kwam terug. Bevroren.
 o {v} is niet bang. Horde slaapt wel tegen elkaar aan. {v} in midden. Toeval.
 k We houden elkaars handjes vast als we naar de put gaan. Allemaal tegelijk.
 k Er was iets buiten dat mijn naam zei. Maar niet lief.
-> geef: De zon komt nu op -> zon2 !geef:zon +v12 +g9
+> geef[zonmag]: De zon komt nu op -> zon2 !geef:zon +v12 +g9
 > mild: Ik blijf vannacht bij je -> blijf +v6 -a6
 > streng: Steek vuren aan, hou de wacht -> vuren !blij:4
 > raadsel: Donker is alleen nog-niet-licht -> donker

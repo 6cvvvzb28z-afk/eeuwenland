@@ -39,4 +39,4 @@ function wreckDraw(w, B, FL, s, now) {
   if (t < DAY * 1.2 && s > 6) for (let k = 0; k < 6; k++) { const p = Spr['wrakhout_' + k % 3], a = hash2(w.x * 10 | 0, k) * 6.283, d = 0.7 + Math.min(2.8, t * 0.09) * (0.4 + hash2(k, w.y * 10 | 0) * 0.6), x = w.x + Math.cos(a) * d, y = w.y + 0.3 + Math.sin(a) * d * 0.6 + Math.sin(now * 1.6 + k * 2) * 0.03; if (p && shipWater((y | 0) * G.W + (x | 0))) FL.add(p, x, y, 0, 0.9, Math.sin(now * 0.6 + k * 1.7) * 0.18, 0, k & 1, 0, 255 * clamp((DAY * 1.2 - t) / 12, 0, 1) | 0, WHITE, 0, 0, 0, 0, BIAS0); }
 }
 /* the name of the battle on the map */
-{ const f = warLabels; warLabels = function (put, v, s) { f(put, v, s); if (S.seabat && s <= 30) for (const b of S.seabat) put('v' + b.id, b.mx ? { x: b.mx, y: b.my } : b, 0, [z => -7.6 * z, z => 6.8 * z], b.name, 'tn cap', '#c0392b'); }; }
+{ const f = warLabels; warLabels = function (put, v, s) { f(put, v, s); if (typeof oceanLabels === 'function') oceanLabels(put, s); if (S.seabat && s <= 30) for (const b of S.seabat) put('v' + b.id, b.mx ? { x: b.mx, y: b.my } : b, 0, [z => -7.6 * z, z => 6.8 * z], b.name, 'tn cap', '#c0392b'); }; }

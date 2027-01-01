@@ -31,6 +31,7 @@ const T = [
   ['vloten en landingen', 'vloot.js', ['kort']],
   ['zeeslagen', 'zeeslag.js', []],
   ['koloniën', 'kolonie.js', []],
+  ['oceaan en vrijheid', 'oceaan.js', []],
   ['burchten', 'burcht.js', ['5']],
   ['kanalen', 'kanaal.js', ['5']],
   ['rivieren verleggen', 'rivier.js', ['5']],

@@ -58,22 +58,23 @@ const sailorOk = q => isAdult(q) && !isOld(q) && !q.army && !q.trip && !q.trek &
 function curious(t) {
   let b = null, bv = 0; for (const q of t.people) { if (!sailorOk(q) || !(has(q, 'zwerf') || has(q, 'dromer') || has(q, 'ambitie'))) continue; const v = (has(q, 'zwerf') ? 2 : 0) + (has(q, 'dromer') ? 1.3 : 0) + (has(q, 'ambitie') ? 1.3 : 0) + (has(q, 'dapper') ? 0.6 : 0) + (q.job === 'vis' || q.job === 'handel' ? 0.5 : 0) + (q.wish === 'reis' || q.wish === 'zee' ? 0.8 : 0) - q.kids.length * 0.25 + rnd(); if (v > bv) { bv = v; b = q; } } return b;
 }
-const seaReach = R => 95 + 75 * R.era, WONDERLUST = [1, 0.8, 0.55, 0.9, 0.9];
+const seaReach = R => (95 + 75 * R.era) * (bigWorld() ? 1.45 : 1), WONDERLUST = [1, 0.8, 0.55, 0.9, 0.9];
 /* the realm fits out an expedition, if there is a ship, a captain and something left to find */
 function expedition(R) {
   R.expS = S.time + DAY; if (R.war || R.pop < 24 || pol(R, 'dicht')) { R.expS = S.time + YEAR; return; } let t = null, h = null, b = null, big = null;
   for (const q of townsOf(R)) { const g = harbour(q); if (!g || !g.port || !g.fl || q.siege || S.time < q.alarm || iceAt(g.i)) continue; if (!big || q.people.length > big.people.length) big = q; const s = S.boats.find(z => z.home === q.id && z.k === 'koopman' && z.st === 'ligt' && !z.dry && S.time > z.rest); if (s && (!b || q.people.length > t.people.length)) { t = q; h = g; b = s; } }
   if (!big) { R.expS = S.time + YEAR; return; } if (!b) { R.wantS = big.id; return; } if (R.wantS === t.id) R.wantS = 0; const c = curious(t); if (!c) { R.expS = S.time + YEAR * 0.75; return; }
-  const O = unknownShores(R, h, seaReach(R)), next = YEAR * (3.5 + rnd() * 5) / WONDERLUST[R.race]; let q = null, s = 0; for (const o of O) s += o.w = 1 / (30 + o.d); let z = rnd() * s; for (const o of O) { z -= o.w; if (z <= 0) { q = o; break; } }
+  const O = unknownShores(R, h, seaReach(R)); { const K = landsOf(R).map(id => seaLands().find(l => l.id === id)).filter(l => l && l.fx && G.region[l.i] > 0); if (K.length && (bigWorld() || !O.length)) { const l = pick(K), j = nearestTile(l.fx, l.fy, 8, i => shipWater(i) && openSea(i)); if (j >= 0) for (const o of unknownShores(R, { i: j }, seaReach(R))) if (!O.some(q => q.reg === o.reg && q.t === o.t)) O.push(o); } }      /* and from an island they know they look on to the next */
+  const next = YEAR * (3.5 + rnd() * 5) / WONDERLUST[R.race]; let q = null, s = 0; for (const o of O) s += o.w = 1 / (30 + o.d); let z = rnd() * s; for (const o of O) { z -= o.w; if (z <= 0) { q = o; break; } }
   if (!q) { R.expS = S.time + next; if (!chance(0.3)) return; const W = G.W; for (let k = 0; k < 40 && !q; k++) { const a = rnd() * 6.283, l = seaReach(R) * (0.4 + rnd() * 0.4), x = Math.round(h.i % W + Math.cos(a) * l), y = Math.round(((h.i / W) | 0) + Math.sin(a) * l); if (x > 5 && y > 5 && x < W - 6 && y < G.H - 6 && shipWater(y * W + x)) q = { j: y * W + x, d: l, reg: 0, t: 0 }; } if (!q) return; }       // nothing left to find within reach, but somebody goes to look all the same
   const w = farWay(h.i, q.j); if (!w) return; dropGoal(c); if (!go(c, h.qx, h.qy, 'sail', b.id, 0, 4000)) return; R.expS = S.time + next;
   b.k = 'verkenner'; b.goal = { reg: q.reg, t: q.t, l: 0 }; b.way = w.p; b.st = 'laadt'; b.t0 = S.time; b.t = S.time + HOUR * 5; b.cap = c.id; b.to = 0; b.load = ''; b.amt = 0; b.want = 1 + callCrew(b, t, h, c, 3);
 }
 /* a merchant again */
-const asMerchant = b => { if (b.k !== 'visser') b.k = 'koopman'; b.goal = null; b.doom = 0; };
+const asMerchant = b => { if (b.k === 'verkenner' || b.k === 'kolonist') b.k = 'koopman'; b.goal = null; b.doom = 0; };
 function toUnknown(b, t, h) {
   if (!b.way || !wayOk(b.way)) return false; const l = wayLen(b.way), c = S.pById.get(b.cap), R = realmOf2(t); provisions(b, t, l / 280 * 2 + 2.5); course(b, b.way, null); b.saw = b.saw || [];
-  const risk = clamp(0.13 - 0.02 * (b.era || 0) + l * 0.00025 - (has(c, 'wijs') ? 0.05 : 0) + (b.r === RACE_GNOME ? 0.03 : b.r === RACE_ELF ? -0.03 : 0), 0.03, 0.22); b.doom = chance(risk) ? S.time + l / SHIPV[b.r] * (0.35 + rnd() * 1.4) : 0;
+  const risk = clamp(0.11 - 0.02 * (b.era || 0) + l * 0.00025 - (has(c, 'wijs') ? 0.05 : 0) + (b.r === RACE_GNOME ? 0.03 : b.r === RACE_ELF ? -0.03 : 0), 0.03, 0.22); b.doom = chance(risk) ? S.time + l / SHIPV[b.r] * (0.35 + rnd() * 1.4) : 0;
   life(c, `voer uit met ${inZin(b.n)} om nieuw land te zoeken`); if (R && fresh('uitvaart' + R.id, 9)) addLog('schip', `${fullName(c)} uit ${t.name} vaart met ${inZin(b.n)} de open zee op, op zoek naar nieuw land`, b.x, b.y, 2, c.id); return true;
 }
 /* is there open sea all around? */

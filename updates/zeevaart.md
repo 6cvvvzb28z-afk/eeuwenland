@@ -26,3 +26,12 @@ Thuis ruikt iedereen aan de vreemde plant die hij meebrengt: cacao, ananas, kane
 
 **1 jan. Koloniën.** Is het thuis vol of hebben mensen het zwaar? Dan stappen gezinnen op een schip naar zo'n nieuw land. Ze kiezen een goede baai, springen aan land en bouwen een dorp in hun eigen stijl. Het heet dan bijvoorbeeld Nieuw-Hazelhout of Groot-Slachtrots.
 De moederstad stuurt in de eerste jaren schepen met eten, gereedschap en nieuwe mensen. Terug gaan dingen die thuis niet groeien.
+
+**1 jan. Wie er al woont.** Niet elk nieuw land is leeg. Wonen er al anderen, dan komen die kijken. Soms laten ze de kolonisten zien waar de beste vis zit. Soms staan er 's nachts mannen met fakkels bij de poort.
+
+**1 jan. Vaste lijnen over de oceaan.** Twee havens ver uit elkaar kunnen afspreken dat er altijd schepen tussen hen varen. Zo'n lijn krijgt een naam, zoals de Zeven Golven, de Kaneelvaart of de Aardappelvaart. Van ver zie je hem als een stippellijn op de zee, met de schepen erop.
+De schepen wachten op elkaar en varen samen uit. Is het oorlog, dan gaat er een oorlogsschip mee: een konvooi.
+Op Terra liggen twee werelddelen aan weerskanten van de oceaan. Ontdekkers varen nu van eiland naar eiland, steeds verder. Zo kunnen volken elkaar na jaren voor het eerst vinden.
+
+**1 jan. Vrij worden.** Na een paar generaties wil een kolonie zelf beslissen. Eerst mopperen de mensen. Dan willen ze geen belasting meer betalen, en op een dag hangt er een eigen vlag uit het raam.
+Is de vorst thuis mild, dan laat hij ze gaan en vieren ze het samen. Is hij streng, dan stuurt hij zijn vloot. Daarna viert de kolonie elk jaar dat ze vrij is.
