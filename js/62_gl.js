@@ -78,7 +78,7 @@ vec3 madeFront(float k,vec2 p,float v,float h,float n3){
 vec3 seaCol(vec2 p,float d,float temp,float n1,float n3,float lake,out float lt){
   // the shape of the floor in the light from the west, as on land
   vec2 o=vec2(.8,0.), q=p+(vec2(n1,n3)-.5)*.5; vec2 sg=vec2(texture(uE,(q+o.xy)/uWorld).r-texture(uE,(q-o.xy)/uWorld).r,texture(uE,(q+o.yx)/uWorld).r-texture(uE,(q-o.yx)/uWorld).r)*(255./1.6*.115)*smoothstep(1.,9.,d);
-  float li=clamp(dot(normalize(vec3(-sg,1.)),vec3(-.60,.26,.756))/.756-1.,-.55,.40), gr=h21(floor(p*32.)+5.); li=floor(li*8.+.5+(gr-.5)*.7)/8.; lt=li;
+  float li=clamp(dot(normalize(vec3(-sg,1.)),vec3(-.60,.26,.756))/.756-1.,-.55,.40), gr=h21(floor(p*32.)+5.); li=floor(li*8.+.5+(gr-.5)*.7)/8.; li*=mix(smoothstep(.6,3.2,uS),1.,smoothstep(44.,12.,d))*smoothstep(-2.,4.,min(min(p.x,p.y),min(uWorld.x-p.x,uWorld.y-p.y))); lt=li;      /* from very far away, and beyond the edge of the map, the deep floor is smooth */
   // what lies there: sand, fields of sea grass, rocks, and coral where the water is warm
   vec2 w=p+vec2(sin(p.y*3.1+uTime*1.1),sin(p.x*2.7-uTime*.9))*.03*smoothstep(8.,18.,uS); float nr=smoothstep(3.5,10.,uS); vec3 fl=mix(det(w,5.),vec3(.84,.92,.90),.50)*mix(vec3(1.),vec3(.80,.86,.84),lake)*mix(vec3(1.),vec3(.66,.74,.82),smoothstep(12.,46.,d));
   float a=vn(p*.42+17.)*.66+vn(p*1.7+5.)*.34, ga=smoothstep(.60,.66,a+(gr-.5)*.07)*smoothstep(3.5,6.,d)*smoothstep(40.,24.,d); fl=mix(fl,vec3(.20,.46,.33)*(.74+.5*h21(floor(w*vec2(16.,9.)))),ga*mix(.36,.72,nr)*(1.-lake*.55));

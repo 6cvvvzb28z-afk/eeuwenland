@@ -8,7 +8,7 @@
    bed zit werk sta bid vee berg [[x, y, side]], haard kook wieg deur trap tap podium altaar troon juf aambeeld [x, y], licht [[x, y]] */
 const Binnen = { on: typeof BINNENART !== 'undefined', all: false, one: 0, K: 0.62, min: 11 };      // on: the pictures of the rooms are in this version (js/56_binnen.js)
 const inPic = q => { if (q.i === undefined) { let n = ''; for (const k in Spr) if (Spr[k] === q.s) { n = k; break; } q.i = Spr[n + '_in'] || null; q.im = q.i ? SprM[n + '_in'] || {} : null; } return q.i; };
-App.canOpen = b => { const q = b && b.prog >= 1 && !b.fire && bSprite(b); return !!(q && inPic(q)); };
+App.canOpen = b => { const q = Binnen.on && b && b.prog >= 1 && !b.fire && bSprite(b); return !!(q && inPic(q)); };
 App.binnen = function (id) { Binnen.one = Binnen.one === id ? 0 : id; const b = Binnen.one && S.bById.get(id); if (b) { App.follow(0); View.fly(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5, clamp(View.s, 30, View.max)); } return !!Binnen.one; };
 App.daken = function (on) { Binnen.all = on === undefined ? !Binnen.all : !!on; if (Binnen.all && View.s < 15) View.fly(View.x, View.y, 20); return Binnen.all; };
 
@@ -20,11 +20,11 @@ const inSpots = (M, k) => { const q = M[k]; return !q || !q.length ? null : type
 /* the people of an open house, each at his own place. Whoever goes somewhere else walks there, over the ladder when it is on another floor */
 function inPeople(b, q, x, y, big, now, dt) {
   const M = q.im, T = b._in || (b._in = { L: [], t: -9, at: new Map() }); if (now - T.t > 0.4 || now < T.t) { T.t = now; T.L = houseLife(b); const here = new Set(T.L.map(z => z.p.id)); for (const id of T.at.keys()) if (!here.has(id)) T.at.delete(id); }
-  const px = pt => x + (pt[0] - q.i[4]) * big / 32, pz = pt => (q.i[5] - pt[1]) * big / 32, used = new Set(), door = M.deur || [q.i[4], q.i[5]], out = [];
+  const px = pt => x + (pt[0] - q.i[4]) * big / 32, pz = pt => (q.i[5] - pt[1]) * big / 32, used = new Set(), door = (inSpots(M, 'deur') || [[q.i[4], q.i[5] - 1]])[0], trap = (inSpots(M, 'trap') || [null])[0], out = [];
   /* who keeps doing the same keeps his place; then the others choose */
   for (const z of T.L) { const a = T.at.get(z.p.id); if (a && a.k === z.k && a.spot) used.add(a.spot); } for (const z of T.L) { let a = T.at.get(z.p.id); if (a && a.k === z.k && a.spot) continue; let spot = null; for (const w of INWHERE[z.k] || INWHERE.sta) { const S0 = inSpots(M, w); if (!S0) continue; spot = S0.find(s => !used.has(s)); if (spot) break; } if (!spot) { const S0 = inSpots(M, 'sta') || inSpots(M, 'zit') || [[door[0], door[1]]]; spot = S0.find(s => !used.has(s)) || S0[z.p.id % S0.length]; } used.add(spot); if (!a) { a = { x: px(door), z: pz(door), o: Object.create(z.p) }; if (T.fresh !== 0) { a.x = px(spot); a.z = pz(spot); } T.at.set(z.p.id, a); } a.k = z.k; a.spot = spot; } T.fresh = 0;
   for (const z of T.L) {
-    const a = T.at.get(z.p.id), o = a.o, tx = px(a.spot), tz = pz(a.spot), v = dt * (App.paused ? 0 : 1.15) * Math.min(3, App.speed || 1); let go = false; if (Math.abs(tz - a.z) > 0.12) { const lx = M.trap ? px(M.trap) : tx, d = lx - a.x; go = true; if (Math.abs(d) > 0.06) { a.x += Math.sign(d) * Math.min(v, Math.abs(d)); o.dir = d > 0 ? 1 : -1; } else a.z += Math.sign(tz - a.z) * Math.min(v, Math.abs(tz - a.z)); } else { a.z = tz; const d = tx - a.x; if (Math.abs(d) > 0.05) { go = true; a.x += Math.sign(d) * Math.min(v, Math.abs(d)); o.dir = d > 0 ? 1 : -1; } else a.x = tx; }
+    const a = T.at.get(z.p.id), o = a.o, tx = px(a.spot), tz = pz(a.spot), v = dt * (App.paused ? 0 : 1.15) * Math.min(3, App.speed || 1); let go = false; if (Math.abs(tz - a.z) > 0.12) { const lx = trap ? px(trap) : tx, d = lx - a.x; go = true; if (Math.abs(d) > 0.06) { a.x += Math.sign(d) * Math.min(v, Math.abs(d)); o.dir = d > 0 ? 1 : -1; } else a.z += Math.sign(tz - a.z) * Math.min(v, Math.abs(tz - a.z)); } else { a.z = tz; const d = tx - a.x; if (Math.abs(d) > 0.05) { go = true; a.x += Math.sign(d) * Math.min(v, Math.abs(d)); o.dir = d > 0 ? 1 : -1; } else a.x = tx; }
     const face = z.q && T.at.get(z.q.id); if (!go) o.dir = face && Math.abs(face.x - a.x) > 0.05 ? (face.x > a.x ? 1 : -1) : a.spot[2] ? (a.spot[2] < 0 ? -1 : 1) : hash2(z.p.id, 3) < 0.5 ? 1 : -1;
     o.x = a.x; o.y = y + 0.01; o._z = a.z; o._k = Binnen.K * big; o.act = go ? A.WALK : INPOSE[z.k] === undefined ? A.IDLE : INPOSE[z.k]; o.path = go ? [0] : null; o.ph = now * 1.9 + z.p.id; o.inside = 0; o.held = 0; o.g = ''; o.cn = 0; o.bn = 0; o.trip = null; o._hat = z.k === 'troon' ? 1 : 0; o._say = z.k === 'ruzie' ? 'fight' : z.k === 'stil' ? 'sad' : z.k === 'hoor' ? '' : undefined; out.push(o);
   } return out;
@@ -33,10 +33,10 @@ const _inShown = [];            // whoever was drawn in an open house this frame
 /* called for every building that is in sight, just after its own picture */
 function binnenDraw(b, q, x, y, big, B, F, L, now, dt, night, s) {
   const want = s >= Binnen.min && !b.fire && (Binnen.all || Binnen.one === b.id) && inPic(q) ? 1 : 0; let k = b._open || 0; if (!want && !k) return; k = clamp(k + (want ? dt * 2.6 : -dt * 3.4), 0, 1); b._open = k; if (!k) { b._in = undefined; return; } if (!q.i) return;
-  const M = q.im, at = pt => [x + (pt[0] - q.i[4]) * big / 32, (q.i[5] - pt[1]) * big / 32], e = k * k * (3 - 2 * k), a = Math.min(255, e * 400) | 0; B.add(q.i, x, y - 0.03, 0, big, 0, 0, 0, 0, a, WHITE, 0, 0, 0, 0, BIAS0 + 1);
+  const M = q.im, haard = inSpots(M, 'haard'), at = pt => [x + (pt[0] - q.i[4]) * big / 32, (q.i[5] - pt[1]) * big / 32], e = k * k * (3 - 2 * k), a = Math.min(255, e * 400) | 0; B.add(q.i, x, y - 0.03, 0, big, 0, 0, 0, 0, a, WHITE, 0, 0, 0, 0, BIAS0 + 1);
   if (k < 1) B.add(q.s, x, y - 0.02, e * 1.1, big, 0, 0, 0, 0, (1 - e) * 255 | 0, WHITE, 0, 0, 0, 0, BIAS0 + 5);      /* the front goes up and fades */
-  if (k < 0.4) return; const lamp = 0.35 + night * 0.65; if (Bf.lights.length < 1400) L.push(x, y - 0.5, 1.5 + b.w * 0.75, 0, 1, 0.80, 0.52, night * 0.62 * e);
-  if (M.haard && (night > 0.1 || Bf.w > 0.3 || (b._in && b._in.L.some(z => z.k === 'kook' || z.k === 'vuur')))) { const [hx, hz] = at(M.haard), f = Spr['fx_flame_' + ((now * 9 + b.id) & 3)]; if (f) B.add(f, hx, y + 0.005, hz, big * 0.42, 0, 2, 0, 0, a, WHITE, 0, 0, 0, 0, BIAS0); if (Bf.lights.length < 1400) L.push(hx, y - hz * 0.8, 1.7, 0, 1, 0.58, 0.24, lamp * 0.5 * (0.9 + 0.1 * Math.sin(now * 9 + b.id))); }
+  if (k < 0.4) return; const lamp = 0.35 + night * 0.65; if (Bf.lights.length < 1400) L.push(x, y - 0.5, 1.3 + b.w * 0.55, 0, 1, 0.82, 0.58, night * 0.40 * e);
+  if (haard && (night > 0.1 || Bf.w > 0.3 || (b._in && b._in.L.some(z => z.k === 'kook' || z.k === 'vuur')))) { const [hx, hz] = at(haard[0]), f = Spr['fx_flame_' + ((now * 9 + b.id) & 3)]; if (f) B.add(f, hx, y + 0.005, hz, big * 0.42, 0, 2, 0, 0, a, WHITE, 0, 0, 0, 0, BIAS0); if (Bf.lights.length < 1400) L.push(hx, y - hz * 0.8, 1.7, 0, 1, 0.58, 0.24, lamp * 0.5 * (0.9 + 0.1 * Math.sin(now * 9 + b.id))); }
   if (M.licht && night > 0.08 && Spr.fx_glow) for (const pt of M.licht) { const [lx, lz] = at(pt); F.add(Spr.fx_glow, lx, y, lz, big * 0.16, 0, 2, 0, 0, 190 * e | 0, rgbA(255, 214, 130), 0, 0, 0, 0, BIAS0 + 9); }
   for (const o of inPeople(b, q, x, y, big, now, dt)) { personSprites(o, B, F, now, s); _inShown.push(o); }
 }
