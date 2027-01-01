@@ -35,6 +35,8 @@ const houseOf = p => { const q = typeof p === 'number' ? S.pById.get(p) || treeR
 /* forms of government where the throne stays in the family */
 const INHERITS = { stam: 1, kroon: 1, heer: 1 }, inherits = r => !!r && !r.mini && !!INHERITS[r.gov ? r.gov.k : 'stam'];
 const reignedIn = (h, id) => h.thr.some(z => z.p === id);
+/* who wears the crown: the ruler, or the child for whom a regent rules (r.reg, 49_troon.js) */
+const crownId = r => r.reg && S.pById.has(r.reg.k) ? r.reg.k : r.ruler, crownOf = r => S.pById.get(crownId(r)) || null;
 /* the realms where this house sits on the throne at this moment. Somebody of a house can also be chosen (consul, eldest): that is an office, not a throne */
 const thronesOf = h => h.thr.filter(z => !z.t && INHERITS[z.k]), officesOf = h => h.thr.filter(z => !z.t && !INHERITS[z.k]);
 const houseFolk = h => S.people.filter(p => p.hu === h.id);
@@ -81,14 +83,18 @@ function houseBaby(c, m, f) {
   const a = m && houseBy(m.hu), b = f && houseBy(f.hu); if (!a && !b) return; const v = (h, p) => !h || h.end ? -1 : (p.job === 'vorst' ? 4 : 0) + (thronesOf(h).length ? 2 : 0) + hash2(c.id, h.id), h = v(a, m) >= v(b, f) ? a : b; if (!h || h.end) return;
   const g = gradeOf(c, h); if (g > 1 && houseFolk(h).length >= (g > 2 ? 6 : HOUSESIZE)) return; c.hu = h.id;
 }
-{ const f = birth; birth = function (p, t) { const n = p.kids.length, out = f(p, t); for (const q of p.kids.slice(n)) { const c = S.pById.get(q.id); if (c) houseBaby(c, p, c.pa && kinOf(c.pa)); } return out; }; }
+/* no two living brothers or sisters of such a family with the same first name: later on they may both want the throne */
+function namesAround(p) { const h = p.spouse && S.pById.get(p.spouse), o = new Set(); if (!p.hu && !(h && h.hu)) return null; for (const q of [p, h]) if (q) { o.add(q.name); for (const c of q.kids) if (S.pById.has(c.id)) o.add(c.n); } return o; }
+{ const f = birth; birth = function (p, t) { const n = p.kids.length, taken = namesAround(p), first1 = firstName; if (taken) firstName = (race, male) => { let s = first1(race, male); for (let g = 0; g < 8 && taken.has(s); g++) s = first1(race, male); taken.add(s); return s; }; let out; try { out = f(p, t); } finally { firstName = first1; } for (const q of p.kids.slice(n)) { const c = S.pById.get(q.id); if (c) houseBaby(c, p, c.pa && kinOf(c.pa)); } return out; }; }
 
 /* ------------------------------------------------------------------ the throne */
+/* what somebody would be called as a ruler of this realm */
+function titleFor(r, p) { const a = r.gov && GOVT[r.gov.k], q = a && (a[p.race] || a[0]) || RULER[p.race]; return q[p.male ? 0 : 1]; }
 /* somebody rules this realm (from now on): keeps the list of reigns right, and gives him a house when he needs one */
 function throneTaken(r, p) {
-  if (r.mini) return; const now = S.time; for (const h of S.houses || []) for (const z of h.thr) if (z.r === r.id && !z.t && z.p !== p.id) { z.t = now; z.e = S.pById.has(z.p) ? 'af' : 'dood'; }
+  if (r.mini) return; p = r.reg && S.pById.get(r.reg.k) || p; const now = S.time; for (const h of S.houses || []) for (const z of h.thr) if (z.r === r.id && !z.t && z.p !== p.id) { z.t = now; z.e = S.pById.has(z.p) ? 'af' : 'dood'; }
   let h = houseBy(p.hu); if (!h) { if (!inherits(r)) return; h = newHouse(p, r); } let z = h.thr.find(q => q.r === r.id && q.p === p.id && !q.t); if (!z) h.thr.push(z = { r: r.id, n: '', p: p.id, m: fullName(p), j: '', k: '', f: Math.min(now, r.since || now), t: 0, e: '' });
-  z.n = r.name; z.j = jobName(p); z.k = r.gov ? r.gov.k : 'stam';
+  z.n = r.name; z.j = p.job === 'vorst' ? jobName(p) : titleFor(r, p); z.k = r.gov ? r.gov.k : 'stam';
 }
 { const f = crown; crown = function (r, p) { const out = f(r, p); throneTaken(r, p); return out; }; }
 
@@ -97,7 +103,7 @@ function housesDay() {
   if (!S.houses) { S.houses = []; S.tree = S.tree || {}; } const n = new Map(); for (const p of S.people) if (p.hu) n.set(p.hu, (n.get(p.hu) || 0) + 1);
   for (const r of S.realms) if (r.alive && !r.mini && r.ruler) { const k = S.pById.get(r.ruler); if (k) throneTaken(r, k); }
   for (const h of S.houses) {
-    for (const z of h.thr) if (!z.t) { const r = S.rById.get(z.r); if (!r || !r.alive || r.ruler !== z.p) { z.t = S.time; z.e = !r || !r.alive ? 'rijk' : S.pById.has(z.p) ? 'af' : 'dood'; } }
+    for (const z of h.thr) if (!z.t) { const r = S.rById.get(z.r); if (!r || !r.alive || crownId(r) !== z.p) { z.t = S.time; z.e = !r || !r.alive ? 'rijk' : S.pById.has(z.p) ? 'af' : 'dood'; } }
     if (!h.end && !n.get(h.id) && !houseFolk(h).length) { h.end = S.time; const z = h.thr[h.thr.length - 1], c = z && S.rById.get(z.r), t = c && S.tById.get(c.cap); if (z && (h.thr.length > 2 || h.thr.some(q => q.k !== 'stam'))) addLog('ziel', `${HN_(h)} is uitgestorven. ${cap1(z.j)} ${z.m} was de laatste op de troon`, t ? t.x : 0, t ? t.y : 0, 2); }
   }
   // a small family that ruled one tribe and died out long ago is forgotten
@@ -139,7 +145,7 @@ function personShort(id, h) {
 }
 /* who would follow the ruler now, as far as anybody can tell: {id, how} or null */
 function heirOf(r) {
-  const k = r && S.pById.get(r.ruler), h = k && houseBy(k.hu); if (!h || !inherits(r)) return null; const L = k.kids.map(c => S.pById.get(c.id)).filter(q => q && !q.prophet).sort((a, b) => a.born - b.born), c = L.find(isAdult) || L[0] || houseFolk(h).filter(q => q !== k && isAdult(q) && !isOld(q)).sort((a, b) => a.born - b.born)[0]; return c ? { id: c.id, how: kinWord(c, k) || 'verwant' } : null;
+  const k = r && crownOf(r), h = k && houseBy(k.hu); if (!h || !inherits(r)) return null; const L = k.kids.map(c => S.pById.get(c.id)).filter(q => q && !q.prophet).sort((a, b) => a.born - b.born), c = L.find(isAdult) || L[0] || houseFolk(h).filter(q => q !== k && isAdult(q) && !isOld(q)).sort((a, b) => a.born - b.born)[0]; return c ? { id: c.id, how: kinWord(c, k) || 'verwant' } : null;
 }
 /* since when this house has held that throne without a break */
 function seatSince(h, r) { const L = h.thr.filter(z => z.r === r).sort((a, b) => b.f - a.f); let f = L[0].f; for (const z of L.slice(1)) { if (f - z.t > YEAR * 1.5) break; f = z.f; } return f; }

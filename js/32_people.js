@@ -302,7 +302,7 @@ function goDate(p, t) {
 const kin = (p, q) => !!((p.ma && (p.ma === q.ma || p.ma === q.id)) || (p.pa && (p.pa === q.pa || p.pa === q.id)) || q.ma === p.id || q.pa === p.id || (p.gp && ((q.ma && p.gp.includes(q.ma)) || (q.pa && p.gp.includes(q.pa)) || p.gp.includes(q.id))) || (q.gp && ((p.ma && q.gp.includes(p.ma)) || (p.pa && q.gp.includes(p.pa)) || q.gp.includes(p.id))));
 const cousins = (p, q) => !!(p.gp && q.gp && p.gp.some(g => q.gp.includes(g)));
 const fancies = p => hash2(p.id, 404) < 0.05 ? p.male : 1 - p.male;
-const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6 && !(p.ln && typeof lineKeeps === 'function' && lineKeeps(p));
+const isFree = p => !p.spouse && !p.love && isAdult(p) && !p.army && !p.trek && !p.trip && p.grief < S.time && ageOf(p) < RACES[p.race].life * 0.6 && !(p.ln && typeof lineKeeps === 'function' && lineKeeps(p)) && !(p.hu && typeof royalKept === 'function' && royalKept(p));
 /* how well two single people fit; -1 = never */
 function fitScore(p, q) {
   if (p.id === q.id || fancies(p) !== q.male || fancies(q) !== p.male || kin(p, q)) return -1; const gap = Math.abs(p.born - q.born) / YEAR / RACES[p.race].adult; if (gap > 1.1) return -1;

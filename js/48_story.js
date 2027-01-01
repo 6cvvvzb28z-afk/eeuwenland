@@ -22,7 +22,7 @@ const storyTitle = () => `De kronieken van ${S.title || 'de wereld'}`;
 
 const story = (() => {
   const TEL = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf'], tel = n => TEL[n] || fmt(n), lijst = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' en ' + a[a.length - 1];
-  const TITEL = /^(Koning|Koningin|Woudheer|Woudvrouwe|Bergkoning|Bergkoningin|Krijgsheer|Krijgsvrouwe|Oudste|Stamhoofd|Woudhoeder|Woudhoedster|Klanhoofd|Dorpsoudste|Raadsoudste|Consul|Eerste burger|Gildemeester|Gildemeesteres|Hogepriester|Hogepriesteres|Generaal|Pijlheer|Pijlvrouwe|Hamermeester|Hamermeesteres|Opperkrijgsheer|Opperkrijgsvrouwe|Opperkabouter|Profeet|Dorpshoofd)\b/;
+  const TITEL = /^(Koning|Koningin|Woudheer|Woudvrouwe|Bergkoning|Bergkoningin|Krijgsheer|Krijgsvrouwe|Oudste|Stamhoofd|Woudhoeder|Woudhoedster|Klanhoofd|Dorpsoudste|Raadsoudste|Consul|Eerste burger|Gildemeester|Gildemeesteres|Hogepriester|Hogepriesteres|Generaal|Pijlheer|Pijlvrouwe|Hamermeester|Hamermeesteres|Opperkrijgsheer|Opperkrijgsvrouwe|Opperkabouter|Profeet|Dorpshoofd|Prins|Prinses|Jonker|Jonkvrouw|Krijgszoon|Krijgsdochter)\b/;
   const VROUW = /^(koningin|woudvrouwe|bergkoningin|krijgsvrouwe|woudhoedster|gildemeesteres|hogepriesteres|pijlvrouwe|hamermeesteres|opperkrijgsvrouwe)\b/i, lc = s => TITEL.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
   const SOORT = { schuur: 1, boerderij: 1, molen: 1, herberg: 1, smederij: 1, school: 1, markt: 1, haven: 1, mijn: 1, kazerne: 1, tempel: 1, kathedraal: 1 };
   /* what a war was about, as the end of "Het begon met ..." */
@@ -210,6 +210,26 @@ const story = (() => {
     [/^Het bondgenootschap tussen (.+) en (.+) is verbroken$/, 'breuk', 2.2, m => ({ one: [`het bondgenootschap tussen ${m[1]} en ${m[2]}`, 'brak', ''] })],
     [/^(.+) ontmoet (.+)$/, 'ontmoet', 1.8, (m, e, t) => ({ one: t.v([[`verkenners van ${m[1]}`, 'zagen', `in de verte rook. Het was ${m[2]}`], [`${m[1]} en ${m[2]}`, 'stonden', 'voor het eerst oog in oog']]) })],
     [/^Eerste handel tussen (.+) en (.+): (.+) voor (.+)$/, 'handel', 1.8, (m, e, t) => ({ w: t.first('handel') ? 5 : 1.4, one: [`${m[1]} en ${m[2]}`, 'ruilden', `voor het eerst ${m[3]} tegen ${m[4]}`] })],
+    // courts and weddings (49_bruiloft.js)
+    [/^Koninklijke bruiloft in (.+): (.+) trouwt met (.+)$/, 'trouw', 4.6, (m, e, t) => ({ one: t.v([[lc(m[2]), 'trouwde', `in ${m[1]} met ${m[3]}`], [`heel ${m[1]}`, 'danste', `toen ${lc(m[2])} trouwde met ${m[3]}`]]) })],
+    [/^(.+) en (.+) waren vijanden\. De bruiloft van (.+) en (.+) maakt er vrienden van$/, 'hof', 3, m => ({ one: [`de bruiloft van ${m[3]} en ${m[4]}`, 'maakte', `vrienden van ${m[1]} en ${m[2]}, die vijanden waren`] })],
+    [/^Nog in de kinderjaren beloofd: (.+) uit (.+) en (.+) uit (.+) trouwen als ze groot zijn$/, 'hof', 2.2, m => ({ one: [`${m[1]} uit ${m[2]} en ${m[3]} uit ${m[4]}`, 'werden', 'als kinderen aan elkaar beloofd'] })],
+    [/^(.+) en (.+) zijn groot geworden\. De belofte van vroeger gaat door$/, 'hof', 1.5, m => ({ one: [`${m[1]} en ${m[2]}`, 'waren', 'groot geworden, en de oude belofte ging door'] })],
+    [/^De dwergen van (.+) tellen het goud uit (.+) na en schudden hun hoofd\. Geen huwelijk tussen (.+) en (.+)$/, 'hof', 1.8, m => ({ one: [`de dwergen van ${m[1]}`, 'vonden', `het goud uit ${m[2]} te weinig. ${m[3]} en ${m[4]} trouwden niet`] })],
+    [/^De elfen van (.+) kijken naar de sterren en zeggen nee\. Geen huwelijk tussen (.+) en (.+)$/, 'hof', 1.6, m => ({ one: [`de elfen van ${m[1]}`, 'keken', `naar de sterren en zeiden nee. ${m[2]} en ${m[3]} trouwden niet`] })],
+    [/^Geen huwelijk: (.+) wijst (.+) uit (.+) af$/, 'hof', 1.6, m => ({ one: [m[1], 'wees', `${m[2]} uit ${m[3]} af. Aan het hof praatte men er nog lang over`] })],
+    [/^De dwergen van (.+) willen (\d+) goud zien voor (.+) trouwt\. In (.+) laden ze de kar$/, 'hof', 1.6, m => ({ one: [`de dwergen van ${m[1]}`, 'vroegen', `${m[2]} goud voor de hand van ${m[3]}, en ${m[4]} betaalde`] })],
+    [/^De sterren staan goed, zeggen de elfen van (.+): (.+) trouwt met (.+) uit (.+)$/, 'hof', 1.6, m => ({ one: [`de elfen van ${m[1]}`, 'lazen', `in de sterren dat ${m[2]} met ${m[3]} uit ${m[4]} moest trouwen`] })],
+    [/^(.+) en (.+) tekenen een huwelijksverdrag: (.+) en (.+) gaan trouwen$/, 'hof', 1.8, m => ({ one: [`${m[1]} en ${m[2]}`, 'tekenden', `een huwelijksverdrag voor ${m[3]} en ${m[4]}`] })],
+    [/^(.+) en (.+) vinden elkaar leuk\. Half (.+) loopt mee naar de bruiloft in (.+)$/, 'hof', 1.8, m => ({ one: [`half ${m[3]}`, 'liep', `mee naar ${m[4]}, omdat ${m[1]} en ${m[2]} elkaar leuk vonden`] })],
+    [/^(.+) uit (.+) gaat naar (.+), om in de kring te vechten voor (.+)$/, 'hof', 1.5, m => ({ one: [`${lc(m[1])} uit ${m[2]}`, 'ging', `naar ${m[3]} om te vechten voor ${m[4]}`] })],
+    [/^(.+) wint in de kring van (.+) en mag trouwen met (.+)$/, 'hof', 2.4, m => ({ one: [lc(m[1]), 'won', `het gevecht in de kring van ${m[2]}, en mocht trouwen met ${m[3]}`] })],
+    [/^(.+) gaat neer in de kring van (.+)\. (.+) trouwt niet$/, 'hof', 2.2, m => ({ one: [lc(m[1]), 'ging', `neer in de kring van ${m[2]}, en ${m[3]} trouwde niet`] })],
+    [/^(.+) haalt de bruiloft met (.+) niet\. De belofte vervalt$/, 'hof', 1.6, m => ({ one: [m[1], 'stierf', `nog voor de bruiloft met ${m[2]}`] })],
+    [/^Geen bruiloft in (.+): (.+) is gestorven\. (.+) blijft alleen achter$/, 'hof', 2.4, m => ({ one: [m[2], 'stierf', `vlak voor de bruiloft in ${m[1]}. ${m[3]} bleef alleen achter`] })],
+    [/^Geen bruiloft voor (.+) en (.+): (.+)\. (.+) en (.+) vergeten dat niet snel$/, 'hof', 2.4, m => ({ one: [`de belofte tussen ${m[1]} en ${m[2]}`, 'brak', `${/oorlog/.test(m[3]) ? 'door de oorlog' : /hoven/.test(m[3]) ? 'omdat de hoven niet meer met elkaar spraken' : /vreemden/.test(m[3]) ? 'omdat het hof geen vreemden meer wilde' : 'omdat een van de twee met een ander trouwde'}. ${m[4]} en ${m[5]} vergaten dat niet snel`] })],
+    [/^(.+) van (.+) wil geen huwelijken met vreemden meer$/, 'hof', 1.6, m => ({ one: [`${lc(m[1])} van ${m[2]}`, 'wilde', 'geen huwelijken met vreemden meer'] })],
+    [/^Getroffen door een liefdespijl: (.+) en (.+) willen met elkaar trouwen$/, 'hemel', 5, m => ({ one: [`${m[1]} en ${m[2]}`, 'werden', 'op slag verliefd, al hadden ze elkaar nog nooit gezien'] })],
     [/^Koninklijk huwelijk: (.+) en (.+) verbinden (.+) en (.+)$/, 'trouw', 4.5, m => ({ one: [`${m[1]} en ${m[2]}`, 'trouwden', `met elkaar. Zo werden ${m[3]} en ${m[4]} familie`] })],
     [/^(.+) trouwt met (.+) in (.+)$/, 'trouw', 1.6, m => ({ one: [lc(m[1]), 'trouwde', `met ${m[2]} in ${m[3]}`] })],
     [/^(.+) en (.+) zijn getrouwd in (.+)$/, 'trouw', 1.6, m => ({ one: [`${m[1]} en ${m[2]}`, 'trouwden', `in ${m[3]}`] })],
