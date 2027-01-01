@@ -82,7 +82,7 @@ vec3 seaCol(vec2 p,float d,float temp,float n1,float n3,float lake,out float lt)
   // what lies there: sand, fields of sea grass, rocks, and coral where the water is warm
   vec2 w=p+vec2(sin(p.y*3.1+uTime*1.1),sin(p.x*2.7-uTime*.9))*.03*smoothstep(8.,18.,uS); float nr=smoothstep(3.5,10.,uS); vec3 fl=mix(det(w,5.),vec3(.84,.92,.90),.50)*mix(vec3(1.),vec3(.80,.86,.84),lake)*mix(vec3(1.),vec3(.66,.74,.82),smoothstep(12.,46.,d));
   float a=vn(p*.42+17.)*.66+vn(p*1.7+5.)*.34, ga=smoothstep(.60,.66,a+(gr-.5)*.07)*smoothstep(3.5,6.,d)*smoothstep(40.,24.,d); fl=mix(fl,vec3(.20,.46,.33)*(.74+.5*h21(floor(w*vec2(16.,9.)))),ga*mix(.36,.72,nr)*(1.-lake*.55));
-  float b=vn(p*.9+51.)*.6+vn(p*3.1+9.)*.4, ra=smoothstep(.71,.74,b)*smoothstep(1.5,3.5,d)*mix(.3,1.,nr); fl=mix(fl,det(w,16.)*vec3(.74,.80,.88),ra*.85);
+  float b=vn(p*.9+51.)*.6+vn(p*3.1+9.)*.4, ra=smoothstep(.735,.77,b)*smoothstep(1.5,3.5,d)*mix(.3,1.,nr); fl=mix(fl,det(w,16.)*vec3(1.02,1.06,1.10)+.05,ra*.62);
   float c=vn(p*1.05+80.)*.55+vn(p*3.7+3.)*.45, ca=smoothstep(.62,.66,c)*smoothstep(.60,.70,temp)*smoothstep(3.,5.,d)*smoothstep(30.,18.,d)*(1.-ra)*(1.-lake)*mix(.4,1.,nr); if(ca>.01){ float h=vn(w*1.9+4.); fl=mix(fl,(h<.42?vec3(.97,.50,.50):h<.60?vec3(.98,.70,.38):vec3(.96,.90,.66))*(.80+.30*h21(floor(w*32.)+3.)),ca*step(.55,vn(w*6.3+11.))); }
   float d2=max(0.,floor(d/3.+(gr-.5)*.8+.5)*3.); vec3 tr=exp(-d2*vec3(.150,.042,.023)), wc=mix(mix(vec3(.12,.65,.82),vec3(.17,.51,.83),lake),vec3(.060,.215,.455),smoothstep(4.,70.,d2));
   return fl*(1.+li*.95)*tr+wc*(1.-tr)*(1.+li*.62*exp(-d2*.011));

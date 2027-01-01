@@ -92,6 +92,16 @@
     if (oud === null) { UI.refresh(true); UI.toast('Dat moment ging niet open. Je wereld is nog zoals hij was.', 4000); return; } play(); App.setSpeed(1); UI.toast(`Het is weer jaar ${fmt(r.y)}. Kies deze keer anders.` + (oud ? ` Bij Werelden vind je ${oud}.` : ''), 6500, 'zandloper');
   }
 
+  /* ================================================================ the film of a growing town (js/61_groei.js): the whole screen, the year large, and at the end the film to keep */
+  function groeiFilm(id) {
+    const t = S.tById.get(id); if (!t || Groei.on || App.busy) return; const ui = document.getElementById('ui'), jr = el('b', 'jr', fmt(yearOf(t.founded))), nm = el('b', '', t.name), zin = el('small'), bar = el('i'), weg = lab(btn('tile sq gfx', () => { App.groeiStop(); }, icon('sluit', 20)), 'Stop de film'), onder = el('div', 'gfo', jr, el('span', 'gft', nm, zin)), box = el('div', 'groeif', weg, onder, el('span', 'gfb', bar)); let was = '';
+    Sheet.close(); App.select(null); UI.refresh(true); ui.append(box); ui.classList.add('groeit'); document.body.classList.add('groeit'); const dicht = () => { box.remove(); ui.classList.remove('groeit'); document.body.classList.remove('groeit'); UI.refresh(true); };
+    zin.textContent = 'De eerste kaart wordt opgezocht…'; raf2().then(() => App.groei(id, {
+      tell(j, n, r, q) { jr.textContent = fmt(j); if (r !== was) { was = r; zin.textContent = r; } bar.style.width = q * 100 + '%'; },
+      klaar(f, ok) { if (!ok) { dicht(); return; } weg.hidden = true; bar.parentNode.hidden = true; const k = el('div', 'gfk', f ? btn('knop eerst', async () => { const r = await App.shareFile(f); if (r === 'bewaard') zin.textContent = 'De film staat bij je downloads.'; else if (r === 'gedeeld') zin.textContent = 'Bewaard.'; }, icon('bestand', 20, 'op'), el('span', '', 'Bewaar de film')) : null, btn('knop', () => { dicht(); groeiFilm(id); }, icon('terug', 20), el('span', '', 'Nog een keer')), btn('knop', dicht, 'Klaar')); box.classList.add('af'); box.append(k); if (!f) zin.textContent = 'Zo groeide ' + t.name + '.'; },
+    }));
+  }
+
   const DRAW = {
     /* ------------------------------------------------ the history of the world as a small book */
     verhaal(V) {
@@ -360,6 +370,8 @@
     plea(id) { const v = pleaView(id); if (!v) return; UI.hush(); if (App.tool) UI.category('kijken'); Sheet.open(v, { root: !Sheet.view || Sheet.view.key !== 'gebeden' }); UI.refresh(true); }, pleas() { const a = App.pleas(); if (a.length === 1) { heen(a[0]); UI.plea(a[0].id); return; } Sheet.open(pleasView()); UI.refresh(true); },
     favs() { Sheet.open(favsView()); UI.refresh(true); }, times(k) { Sheet.open(timesView(k), { replace: !!(Sheet.view && Sheet.view.key.startsWith('tijden')) }); UI.refresh(true); }, postcard: ansicht,
     census() { Sheet.open(censusView(), { root: true }); }, overview(t) { if (t) tab = t; const o = Sheet.view && Sheet.view.key === 'overzicht'; if (o) { if (Sheet.V.show) Sheet.V.show(tab); } else Sheet.open(overview(), { root: true, size: 'full' }); UI.refresh(true); },
+    /* the town with this id grows again, from its first hut */
+    groei: groeiFilm,
     /* going back in time; with id: that one moment is chosen */
     terug(id) { Sheet.open(terugView(0, id || ''), { size: 'full' }); UI.refresh(true); },
     menu() { if (Sheet.view && Sheet.view.key === 'menu') Sheet.dismiss(); else Sheet.open(menuView(), { root: true }); }, newWorld() { Sheet.open(newView(), { root: true }); }, help() { Sheet.open(helpView()); }, startScreen, yearMark,
