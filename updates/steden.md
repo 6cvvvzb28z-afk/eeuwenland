@@ -1,12 +1,18 @@
 # Dorpen en steden
 
+**1 jan, 01:45.** Volken verleggen nu ook rivieren. Kronkelt een rivier met een wijde bocht langs een dorp, dan graven de bewoners een nieuwe, rechtere bedding. Met de aarde die eruit komt dempen ze de oude bocht, van beide kanten naar het midden. Daar blijft een stille plas over, die in een paar jaar dichtgroeit met riet en wilgen. Wegen krijgen een brug over het nieuwe water.
+Een dorp waarvan de akkers ver van water liggen graaft een beek vanaf de rivier. Het land erlangs wordt vochtiger, en daar groeit meer.
+Een bocht afsnijden duurt een half tot anderhalf jaar.
+Je oude werelden doen gewoon mee.
+Plaatje: shots/voor_florim/Rivier verlegd, voor en na.jpg
+
 **1 jan, 01:10.** Volken graven nu kanalen. Een grote stad die niet aan zee ligt zoekt een lijn naar het water, om huizen, muren en rotsen heen, en begint te graven. Dat duurt drie tot tien jaar en de geul blijft droog tot de laatste schep. Dan stroomt de zee naar binnen, de hele stad kijkt toe, en daarna komt er een haven met eigen schepen, op een plek die al die tijd vrij is gehouden.
 Waar wegen kruisen liggen bruggen, aan beide kanten loopt een dijk, en de rest van de aarde wordt een lange rug langs het kanaal. Na een paar jaar groeit daar gras en staan er bomen. Ook de hopen bij havens en grachten groeien nu dicht.
 Is er ergens een smalle strook land tussen een meer en de zee, dan graven ze daar soms dwars doorheen.
 In een bestaande wereld besloot dwergenstad Koperschacht het helemaal zelf. Vijf jaar later lag er een haven met drie schepen.
 Je oude werelden doen gewoon mee. Of er kanalen komen hangt van je wereld af: steden die al aan zee liggen hebben er geen nodig.
-Nu bezig: ophaalbruggen die opengaan voor schepen (de regels werken al, de plaatjes komen nog) en rivieren verleggen.
-Plaatjes: shots/voor_florim/Kanaal met rustig water.jpg, Kanaal van ver.jpg
+Over een kanaal liggen ophaalbruggen. Komt er een schip aan, dan gaan de twee helften omhoog en wachten de mensen aan de kant.
+Plaatjes: shots/voor_florim/Ophaalbrug gaat open voor een schip.jpg, Kanaal met rustig water.jpg, Kanaal van ver.jpg
 
 **31 dec, 23:35.** Er staan nu burchten in het land, ver van de steden, op plekken die ertoe doen: bij een brug, in een bergpas, aan de grens en aan de monding van een rivier. Een stad stuurt een handvol mensen met schoppen en tenten. Ze graven de gracht, en met die aarde maken ze de heuvel waar de burcht op komt. Na een jaar of drie staan de toren, de muur, een kazerne, een stal en een smidse er. Elk volk bouwt op zijn eigen manier.
 Daarna wonen er drie tot vijf echte bewoners als wacht. Ze lopen rondes op de muur en langs de weg, eten uit de grote pot en worden na een paar jaar afgelost. De naam staat op de kaart, met een torentje in de kleur van het rijk.

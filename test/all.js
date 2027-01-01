@@ -22,12 +22,14 @@ const T = [
   ['veldslagen', 'sim_battle.js', []],
   ['belegeringen', 'sim_siege.js', []],
   ['veroverde steden', 'sim_spoils.js', []],
+  ['koningshuizen', 'sim_huizen.js', []],
   ['polders', 'polder.js', ['5']],
   ['handelssteden', 'hanze.js', []],
   ['vloten en landingen', 'vloot.js', []],
   ['zeeslagen', 'zeeslag.js', []],
   ['burchten', 'burcht.js', ['5']],
   ['kanalen', 'kanaal.js', ['5']],
+  ['rivieren verleggen', 'rivier.js', ['5']],
   ['de zee', 'zee.js', ['12', '5', '0.5', '320', '448', 'eilanden', 'kort']],
 ];
 if (beeld) T.push(['volk neerzetten met snelle tikken', 'ui_plaats.js', []], ['terug in de tijd', 'ui_terug.js', []], ['snelle tweede start', 'start_snel.js', []], ['wereld als bestand', 'export.js', []], ['opslaan', 'save.js', []], ['tekensnelheid', 'perf.js', []], ['zoomen', 'zoom.js', ['14', '5']]);

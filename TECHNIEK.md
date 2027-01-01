@@ -40,6 +40,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `37_vloot.js`, `37_zeeslag.js`, `69_vloot.js`, `69_zeeslag.js` | legers over zee, landingen en zeeslagen (`S.seabat`, `seaBattleInfo`), wrakken |
 | `38_faith.js` | geloof, profeten, tempels |
 | `39_gov.js` | regeringsvormen, onrust, verkiezingen, revolutie, burgeroorlog |
+| `39_huizen.js` | koningshuizen: naam, wapen en leden (`S.houses`, `p.hu`), het boek van de doden (`S.tree`), en voor de schermen `houseInfo(id)`, `familyTree(id, opties)`, `personOf(id)`, `houseOf(p)`, `houseList()`, `kinWord(p, q)` |
 | `40_animals.js`, `69_fauna.js` | dieren: soorten per streek, jagen, jongen, vee, vogels |
 | `41_land.js` | land met hoogte: graven, ophogen, scheuren, kuilen die vollopen |
 | `42_nature.js` | seizoenen, weer, brand, bosgroei |
@@ -53,6 +54,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `43_fort.js`, `67_fort.js` | burchten ver van de stad (`S.forts`): plek zoeken over meerdere dagen (`fortCands`, `fortTry`, `fortWish`), bouwen (`fortStart`, grondwerk met `w.fort`, `fortOpen`), leven (`p.post`, `fortThink`, `fortDay`); gebouwen hebben `b.fort` en staan niet in `t.blds`; `fortInfo(f of b)` voor kaarten |
 | `43_burcht.js` | leger bij een burcht: `a.ft` = het beleg, `fortMeet` kiest (eromheen, beleg), `fortTurn` is een beurt, `fortTaken` en `fortTake` geven haar aan een nieuwe heer; haakt zelf in op `armyTick`, `armyThink` en `armyTell` |
 | `43_kanaal.js`, `67_kanaal.js` | kanalen (`S.kanaal`): `canalLine` zoekt de lijn van stad naar open water, `canalDoor` een smalle landtong, `canalPlan` maakt er tegels van, `canalRidge` de rug van overgebleven aarde; `canalOpen` laat het water in (T.LAKE, bodem op 97 zodat de kleur egaal is); `canalInfo(tegel of kanaal)` voor kaarten; `KLAPS` = ophaalbruggen, `KLAP` = tegels waar even niemand op mag (`moveP`) |
+| `43_rivier.js` | rivieren verleggen (`S.rivier`): `riverPlan` zoekt een bocht die het afsnijden waard is, `brookPlan` een droog dorp dat een beek kan graven, `riverStart` en `riverOpen` graven en laten lopen; de lijn in `G.riv` wordt aangepast, `riverDam` dempt de oude bocht stukje voor stukje |
 | hopen aarde | `S.heaps` in `43_works.js`: karrensporen verdwijnen na een jaar of twee, daarna gras, struiken en bomen |
 | `45_hanze.js`, `69_hanze.js` | handelssteden: eigen waar per stad (`waarOf`, `t.wares`, `t.lux`), ruil (`waarDeal`), wanneer een stad handelsstad wordt (`handelDay`, `t.hstad`), tweede haven (`t.hv2`, `havens(t)`, stap 4 in `43_haven.js`), handelshuizen van vreemden (`kantoor`), het verbond (`S.bond`), en wat je ervan ziet: vlaggen, wimpels, vaarroutes. `handelInfo(t)` voor de stadskaart. Proef: `test/hanze.js` |
 | `45_polder.js`, `67_polder.js` | polders: `S.polder`, plek zoeken (`polderSite`), ringdijk via het grondwerk, molens, droogmalen, akkers in stroken (`polderField`), doorbraak (`polderBreak`) en herstel; `polderAt(i)`, `polderLand(i)` |
@@ -83,6 +85,7 @@ De regels zijn lang en alle bestanden delen één wereld van namen. Zoek dus nie
 | `79_tap.js` | de tikmotor voor alle knoppen: raak bij loslaten, vergeeft schuiven tot 16 punten en 12 punten ernaast, werkt met een tweede vinger op het glas. `Tap.test()` is de aanraaktest |
 | `70_sound.js` | geluid en muziek, volledig berekend |
 | `80_icons.js`, `82_ui.js`, `84_cards.js`, `86_start.js` | knoppen, kaarten, overzichten, startscherm |
+| `81_wapen.js` | wapens van de koningshuizen: `houseShield(huis, grootte)` als plaatje, `shieldArt(arms, volk)` als canvas |
 | `90_cloud.js` | opslaan op de telefoon en, in Claude, ook in de cloud |
 | `99_main.js` | starten, de lus, opslaan, bijwerken na afwezigheid |
 
