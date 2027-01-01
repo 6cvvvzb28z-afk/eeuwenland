@@ -19,12 +19,14 @@ function courtOf(r) { const k = crownOf(r), h = k && thronesOf(houseBy(k.hu) || 
 function royalKept(p) { if (wedOf(p)) return true; if (S.people.length < 140 || ageOf(p) > RACES[p.race].adult + RACES[p.race].life * 0.09) return false; const r = realmOf(p), k = r && crownOf(r); return !!k && inherits(r) && (p.pa === k.id || p.ma === k.id) && S.realms.some(o => o !== r && o.alive && !o.mini && (q => q && q.known && !q.war)(relIf(r.id, o.id))); }
 function courtMatch(L1, L2) { let b = null, bv = 0; for (const p of L1) for (const q of L2) { if (fancies(p) !== q.male || fancies(q) !== p.male || kin(p, q) || p.hu === q.hu) continue; const gap = Math.abs(ageOf(p) / RACES[p.race].life - ageOf(q) / RACES[q.race].life); if (gap > 0.22) continue; const v = 2 - gap * 4 + (cousins(p, q) ? -0.8 : 0) + (p.job === 'vorst' || q.job === 'vorst' ? 0.5 : 0) + rnd() * 0.6; if (v > bv) { bv = v; b = [p, q]; } } return b; }
 
+/* what the court of r thinks of another people (js/39_samen.js): 0..100 */
+const hofDuld = (r, q) => q === r.race ? 100 : r.duld ? r.duld[q] : 50;
 /* ------------------------------------------------------------------ who asks whom. Once a day for two realms that know each other (pairDay, js/36_realm.js) */
 function royalWooing(r, o, L) {
   if (L.war || !inherits(r) && !inherits(o) || S.people.length < 90 || (L.wooT || 0) > S.time || (S.wed || []).some(w => w.r1 === r.id && w.r2 === o.id || w.r1 === o.id && w.r2 === r.id) || (S.wed || []).filter(w => w.st !== 'belofte').length > 2) return;
   for (const [x, y] of chance(0.5) ? [[r, o], [o, r]] : [[o, r], [r, o]]) {
     if (!inherits(x) || !inherits(y) || pol(x, 'geentrouw') || pol(y, 'geentrouw') || x.war > 1) continue; const k = S.pById.get(x.ruler), fresh1 = L.truce > S.time && L.v > -45 && L.v < 12, m = (L.v > 8 ? (L.v - 2) / 45 : 0) + (fresh1 ? 0.5 : 0) + (L.foe ? 0.25 : 0) + (y.race === RACE_GNOME && L.v > -10 ? 0.35 : 0) + (k && has(k, 'ambitie') ? 0.15 : 0) + (k && has(k, 'vrede') ? 0.15 : 0);
-    if (m <= 0.1 || !chance(0.04 * m)) continue; const A1 = courtOf(x), B1 = courtOf(y), q = courtMatch(A1.filter(weddable), B1.filter(weddable)); if (q) return makeWed(x, y, q[0], q[1], fresh1 ? 'vrede' : '');
+    const dm = Math.min(hofDuld(x, y.race), hofDuld(y, x.race)); if (m <= 0.1 || dm < 30 && !fresh1 || !chance(0.04 * m * (x.race === y.race ? 1 : clamp(dm / 55, 0.4, 1.2)))) continue; const A1 = courtOf(x), B1 = courtOf(y), q = courtMatch(A1.filter(weddable), B1.filter(weddable)); if (q) return makeWed(x, y, q[0], q[1], fresh1 ? 'vrede' : '');
     if (x.race === RACE_ELF || y.race === RACE_ELF) { const kid = p => !isAdult(p) && !wedOf(p) && !p.trip, z = courtMatch(A1.filter(kid), B1.filter(kid)); if (z) return promiseWed(x, y, z[0], z[1]); }
   }
 }
@@ -105,7 +107,7 @@ function wedBroken(w, p, q, x, y, why) { const t = S.tById.get(w.to) || p; addMo
 const ringMight = p => (0.5 + p.skill * 0.7 + p.brave * 0.6 + (p.job === 'soldaat' ? 0.3 : 0)) * RACES[p.race].str / 10 * (has(p, 'sterk') ? 1.3 : has(p, 'teer') ? 0.75 : 1) * (p.hero ? 4 : 1) * (p.bless > S.time ? 1.9 : 1) * clamp(p.hp / p.mhp, 0.3, 1);
 /* an open place near the square, with nothing high in front of it: everybody has to see it */
 function ringSpot(b) {
-  const W = G.W, n = RING.upto(15), bad = (x, y) => { const i = clampY(y) * W + clampX(x); return !G.cost[i] || isWater(G.terr[i]) ? 3 : G.bld[i] ? 2 : isTree(G.feat[i]) || G.feat[i] === F.ROCK ? 1.5 : G.str[i] >= 5 ? 2 : 0; }; let best = [b.x + 0.5, b.y + 1.5], bs = 1e9; const near1 = b.people.length > 40 ? 7 : 2;       /* the stalls and statues of the square stand around the heart */
+  const W = G.W, n = RING.upto(15), yd = yards(), bad = (x, y) => { const i = clampY(y) * W + clampX(x); return !G.cost[i] || isWater(G.terr[i]) ? 3 : G.bld[i] || yd.has(i) ? 2 : isTree(G.feat[i]) || G.feat[i] === F.ROCK ? 1.5 : G.str[i] >= 5 ? 2 : 0; }; let best = [b.x + 0.5, b.y + 1.5], bs = 1e9; const near1 = b.people.length > 40 ? 7 : 2;       /* the stalls and statues of the square stand around the heart */
   for (let k = 0; k < n; k += 2) { const X = b.x + RING.dx[k], Y = b.y + RING.dy[k]; if (!inb(X, Y)) continue; const d = Math.hypot(RING.dx[k], RING.dy[k]); let s = d < near1 ? (near1 - d) * 7 : (d - near1) * 0.5; for (let y = -2; y < 6 && s < bs; y++) for (let x = -3; x < 4; x++) if (y < 3 ? x * x + y * y * 1.6 < 9 : Math.abs(x) < 3) s += bad(X + x, Y + y) * (y < 3 ? 1 : 0.7); if (s < bs) { bs = s; best = [X + 0.5, Y + 0.5]; } } return best;
 }
 function ringBegin(w, p, q, b) {
@@ -127,6 +129,7 @@ function feastBegin(w, p, q, x, y, a, b) {
   for (const z of [p, q]) if (z.love) { const l = S.pById.get(z.love); if (l && l !== p && l !== q && l.love === z.id) { l.love = 0; l.grief = S.time + DAY; } } p.love = q.love = 0; p.spouse = q.id; q.spouse = p.id; p.sched = q.sched = null; p.job = p.job === 'vorst' ? p.job : ''; for (const [m, n] of [[p, q], [q, p]]) { life(m, `trouwde in ${b.name} met ${byHouse(n)}`); granted(m, 'liefde', 'vond de ware liefde'); m.mood = Math.min(100, m.mood + 20); m.dates = 3; if (!m.path && !m.inside) act(m, A.LOVE, 6); } fx('love', p.x, p.y); fx('love', q.x, q.y); if (w.gold) { give(b, 'gold', w.gold); }
   const L = rel(x.id, y.id), fun = w.c === RACE_GNOME && !w.why, old = L.v; L.known = 1; L.truce = Math.max(L.truce, S.time + YEAR * (fun ? 6 : 14)); addMod(x.id, y.id, 'koninklijk huwelijk', fun ? 22 : 32, 0.991); L.v = Math.min(100, L.v + 12); if (!fun || L.v > 15) L.ally = 1; if (!S.unions) S.unions = []; S.unions.push([Math.round(S.time), p.id, q.id, w.h1, w.h2, x.id, y.id, b.id]); if (S.unions.length > 40) S.unions.shift();
   addLog('hart', `Koninklijke bruiloft in ${b.name}: ${byHouse(p)} trouwt met ${byHouse(q)}`, b.x, b.y, BIG(3.8), q.id); if (old < -12) addLog('duif', `${RN(x)} en ${rN(y)} waren vijanden. De bruiloft van ${p.name} en ${q.name} maakt er vrienden van`, b.x, b.y, 2);
+  if (p.race !== q.race) for (const [r, m, n] of [[x, q, p], [y, p, q]]) duldBump(r, m.race, 5, `${m.name} trouwde met ${n.name} uit ons vorstenhuis`);
   joyNear(b.x, b.y, 17, 'bruiloft', 90); for (const z of b.people) z.mood = Math.min(100, z.mood + 6); for (const z of wedFolk(w)) { z.path = null; z.t = rnd(); life(z, `liep mee in de bruidsstoet van ${p.name}`); } if (back) later('naarhuis', 1.3, b.x, b.y, { a: p.id, b: q.id, to: x.cap });
 }
 /* who rules or will rule at home takes the other one along, when the feast is over */

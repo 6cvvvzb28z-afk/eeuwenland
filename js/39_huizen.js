@@ -155,7 +155,7 @@ function houseInfo(id) {
   const END = { dood: 'tot de dood', af: 'moest van de troon', rijk: 'tot het rijk ophield' }, N = new Set(rl.map(z => z.p));
   const line = h.end ? `stierf uit in jaar ${yearOf(h.end)}` : R ? `zit sinds jaar ${yearOf(seatSince(h, R.id))} op de troon van ${rN(R)}` : off ? `levert nu de ${off.j} van ${inZin(off.n)}` : last && last.t ? `verloor in jaar ${yearOf(last.t)} de troon van ${inZin(last.n)}` : 'zat nog nooit op een troon';
   return {
-    id, name: houseTitle(h), the: hN(h), race: h.k, arms: { field: h.a[0], ink: h.a[1], sign: h.a[2], icon: SIGNS[h.a[2]] ? SIGNS[h.a[2]][2] : 'kroon', word: SIGNS[h.a[2]] ? SIGNS[h.a[2]][1] : '' }, state: h.end ? 'uitgestorven' : on.length ? 'troon' : 'zonder troon', line, since: yearOf(h.t), founder: personShort(h.by, h) || { id: h.by, name: rl[0] ? rl[0].m : '', dead: true }, head: head ? personShort(head, h) : null,
+    id, name: houseTitle(h), the: hN(h), race: h.k, arms: { field: h.a[0], ink: h.a[1], sign: h.a[2], icon: (SIGNS[h.a[2]] || [])[2] || 'kroon', word: SIGNS[h.a[2]] ? SIGNS[h.a[2]][1] : '' }, state: h.end ? 'uitgestorven' : on.length ? 'troon' : 'zonder troon', line, since: yearOf(h.t), founder: personShort(h.by, h) || { id: h.by, name: rl[0] ? rl[0].m : '', dead: true }, head: head ? personShort(head, h) : null,
     heir: e ? Object.assign(personShort(e.id, h), { how: e.how }) : null, realms: on.concat(officesOf(h)).map(z => ({ id: z.r, name: z.n, since: yearOf(seatSince(h, z.r)), throne: !!INHERITS[z.k] })), rulers: rl.map(z => ({ id: z.p, name: z.m, title: z.j, realmId: z.r, realm: z.n, from: yearOf(z.f), to: z.t ? yearOf(z.t) : 0, end: z.t ? END[z.e] || '' : '' })), count: N.size, living: M.length, members: M.map(p => personShort(p.id, h)),
   };
 }
