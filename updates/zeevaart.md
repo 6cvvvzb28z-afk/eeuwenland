@@ -17,3 +17,6 @@ Volken op twee eilanden horen nu van elkaar. Soms worden ze vrienden, soms krijg
 Elk volk vecht op zijn eigen manier. Orks rammen en springen over. Elfen zijn snel en schieten van ver. Dwergen hebben een kanon. Mensen schieten vanuit hoge kastelen. Kabouters gooien bijenkorven: dan springt de bemanning in zee, en wie blijft kan niet meer roeien.
 Schepen kunnen in brand vliegen, veroverd worden of langzaam zinken. Wie in het water valt, zwemt naar de kust of naar een eigen schip. In ondiep water blijft het wrak jaren liggen.
 Ziet een stad de zeilen van de vijand, dan rennen de strijders naar hun eigen schepen. Als ze durven. De slag krijgt een naam en komt in het verhaal.
+
+**1 jan. Blokkade.** In een oorlog kan een vloot voor de haven van de vijand gaan liggen. Dan vaart er niemand meer uit. Schepen van de vijand die thuiskomen worden genomen, andere schepen moeten omkeren.
+Wordt een havenstad belegerd? Dan brengen eigen schepen en bondgenoten brood over zee. Ligt er een vijandelijke vloot voor de haven, dan komt dat brood niet meer. Soms breekt een stad uit, met een zeeslag.

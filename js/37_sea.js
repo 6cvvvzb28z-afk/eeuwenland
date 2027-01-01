@@ -196,7 +196,7 @@ const seaDoing = b => b.vl ? 'zeestrijd' : b.st === 'vist' ? 'zeevis' : b.st ===
 function crewCare(b) {
   const g = seaDoing(b); for (const id of b.crew.slice()) {
     const p = S.pById.get(id), out = () => { const i = b.crew.indexOf(id); if (i >= 0) b.crew.splice(i, 1); }; if (!p || p.dead) { out(); continue; } if (p.held) { liftedOff(p, b); continue; } if (!p.trip || p.trip.boat !== b.id) voyage(p, b, 1); p.trip.on = 1; p.trip.to = b.to || b.home; p.trip.until = S.time + DAY * 60;
-    if (p.sat < 45 && b.k === 'visser' && b.amt >= 1) { b.amt -= 0.34; p.sat = Math.min(100, p.sat + 40); } if (p.army || b.vl) p.sat = Math.max(p.sat, 40); if (!needs(p)) { out(); continue; } if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) { out(); continue; } } p.inside = b.id; p.path = null; p.nap = null; p.g = g; p.act = b.st === 'vist' ? A.FISH : A.SAIL; p.t = 9;
+    if (p.sat < 45 && b.k === 'visser' && b.amt >= 1) { b.amt -= 0.34; p.sat = Math.min(100, p.sat + 40); } if (p.army || b.vl || b.k === 'rover') p.sat = Math.max(p.sat, 40); if (!needs(p)) { out(); continue; } if (p.day !== DN) { p.day = DN; dailyPerson(p); if (p.dead) { out(); continue; } } p.inside = b.id; p.path = null; p.nap = null; p.g = g; p.act = b.st === 'vist' ? A.FISH : A.SAIL; p.t = 9;
   }
 }
 /* bread for the journey, out of the stock of the village */
@@ -292,7 +292,7 @@ function unloaded(b) {
 
 /* ------------------------------------------------------------------ fishing: out in the morning, home before supper */
 function toBoat(p, t) {
-  if (HN < 4 || HN > 10.6 || !seaSafe() || p.preg || p.sick || t.siege || S.time < t.alarm) return false; const h = harbour(t); if (!h || !h.spots.length) return false;
+  if (HN < 4 || HN > 10.6 || !seaSafe() || p.preg || p.sick || t.siege || seaShut(t) || S.time < t.alarm) return false; const h = harbour(t); if (!h || !h.spots.length) return false;
   let b = null; for (const q of fleet(t.id)) if (q.k === 'visser' && !q.dry && (q.st === 'ligt' && S.time > q.rest || q.st === 'laadt') && (q.st === 'ligt' ? 0 : q.want) < 2 && (!b || q.want > b.want)) b = q; if (!b || !go(p, ...shipSide(h, b), 'sail', b.id, 0, 3000)) return false;
   if (b.st === 'ligt') { b.st = 'laadt'; b.t0 = S.time; b.t = S.time + HOUR * 3.2; b.want = 0; } b.want++; return true;
 }
@@ -309,11 +309,14 @@ function fishing(b, dt) {
 
 /* ------------------------------------------------------------------ trade between harbours: what one has too much of and the other lacks */
 const HOLDS = [44, 32, 48, 36, 24], holdMax = b => Math.round(HOLDS[b.r] * (1 + 0.2 * (b.era || 0)));
-/* may ships of village t call at village o? */
-function seaOpen(t, o) { if (o.siege || o.people.length < 4) return false; if (o.realm === t.realm) return true; const A1 = realmOf2(t), B1 = realmOf2(o), L = A1 && B1 && relIf(t.realm, o.realm); return !!L && !!L.known && !L.war && !(L.raid > S.time) && !pol(A1, 'dicht') && !pol(B1, 'dicht') && L.v >= -36; }
+/* a fleet of the enemy lies before the harbour (38_blokkade.js), or did so until a moment ago: nobody goes out */
+const seaShut = t => S.time - (t.block || -1e9) < DAY;
+/* may ships of village t call at village o? When it is besieged, only its own realm and its allies come, with bread */
+function seaOpen(t, o) { if (seaShut(o) || o.people.length < 4) return false; if (o.realm === t.realm) return true; const A1 = realmOf2(t), B1 = realmOf2(o), L = A1 && B1 && relIf(t.realm, o.realm); if (o.siege && !(L && L.ally)) return false; return !!L && !!L.known && !L.war && !(L.raid > S.time) && !pol(A1, 'dicht') && !pol(B1, 'dicht') && L.v >= -36; }
 /* what the village can miss of a good */
 const spare = (t, k) => k === 'food' ? t.food - t.eat * (hardNow() ? winterLeft() : 2.6) : t[k] - (k === 'wood' ? (t.wantW || 30) * 0.8 : 7);
 function cargoFor(t, o) {
+  if (t.siege) return null; if (o.siege) return spare(t, 'food') < 9 ? null : ['food', 1.3];
   const ding = CULT[t.race].deal === 'ding', od = o.food / Math.max(1, o.eat); let k0 = '', bv = 0.06;
   for (const k in PRICE) { if (k === 'gold' || spare(t, k) < 9) continue; const v = (t[k] / t.cap - o[k] / o.cap) * (ding && (k === 'tools' || k === 'iron' || k === 'stone') ? 1.6 : 1) + (k === 'food' && od < 1.4 ? 0.5 : 0); if (v > bv) { bv = v; k0 = k; } } return k0 ? [k0, bv] : null;
 }
@@ -323,7 +326,7 @@ function bestMarket(t, h, b) {
 }
 /* a trader who finds the ship ready takes command, and calls two others on board */
 function seaTrade(p, t) {
-  if (HN < 4.4 || HN > 13 || !seaSafe() || p.preg || p.sick || t.siege || S.time < t.alarm) return false; const b = fleet(t.id).find(q => q.k === 'koopman' && q.st === 'ligt' && !q.dry && S.time > q.rest); if (!b) return false; const h = harbour(t); if (!h || !h.fl) return false;
+  if (HN < 4.4 || HN > 13 || !seaSafe() || p.preg || p.sick || t.siege || seaShut(t) || S.time < t.alarm) return false; const b = fleet(t.id).find(q => q.k === 'koopman' && q.st === 'ligt' && !q.dry && S.time > q.rest); if (!b) return false; const h = harbour(t); if (!h || !h.fl) return false;
   const m = bestMarket(t, h, b); if (!m) { b.rest = S.time + HOUR * 8; return false; } if (!go(p, ...shipSide(h, b), 'sail', b.id, 0, 4000)) return false; b.st = 'laadt'; b.t0 = S.time; b.t = S.time + HOUR * 5; b.cap = p.id; b.to = m.o.id; b.load = m.k; b.amt = 0; b.want = 1 + callCrew(b, t, h, p, 2); return true;
 }
 /* sailors: rather fishers and traders, and whoever longs for the sea; never both parents of a family */
@@ -342,6 +345,7 @@ function toMarket(b, t, h) {
 /* the captain does business on the quay, by the same rules as over land (tradeArrive); between villages of one realm it is only a matter of dividing */
 function tradeAtQuay(b, t, o) {
   const c = S.pById.get(b.cap) || S.pById.get(b.crew[0]); if (!c) return; seaBook().deals++; b.got++; if (!seaOpen(t, o)) return;
+  if (o.siege && b.load === 'food') { const a = S.aById.get(o.siege); if (a && a.sg) a.sg.mood = Math.min(100, a.sg.mood + 7); if (fresh('broodzee' + o.id, 2)) addLog('schip', `${opZin(b.n)} uit ${t.name} brengt brood naar het belegerde ${o.name}. Op de kade wordt gejuicht`, o.x, o.y, 2, c.id); give(o, 'food', b.amt); b.load = ''; b.amt = 0; if (t.realm !== o.realm) addMod(t.realm, o.realm, 'brood in de nood', 10, 0.985); return; }
   if (t.realm === o.realm) { give(o, b.load, b.amt); t.trades++; o.trades++; carryFever(t, o); const m = cargoFor(o, t); b.load = ''; b.amt = 0; if (m) { const n = Math.floor(Math.min(holdMax(b), spare(o, m[0]) * 0.4)); if (n > 3) { o[m[0]] -= n; b.load = m[0]; b.amt = n; } } fx('coin', b.x, b.y); }
   else { const keep = c.trip, k = { k: 'trade', from: t.id, to: o.id, good: b.load, amt: b.amt, n: 1, back: 0 }; c.trip = k; tradeArrive(c); if (c.trip === k) c.trip = keep; b.load = k.good2 || ''; b.amt = k.n2 || 0; }
   granted(c, 'reis', `zag eindelijk een ander dorp: ${o.name}`); if (chance(0.15)) life(c, `voer met ${inZin(b.n)} naar ${o.name}`);
