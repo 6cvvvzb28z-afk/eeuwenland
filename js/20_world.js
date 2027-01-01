@@ -70,12 +70,24 @@ function wildTree(t, temp) {
 }
 
 /* ------------------------------------------------------------------ world generator */
+/* Terra: two great lands with an ocean between them, each with a size, a slant and a coast of its own. In the ocean lie a few groups of islands, stepping stones for ships.
+   x, y = 0..1 over the whole map, asp = its width in heights, wob and low = noise. Gives how much higher or lower the land is than the plain noise would make it */
+function terraForm(seed, asp) {
+  const r = n => hash2(seed, 900 + n), big = (r(1) - 0.5) * 0.07, L = [0, 1].map(k => { const a = (r(2 + k) - 0.5) * 0.9; return { x: (k ? 0.75 : 0.25) * asp + (r(4 + k) - 0.5) * 0.05 + big * 0.5 * (k ? 1 : 1), y: 0.5 + (r(6 + k) - 0.5) * 0.09, rx: 0.335 + (k ? -big : big) + (r(8 + k) - 0.5) * 0.05, ry: 0.455 + (r(10 + k) - 0.5) * 0.05, c: Math.cos(a), s: Math.sin(a) }; });
+  const bend = r(12) * 6.28, isl = []; for (let k = 0; k < 5; k++) isl.push([(0.5 + (r(20 + k) - 0.5) * 0.09) * asp + big * 0.5, 0.1 + 0.2 * k + (r(30 + k) - 0.5) * 0.12, 0.05 + r(40 + k) * 0.045]);
+  return (x, y, wob, low) => {
+    const X = x * asp; let d = 9; for (const q of L) { const dx = X - q.x, dy = y - q.y, u = (dx * q.c + dy * q.s) / q.rx, v = (dy * q.c - dx * q.s) / q.ry, z = Math.pow(Math.pow(Math.abs(u), 2.5) + Math.pow(Math.abs(v), 2.5), 0.4); if (z < d) d = z; }
+    let b = 0.3 - smooth(0.5, 1.16, d + wob * 0.5) * 1.05; const mid = Math.abs(X - asp * 0.5 - big * 0.5 - Math.sin(y * 5 + bend) * 0.05 - low * 0.08) / asp; b -= smooth(0.085, 0.035, mid) * 1.1;
+    for (const q of isl) { const z = Math.hypot(X - q[0], y - q[1]) / q[2]; if (z < 1.6) b += smooth(1.5, 0.2, z) * (1.25 + low * 1.4); } return b;
+  };
+}
+/* o.grof = n: the same land on a grid n times as coarse, in a fraction of the time: for a picture beforehand of a very large world */
 function genWorld(o) {
-  const W = o.W, H = o.H, seed = o.seed, N = W * H, g = newGround(W, H, seed); G = g; seedRnd(seed ^ 0x51ab3);
-  const n1 = new Noise(seed * 7 + 1), n2 = new Noise(seed * 13 + 5), n3 = new Noise(seed * 29 + 11), n4 = new Noise(seed * 31 + 17), SZ = Math.min(W, H);
+  const W = o.W, H = o.H, Z = o.grof || 1, seed = o.seed, N = W * H, g = newGround(W, H, seed); G = g; seedRnd(seed ^ 0x51ab3);
+  const n1 = new Noise(seed * 7 + 1), n2 = new Noise(seed * 13 + 5), n3 = new Noise(seed * 29 + 11), n4 = new Noise(seed * 31 + 17), SZ = Math.min(W, H) * Z;
   // a larger world gets more mountain ranges, woods and seas, and only slightly larger ones
-  const K1 = Math.pow(SZ / 224, 0.62) / SZ, K2 = Math.pow(SZ / 224, 0.86) / SZ;
-  const kind = o.kind || 'continent', freq = kind === 'eilanden' ? 3.3 : kind === 'pangea' ? 1.25 : 1.9, land = kind === 'eilanden' ? 0.4 : kind === 'pangea' ? 0.56 : 0.5;
+  const K1 = Math.pow(SZ / 224, 0.62) / SZ * Z, K2 = Math.pow(SZ / 224, 0.86) / SZ * Z;
+  const kind = o.kind || 'continent', freq = kind === 'eilanden' ? 3.3 : kind === 'pangea' ? 1.25 : 1.9, land = kind === 'eilanden' ? 0.4 : kind === 'pangea' ? 0.56 : kind === 'terra' ? 0.47 : 0.5, terra = kind === 'terra' ? terraForm(seed, W / H) : null;
   const e = new Float32Array(N), mt = new Float32Array(N);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const u = x * K1, v = y * K1;
@@ -83,7 +95,7 @@ function genWorld(o) {
     let b = n1.fbm((u + wx) * freq, (v + wy) * freq, 5, 0.52);
     const dx = Math.abs(x / (W - 1) * 2 - 1), dy = Math.abs(y / (H - 1) * 2 - 1);
     const d = Math.pow(Math.pow(dx, 2.6) + Math.pow(dy, 2.6), 1 / 2.6) + n2.fbm(u * 2.3 + 60, v * 2.3 + 80, 4) * 0.42;
-    b -= smooth(0.55, 1.12, d) * 0.72 + smooth(0.9, 0.985, Math.max(dx, dy)) * 2;
+    b -= (terra ? -terra(x / (W - 1), y / (H - 1), n2.fbm(u * 2.3 + 60, v * 2.3 + 80, 4), n4.fbm(u * 1.9 + 210, v * 1.9 + 130, 3)) : smooth(0.55, 1.12, d) * 0.72) + smooth(0.9, 0.985, Math.max(dx, dy)) * 2;
     if (kind === 'pangea') b += (0.6 - Math.sqrt(dx * dx + dy * dy)) * 0.4;
     const m = n3.ridged((u + wx * 0.7) * 1.75 + 9, (v + wy * 0.7) * 1.75 + 5, 4), mask = smooth(-0.1, 0.22, n3.fbm(u * 1.5 + 50, v * 1.5 + 20, 2));
     mt[i] = Math.pow(clamp((m - 0.7) / 0.3, 0, 1), 1.25) * mask;
@@ -117,7 +129,7 @@ function genWorld(o) {
   }
   const acc = new Float32Array(N);
   for (let k = order.length - 1; k >= 0; k--) { const i = order[k]; if (ocean[i]) continue; acc[i] += 0.35 + clamp(h[i] - 0.1, 0, 0.8) * 3.2; if (down[i] >= 0) acc[down[i]] += acc[i]; }
-  const river = new Uint8Array(N); drawRivers({ W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n: n2 });
+  const river = new Uint8Array(N); drawRivers({ W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n: n2, Z });
 
   // distance to water, for beaches, shallows and moisture
   const dw = new Float32Array(N).fill(99), dl = new Float32Array(N).fill(99);
@@ -125,8 +137,8 @@ function genWorld(o) {
   spread(dw, i => !isL[i] || river[i]); spread(dl, i => isL[i]);
 
   // Rain comes in from the sea on a westerly wind and falls when the land rises: behind mountains it is dry.
-  const hum = new Float32Array(N), tmp = new Float32Array(N), DRY = Math.pow(224 / W, 0.75);
-  for (let y = 0; y < H; y++) { let q = 1; for (let x = 0; x < W; x++) { const i = y * W + x; if (!isL[i]) { q = Math.min(1, q + (ocean[i] ? 0.09 : 0.03)); } else { const rise = x > 1 ? Math.max(0, Math.max(0, h[i]) - Math.max(0, h[i - 2])) : 0; q -= q * (0.0075 * DRY + rise * 1.5); q = Math.max(0.12, q + 0.0016 * DRY); } hum[i] = q; } }
+  const hum = new Float32Array(N), tmp = new Float32Array(N), DRY = Math.pow(224 / (W * Z / (terra ? 2 : 1)), 0.75) * Z;
+  for (let y = 0; y < H; y++) { let q = 1; for (let x = 0; x < W; x++) { const i = y * W + x; if (!isL[i]) { q = Math.min(1, q + (ocean[i] ? 0.09 : 0.03) * Z); } else { const rise = x > 1 ? Math.max(0, Math.max(0, h[i]) - Math.max(0, h[i - 2])) : 0; q -= q * (0.0075 * DRY + rise * 1.5); q = Math.max(0.12, q + 0.0016 * DRY); } hum[i] = q; } }
   for (let pass = 0; pass < 3; pass++) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let a = 0, c = 0; for (let k = -4; k <= 4; k += 2) { const Y = y + k; if (Y < 0 || Y >= H) continue; a += hum[Y * W + x]; c++; } tmp[y * W + x] = a / c; } hum.set(tmp); }
   const warm = o.climate === 'koud' ? -0.24 : o.climate === 'warm' ? 0.2 : 0;
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
@@ -178,7 +190,7 @@ function genWorld(o) {
 /* Turns the drainage tree into rivers: first the main stream from mouth to source, then its side streams.
    Every stream gets rounded bends and meanders (wider in flat land), and grows wider towards the sea. */
 function drawRivers(o) {
-  const { W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n } = o, TH = 300 * Math.pow(SZ / 224, 0.7), up = new Map();
+  const { W, H, N, SZ, seed, down, acc, order, ocean, isL, h, qM, river, g, n, Z = 1 } = o, TH = 300 * Math.pow(SZ / 224, 0.7) * (Z > 1 ? 2.6 / (Z * Z) : 1), up = new Map();
   for (const i of order) { const d = down[i]; if (d >= 0 && acc[i] > TH * 0.16) { let a = up.get(d); if (!a) up.set(d, a = []); a.push(i); } }
   for (const a of up.values()) a.sort((p, q) => acc[q] - acc[p]);
   const pos = new Map(), stack = []; const mouths = []; for (const i of order) if (!ocean[i] && isL[i] && acc[i] > TH && down[i] >= 0 && ocean[down[i]]) mouths.push(i); mouths.sort((p, q) => acc[q] - acc[p]); for (const m of mouths) stack.push([m, down[m]]);
@@ -217,20 +229,26 @@ function drawRivers(o) {
 /* land that hangs together gets one number, so we never search for impossible routes.
    A bridge over a lake, the sea or a canal belongs to the land, so both banks are one land. Ships pass under it: the water on both sides is one water (shipWater(i) says where a ship can be) */
 const shipWater = i => { const t = G.terr[i]; return t <= T.LAKE && t !== T.RIVER; };
+/* connected pieces of a mask, row by row: whole stretches of tiles are joined with the stretches they touch in the row above. Ten times as fast as walking from tile to tile, which counts on a map
+   of two million tiles. diag = corners touch too. each(first tile, length, root) is called for every stretch, in reading order */
+const RUN = { m: null, a: new Int32Array(4096), n: new Int32Array(4096), p: new Int32Array(4096) };
+function joinRuns(M, W, H, diag, each) {
+  let A = RUN.a, L = RUN.n, P = RUN.p, n = 0, p0 = 0, p1 = 0; const find = k => { while (P[k] !== k) { P[k] = P[P[k]]; k = P[k]; } return k; };
+  for (let y = 0; y < H; y++) {
+    const row = y * W, end = row + W, n0 = n; let i = row, q = p0;
+    while (i < end) {
+      if (!M[i]) { i++; continue; } const s = i; while (i < end && M[i]) i++; if (n === A.length) { const g = a => { const b = new Int32Array(a.length * 2); b.set(a); return b; }; A = RUN.a = g(A); L = RUN.n = g(L); P = RUN.p = g(P); }
+      A[n] = s; L[n] = i - s; P[n] = n; const a = s - W - diag, b = i - 1 - W + diag; while (q < p1 && A[q] + L[q] - 1 < a) q++; for (let k = q; k < p1 && A[k] <= b; k++) { const u = find(k), v = find(n); if (u !== v) { if (u < v) P[v] = u; else P[u] = v; } } n++;
+    } p0 = n0; p1 = n;
+  }
+  for (let k = 0; k < n; k++) each(A[k], L[k], find(k));
+}
+/* which tiles can be reached from each other on foot (positive numbers) and which water by boat (negative numbers) */
 function buildRegions() {
-  const g = G, { W, H, N } = g, r = g.region; r.fill(0); let id = 0; const st = new Int32Array(N); g.regionSize = [0];
-  for (let s = 0; s < N; s++) {
-    if (r[s] || !(TERR[g.terr[s]].cost || g.road[s] === 3)) continue; id++; let n = 0, c = 0; st[n++] = s; r[s] = id;
-    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 8; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (!r[j] && (TERR[g.terr[j]].cost || g.road[j] === 3)) { r[j] = id; st[n++] = j; } } }
-    g.regionSize[id] = c;
-  }
-  // water bodies for boats get negative numbers
-  id = 0; g.waterSize = [0]; let under = null;
-  for (let s = 0; s < N; s++) {
-    if (r[s] || g.terr[s] > T.LAKE || g.terr[s] === T.RIVER) continue; id++; let n = 0, c = 0; st[n++] = s; r[s] = -id;
-    while (n) { const i = st[--n], x = i % W, y = (i / W) | 0; c++; for (let k = 0; k < 4; k++) { const X = x + DIR8[k][0], Y = y + DIR8[k][1]; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (g.terr[j] > T.LAKE || g.terr[j] === T.RIVER) continue; if (!r[j]) { r[j] = -id; st[n++] = j; } else if (r[j] > 0 && g.road[j] === 3) { if (!under) under = new Uint8Array(N); if (!under[j]) { under[j] = 1; st[n++] = j; } } } }       /* under a bridge the water goes on */
-    g.waterSize[id] = c;
-  }
+  const g = G, { W, H, N } = g, r = g.region, te = g.terr, ro = g.road, M = RUN.m && RUN.m.length === N ? RUN.m : RUN.m = new Uint8Array(N), ok = Uint8Array.from(TERR, t => t.cost ? 1 : 0), wet = Uint8Array.from(TERR, (t, k) => k <= T.LAKE && k !== T.RIVER ? 1 : 0); let id = 0, no = new Map();
+  for (let i = 0; i < N; i++) M[i] = ok[te[i]] || ro[i] === 3 ? 1 : 0; r.fill(0); g.regionSize = [0]; joinRuns(M, W, H, 1, (s, n, q) => { let k = no.get(q); if (!k) { no.set(q, k = ++id); g.regionSize[k] = 0; } g.regionSize[k] += n; r.fill(k, s, s + n); });
+  /* water bodies for boats; under a bridge the water goes on, although the bridge itself counts as land */
+  for (let i = 0; i < N; i++) M[i] = wet[te[i]]; id = 0; no = new Map(); g.waterSize = [0]; const wait = new Map(); joinRuns(M, W, H, 0, (s, n, q) => { let k = no.get(q); if (!k) { let free = false; for (let i = s; i < s + n; i++) if (!r[i]) { free = true; break; } if (!free) { wait.set(q, (wait.get(q) || 0) + n); return; } no.set(q, k = ++id); g.waterSize[k] = wait.get(q) || 0; } g.waterSize[k] += n; for (let i = s; i < s + n; i++) if (!r[i]) r[i] = -k; });
   g.regionDirty = false;
 }
 

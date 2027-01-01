@@ -34,7 +34,7 @@ function burnHouse(b, q, h, at, wet, dry) {
   b.hp -= h * (0.35 + 3.5 * b.fire) * (0.2 + 0.8 * k); b.vis = 1; const n = clamp(Math.ceil(b.fire * A), 1, A);
   for (let c = 0; c < n; c++) { const z = (c + b.id) % A, i = (b.y + (z / b.w | 0)) * W + b.x + z % b.w, f = at.get(i); if (f) f.t = Math.max(f.t, 1.6); else if (S.fires.length < 640) { const g = { x: i % W, y: (i / W) | 0, t: 1.6, n: rnd() * 0.5 }; G.burn[i] = 1; S.fires.push(g); at.set(i, g); G.dirtyB = true; } }
   /* sparks fly with the wind and look for thatch and timber, over a street or a canal */
-  if (b.fire > 0.5 && rnd() < h * 0.085 * dry * (1 - Math.min(0.9, wet)) * (0.4 + k)) { const a = windAt() + rrange(-0.6, 0.6), d = 2.4 + rnd() * rnd() * 7, X = clampX(b.x + b.w / 2 + Math.cos(a) * d), Y = clampY(b.y + b.h / 2 + Math.sin(a) * d), j = Y * W + X, z = houseAt(j); fx('vonk', b.x + b.w / 2, b.y + b.h / 2, X + 0.5, Y + 0.5); if (z ? !(z.fire > 0) && rnd() < woodK(z) * (z.nat > S.time ? 0.15 : 0.5) : !G.bld[j] && chance(0.35)) ignite(j); }
+  const wv = windNow(); if (b.fire > 0.5 && rnd() < h * 0.085 * dry * (1 - Math.min(0.9, wet)) * (0.4 + k) * (0.6 + wv)) { const a = windAt() + rrange(-0.95, 0.95) / (1 + 1.3 * wv), d = 2.4 + rnd() * rnd() * (3.5 + 8 * wv), X = clampX(b.x + b.w / 2 + Math.cos(a) * d), Y = clampY(b.y + b.h / 2 + Math.sin(a) * d), j = Y * W + X, z = houseAt(j); fx('vonk', b.x + b.w / 2, b.y + b.h / 2, X + 0.5, Y + 0.5); if (z ? !(z.fire > 0) && rnd() < woodK(z) * (z.nat > S.time ? 0.15 : 0.5) : !G.bld[j] && chance(0.35)) ignite(j); }
   if (b.hp <= 0) { b.fire = 0; q.lost++; fx('instort', b.x + b.w / 2, b.y + b.h / 2, b.w); burnDown(b); }
 }
 
@@ -81,7 +81,7 @@ LATER.steenwet = q => { const t = S.tById.get(q.id); if (!t) return; t.wacht = S
 /* new houses in stone: less wood, more stone. The old ones get a stone front one by one, when there is stone to spare */
 { const f = startB; startB = function (t, type, o) { const b = f(t, type, o); if (b && t.steen > S.time && type === 'house' && b.tier >= 2) { b.sn = 1; const w = Math.floor((b.need.wood || 0) * 0.5); if (w) { b.need.wood -= w; b.need.stone = (b.need.stone || 0) + w; } } return b; }; }
 DAILY.push(() => {
-  if (S.windA !== undefined) S.windA += rrange(-0.5, 0.5); for (const t of S.towns) {
+  for (const t of S.towns) {
     if (t.steen > S.time && t.stone > 70 && !fireOf(t)) { const L = t.blds.filter(b => b.type === 'house' && !b.sn && b.tier >= 2 && b.prog >= 1); if (L.length > t.blds.length * 0.15) { const b = pick(L); b.sn = 1; b.vis = 1; t.stone -= 8; G.dirtyB = true; } }
     if (t.people.length > 39 && !t.siege && rnd() < t.people.length * CANDLE * (CN === 1 ? 1.6 : CN === 3 ? 0.7 : 1) * (S.drought > S.time ? 1.5 : 1)) later('kaars', rnd() * 0.95, t.x, t.y, { id: t.id });
     if (t.wacht > S.time && t.people.length > 24 && !t.siege) later('nachtwacht', 0.9, t.x, t.y, { id: t.id });

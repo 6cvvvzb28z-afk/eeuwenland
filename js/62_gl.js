@@ -37,7 +37,7 @@ float lift(vec2 q){ return max(0.,hgt(q)-uRel.x)*uRel.y; }`;
 /* The ground. Every art pixel looks at the four nearest tiles and lets them vote, so borders are round and ragged instead of square. */
 const FS_GROUND = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision mediump sampler2DArray;
-uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines,uBar;
+uniform vec2 uCam,uRes,uWorld; uniform float uS,uTime,uWinter,uQ,uRain,uCloud,uThin,uSun,uFog,uSnowing; uniform vec3 uAmb,uGrass; uniform int uMode; uniform float uLines,uBar; uniform vec4 uWv; uniform vec2 uWs; // the wind: xy = how far it has blown, zw = direction of the swell; height and phase of the swell (69_wind.js)
 uniform sampler2D uA,uB,uC,uRv,uPal,uL,uEm; uniform sampler2DArray uDet; uniform float uY0,uY1,uSx,uAur;
 out vec4 o;${HGT}
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -127,12 +127,12 @@ void main(){
     // moving glints
     vec2 g=p*vec2(1.6,3.2); float wv=vn(g+vec2(uTime*.35,sin(uTime*.4)*.3))*vn(g*1.7-vec2(uTime*.27,0.)+7.); col+=(wv-.25)*.05;
     // drawn waves: two copies of a sheet slide past each other, their light and dark lie over the colour of the depth
-    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p+vec2(uTime*.13,uTime*.03)*sp,wl),lw)/mn, l2=dot(det(p+vec2(4.3-uTime*.09,2.7+uTime*.05)*sp,wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); if(sea) st*=mix(.45,.9,max(lake*.8,smoothstep(8.,40.,dm))); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
+    if(uS>5.){ float wl=river?3.:bt>3.5?4.:dd<.34?2.:dd<.66?1.:0., mn=wl>3.5?.481:wl>2.5?.540:wl>1.5?.567:wl>.5?.385:.292; vec3 lw=vec3(.30,.59,.11); float sp=river?1.6:1., l1=dot(det(p-(river?vec2(-.13,-.03)*uTime*sp:uWv.xy*.36),wl),lw)/mn, l2=dot(det(p+vec2(4.3,2.7)-(river?vec2(.09,-.05)*uTime*sp:uWv.xy*.15+vec2(uWv.y,-uWv.x)*.05),wl),lw)/mn; float wk=max(l1,l2)*.62+min(l1,l2)*.38, st=smoothstep(5.,11.,uS)*(wl==2.?.62:.95); if(sea) st*=mix(.45,.9,max(lake*.8,smoothstep(8.,40.,dm))); col*=mix(1.,wk,st); col+=vec3(.16,.17,.15)*step(1.34,max(l1,l2))*st*(wl==2.?.3:1.); }
     if(sea){
       // the swell of the open sea: long bands of light that wander with the wind
-      float sw=vn(vec2(dot(p,vec2(.50,.87))*.62-uTime*.24,dot(p,vec2(-.87,.50))*.15))*.65+vn(vec2(dot(p,vec2(.62,.78))*1.5-uTime*.42,dot(p,vec2(-.78,.62))*.4)+9.)*.35; col*=1.+(floor(sw*7.+.5)/7.-.5)*.17*smoothstep(9.,34.,dm)*smoothstep(1.4,4.,uS);
+      vec2 w1=uWv.zw, w2=normalize(w1+vec2(-w1.y,w1.x)*.16); float sw=vn(vec2(dot(p,w1)*.62-uWs.y*.24,dot(p,vec2(-w1.y,w1.x))*.15))*.65+vn(vec2(dot(p,w2)*1.5-uWs.y*.42,dot(p,vec2(-w2.y,w2.x))*.4)+9.)*.35; col*=1.+(floor(sw*7.+.5)/7.-.5)*.17*uWs.x*smoothstep(9.,34.,dm)*smoothstep(1.4,4.,uS);
       // crests: here and there a wave lifts its head, runs on for a while and sinks away again
-      if(uS>5.5&&dm>9.){ vec2 cs=vec2(3.3,2.05), q=p/cs+vec2(step(1.,mod(floor(p.y/2.05),2.))*.5,0.), ci=floor(q); float t=uTime*.15+h21(ci+3.7)*9., n=floor(t), ph=fract(t); vec2 rd=vec2(h21(ci+n*1.7),h21(ci+n*2.3+8.)); if(h21(ci+n*3.1+5.)<mix(.62,.34,lake)*smoothstep(9.,22.,dm+lake*8.)){ vec2 c=vec2(.31+.38*rd.y+(ph-.5)*.10,.20+.56*fract(rd.x*7.3+rd.y*3.1)+(ph-.5)*.12), e2=(fract(q)-c)*cs; float wd=(.42+.52*rd.x)*mix(1.,.7,lake), u=e2.x/wd, y=e2.y-(.09+.17*rd.y)*(u+rd.x*.5-.25)*(u+rd.x*.5-.25), up=sin(ph*3.1416), fw=1.-u*u/max(.01,up*up); if(abs(u)<up){ float k=smoothstep(5.5,9.,uS); if(y>0.&&y<.065) col=mix(col,vec3(.88,.96,.98),.78*k*step(h21(floor(p*32.)+n),.25+fw)); else if(y>=.065&&y<.065+.15*fw) col*=1.-.20*k; else if(y<=0.&&y>-.14*fw) col=mix(col,col*1.22+.02,k); } } }
+      if(uS>5.5&&dm>9.){ vec2 cs=vec2(3.3,2.05), q=p/cs+vec2(step(1.,mod(floor(p.y/2.05),2.))*.5,0.), ci=floor(q); float t=uTime*.15+h21(ci+3.7)*9., n=floor(t), ph=fract(t); vec2 rd=vec2(h21(ci+n*1.7),h21(ci+n*2.3+8.)); if(h21(ci+n*3.1+5.)<mix(.62,.34,lake)*(.3+.7*uWs.x)*smoothstep(9.,22.,dm+lake*8.)){ vec2 c=vec2(.31+.38*rd.y+(ph-.5)*.16*uWv.z,.20+.56*fract(rd.x*7.3+rd.y*3.1)+(ph-.5)*.20*uWv.w), e2=(fract(q)-c)*cs; float wd=(.42+.52*rd.x)*mix(1.,.7,lake), u=e2.x/wd, y=e2.y-(.09+.17*rd.y)*(u+rd.x*.5-.25)*(u+rd.x*.5-.25), up=sin(ph*3.1416), fw=1.-u*u/max(.01,up*up); if(abs(u)<up){ float k=smoothstep(5.5,9.,uS); if(y>0.&&y<.065) col=mix(col,vec3(.88,.96,.98),.78*k*step(h21(floor(p*32.)+n),.25+fw)); else if(y>=.065&&y<.065+.15*fw) col*=1.-.20*k; else if(y<=0.&&y>-.14*fw) col=mix(col,col*1.22+.02,k); } } }
       // rollers: lines of foam that come in over the flat shelf, break up and run out on the beach
       if(uS>4.&&kn+kw<.5&&lake<.5){ float dc=texture(uE,uv).g*15.94, ph=dc*.46+uTime*.17+vn(p*.33)*1.1, id=floor(ph), cr=fract(ph), near1=smoothstep(6.5,.8,dc), br=vn(p*1.15+id*7.3)*.7+vn(p*4.3+id*3.1)*.3, on=step(.60-near1*.20,br); float tl=.10+.10*near1, ln=step(cr,tl)*step(dc,6.5)*step(h21(floor(p*32.)+id),1.25-cr/tl*1.15); col=mix(col,vec3(.93,.985,.985),ln*on*mix(.55,1.,step(cr,tl*.28))*(.34+.50*near1)*smoothstep(4.,9.,uS)); col*=1.-.09*on*step(.82,cr)*near1; }
     }
@@ -225,7 +225,7 @@ void main(){
     if(g>.5){ vec3 pc=texelFetch(uPal,ivec2(int(g+.5),uMode==2?1:uMode==3?2:0),0).rgb; float ed=1.-m; float th=clamp(2.2/uS,.07,.34); if(uMode>0){ float hatch=.44; col=mix(col,pc,hatch); if(ed>.5-th*1.4) col=mix(col,pc*.55,.85); } else if(ed>.5-th&&!wet) col=mix(col,pc,uLines); }
   }
   // clouds drift over, rain darkens
-  float cl=vn(p*.055+vec2(uTime*.022,uTime*.008))*.62+vn(p*.13+vec2(uTime*.03,-uTime*.01))*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=mix(vec3(1.-cs),vec3(1.-cs*.92,1.-cs*.55,1.-cs*.12),snw); /* a shadow on snow is blue, not grey */ col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
+  float cl=vn((p-uWv.xy*.8)*.055)*.62+vn((p-uWv.xy*.62)*.13+uTime*.004)*.38; float cs=smoothstep(.56-uCloud*.20,.82-uCloud*.18,cl)*uSun*mix(.10,.22,smoothstep(8.,40.,uS)); col*=mix(vec3(1.-cs),vec3(1.-cs*.92,1.-cs*.55,1.-cs*.12),snw); /* a shadow on snow is blue, not grey */ col*=mix(vec3(1.),vec3(.80,.85,.92),uRain*.8);
   vec4 L=texture(uL,gl_FragCoord.xy/uRes); vec3 li=L.rgb*2.; li-=uAmb*(1.-L.a)*.55*uSun; { float mx=max(li.r,max(li.g,li.b)); if(mx>1.12) li*=mix(1.,1.12/mx,.88); } col*=mix(max(li,vec3(.05)),vec3(1.1),glow);
   
   // the Long Night: northern lights move over the snow
@@ -238,12 +238,12 @@ void main(){
 const VS_SPRITE = `#version 300 es
 precision highp float; precision highp sampler2D;
 layout(location=0) in vec2 aC; layout(location=1) in vec4 aP; layout(location=2) in float aR; layout(location=3) in vec4 aRect; layout(location=4) in vec2 aAn; layout(location=5) in vec4 aF; layout(location=6) in vec4 c0; layout(location=7) in vec4 c1; layout(location=8) in vec4 c2; layout(location=9) in vec4 c3; layout(location=10) in vec4 aX;
-uniform vec2 uCam,uRes,uAtlas,uWorld; uniform float uS,uTime,uY0,uY1,uWind; uniform vec4 uShadow; // xy = direction, z = on; whatever stands on high land is lifted with it${HGT}
+uniform vec2 uCam,uRes,uAtlas,uWorld; uniform float uS,uTime,uY0,uY1,uWind; uniform vec4 uLean; uniform vec4 uShadow; // xy = direction, z = on; whatever stands on high land is lifted with it${HGT}
 out vec2 vUV; flat out vec4 vF; flat out vec4 v0,v1,v2,v3,vX; out float vH;
 void main(){
   vec2 wh=aRect.zw, lp=aC*wh-aAn; if(aF.y>.5) lp.x=-lp.x; lp*=aP.w; float up=max(0.,-lp.y);
   if(aR!=0.){ float s=sin(aR),c=cos(aR); lp=vec2(lp.x*c-lp.y*s,lp.x*s+lp.y*c); }
-  lp.x+=sin(uTime*1.7+aP.x*1.3+aP.y*2.1)*aF.z*uWind*up*.0009;
+  lp.x+=(sin(uTime*1.7+aP.x*1.3+aP.y*2.1)*uWind+uLean.z*(1.+.45*sin(uTime*2.4-dot(aP.xy,uLean.xy)*.42)*uLean.w))*aF.z*up*.0009; /* they lean with the wind, and gusts run through the woods */
   vec2 w=aP.xy+lp/32.; w.y-=aP.z;
   if(uShadow.z>0.){ float h=max(0.,-lp.y)/32.+aP.z; w=vec2(aP.x+lp.x/32.+h*uShadow.x, aP.y+max(lp.y,0.)/32.-h*uShadow.y); }
   w.y-=lift(aP.xy);

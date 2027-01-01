@@ -83,7 +83,7 @@ function groundY(x, yf) {
   let yy = yf + mx; const dy = mx / 22; for (let i = 0; i < 22; i++) { const y2 = yy - dy; if (y2 - yf - liftAt(x, y2) <= 0) { let lo = y2, hi = yy; for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (m - yf - liftAt(x, m) <= 0) lo = m; else hi = m; } return (lo + hi) / 2; } yy = y2; } return yf;
 }
 function upRiver() {
-  const g = G, R = 4, w = g.W * R, h = g.H * R, m = new Uint8Array(w * h);
+  const g = G, R = g.N > 1.6e6 ? 3 : 4, w = g.W * R, h = g.H * R, m = new Uint8Array(w * h);
   for (const L of g.riv || []) for (let k = 0; k + 5 < L.length; k += 3) {
     const ax = L[k], ay = L[k + 1], ar = L[k + 2], bx = L[k + 3], by = L[k + 4], br = L[k + 5], q = Math.max(ar, br) + 0.55, x0 = Math.max(0, Math.floor((Math.min(ax, bx) - q) * R)), x1 = Math.min(w - 1, Math.ceil((Math.max(ax, bx) + q) * R)), y0 = Math.max(0, Math.floor((Math.min(ay, by) - q) * R)), y1 = Math.min(h - 1, Math.ceil((Math.max(ay, by) + q) * R)), dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1e-6;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const cx = (x + 0.5) / R - ax, cy = (y + 0.5) / R - ay, t = clamp((cx * dx + cy * dy) / l2, 0, 1), d = Math.hypot(cx - dx * t, cy - dy * t), v = 0.5 + (ar + (br - ar) * t) - d; if (v > 0) { const z = v > 1 ? 255 : v * 255, o = y * w + x; if (z > m[o]) m[o] = z; } }

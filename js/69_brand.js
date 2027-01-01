@@ -10,7 +10,7 @@ function brandDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
     if (p.g === 'ronde') { const fl = 0.88 + 0.12 * Math.sin(now * 6 + p.id); if (n < 0.1) continue; F.add(Spr.bl_licht || d, p.x + k * 0.34, p.y, 0.3, clamp(12 / s, 0.9, 2), 0, 2, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); F.add(g, p.x + k * 0.34, p.y, 0.4, 0.62 * fl, 0, 2, 0, 0, 150 * n | 0, 0xff78d0ff, 0, 0, 0, 0, BIAS0); if (L.length < 3500) L.push(p.x, p.y, 5, 0, 1, 0.76, 0.42, 0.5 * n * fl); continue; }
     const e = Spr[p.g === 'blus' ? 'bl_emmer_1' : 'bl_emmer_0']; if (e) B.add(e, p.x + k * 0.27, p.y + 0.01, 0.22 + 0.03 * Math.abs(Math.sin(now * 9 + p.id)), clamp(9 / s, 1, 1.5), 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0 + 3);
   }
-  if (!q0 || !q0.length) return; const wa = S.windA || 0, wx = Math.cos(wa), wy = Math.sin(wa), Z = clamp(9 / s, 1, 2.6);
+  if (!q0 || !q0.length) return; const wa = S.windA || 0, wk = Math.min(2.1, 0.3 + 1.6 * windNow()), wx = Math.cos(wa) * wk, wy = Math.sin(wa) * wk, Z = clamp(9 / s, 1, 2.6);
   for (const q of q0) {
     for (const id of q.b) {
       const b = S.bById.get(id); if (!b || !(b.fire > 0)) continue; const cx = b.x + b.w / 2, cy = b.y + b.h * 0.8, v = b.fire, h = i => hash2(b.id * 3 + i, i * 7 + 1); if (cx < X0 - 9 || cx > X1 + 9 || cy < Y0 - 8 || cy > Y1 + 12) continue; const fl = 0.85 + 0.15 * Math.sin(now * 11 + b.id);

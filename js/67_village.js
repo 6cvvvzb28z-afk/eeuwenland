@@ -15,8 +15,8 @@ function wallSprites(r) {
   const M = SprM[a + 'c'] || {}, N = SprM[b + 'h'] || {}; q.cf = M.flag; q.Hf = N.flag; return Vil.ws[r] = q.h && q.v && q.c ? q : null;
 }
 function drawWall(t, w, B, F, L, X0, X1, Y0, Y1, s, now, night) {
-  const q = wallSprites(w.r === undefined ? t.race : w.r); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + ((now * 3 | 0) & 1)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
-  const flag = (sp, pt, x, y) => { if (fl && pt) B.add(fl, x + (pt[0] - sp[4]) / 32, y, (sp[5] - pt[1]) / 32, 1, 0, 1, 0, 0, 255, 0, 0, c1, c2, 0, BIAS0 + 2); };
+  const q = wallSprites(w.r === undefined ? t.race : w.r); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + flagF(0)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
+  const flag = (sp, pt, x, y) => { if (fl && pt) B.add(fl, x + (pt[0] - sp[4]) / 32, y, (sp[5] - pt[1]) / 32, 1, 0, 1, WindG.f, 0, 255, 0, 0, c1, c2, 0, BIAS0 + 2); };
   const glow = (sp, x, y, fp) => { if (sp && night > 0.06) F.add(sp, x, y, 0, 1, 0, 2, fp, 0, a, WHITE, 0, 0, 0, 0, BIAS0); };
   for (let z = 0; z < w.i.length; z++) {
     const i = w.i[z], x = i % W, y = (i / W) | 0; if (x < X0 - 2 || x > X1 + 1 || y < Y0 - 1 || y > Y1 + 2) continue; const bi = snowBias(i); if (!w.d[z]) { const pu = w.bres && w.bres[z] ? vestPics(w.r === undefined ? t.race : w.r).pu : null; if (pu && pu.length) B.add(pu[(hash2(i, 3) * pu.length) | 0], x + 0.5, y + 1, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bi); else if (s > 7 && t.pave.length && t.pave.includes(i)) { const g = Spr.site_1x1; if (g) Bf.flat.add(g, x + 0.5, y + 1, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; }
