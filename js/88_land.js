@@ -17,15 +17,15 @@
 
   /* ================================================================ the card */
   const toon = l => { const o = at(l), x = l.fx || o.x, y = l.fy || o.y; App.follow(0); if (!Sheet.side && Sheet.state === 'full') Sheet.snap('half'); App.flyTo((o.x + x) / 2 - 0.5, (o.y + y) / 2 - 0.5, clamp(min(View.w, View.h) * 0.36 / max(8, half(l)), View.min, 9)); };
-  /* who found it: only the name was written down, so he is looked up among the living and the dead */
-  const vinder = l => { if (!l.who) return null; const is = p => p && fullName(p) === l.who; return S.people.find(is) || (S.past && Object.values(S.past).find(is)) || null; };
+  /* who found it: by number, or in a world from before that was written down by name. null = nobody remembers */
+  const vinder = l => { if (l.wid) return C.anyone(l.wid); if (!l.who) return null; const is = p => p && fullName(p) === l.who; return S.people.find(is) || (S.past && Object.values(S.past).find(is)) || null; };
   function land(sel) {
     if (!landBy(sel.id)) return null; const L = () => landBy(sel.id); let l = L();
     return { key: 'land' + sel.id, sel, size: 'half', make(V) {
       const R = S.rById.get(l.by), voor = R ? rN(R) : `de ${RACES[l.r].many.toLowerCase()}`, e = EXO[l.pl]; V.head({ pic: el('span', 'pc', icon(word(l) === 'eiland' ? 'eiland' : 'wereld', 40)), title: l.n, sub: `${word(l)}, ontdekt in jaar ${yearOf(l.t)}` });
       V.live.on(() => { const q = L(); if (q) { l = q; return; } if (!V.weg) { V.weg = 1; V.bd.prepend(el('p', 'weg', `${l.n} ligt onder water.`)); } });
       V.bd.append(el('p', 'tekst landz', `${l.who ? `${l.who} ontdekte` : 'Zeelui ontdekten'} ${dit(l)} ${geleden(l.t)}, voor ${voor}.`), acts(act('kaart', 'Toon', () => { if (L()) toon(l); })));
-      const p = vinder(l); if (p) V.bd.append(sec('Wie het vond', C.personRow(p))); if (e) V.bd.append(sec('Wat er groeit', row({ pic: icon('struik', 30), t: cap1(e[2]), s: e[4] })));
+      const p = vinder(l); if (p) V.bd.append(sec('Wie het vond', C.personRow(p, { s: p.dead ? undefined : C.lineOf(p) }))); if (e) V.bd.append(sec('Wat er groeit', row({ pic: icon('struik', 30), t: cap1(e[2]), s: e[4] })));
       const wie = el('div'), T = () => S.towns.filter(t => townReg(t) === G.region[l.i]).sort((a, b) => b.people.length - a.people.length); V.live.list(wie, () => T().map(t => t.id + ':' + t.people.length).join(), () => { const a = T(); return a.length ? [a.slice(0, 6).map(t => C.townRow(t, `${t.kol ? `kolonie van ${(realmOf2(t) || {}).name || 'een ver land'}, ` : ''}${plural(t.people.length, 'inwoner', 'inwoners')}`)), a.length > 6 ? note(`En nog ${a.length - 6} andere.`) : null] : note('Er woont nog niemand.'); }); V.bd.append(sec('Wie er wonen', wie));
       const ken = S.realms.filter(r => r.alive && !r.mini && (r.lands || []).includes(l.id)); if (ken.length) V.bd.append(sec('Wie het kennen', ken.slice(0, 6).map(r => C.realmRow(r))));
     } };

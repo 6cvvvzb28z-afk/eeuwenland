@@ -76,7 +76,7 @@ const Sheet = {
 
   open(v, o = {}) {
     if (this.view && this.view.key === v.key && !o.force) { this.V.live.run(true); if (o.size) this.snap(o.size); return; }
-    const was = this.state; if (was === 'dicht') { Kit.snd('open'); this.stack.length = 0; } if (this.view && this.view.leave) this.view.leave(); if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = this.state; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
+    const was = this.krap ? 'kijk' : this.state; if (was === 'dicht') { Kit.snd('open'); this.stack.length = 0; } if (this.view && this.view.leave) this.view.leave(); if (this.view) { this.view.top = this.bd.scrollTop; this.view.state = was; if (!o.back && !o.force && !o.replace) { this.stack.push(this.view); if (this.stack.length > 30) this.stack.shift(); } } if (o.root) this.stack.length = 0;
     this.view = v; App.sel = v.sel || null; this.root.hidden = false; this.build(); this.bd.scrollTop = o.back ? v.top || 0 : 0;
     const want = o.size || (o.back && v.state) || v.size || 'half'; this.snap(want === 'half' && !o.size && !o.back ? (was === 'full' || was === 'half' ? was : 'kijk') : want);
   },
@@ -90,6 +90,8 @@ const Sheet = {
   },
   /* the same view once more, for example after an action that changes its shape */
   redo() { if (!this.view) return; const y = this.bd.scrollTop; this.build(); this.bd.scrollTop = y; if (this.state === 'auto' || this.state === 'kijk') this.snap(this.state); },
+  /* for a card whose top changes altogether while it is open: a peek takes its new height */
+  hermeet(key) { if (this.view && this.view.key === key && !this.drag && (this.state === 'kijk' || this.state === 'auto' || this.krap)) this.snap(this.state === 'auto' ? 'auto' : 'kijk'); },
   goBack() { const v = this.stack.pop(); if (v) this.open(v, { back: true }); else this.dismiss(); },
   /* closed by the player */
   dismiss() { Kit.snd('close'); if (App.sel) App.select(null); else { this.close(); UI.refresh(true); } },
@@ -102,9 +104,10 @@ const Sheet = {
   target(st) { return st === 'full' ? this.full : st === 'half' ? this.half : st === 'kijk' ? Math.min(this.half, this.peek()) : st === 'auto' ? Math.min(this.top60, Math.ceil(this.hd.offsetHeight + this.ft.offsetHeight + this.inn.offsetHeight + this.low())) : 0; },
   /* upright the content ends above the round corners of the glass (--hk): that strip belongs to the height of a card that is as high as its content */
   low() { return this.side ? 0 : parseFloat(getComputedStyle(this.bd).marginBottom) || 0; },
+  /* lying down: a peek that is higher than the glass would be cut off in the middle of its buttons. Then the card takes the whole height and can be rolled (krap); the next card is a peek again */
   /* move to a resting place: upright only the transform animates, the real height is set before or after */
   snap(st) {
-    const r = this.root, from = this.vis; clearTimeout(this._t); r.hidden = false; if (this.side && st === 'half') st = 'full'; this.state = st; r.classList.toggle('kijk', st === 'kijk'); if (st === 'kijk') this.bd.scrollTop = 0; const y = this.bd.scrollTop, stay = () => { if (this.bd.scrollTop !== y) this.bd.scrollTop = y; };   /* while it is measured the card is as high as its content, and then a list has nothing to scroll: the browser puts it back at the top */
+    const r = this.root, from = this.vis; clearTimeout(this._t); r.hidden = false; if (this.side && st === 'half') st = 'full'; this.krap = false; if (this.side && st === 'kijk') { r.classList.add('kijk'); r.style.height = 'auto'; if (this.peek() > this.full - 8) { st = 'full'; this.krap = true; } } this.state = st; r.classList.toggle('kijk', st === 'kijk'); if (st === 'kijk') this.bd.scrollTop = 0; const y = this.bd.scrollTop, stay = () => { if (this.bd.scrollTop !== y) this.bd.scrollTop = y; };   /* while it is measured the card is as high as its content, and then a list has nothing to scroll: the browser puts it back at the top */
     if (this.side) {
       r.style.transform = ''; r.style.transition = ''; this.vis = 0; r.classList.remove('glij'); if (st === 'dicht') { r.classList.remove('in2'); this._t = setTimeout(() => { if (this.state === 'dicht') r.hidden = true; }, 240); } else { r.style.height = st === 'full' ? this.full + 'px' : 'auto'; const h = this.sideH(st); r.style.height = h + 'px'; stay(); void r.offsetWidth; r.classList.add('in2'); } UI.place(); return;
     }
@@ -113,8 +116,8 @@ const Sheet = {
   },
   /* after turning the phone or any other change of size: put the open sheet in its right place, without animation */
   fit() {
-    if (this.state === 'dicht') { this.vis = 0; return; } const r = this.root, y = this.bd.scrollTop; clearTimeout(this._t); this.drag = null; r.hidden = false; r.classList.toggle('side', this.side); r.classList.remove('glij'); r.style.transform = ''; r.style.transition = 'none';
-    if (this.side) { if (this.state === 'half') this.state = 'full'; r.classList.toggle('kijk', this.state === 'kijk'); r.classList.add('in2'); r.style.height = 'auto'; const h = this.sideH(this.state); r.style.height = h + 'px'; this.vis = 0; }
+    if (this.state === 'dicht') { this.vis = 0; return; } const r = this.root, y = this.bd.scrollTop; clearTimeout(this._t); this.drag = null; r.hidden = false; if (this.krap) { this.krap = false; this.state = 'kijk'; } r.classList.toggle('side', this.side); r.classList.remove('glij'); r.style.transform = ''; r.style.transition = 'none';
+    if (this.side) { if (this.state === 'half') this.state = 'full'; r.classList.toggle('kijk', this.state === 'kijk'); r.classList.add('in2'); r.style.height = 'auto'; if (this.state === 'kijk' && this.peek() > this.full - 8) { this.krap = true; this.state = 'full'; r.classList.remove('kijk'); } const h = this.sideH(this.state); r.style.height = h + 'px'; this.vis = 0; }
     else { r.classList.remove('in2'); if (this.state === 'auto' || this.state === 'kijk') r.style.height = 'auto'; this.vis = this.target(this.state); r.style.height = this.vis + 'px'; }
     if (this.state !== 'kijk' && this.bd.scrollTop !== y) this.bd.scrollTop = y; void r.offsetWidth; r.style.transition = '';
   },

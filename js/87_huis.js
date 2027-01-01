@@ -22,7 +22,7 @@
     return { key: 'huis' + id, sel, size: 'half', cls: 'huisk', make(V) {
       const kop = () => I().head, regeert = () => I().state === 'troon'; t0 = -1e9;
       V.head({ pic: el('span', 'pc', houseShield(id, 56)), title: () => I().name, sub: () => `${RACES[I().race].many.toLowerCase()}, ${I().living ? plural(I().living, 'familielid', 'familieleden') : 'niemand leeft meer'}` });
-      const zin = el('p', 'tekst huisz'); V.live.text(zin, () => cap1(I().line) + '.'); V.bd.append(zin, C.wedBox(V, w => [w.a, w.b].some(p => (kinOf(p.id) || 0).hu === id)));
+      const zin = el('p', 'tekst huisz'); V.live.text(zin, () => cap1(I().line) + '.'); V.bd.append(zin, C.wedBox(V, w => [w.a, w.b].some(p => (kinOf(p.id) || 0).hu === id))); if (C.throneBox) V.bd.append(C.throneBox(V, () => C.throneHouse(id)));
       const naar = act('kroon', 'Naar de vorst', () => { const k = kop(), p = k && S.pById.get(k.id); if (!p) return; App.select({ k: 'person', id: p.id }); if (!Sheet.side) Sheet.snap('kijk'); App.follow(p.id); App.flyTo(p.x - 0.5, p.y - 0.5, max(View.s, 26)); UI.refresh(true); }); V.live.show(naar, () => regeert() && !!kop(), true);
       const rijk = act('vlag', 'Het rijk', () => { const r = I().realms[0]; if (r && S.rById.has(r.id)) App.select({ k: 'realm', id: r.id }); }); V.live.show(rijk, () => I().realms.length > 0, true); V.bd.append(acts(act('stamboom', 'Stamboom', () => UI.tree(id)), naar, rijk));
       /* who rules and who comes after him */
@@ -105,7 +105,7 @@
     return view;
   }
 
-  C.cards = App.cards; App.cards.huis = huis;
+  C.cards = App.cards; App.cards.huis = huis; C.portret = portret;
   Object.assign(UI, { house: open, tree(id, van) { const p = van && C.anyone(van); if (!houseBy(id)) { UI.toast('Van dit huis is niets meer bekend.'); return; } App.follow(0); Sheet.open(boom(id, p && p.hu === id ? van : 0)); } });
   /* as long as the tree covers the whole glass nobody sees the map: not drawing it keeps the tree smooth */
   let dicht = 0; if (typeof drawFrame === 'function') { const f = drawFrame; drawFrame = function (...a) { const on = Sheet.state !== 'dicht' && Sheet.view && Sheet.view.cls === 'stb'; if (!on) dicht = 0; else if (!dicht) dicht = performance.now(); else if (performance.now() - dicht > 420) return; return f.apply(this, a); }; }

@@ -45,3 +45,8 @@ Van ver staan de namen van ontdekte landen op de kaart, schuin en rustig zoals o
 Ook nieuw: komt er een koninklijke bruiloft aan, dan staat dat op de kaart van het rijk en van het huis, met een knop om te gaan kijken. En een stad waarvan de haven is afgesloten, zegt dat nu zelf.
 Getest in een testbrowser, liggend en rechtop, nog niet op een echte iPhone.
 Plaatje: shots/voor_florim/Kolonie en verre landen.png
+
+**1 jan, 03:58** – Klaar: de strijd om de troon op het scherm. Op de kaart van een rijk en van een koningshuis hangen de twee kandidaten als vaandels tegenover elkaar, in dezelfde kleuren als op de landkaart. Je ziet wie welke dorpen en steden achter zich heeft, hoeveel dagen het nog duurt en waarom ze allebei de kroon willen. Elke plaats is aan te tikken.
+Je kunt zelf partij kiezen: met "Steun Lambert" valt er licht uit de hemel op Lambert, en lopen er plaatsen naar hem over. Wordt het oorlog, dan verandert de kaart vanzelf mee, en na afloop staat er hoe het is beslist.
+Ook te zien: een kind op de troon met de regent ernaast, en hoe elk volk zijn vorst kiest (de kring van de orks, de muts van de kabouters). Getest met tikken in een testbrowser, liggend en rechtop, nog niet op een echte iPhone.
+Plaatje: shots/voor_florim/Strijd om de troon.png
