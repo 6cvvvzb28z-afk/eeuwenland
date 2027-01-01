@@ -145,8 +145,17 @@ Alles wat er is gevraagd, met de stand van zaken. **Klaar** = zit erin en is get
 | 6 | Timelapse: je stad in twintig seconden honderd jaar zien groeien, als filmpje om te delen | 0.14 | ik | Gepland |
 | 7 | Monsters en geheimen: zeemonsters, reuzen, spookruïnes, schatten waar helden naar zoeken | 0.15 | Jelle, Saskia | Gepland |
 | 8 | Uitdagingen: kant-en-klare werelden met een doel | 0.14 | Loes, Femke | Gepland |
-| 9 | De wind draaien met een veeg: schepen, vuur en rook gaan mee | 0.12 | Sjaak | Bezig |
+| 9 | De wind draaien met een veeg: schepen, vuur en rook gaan mee | 0.12 | Sjaak | Klaar, in 0.12 |
 | 10 | Nieuws in de app: na elke update lezen wat er nieuw is | 0.12 | ik | Klaar, komt in 0.12 |
+
+## Nieuw op 1 januari, na middernacht
+
+| Wat | Versie | Wie | Stand |
+|---|---|---|---|
+| Terra: een nog grotere wereld met twee reuzencontinenten, een oceaan en eilanden ertussen | 0.12 | ik | Klaar |
+| Voorplaatjes van de heel grote werelden | 0.12 | ik | Klaar |
+| Scheepshandel en koloniën tussen de continenten | 0.13 | Sietske | Bezig |
+| Verschillende volken in hetzelfde land: samen leven als de mening over elkaar goed genoeg is, anders een aparte wijk of onderdrukking, met grappige wetten per volk | 0.13 | Wobbe, Loes, Femke | Bezig |
 
 ## Als echte app
 
