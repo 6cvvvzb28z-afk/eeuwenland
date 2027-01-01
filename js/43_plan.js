@@ -43,7 +43,7 @@ function addStr(P, i) { const s = strSet(P); if (!s.has(i)) { s.add(i); P.str.pu
 let _ya = null;
 function yards() {
   if (_ya && _ya.s === S) return _ya; const s = _ya = new Set(), W = G.W; s.s = S; for (const t of S.towns) { const P = t.pl; if (!P) continue; if (P.gy) for (const p of [...(P.oy || []), P.gy]) for (let y = -1; y < 5; y++) for (let x = -1; x < 8; x++) s.add((p.y + y) * W + p.x + x); for (const f of P.farm || []) for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) s.add((f.Y + y) * W + f.X + x); portYard(t, s); if (typeof vestYard === 'function') vestYard(t, s);
-    for (const w of wallsOf(t)) if (w.m) for (const i of w.m.i) s.add(i); const v = P.won; if (v) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) s.add((v.Y + y) * W + v.X + x); const w = P.work; if (w) for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) s.add((w.Y + y) * W + w.X + x); } if (typeof fortYard === 'function') fortYard(s); return s;
+    for (const w of wallsOf(t)) if (w.m) for (const i of w.m.i) s.add(i); const v = P.won; if (v) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w; x++) s.add((v.Y + y) * W + v.X + x); const w = P.work; if (w) for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) s.add((w.Y + y) * W + w.X + x); } if (typeof fortYard === 'function') fortYard(s); if (typeof canalYard === 'function') canalYard(s); return s;
 }
 
 /* the forecourt between a harbour building and its jetty (a harbour with a real quay needs none) */

@@ -31,15 +31,18 @@ const Toen = (() => {
   function tick() { const now = performance.now(); if (busy || off || !live() || now - last < 20000) return; if (slot !== App.slot) { last = now - 14000; sync().catch(() => { off = 1; }); return; } if (toenDue(rows, yearNow())) keep(); }
   /* the player is about to do something that cannot be undone */
   function before(k) { if (!BIG[k] || !live() || busy || off || slot !== App.slot) return; const r = rows[rows.length - 1]; if (r && Math.abs(S.time - r.t) < DAY) return; const s = App.slot; keep(k).then(ok => { if (!ok || !SPIJT[k] || !(window.UI && UI.offer)) return; const q = rows[rows.length - 1]; setTimeout(() => { if (App.slot === s && rows.includes(q) && !UI.view) UI.offer('zandloper', 'Spijt?', `Terug naar net voor ${BIG[k]}`, () => UI.terug(q.id), 11000); }, 15000); }); }
+  /* the world of that moment, ready for loadParts */
+  async function haal(row) { const d = await run('readonly', (l, q) => q.get(row.id)); if (!d) return null; const j = await open1(d.json); return toenOpen(typeof j === 'string' ? j : new TextDecoder().decode(j), await open1(d.all), d.dir); }
+  const klaar = async () => { for (let k = 0; k < 80 && busy; k++) await new Promise(r => setTimeout(r, 50)); };
   /* back to that moment. The present is saved as a world of its own first; the name says how far it came. Returns that name, '' when nothing was worth keeping, or null when it failed */
   async function back(row) {
     const s = App.slot, title = S.title, neu = 'w' + Date.now().toString(36), cam = [View.x, View.y, View.s], save = async () => { for (let k = 0; k < 40; k++) { if (await App.save(true)) return true; await new Promise(r => setTimeout(r, 250)); } return false; };
-    const d = await run('readonly', (l, q) => q.get(row.id)); if (!d) return null; const j = await open1(d.json), json = typeof j === 'string' ? j : new TextDecoder().decode(j), arr = await open1(d.all); await sync(); let kept = '';
+    const q = await haal(row); if (!q) return null; await sync(); let kept = '';
     if (S.time - row.t > YEAR / 2) { kept = `${title} tot jaar ${yearNow()}`; App.slot = neu; S.title = kept; const ok = await save(); App.slot = s; S.title = title; if (!ok) return null; const mine = rows.slice(); await run('readwrite', l => { for (const r of mine) l.put(Object.assign({}, r, { k: neu + '|' + r.id, slot: neu })); }); }
-    try { loadParts(toenOpen(json, arr, d.dir)); } catch (e) { console.warn(e); await App.loadSlot(kept ? neu : s); return null; }
+    try { loadParts(q); } catch (e) { console.warn(e); await App.loadSlot(kept ? neu : s); return null; }
     enterWorld(s); S.title = title; View.x = cam[0]; View.y = cam[1]; View.s = cam[2]; await away(rows.filter(r => r.t > row.t + 1)); last = performance.now(); await save(); return kept;
   }
   async function drop(s) { try { await away((await all()).filter(r => r.slot === s)); } catch (e) { /* then they stay */ } }
   { const use = App.use; App.use = function (px, py) { if (App.tool) before(App.tool.k); return use.call(this, px, py); }; } { const f = App.deleteSlot; App.deleteSlot = async function (s) { drop(s); return f.call(this, s); }; }
-  return { rows: () => slot === App.slot ? rows : [], sync, keep, tick, back, drop, before, BIG, naam: r => r.why ? `net voor ${BIG[r.why] || 'iets groots'}` : `jaar ${fmt(r.y)}` };
+  return { rows: () => slot === App.slot ? rows : [], sync, keep, tick, back, drop, before, haal, klaar, BIG, naam: r => r.why ? `net voor ${BIG[r.why] || 'iets groots'}` : `jaar ${fmt(r.y)}` };
 })();

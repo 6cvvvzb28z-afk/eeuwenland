@@ -82,7 +82,7 @@ function worksDay(t) {
   const L = worksOf(t); if (!L.length) return; const w = L[0], W = G.W; for (const p of t.people) { if (p.post) continue; if (p.earth && p.g !== 'stort') { workTip(w, 0, p.earth); p.earth = 0; } if (p.dig && p.dig !== w.id) p.dig = 0; }
   workDone(w);
   // a tenth of the grown-ups dig, fewer when there is little to eat; never the people who bring in the food
-  const can = t.people.filter(p => isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.post && !p.preg && ({ ambacht: 1, bouw: 1, hout: 1, zoek: 1, mijn: 1 })[p.job]), ad = t.people.filter(p => isAdult(p)).length, want = Math.min(can.length, clamp(Math.round(ad * (t.food < t.eat ? 0.03 : t.food < t.eat * 2 ? 0.07 : 0.13)), 2, 20)); let n = 0; for (const p of can) if (p.dig && n < want) n++; else p.dig = 0;
+  const can = t.people.filter(p => isAdult(p) && !isOld(p) && !p.army && !p.trip && !p.post && !p.preg && ({ ambacht: 1, bouw: 1, hout: 1, zoek: 1, mijn: 1 })[p.job]), ad = t.people.filter(p => isAdult(p)).length, want = Math.min(can.length, clamp(Math.round(ad * (t.food < t.eat ? 0.03 : t.food < t.eat * 2 ? 0.07 : w.k === 'kanaal' ? 0.2 : 0.13)), 2, w.k === 'kanaal' ? 30 : 20)); let n = 0; for (const p of can) if (p.dig && n < want) n++; else p.dig = 0;
   for (const g of [1, 0]) for (const p of can) if (!p.dig && n < want && (!g || p.job === 'bouw' || p.job === 'ambacht')) { p.dig = w.id; n++; }
   // a work never stands still for years. What the diggers did not manage today (a wall in between, too far out in the sea) is done by men with ropes and boats whom you do not see
   { const did = w.uit + w.inn, goal = Math.max(2, n) * 26; let lack = w.s0 === undefined ? 0 : goal - (did - w.s0); if (lack > 0 && !t.siege && t.hunger < 2 && !hardNow()) { let e = 0; for (let z = 0; z < w.c.length && lack > 0; z++) if (!w.cs[z]) { const m = workDig(w, z, lack); lack -= m; e += m; } if (e) workTip(w, Math.max(0, w.fs.findIndex(q => !q)), e); } w.s0 = w.uit + w.inn; }
@@ -100,6 +100,7 @@ function workRest(w, t) {
   if (w.cs.every(q => q) && w.fs.every(q => q === 2)) workOpen(w, t);
 }
 function workOpen(w, t) {
+  heapKeep(w);
   if (w.k === 'wal') return vestOpen(w, t);
   /* a basin dug beside a lake is filled by the lake, one beside the sea by the sea */
   let wk = w.wt || T.SHALLOW; if (!w.wt) for (const i of w.c) for (const o of [1, -1, G.W, -G.W]) if (G.terr[i + o] === T.LAKE) wk = T.LAKE;
@@ -110,4 +111,12 @@ function workOpen(w, t) {
 function workRush(w) { const t = S.tById.get(w.town); for (let g = 0; g < 20000 && w.cs.some(q => !q); g++) { const z = w.cs.findIndex(q => !q), n = workDig(w, z, 9); if (n) workTip(w, 0, n); else w.cs[z] = 1; } for (let z = 0; z < w.f.length; z++) if (w.fs[z] !== 2) { w.fs[z] = 2; madeGround1(w.f[z], w.fk[z]); } workOpen(w, t); }
 /* how the books stand: earth dug, heaped up, and under way in barrows */
 function workBooks(w) { let u = 0; for (const p of S.people) if (p.earth && p.dig === w.id) u += p.earth; return { uit: w.uit, gestort: w.inn, onderweg: u, verschil: w.uit ? Math.abs(w.uit - w.inn - u) / w.uit : 0 }; }
+/* the hills and ridges of earth that was left over: tracks of the barrows fade within two years, then grass, bushes and trees take them over. S.heaps = [{ i: tiles, t: since }] */
+function heapKeep(w) { const L = w.f.filter((i, z) => !w.fk[z]); if (L.length > 6 && !w.fort) (S.heaps || (S.heaps = [])).push({ i: L, t: S.time }); }
+function heapsDay() {
+  if (!S.heaps || !S.heaps.length) return; const d = dayNow(); for (const h of S.heaps) { const age = (S.time - h.t) / YEAR, L = h.i, n = L.length; if (age < 0.8) continue; for (let k = d % 3; k < n; k += 3) { const i = L[k]; if (G.str[i] || G.bld[i] || isWater(G.terr[i])) continue; if (G.road[i] && G.road[i] !== 3) { setRoad(i, 0); G.wear[i] = 60; calcCost(i); } else if (G.wear[i] > 60) { G.wear[i] -= 40; G.dirtyB = true; } }
+    if (age > 1.6 && (CN === 0 || CN === 2) && !(S.frost > 0.4)) for (let q = 0; q < 1 + n / 60; q++) { const i = L[(hash2(h.t | 0, d * 7 + q) * n) | 0]; if (G.feat[i] || G.str[i] || G.road[i] || G.bld[i] || !TERR[G.terr[i]].build || G.terr[i] === T.DESERT || G.terr[i] === T.BEACH || hash2(i, 77) > 0.3) continue; const tp = G.temp[i]; setFeat(i, hash2(i, 5) < 0.4 ? F.BUSH : tp < 95 ? F.PINE : tp > 178 ? F.ACACIA : hash2(i, 9) < 0.5 ? F.OAK : F.BIRCH, 40); } }
+  S.heaps = S.heaps.filter(h => S.time - h.t < YEAR * 9);
+}
+{ const f = faithDay; faithDay = function () { f(); heapsDay(); }; }
 { const f = townDay; townDay = function (t) { f(t); if (t.people.length && S.tById.get(t.id) === t) { if (S.works && S.works.length) worksDay(t); if (typeof havenDay === 'function') havenDay(t); } }; }
