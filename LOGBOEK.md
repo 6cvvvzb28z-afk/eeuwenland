@@ -2,6 +2,24 @@
 
 Nieuwste versie bovenaan. Elke versie die je kunt spelen krijgt een nummer.
 
+## 0.12.0 (1 januari 2027)
+
+Oorlog op zee, terug in de tijd, en een stad die in brand kan vliegen.
+
+- **Terug in de tijd.** Elke tien jaar bewaart het spel een moment van je wereld, en ook vlak voor je iets groots doet, zoals een tsarbomba. In het menu en bij Toen en nu kies je een jaar, de oude kaarten spoelen terug, en je speelt verder vanaf daar. Wat er na dat jaar gebeurde raak je niet kwijt: dat blijft bewaard als een eigen wereld
+- **Zeeslagen.** Komen twee vijandelijke vloten elkaar tegen, dan wordt het vechten. Orks rammen en springen over, elfen schieten van ver, dwergen hebben een kanon, mensen schieten vanuit hoge kastelen en kabouters gooien bijenkorven. Schepen vliegen in brand, worden veroverd of zinken langzaam. Wie in het water valt, zwemt naar de kust. Het wrak blijft jaren liggen
+- **Legers over zee.** Woont de vijand op een ander eiland, dan bouwt een rijk oorlogsschepen, elk volk zijn eigen soort, met schilden in de kleur van het rijk. Het leger stapt aan boord, steekt over en springt op het strand van boord. Ziet een stad de zeilen komen, dan varen de strijders uit, als ze durven
+- **Stadsbranden.** Vuur slaat over van huis naar huis, sneller bij droogte en wind, en langzamer bij steen. De bewoners maken een rij met emmers naar het water. Grote steden hebben een nachtwacht met een lantaarn. Na een grote brand bouwen ze vaker met steen
+- **Belegeringsmachines van elk volk.** Een toren die over de gracht rijdt, een bombarde van de dwergen, een toren van servies bij de kabouters, een beenderslinger van de orks. Een groot leger neemt er twee mee. De poort gaat nu echt dicht
+- **Planten per streek.** Varens en bosbessen in het bos, rozen, bramen en vlier op het gras, doornstruiken en aloë waar het droog is, heide waar het koud is. Ook putten, beelden, altaartjes en graven zien er bij elk volk anders uit
+- **Nieuws in de app.** Na een update zie je op het beginscherm wat er nieuw is. In het menu kun je het altijd teruglezen
+- Paden in het gras maken geen rare rondjes meer
+- Grondwerk blijft niet meer stilliggen, en een haven verhuist echt naar de nieuwe kade
+
+## 0.11.2 (1 januari 2027)
+
+- **Hersteld: nieuws vangt geen tikken meer.** Heb je een volk, een dier of een kracht in je hand, dan kun je een nieuwsbericht alleen nog lezen. Elke tik gaat naar de wereld
+
 ## 0.11.1 (1 januari 2027)
 
 - **Hersteld: doortikken bij het neerzetten.** Zette je in een lege wereld je eerste volk neer, dan legde het spel het volk weer weg en opende een snelle tweede tik een kaartje. Nu houd je het volk in je hand en kun je meteen verder tikken. Zolang je iets vast hebt, gaat elke tik naar de wereld en nooit naar een nieuwsbericht
