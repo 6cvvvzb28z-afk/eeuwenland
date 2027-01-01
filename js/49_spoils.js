@@ -22,7 +22,7 @@ const pastOf = (t, old, R, k) => ({ was: t.race, r: old ? old.id : 0, n: old ? r
 /* called by capture (36_realm.js) when the town has just changed hands */
 function aftermath(t, old, R, a, w, how) {
   const P = t.past, home = t.orig === R.id || !!P && P.r === R.id && P.k !== 'thuis' && !P.end; if (home) return comeHome(t, R);
-  const h = hateOf(t, old, R, w, how) + (rnd() + rnd() - 1) * 0.28, big = isTown(t); if (h > 0.78 && !big && a) return burnTown(t, old, R);
+  const h = hateOf(t, old, R, w, how) + (rnd() + rnd() - 1) * 0.28, big = isTown(t); if (h > 0.88 && !big && a) return burnTown(t, old, R);
   const hard = h > 0.5, L = old && old.alive ? relIf(old.id, R.id) : null; t.past = pastOf(t, old, R, hard ? 'hard' : 'mild');
   // a new lord in the hall
   let lord = null; for (const p of t.people) if (p.race === R.race && p.job === 'soldaat' && isAdult(p) && !p.army && (!lord || p.cha > lord.cha)) lord = p; if (lord && t.id !== R.cap) { t.leader = lord.id; lord.job = 'leider'; lord.sched = null; life(lord, `werd heer van ${t.name}`); }
@@ -220,3 +220,4 @@ k Ik ben nu even heel boos. Vraag het morgen nog eens.
 PLEASAY.bevrijd = [['De vlag boven {t} is niet de onze. Breng ons terug naar huis.', 'Mijn kinderen leren nu de liedjes van {e}. Maak {t} weer vrij.'], ['Vreemde voeten lopen over ons mos. Geef {t} terug aan wie het plantte.', 'Wij zingen nu fluisterend. Laat {t} weer hardop zingen.'], ['Er zit een vreemde in onze hal, op de stoel van mijn grootvader. Haal hem eruit.', '{t} is door ons gehakt en door {e} gepikt. Zet dat recht.'], ['Ork buigt niet. Ork buigt nu toch. Maak {t} vrij!', '{E} is nu baas in {t}. Stomme baas. Geef {t} terug.'], ['Er wonen nu vreemden in {t}, en ze vegen hun voeten niet! Mogen ze weer weg?', 'Wij willen zo graag weer gewoon van onszelf zijn. Helpt u {t}?']];
 const heldTown = t => { const P = t && t.past, q = P && P.k !== 'thuis' && !P.end && realmOf2(t); return q && takenBy(q).some(z => z.t === t) ? q : null; };
 PLEA.bevrijd = { w: 5, days: 6, knop: 'Maak het dorp vrij', find(t) { const R = heldTown(t); if (!R || S.time - t.past.t < YEAR * 0.7) return null; const p = pPick(pAdults(t).filter(p => p.race === t.race && p.id !== t.leader)); return p && { who: p, arg: R.id, text: pleaSay('bevrijd', p, { t, e: R }) }; }, over: q => !heldTown(S.tById.get(q.town)), ja(q) { const t = S.tById.get(q.town), R = heldTown(t); if (!R) return 0; fx('bless', t.x, t.y, 2); giveBack(R, t); S.gods++; return 1; }, dank: 'bad om vrijheid, en kreeg die', nee: 'bad om vrijheid, maar de vreemde heer bleef' }; PLEA_KEYS.push('bevrijd');
+TICKS.push(gateWatch);      /* 35_siege.js: gates open again when the enemy is gone */

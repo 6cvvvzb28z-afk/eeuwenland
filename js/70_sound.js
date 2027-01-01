@@ -789,6 +789,7 @@ const Sound = (() => {
       /* the pull lasts 3.3 s, then the snap */
       blackhole: [1.5, 'god', (d, s) => { const t = at0(); play('zwartgat', 0, { db: -3.5 - 10 * d + 20 * Math.log10(s), pan: evPan * 0.5, bus: 'ui', pri: 9, now: 1 }); for (const n of [air, airW]) { n.gain.cancelScheduledValues(t); to(n.gain, 0.12, 1.1, t + 0.4); to(n.gain, 0, 0.01, t + 3.29); to(n.gain, 1, 1.6, t + 4.1); } quiet = Math.max(quiet, t + 8); duck(-22, 4.2); }],
       locusts: [0.1, 'god', (d, s) => { hold('zwerm', -17 - 14 * d, 1.3, s, 0.45, 0.4); }],
+      windveeg: [0.2, 'god', (d, s) => { hold('zandwind', -19 - 12 * d, 1.1, s, 0.35, 0.8); }],
       sandstorm: [0.1, 'god', (d, s) => { hold('zandwind', -16 - 12 * d, 1.5, s, 0.6, 0.6); }],
       freeze: [0.9, 'god', (d, s) => { ev('vries', 0, d, -8, s, { k: 16, pri: 7, open: 1, rate: between(0.94, 1.06) }); quiet = Math.max(quiet, at0() + 3); }],
       crumble: [1.2, 'god', (d, s) => { ev('helling', 0, d, -3, s, { k: 14, pri: 8, pan: 0 }); if (d < 0.7) wash('beving', 0, { db: -15 - 9 * d + 20 * Math.log10(s), att: 0.6, hold: 1.8, rel: 0.7, bus: 'hit', pri: 6, now: 1 }); quiet = Math.max(quiet, at0() + 7); duck(-7, 3.4); }],
@@ -875,7 +876,7 @@ const Sound = (() => {
       const small = ease(0.42, 0.9, n), alt = 1 - ease(0.05, 0.6, n), thin = sp <= 1 ? 1 : sp <= 3 ? 0.75 : sp <= 10 ? 0.35 : sp <= 30 ? 0.16 : 0.1; W = Object.assign(c, { small, thin, sp, slow: sp <= 0.6 ? 1.6 : sp <= 1 ? 1 : sp <= 3 ? 0.78 : 1.6 / thin / 1.6, alt }); const calmNow = t < quiet ? 0 : 1;
 
       /* the wind has moods of its own */
-      if (t > T.gustAt) { T.gustTo = clip(0.12 + R() * 0.75 + storm * 0.4, 0, 1.15); T.gustAt = t + between(2.2, 7); } T.gust += (T.gustTo - T.gust) * (1 - Math.exp(-dt / 1.6)); const g = T.gust, open = 0.55 + 0.45 * alt + 0.4 * c.high + 0.25 * c.heat + 0.2 * c.ice + 1.1 * storm - 0.2 * c.wood + 1.3 * c.twist;
+      if (t > T.gustAt) { T.gustTo = clip(0.12 + R() * 0.75 + storm * 0.4 + ((I.wind === undefined ? 0.4 : +I.wind) - 0.4) * 0.45, 0, 1.3); T.gustAt = t + between(2.2, 7); } T.gust += (T.gustTo - T.gust) * (1 - Math.exp(-dt / 1.6)); const g = T.gust, open = 0.55 + 0.45 * alt + 0.4 * c.high + 0.25 * c.heat + 0.2 * c.ice + 1.1 * storm - 0.2 * c.wood + 1.3 * c.twist;
       const L = live ? 1 : 0, thinAir = mute * (1 - polar); bed('wind', L * dB(-28.5) * open * (0.45 + 0.9 * g) * (1 - 0.6 * thinAir), 1, { bus: 'still', rate: (0.84 + 0.3 * g) * (1 - 0.22 * polar) });
       bed('vorst', L * dB(-30) * mute * (1 - 0.6 * polar) * (0.12 + 1.25 * g * g) * (1 + 0.5 * storm), 1.4, { bus: 'still', rate: 0.88 + 0.2 * g }); bed('diep', L * dB(-27) * polar * (0.75 + 0.35 * alt), 2.4, { bus: 'still', rate: 0.94 + 0.1 * g }); bed('fluit', L * (1 - 0.5 * thinAir) * dB(-28) * clip(0.18 * alt + 0.75 * c.high + 0.55 * white + 0.35 * c.heat + 1.0 * storm + 1.6 * c.twist - 0.1, 0, 2) * Math.max(g * g, c.twist * 0.9), 1.2, { bus: 'still', rate: 0.88 + 0.22 * g });
       /* water */

@@ -25,10 +25,10 @@ function regrowNews() {
 }
 /* every tile gets its turn once a day, in an order of its own */
 function regrowTick(dt) {
-  const g = G, N = g.N, step = N % 6007 ? 6007 : 6011, winter = CN === 3, deep = S.frost > 1 ? 235 : 180, wash = S.weather.rain > 0.3 ? 6 : 0, mem = S.regrowN > 0 ? S.regrow : null; _rgRest += N / DAY * dt; let n = Math.min(9000, _rgRest | 0); _rgRest = Math.min(9000, _rgRest - n);
+  const g = G, N = g.N, NB = Math.ceil(N / 32), step = NB % 6007 ? 6007 : 6011, winter = CN === 3, deep = S.frost > 1 ? 235 : 180, wash = S.weather.rain > 0.3 ? 6 : 0, mem = S.regrowN > 0 ? S.regrow : null; _rgRest += N / DAY * dt; let n = Math.min(9000, _rgRest) >> 5; _rgRest = Math.min(9000, _rgRest - n * 32);
   if (S.burnAt && S.burnAt.length && !(S.time < S.burnTk && S.burnTk < S.time + DAY)) { S.burnTk = S.time + DAY * 0.5; regrowNews(); }
-  while (n-- > 0) {
-    _rgI += step; if (_rgI >= N) _rgI -= N; const i = _rgI % N, sc = g.scorch[i]; let f = g.feat[i]; const pio = f === F.FLOWER && g.grow[i] < 255, was = mem ? mem[i] : undefined;
+  while (n-- > 0) { _rgI = (_rgI + step) % NB; for (let i = _rgI * 32, last = Math.min(N, i + 32); i < last; i++) {
+    const sc = g.scorch[i]; let f = g.feat[i]; const pio = f === F.FLOWER && g.grow[i] < 255, was = mem ? mem[i] : undefined;
     if (!sc && !pio && was === undefined) continue;                                                       /* nearly every tile stops here */
     const t = g.terr[i]; if (t <= T.LAKE || (winter && g.temp[i] < deep && !(g.heat && g.heat[i] > 50))) continue;        /* in the frost everything waits */
     if (g.bld[i] || g.road[i]) { if (was !== undefined) regrowDrop(i); continue; }
@@ -46,7 +46,7 @@ function regrowTick(dt) {
       }
     } else if ((f === F.BURNT || f === F.STUMP) && sc < 232 && rnd() < (f === F.BURNT ? 0.09 : 0.07)) setFeat(i, wildTree(t, g.temp[i]), 8);       /* young trees between the black trunks, a few at a time */
     f = g.feat[i]; const less = wash + (f && (f <= F.CACTUS || f === F.BUSH || f === F.REED || f === F.FLOWER || f === F.MUSH) ? 10 : 0); if (less) { g.scorch[i] = Math.max(0, sc - less); g.dirtyB = true; }
-  }
+  } }
 }
 { const lit = ignite; ignite = function (i, force) { const ft = G.feat[i], gr = G.grow[i], ok = lit(i, force); if (ok && ft) { if (ft === F.BUSH || ft === F.REED || ft === F.MUSH || (ft === F.FLOWER && gr === 255)) { if ((S.regrowN || 0) < 6000) regrowNote(i, ft); } else if (ft <= F.CACTUS) burnNote(i); } return ok; };
   const wild = natureTick; natureTick = function (dt) { wild(dt); regrowTick(dt); }; }

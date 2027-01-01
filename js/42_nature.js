@@ -9,9 +9,10 @@ function freezeUp() { const l = S.frost > 1.3 ? 2 : S.frost > 1.04 ? 1 : 0; if (
 let _natI = 0, _natRest = 0;
 function natureTick(dt) {
   freezeUp();
-  const g = G, N = g.N, winter = CN === 3, hard = hardNow(), deep = S.frost > 1 ? 235 : 180, rain = S.weather.rain, step = N % 7919 ? 7919 : 7907; _natRest += N / DAY * dt; let n = Math.min(9000, _natRest | 0); _natRest = Math.min(9000, _natRest - n);
-  while (n-- > 0) {
-    _natI += step; if (_natI >= N) _natI -= N; const i = _natI % N, t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep && !(g.heat && g.heat[i] > 50);
+  const g = G, N = g.N, winter = CN === 3, hard = hardNow(), deep = S.frost > 1 ? 235 : 180, rain = S.weather.rain, NB = Math.ceil(N / 32), step = NB % 7919 ? 7919 : 7907; _natRest += N / DAY * dt; let n = Math.min(9000, _natRest) >> 5; _natRest = Math.min(9000, _natRest - n * 32);
+  /* every tile has its turn once a day, in strips of 32 beside each other: reading single tiles all over a map of two million costs three times as much */
+  while (n-- > 0) { _natI = (_natI + step) % NB; for (let i = _natI * 32, last = Math.min(N, i + 32); i < last; i++) {
+    const t = g.terr[i]; if (t <= T.LAKE) { if (g.wear[i] && g.road[i] !== 3) g.wear[i] = Math.max(0, g.wear[i] - 2); continue; } const f = g.feat[i], cold = winter && g.temp[i] < deep && !(g.heat && g.heat[i] > 50);
     if (f) {
       if (f <= F.WILLOW) {
         const w = g.grow[i]; if (w < 255 && !cold) { const nw = Math.min(255, w + 9); g.grow[i] = nw; if ((w < 60) !== (nw < 60) || (w < 130) !== (nw < 130) || (w < 90) !== (nw < 90)) { calcCost(i); markChunk(i); } }
@@ -25,7 +26,7 @@ function natureTick(dt) {
     }
     const w = g.wear[i]; if (w && g.road[i] < 2) { const nw = Math.max(0, w - 3); g.wear[i] = nw; if (g.road[i] === 1 && nw < 90) setRoad(i, 0); if ((w >> 4) !== (nw >> 4)) g.dirtyB = true; }
     if (g.scorch[i]) { g.scorch[i] = Math.max(0, g.scorch[i] - 14); g.dirtyB = true; }
-  }
+  } }
 }
 /* crops ripen; called now and then with the time that has passed. Every people grows something else, see CROP */
 function fieldsTick(dt) {
@@ -67,7 +68,7 @@ function fireTick(dt) {
   if (!S.fires.length) return; const wet = S.weather.rain + (S.weather.snow || 0) * 0.5, dry = (CN === 1 ? 1.4 : CN === 3 ? 0.4 : 1) * (S.drought > S.time ? 1.3 : 1);
   for (let k = S.fires.length - 1; k >= 0; k--) {
     const f = S.fires[k]; if (!f) continue; const i = f.y * G.W + f.x; f.t -= dt * (1 + wet * 2.2); f.n -= dt;
-    if (f.n <= 0) { f.n = 0.5; if (S.fires.length < 420) for (let z = 0; z < 8; z++) { const x = f.x + DIR8[z][0], y = f.y + DIR8[z][1]; if (!inb(x, y)) continue; const j = y * G.W + x; if (!G.burn[j] && rnd() < 0.042 * burnable(j) * dry * Math.max(0.05, 1 - wet * 1.1)) ignite(j); } near(f.x + 0.5, f.y + 0.5, 0.95, false, p => { if (!p.inside && !p.held && p.g !== 'douse') { p.hp -= 3; if (p.hp <= 0) die(p, 'brand'); else if (p.g !== 'flee' && !p.foe && !p.army && !p.trip && !p.trek) { dropGoal(p); p.t = 0; const a = rnd() * 6.28, x = clampX(p.x + Math.cos(a) * 6), y = clampY(p.y + Math.sin(a) * 6); if (G.cost[y * G.W + x]) go(p, x, y, 'flee'); } } }); const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'field') { b.hp -= 4.2 / Math.max(1, b.w * b.h * 0.5) * (b.tier >= 2 || b.race === RACE_DWARF ? 0.5 : 1); if (b.hp <= 0) burnDown(b); } }
+    if (f.n <= 0) { f.n = 0.5; if (S.fires.length < 420) for (let z = 0; z < 8; z++) { const x = f.x + DIR8[z][0], y = f.y + DIR8[z][1]; if (!inb(x, y)) continue; const j = y * G.W + x; if (!G.burn[j] && rnd() < 0.042 * burnable(j) * WIND8[z] * dry * Math.max(0.05, 1 - wet * 1.1)) ignite(j); } near(f.x + 0.5, f.y + 0.5, 0.95, false, p => { if (!p.inside && !p.held && p.g !== 'douse' && p.g !== 'blus' && p.g !== 'keten' && p.g !== 'emmer') { p.hp -= G.bld[i] ? 0.4 : 3; if (p.hp <= 0) die(p, 'brand'); else if (p.g !== 'flee' && !p.foe && !p.army && !p.trip && !p.trek) { dropGoal(p); p.t = 0; const a = rnd() * 6.28, x = clampX(p.x + Math.cos(a) * 6), y = clampY(p.y + Math.sin(a) * 6); if (G.cost[y * G.W + x]) go(p, x, y, 'flee'); } } }); const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type !== 'field' && !(b.fire > 0)) { b.hp -= 4.2 / Math.max(1, b.w * b.h * 0.5) * (b.tier >= 2 || b.race === RACE_DWARF ? 0.5 : 1); if (b.hp <= 0) burnDown(b); } }
     if (f.t <= 0) { const at = S.fires.indexOf(f); if (at >= 0) S.fires.splice(at, 1); G.burn[i] = 0; G.scorch[i] = 255; G.dirtyB = true; const ft = G.feat[i]; if (isTree(ft)) { setFeat(i, G.grow[i] > 70 && rnd() < 0.78 ? F.BURNT : F.STUMP, 0); nearTown(i, t => { t.mess = (t.mess || 0) + 1; }); } else if (ft === F.BUSH || ft === F.REED || ft === F.FLOWER) setFeat(i, 0, 0); const b = G.bld[i] && S.bById.get(G.bld[i]); if (b && b.type === 'field') { b.st = 0; b.gr = 0; } }
   }
 }

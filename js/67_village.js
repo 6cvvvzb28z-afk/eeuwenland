@@ -15,8 +15,8 @@ function wallSprites(r) {
   const M = SprM[a + 'c'] || {}, N = SprM[b + 'h'] || {}; q.cf = M.flag; q.Hf = N.flag; return Vil.ws[r] = q.h && q.v && q.c ? q : null;
 }
 function drawWall(t, w, B, F, L, X0, X1, Y0, Y1, s, now, night) {
-  const q = wallSprites(w.r === undefined ? t.race : w.r); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + ((now * 3 | 0) & 1)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
-  const flag = (sp, pt, x, y) => { if (fl && pt) B.add(fl, x + (pt[0] - sp[4]) / 32, y, (sp[5] - pt[1]) / 32, 1, 0, 1, 0, 0, 255, 0, 0, c1, c2, 0, BIAS0 + 2); };
+  const q = wallSprites(w.r === undefined ? t.race : w.r); if (!q) return; const W = G.W, r = S.rById.get(t.realm), fl = s > 7 && r ? Spr['flag_' + (r.flag || 0) + '_' + flagF(0)] : null, c1 = fl ? col(realmHex(r)) : 0, c2 = fl ? col(mixHex(realmHex(r), '#ffffff', 0.72)) : 0, a = clamp(night * 330, 0, 255) | 0;
+  const flag = (sp, pt, x, y) => { if (fl && pt) B.add(fl, x + (pt[0] - sp[4]) / 32, y, (sp[5] - pt[1]) / 32, 1, 0, 1, WindG.f, 0, 255, 0, 0, c1, c2, 0, BIAS0 + 2); };
   const glow = (sp, x, y, fp) => { if (sp && night > 0.06) F.add(sp, x, y, 0, 1, 0, 2, fp, 0, a, WHITE, 0, 0, 0, 0, BIAS0); };
   for (let z = 0; z < w.i.length; z++) {
     const i = w.i[z], x = i % W, y = (i / W) | 0; if (x < X0 - 2 || x > X1 + 1 || y < Y0 - 1 || y > Y1 + 2) continue; const bi = snowBias(i); if (!w.d[z]) { const pu = w.bres && w.bres[z] ? vestPics(w.r === undefined ? t.race : w.r).pu : null; if (pu && pu.length) B.add(pu[(hash2(i, 3) * pu.length) | 0], x + 0.5, y + 1, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, bi); else if (s > 7 && t.pave.length && t.pave.includes(i)) { const g = Spr.site_1x1; if (g) Bf.flat.add(g, x + 0.5, y + 1, 0, 1, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0); } continue; }
@@ -31,7 +31,7 @@ function drawWall(t, w, B, F, L, X0, X1, Y0, Y1, s, now, night) {
 }
 
 /* ------------------------------------------------------------------ yards
-   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or frost), 2 = lantern (gives light at night), 3 = lies flat on the ground, 4 = flowers (not where snow lies), 6 = vegetable bed (under the snow in winter).
+   an item: [sprite, x, y, scale, flip, kind]   kind: 0 = ordinary, 1 = washing (not in rain or frost), 2 = lantern (gives light at night), 3 = lies flat on the ground, 4 = flowers (not where snow lies), 7 = a great fire (lights the whole yard), 6 = vegetable bed (under the snow in winter).
    A seventh part is the glow at night, an eighth the name of a picture for the winter */
 /* does it freeze? */
 const frosty = () => (S.frost || 0) > 0.25 || CN === 3;
@@ -183,7 +183,7 @@ function villageDraw(B, FL, F, L, X0, X1, Y0, Y1, s, now) {
   const cold = frosty(), W = G.W, winter = Bf.w > 0.02, draw = e => {
     const k = e[5], x = e[1], y = e[2]; if (x < X0 || x > X1 || y < Y0 || y > Y1 + 1) return; let q = e[0], sc = e[3], bias = BIAS0, glow = e[6]; if (k === 1 && wet) return;
     if (winter) { const i = ((y - 0.4) | 0) * W + (x | 0); if (i >= 0 && i < G.N && coldAt(i, Bf.w) > 0.03) { if (k === 1 || k === 4) return; if (k === 6) { q = Spr['prop_winter_' + (hash2(i, 41) < 0.5 ? 0 : 1)] || Spr.tuin_sneeuw_0; if (!q) return; } else if (e[7] && Spr[e[7]]) { q = Spr[e[7]]; glow = Spr[e[7] + '_w'] || glow; } } bias = snowBias(i); }
-    (k === 3 ? FL : B).add(q, x, y, 0, sc, 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, bias); if (k === 2 && night > 0.1) { if (glow) F.add(glow, x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
+    (k === 3 ? FL : B).add(q, x, y, 0, sc, 0, 0, e[4], 0, 255, WHITE, 0, 0, 0, 0, bias); if (k === 7 && night > 0.05 && L.length < 1500) L.push(x, y - 0.8, 7.4 + Math.sin(now * 5.1 + x) * 0.35 + Math.sin(now * 12.7 + y) * 0.2, 0, 1, 0.58, 0.24, night * (0.5 + 0.06 * Math.sin(now * 8.3 + x * 3))); if ((k === 2 || k === 7) && night > 0.1) { if (glow) F.add(glow, x, y, 0, e[3], 0, 2, 0, 0, clamp(night * 330, 0, 255) | 0, WHITE, 0, 0, 0, 0, BIAS0); if (k === 2 && L.length < 1500) L.push(x, y - 0.6, 3.1, 0, 1, 0.76, 0.42, night * 0.27); } };
   for (const b of S.buildings) { if (b.x < X0 - 4 || b.x > X1 + 1 || b.y < Y0 - 3 || b.y > Y1 + 1 || b.type === 'fire') continue; if (b.prog < 1) { if (b.w === 4 && b.up && Spr.scaffold_3x3) B.add(Spr.scaffold_3x3, b.x + 2, b.y + 3, 0, 1.36, 0, 0, 0, 0, 255, WHITE, 0, 0, 0, 0, BIAS0 + 2); continue; }
     const t = S.tById.get(b.town); if (!t) continue; if (!b._yd || (b._yt || 0) + 3 < tick && fresh2 > 0) { b._yd = yardOf(b, t); b._yt = tick + (b.id & 1); fresh2--; } for (const e of b._yd) draw(e);
     // in the cold every chimney smokes, also when nobody is up

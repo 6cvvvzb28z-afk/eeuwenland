@@ -2,8 +2,8 @@
 /* App: the bridge between simulation, drawing, touch and interface. The interface talks to the game only through this object. */
 
 const App = {
-  version: '0.11.2',
-  SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }, { k: 'giga', n: 'Giga', w: 1024, h: 1408 }],
+  version: '0.12.0',
+  SIZES: [{ k: 'klein', n: 'Klein', w: 224, h: 320 }, { k: 'gewoon', n: 'Gewoon', w: 320, h: 448 }, { k: 'groot', n: 'Groot', w: 448, h: 640 }, { k: 'reus', n: 'Reusachtig', w: 640, h: 896 }, { k: 'giga', n: 'Giga', w: 1024, h: 1408 }, { k: 'terra', n: 'Terra', w: 1792, h: 1216, kind: 'terra' }],
   SPEEDS: [0.5, 1, 3, 10, 30, 60, 100], speed: 1, paused: false, eff: 1,          // eff = speed really reached
   tool: null,                                                                 // tool: {cat,k,n,...} or null = look around
   /* how far a power or a land brush reaches, in tiles (r) and for painting land (b); the player chooses it, the zoom has no influence */

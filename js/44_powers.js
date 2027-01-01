@@ -232,7 +232,7 @@ POWER.droogte = (x, y, R) => { const r = POWER_RING.droogte(R); if (!S.dries) S.
   const t = townsIn(x, y, r)[0]; addLog('vuur', t ? `Boven ${t.name} sluit de hemel zich: een lange droogte begint` : 'De hemel sluit zich: een lange droogte begint', x, y, R > 7 ? BIG(9) : 2); return 1; };
 TICKS.push(dt => {
   const L = S.showers; if (L && L.length) for (let k = L.length - 1; k >= 0; k--) {
-    const w = L[k]; if (S.time > w.until) { L.splice(k, 1); if (w.k !== 'sneeuw') { LATER.bloei({ x: w.x | 0, y: w.y | 0, r: w.r * 0.8 }); if (typeof rainbow === 'function') rainbow(w.x, w.y, clamp(w.r * 1.15, 6, 22)); } continue; } w.x = clamp(w.x + w.dx * dt, 1, G.W - 2); w.y = clamp(w.y + w.dy * dt, 1, G.H - 2); w.n -= dt; if (w.n > 0) continue; w.n = 0.5; const r2 = w.r * w.r, wet = w.k !== 'sneeuw';
+    const w = L[k]; if (S.time > w.until) { L.splice(k, 1); if (w.k !== 'sneeuw') { LATER.bloei({ x: w.x | 0, y: w.y | 0, r: w.r * 0.8 }); if (typeof rainbow === 'function') rainbow(w.x, w.y, clamp(w.r * 1.15, 6, 22)); } continue; } w.x = clamp(w.x + w.dx * dt, 1, G.W - 2); w.y = clamp(w.y + w.dy * dt, 1, G.H - 2); windMove(w, 0.3, dt); w.n -= dt; if (w.n > 0) continue; w.n = 0.5; const r2 = w.r * w.r, wet = w.k !== 'sneeuw';
     for (const f of S.fires) if (dist2(f.x + 0.5, f.y + 0.5, w.x, w.y) < r2) f.t -= 1.8; if (!wet) continue;
     for (const b of S.buildings) if (b.type === 'field' && b.st === 1 && b.prog >= 1 && dist2(b.x + 1, b.y + 1, w.x, w.y) < r2) { const g = b.gr; b.gr = Math.min(1, b.gr + 0.0055 * (w.f || 1)); if ((g * 4 | 0) !== (b.gr * 4 | 0)) b.vis = 1; }
     // the soil drinks: bushes and saplings grow, soot is washed away, and after many showers even a desert turns green

@@ -1,7 +1,7 @@
 'use strict';
 /* The tsar bomb, what fall-out does to people, animals and plants, and how in the end everything turns green again and gets a meaning.
    S.scars [{id: of its fall-out, x, y, c: radius of all craters together, q: radius of one crater, t0, t1: from then on it heals from the edge inward, t2: all green, big, gone: the village that was here, n: the name people gave it, st: 0 bare, 1 healing, 9 healed, d0: the day, stone: tile of the stone}]
-   S.drift [{x, y, r, vx, vy, t0, until, n, m}] black clouds that travel with the wind, with black rain under them; where they pass they leave spots of fall-out behind
+   S.drift [{x, y, r, vx, vy, o, v, t0, until, n, m}] black clouds that travel with the wind, with black rain under them; where they pass they leave spots of fall-out behind
    S.mad [{x, y, k: zwam | krom | bol, v, s, t, until}] what grows in the sick land: giant toadstools, crooked and purple plants
    S.vigil [{x, y, until, ids}] the lights of the silent day; a.mut = colour of a changed animal, a.big = how much larger it is; p.glow = until when somebody's hair gives light */
 Object.assign(CAUSE, { tsaar: 'verdween in het licht van de Grote Zon' }); Object.assign(BLOWS, { tsaar: 'de Grote Zon' });
@@ -20,12 +20,12 @@ const Sure = { k: '', x: 0, y: 0, t: -1e9 }, ASKS = { tsaar: 16 };
   return f(k, x, y, R); }; }
 
 /* ------------------------------------------------------------------ black clouds that travel with the wind */
-const windAt = () => { if (S.windA === undefined) S.windA = rnd() * 6.283; return S.windA; };
 function driftAdd(x, y, r, n) {
-  if (!S.drift) S.drift = []; const a = windAt(); for (let k = 0; k < n; k++) { const b = a + (k - (n - 1) / 2) * 0.42 + rrange(-0.12, 0.12), v = 0.2 + rnd() * 0.14, at = S.time + 22 + rnd() * 16; S.drift.push({ x: x + Math.cos(b) * r * 0.9, y: y + Math.sin(b) * r * 0.9, r: 8 + rnd() * 5, vx: Math.cos(b) * v, vy: Math.sin(b) * v, t0: at, until: at + DAY * (3.5 + rnd() * 2.5), n: 0, m: DAY * 0.3 }); }
+  if (!S.drift) S.drift = []; const a = windAt(); for (let k = 0; k < n; k++) { const b = a + (k - (n - 1) / 2) * 0.42 + rrange(-0.12, 0.12), v = 0.2 + rnd() * 0.14, at = S.time + 22 + rnd() * 16; S.drift.push({ x: x + Math.cos(b) * r * 0.9, y: y + Math.sin(b) * r * 0.9, r: 8 + rnd() * 5, vx: Math.cos(b) * v, vy: Math.sin(b) * v, o: b - a, v, t0: at, until: at + DAY * (3.5 + rnd() * 2.5), n: 0, m: DAY * 0.3 }); }
 }
 function driftStep(w, dt) {
   if (S.time < w.t0) return;                                     /* first the great cloud must have gone up */
+  { const a = windAt() + (w.o || 0), v = (w.v || 0.27) * (0.3 + 1.6 * windNow()), u = Math.min(1, dt * 0.6); w.vx += (Math.cos(a) * v - w.vx) * u; w.vy += (Math.sin(a) * v - w.vy) * u; }          /* they turn with the wind (45_wind.js); o = how far this one keeps aside of the others */
   w.x += w.vx * dt; w.y += w.vy * dt; if (S.time > w.until || w.x < -w.r || w.y < -w.r || w.x > G.W + w.r || w.y > G.H + w.r) { w.end = 1; return; } w.n -= dt; w.m -= dt; if (w.n > 0) return; w.n = 1; const r2 = w.r * w.r;
   for (let k = Math.ceil(r2 * 0.05); k > 0; k--) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * w.r, X = (w.x + Math.cos(a) * d) | 0, Y = (w.y + Math.sin(a) * d) | 0; if (!inb(X, Y)) continue; const i = Y * G.W + X; if (isWater(G.terr[i])) continue; G.scorch[i] = Math.min(210, G.scorch[i] + 70); G.dirtyB = true; if (G.feat[i] === F.FLOWER) setFeat(i, 0, 0); }
   near(w.x, w.y, w.r, false, p => { if (p.inside || p.held) return; p.mood = Math.max(5, p.mood - 1.5); if (!p.sick && !(p.bless > S.time) && chance(0.012)) { p.sick = 1.2 + rnd() * 1.6; if (chance(0.4)) life(p, 'stond in de zwarte regen'); } });
